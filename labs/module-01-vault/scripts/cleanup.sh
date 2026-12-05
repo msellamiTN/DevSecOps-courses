@@ -13,8 +13,8 @@ if [[ -f .env ]]; then
 
   if [[ -f .app-credentials/secret_id ]] && docker compose ps --status running --services 2>/dev/null | grep -qx vault; then
     secret_id="$(<.app-credentials/secret_id)"
-    docker compose exec -T -e "VAULT_TOKEN=$VAULT_DEV_ROOT_TOKEN_ID" vault \
-      vault write auth/approle/role/securebank-app/secret-id/destroy "secret_id=$secret_id" >/dev/null 2>&1 || true
+    printf '%s\n%s\n' "$VAULT_DEV_ROOT_TOKEN_ID" "$secret_id" | docker compose exec -T vault \
+      sh -c 'IFS= read -r VAULT_TOKEN; IFS= read -r SECRET_ID; export VAULT_TOKEN; exec vault write auth/approle/role/securebank-app/secret-id/destroy "secret_id=$SECRET_ID"' vault-cleanup >/dev/null 2>&1 || true
     unset secret_id
   fi
 fi
