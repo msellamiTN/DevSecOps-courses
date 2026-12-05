@@ -14,10 +14,6 @@ set -a
 . ./.env
 set +a
 
-if [[ ! -d /dev/null ]]; then
-  echo "ERROR: unexpected local environment." >&2
-  exit 1
-fi
 if ! docker compose ps --status running --services | grep -qx vault; then
   echo "ERROR: Vault is not running. Run ./scripts/start.sh first." >&2
   exit 1
@@ -57,6 +53,13 @@ vault_cli write auth/approle/role/securebank-app \
 
 mkdir -p .app-credentials
 chmod 700 .app-credentials
+
+# Revoke the previously issued application SecretID before replacing it.
+if [[ -f .app-credentials/secret_id ]]; then
+  previous_secret_id="$(<.app-credentials/secret_id)"
+  vault_cli write auth/approle/role/securebank-app/secret-id/destroy "secret_id=$previous_secret_id" >/dev/null 2>&1 || true
+  unset previous_secret_id
+fi
 
 role_id_json="$(vault_cli read -format=json auth/approle/role/securebank-app/role-id)"
 secret_id_json="$(vault_cli write -format=json -f auth/approle/role/securebank-app/secret-id)"
