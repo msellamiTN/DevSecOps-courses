@@ -61,7 +61,7 @@ A one-use SecretID is appropriate for this controlled demonstration, but its del
 From `labs/module-01-vault/`:
 
 ```bash
-./scripts/configure-approle.sh
+bash ./scripts/configure-approle.sh
 ```
 
 Inspect the policy:
@@ -79,7 +79,7 @@ docker compose exec -T vault sh -c 'export VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID
 Validate policy behavior:
 
 ```bash
-./scripts/validate-approle.sh
+bash ./scripts/validate-approle.sh
 ```
 
 The validator creates a separate temporary SecretID for its own test, then destroys it. It preserves the application's one-use SecretID for L01-03.
@@ -123,7 +123,7 @@ Restore the exact database data path and reload the policy:
 
 ```bash
 docker compose exec -T -e "VAULT_TOKEN=$(sed -n 's/^VAULT_DEV_ROOT_TOKEN_ID=//p' .env)" vault vault policy write app-read /vault/policies/app-read.hcl
-./scripts/validate-approle.sh
+bash ./scripts/validate-approle.sh
 ```
 
 Explain the difference between a missing secret, a wrong KV v2 path and a policy denial.
@@ -154,7 +154,7 @@ The base reference policy and scripts are in `labs/module-01-vault/policies/` an
 
 ## 15. CLEANUP
 
-Run `./scripts/cleanup.sh` from the shared Vault lab directory. It revokes the locally generated AppRole SecretID when possible and deletes the ephemeral environment.
+Run `bash ./scripts/cleanup.sh` from the shared Vault lab directory. It revokes the locally generated AppRole SecretID when possible and deletes the ephemeral environment.
 
 ## 16. Evidence Checklist
 
