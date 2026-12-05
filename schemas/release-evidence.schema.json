@@ -1,6 +1,5 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://data2ai.example/schemas/devsecops/release-evidence.schema.json",
   "title": "Data2AI DevSecOps Release Evidence",
   "type": "object",
   "additionalProperties": false,
