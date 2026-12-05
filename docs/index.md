@@ -1,0 +1,24 @@
+# Data2AI Academy — DevSecOps Security Engineering
+
+> **Unlock the power of your data with Data2AI. Decision Driven.**
+
+**Read less. Build more. Break it. Fix it. Explain it. Automate it. Defend it.**
+
+Welcome to D2AI-SEC-101. This course is a build-first engineering journey through the controls that protect software from source code to production deployment.
+
+## Start here
+
+1. [Course charter](../COURSE.md)
+2. [Curriculum and learning path](curriculum.md)
+3. [Prerequisites and environment readiness](prerequisites.md)
+4. [Learning architecture](learning-architecture.md)
+5. [Lab standard](lab-standard.md)
+6. [Assessment plan](assessment-plan.md)
+
+## The engineering loop
+
+`SCENARIO → REQUIREMENTS → ARCHITECTURE → THREAT MODEL → DESIGN → BUILD → VALIDATE → BREAK → DIAGNOSE → FIX → EXPLAIN → AUTOMATE → DEFEND`
+
+## Current release status
+
+**SCAFFOLD** — course architecture and governance are being established. Individual labs will be promoted only after implementation and validation evidence is available.
