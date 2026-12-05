@@ -50,7 +50,6 @@ plugins:
 nav:
   - Home: index.md
   - Course:
-      - Charter: ../COURSE.md
       - Specification: course-specification.md
       - Curriculum: curriculum.md
       - Learning Architecture: learning-architecture.md
