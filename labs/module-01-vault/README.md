@@ -19,14 +19,14 @@ This directory contains the shared local environment used by L01-01, L01-02 and 
 From this directory:
 
 ```bash
-./scripts/start.sh
+bash ./scripts/start.sh
 ```
 
 ## Configure the training policy and AppRole
 
 ```bash
-./scripts/configure-approle.sh
-./scripts/validate-approle.sh
+bash ./scripts/configure-approle.sh
+bash ./scripts/validate-approle.sh
 ```
 
 ## Run the sample application
@@ -40,7 +40,7 @@ The application authenticates with AppRole, retrieves the permitted KV v2 record
 ## Stop and clean
 
 ```bash
-./scripts/cleanup.sh
+bash ./scripts/cleanup.sh
 ```
 
 Cleanup revokes the locally generated AppRole SecretID when possible, removes containers and local credentials, and deletes the ephemeral environment.
