@@ -25,7 +25,8 @@ def request_json(url: str, method: str = "GET", payload: dict | None = None,
     request = urllib.request.Request(url, data=body, headers=headers, method=method)
     try:
         with urllib.request.urlopen(request, timeout=5) as response:
-            return json.loads(response.read().decode("utf-8"))
+            raw = response.read().decode("utf-8")
+            return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as exc:
         # Do not print response bodies: they may contain sensitive server details.
         raise RuntimeError(f"Vault API request failed with HTTP {exc.code}") from None
@@ -55,8 +56,11 @@ def main() -> int:
     if not username or not password:
         raise RuntimeError("Expected database fields were not found in the KV v2 response")
 
+    request_json(f"{vault_addr}/v1/auth/token/revoke-self", method="POST", payload={}, token=client_token)
+
     print("APPROLE_LOGIN: PASS")
     print("KV_V2_READ: PASS")
+    print("TOKEN_REVOKE: PASS")
     print(f"Database username: {username}")
     print("Database password: [REDACTED]")
     return 0
