@@ -50,7 +50,7 @@ trivy image --scanners vuln --format table securebank-api:training
 trivy image --scanners vuln --format json --output reports/image-vulnerabilities.json securebank-api:training
 trivy fs --scanners vuln,secret,misconfig --format json --output reports/filesystem.json .
 # Deterministic synthetic-secret exercise (repository-specific training rule):
-trivy fs --secret-config labs/L02-01-container-scanning/fixtures/trivy-secret.yaml --scanners secret --format json --output reports/secret-fixture.json labs/L02-01-container-scanning/fixtures/secret-example.conf
+trivy fs --secret-config labs/L02-01-container-scanning/fixtures/trivy-secret.yaml --scanners secret --format json --output reports/secret-fixture.json labs/L02-01-container-scanning/fixtures/secret-fixture.conf
 ```
 
 Record image digest and DB metadata. A mutable tag is not artifact identity.
@@ -80,7 +80,7 @@ PY
 
 ## BREAK
 
-Scan the synthetic fake-token fixture at `fixtures/secret-example.conf`. It is not a valid credential. Capture the finding without copying its value into evidence.
+Scan the synthetic fake-token fixture at `fixtures/secret-fixture.conf`. It is not a valid credential. Capture the finding without copying its value into evidence.
 
 ## FIX
 
