@@ -350,7 +350,29 @@ jobs:
           count = sum(len(result.get("Vulnerabilities") or []) for result in report.get("Results", []))
           print(f"Vulnerability findings in this DB snapshot: {count}; no fixed count is asserted.")
           PY
-          echo "RESULT: MODULE 02 POLICY, IaC, SECRET AND CONTAINER INTEGRATION PASS"
+          echo "=== GENERATE CYCLONEDX AND SPDX SBOMS FROM THE BUILT IMAGE ==="
+          trivy image --format cyclonedx --output reports/securebank-image.cdx.json securebank-api:hardened-ci
+          trivy image --format spdx-json --output reports/securebank-image.spdx.json securebank-api:hardened-ci
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          cdx = json.loads(Path("reports/securebank-image.cdx.json").read_text())
+          spdx = json.loads(Path("reports/securebank-image.spdx.json").read_text())
+          if cdx.get("bomFormat") != "CycloneDX" or not cdx.get("specVersion"):
+              raise SystemExit("CycloneDX document metadata is missing or invalid.")
+          if not isinstance(cdx.get("components"), list) or not cdx["components"]:
+              raise SystemExit("CycloneDX SBOM contains no components.")
+          if not str(spdx.get("spdxVersion", "")).startswith("SPDX-2."):
+              raise SystemExit("SPDX version metadata is missing or invalid.")
+          if not spdx.get("documentNamespace") or not spdx.get("name"):
+              raise SystemExit("SPDX document identity metadata is missing.")
+          if not isinstance(spdx.get("packages"), list) or not spdx["packages"]:
+              raise SystemExit("SPDX SBOM contains no packages.")
+          print(f"PASS: CycloneDX components={len(cdx['components'])}; SPDX packages={len(spdx['packages'])}")
+          PY
+          sha256sum reports/securebank-image.cdx.json reports/securebank-image.spdx.json > reports/sbom.sha256
+          cat reports/sbom.sha256
+          echo "RESULT: MODULE 02 POLICY, IaC, SECRET, CONTAINER AND SBOM INTEGRATION PASS"
 
       - name: Archive Module 02 validation evidence
         if: always()
