@@ -76,10 +76,10 @@ jobs:
         run: |
           set -Eeuo pipefail
           cd labs/module-01-vault
-          trap './scripts/cleanup.sh' EXIT
-          ./scripts/start.sh
-          ./scripts/configure-approle.sh
-          ./scripts/validate-approle.sh
+          trap 'bash ./scripts/cleanup.sh' EXIT
+          bash ./scripts/start.sh
+          bash ./scripts/configure-approle.sh
+          bash ./scripts/validate-approle.sh
           docker compose --profile application build app
           app_output="$(docker compose --profile application run --rm app)"
           printf '%s\n' "$app_output"
