@@ -30,7 +30,7 @@ if [[ ! -f .env ]]; then
  root_token="$(openssl rand -hex 32)"
  umask 077
  {
-   printf 'VAULT_IMAGE=hashicorp/vault:2.2.2\n'
+   printf 'VAULT_IMAGE=hashicorp/vault:2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6\n'
    printf 'VAULT_DEV_ROOT_TOKEN_ID=%s\n' "$root_token"
    printf 'APP_UID=%s\n' "$(id -u)"
    printf 'APP_GID=%s\n' "$(id -g)"
@@ -49,8 +49,8 @@ set -a
 . ./.env
 set +a
 
-if [[ "${VAULT_IMAGE:-}" != "hashicorp/vault:2.2.2" ]]; then
- echo "ERROR: This lab baseline expects hashicorp/vault:2.2.2." >&2
+if [[ "${VAULT_IMAGE:-}" != "hashicorp/vault:2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6" ]]; then
+ echo "ERROR: This lab baseline expects hashicorp/vault:2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6." >&2
  exit 1
 fi
 if [[ ! "${VAULT_DEV_ROOT_TOKEN_ID:-}" =~ ^[a-f0-9]{64}$ ]]; then
