@@ -25,3 +25,11 @@ The authoritative lab specifications and executable assets live in the repositor
 - [L03-02 — Dependency and SCA review](https://github.com/msellamiTN/DevSecOps-courses/tree/module-03-application-security/labs/L03-02-dependency-sca)
 - [L03-03 — DAST with OWASP ZAP](https://github.com/msellamiTN/DevSecOps-courses/tree/module-03-application-security/labs/L03-03-dast-zap)
 - [Instructor guide](https://github.com/msellamiTN/DevSecOps-courses/blob/module-03-application-security/instructor/module-03-facilitator-guide.md)
+
+## Module 04 — BUILDING
+
+- [Module 04 specification](module-04-supply-chain.md)
+- [L04-01 — SBOM generation and validation](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-01-sbom-engineering)
+- [L04-02 — Cosign signing and verification](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-02-cosign-signing)
+- [L04-03 — Provenance and attestations](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-03-provenance-attestations)
+- [Instructor guide](https://github.com/msellamiTN/DevSecOps-courses/blob/module-04-supply-chain-security/instructor/module-04-facilitator-guide.md)

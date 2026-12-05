@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Data2AI DevSecOps Release Evidence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["artifact", "source", "sboms", "signature", "provenance"],
+  "properties": {
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["digest"],
+      "properties": {
+        "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "revision"],
+      "properties": {
+        "repository": {"type": "string", "minLength": 1},
+        "revision": {"type": "string", "minLength": 7}
+      }
+    },
+    "sboms": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["subject_digest", "cyclonedx_sha256", "spdx_sha256"],
+      "properties": {
+        "subject_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "cyclonedx_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "spdx_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verified", "subject_digest", "signer_identity", "issuer", "verifier", "verifier_version"],
+      "properties": {
+        "verified": {"const": true},
+        "subject_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "signer_identity": {"type": "string", "minLength": 1},
+        "issuer": {"type": "string", "minLength": 1},
+        "verifier": {"type": "string", "minLength": 1},
+        "verifier_version": {"type": "string", "minLength": 1}
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verified", "subject_digest", "source_repository", "source_revision", "builder_identity", "issuer", "verifier", "verifier_version"],
+      "properties": {
+        "verified": {"const": true},
+        "subject_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "source_repository": {"type": "string", "minLength": 1},
+        "source_revision": {"type": "string", "minLength": 7},
+        "builder_identity": {"type": "string", "minLength": 1},
+        "issuer": {"type": "string", "minLength": 1},
+        "verifier": {"type": "string", "minLength": 1},
+        "verifier_version": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

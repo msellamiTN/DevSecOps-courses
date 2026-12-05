@@ -42,5 +42,6 @@ Every major lab follows:
 - Module 01: **VALIDATED (CI Linux reference profile)** with three executable labs and a digest-pinned Vault Compose environment. Not READY pending Windows/WSL2 and Linux workstation pilots, instructor review and cohort feedback.
 - Module 02: **VALIDATED (CI Linux reference profile)** — strict documentation build, 11 policy tests, positive/negative IaC scans, custom synthetic-secret detection, and hardened-container runtime checks passed in GitHub Actions run [#129](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47571809443). Not READY pending Windows/WSL2 and Linux learner-workstation pilots, instructor review and cohort feedback.
 - Module 03: **VALIDATED (GitHub-hosted Linux CI reference profile)** — Run [#152](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47577619122) passed strict docs, Vault E2E, Semgrep/SCA positive-negative fixtures and common gate, ZAP passive baseline, Module 02 checks, hardened container, CycloneDX/SPDX SBOM validation and evidence archive. Not READY pending instructor review, Windows/WSL2 and Linux workstation pilots, cohort feedback and verified learner cleanup.
-- Modules 00 and 04–05: **SCAFFOLD**.
+- Module 04: **BUILDING** — SBOM validator, tamper-detection tests, Cosign and provenance lab specifications added; CI signing/attestation integration remains pending.
+- Modules 00 and 05: **SCAFFOLD**.
 - Overall course: **BUILDING**. No module is READY based on documentation alone.

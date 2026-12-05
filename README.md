@@ -36,7 +36,7 @@ A completed lab requires evidence, not merely a successful command.
 | 01 | Secrets Management | Vault, identity, policies, rotation, workload integration | VALIDATED (CI) |
 | 02 | Container & IaC Security | Trivy, image hardening, configuration scanning | VALIDATED (CI) |
 | 03 | Application Security Engineering | Semgrep, pip-audit, ZAP, finding policy, CycloneDX/SPDX SBOM | VALIDATED (CI) |
-| 04 | Software Supply Chain Security | SBOM, signing, attestations, provenance | SCAFFOLD |
+| 04 | Software Supply Chain Security | SBOM, Cosign signing, provenance and attestations | BUILDING |
 | 05 | Secure CI/CD & Capstone | Security gates, policy, evidence, release controls | SCAFFOLD |
 
 See [the curriculum](docs/curriculum.md), [course specification](docs/course-specification.md), [learning architecture](docs/learning-architecture.md), and [assessment plan](docs/assessment-plan.md).
