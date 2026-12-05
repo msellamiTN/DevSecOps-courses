@@ -81,7 +81,7 @@ A finding is not closed because a scanner no longer reports it alone. The owner 
 
 ## Policy gate
 
-The training policy blocks unresolved Critical and High findings. Medium and Low findings are recorded for review. Secrets are always blocking. The gate is intentionally conservative and is not a substitute for human application-security review. The current normalizer maps Semgrep ERROR to HIGH and defaults dependency advisories without severity metadata to HIGH; calibrate source-specific severity mappings before production use.
+The training policy blocks Critical, High and UNKNOWN-severity findings. Medium, Low and Informational findings are recorded for review. Unknown or missing severity metadata fails closed. This gate does not replace a dedicated secrets scanner; secret detection is covered separately by Module 02. The gate is intentionally conservative and is not a substitute for human application-security review.
 
 ## Acceptance criteria
 
