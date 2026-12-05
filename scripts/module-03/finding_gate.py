@@ -37,7 +37,7 @@ def normalize(source: str, payload: dict) -> list[dict]:
     elif source == "zap":
         for site in payload.get("site", []):
             for alert in site.get("alerts", []):
-                risk = str(alert.get("riskdesc", "")).split()[0]
+                risk_text = str(alert.get("riskdesc") or "").strip()\n                risk = risk_text.split(maxsplit=1)[0] if risk_text else ""
                 findings.append({
                     "source": source, "id": str(alert.get("pluginid", alert.get("alert", "unknown"))),
                     "severity": severity_or_unknown(risk),
