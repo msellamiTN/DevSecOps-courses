@@ -18,7 +18,7 @@ The authoritative lab specifications and executable assets live in the repositor
 - [L02-03 — IaC Security](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L02-03-iac-security)
 - [Instructor guide](https://github.com/msellamiTN/DevSecOps-courses/blob/main/instructor/module-02-facilitator-guide.md)
 
-## Module 03 — BUILDING
+## Module 03 — VALIDATED (CI Linux reference profile; not READY)
 
 - [Module 03 specification](module-03-application-security.md)
 - [L03-01 — SAST with Semgrep](https://github.com/msellamiTN/DevSecOps-courses/tree/module-03-application-security/labs/L03-01-sast-semgrep)
