@@ -38,7 +38,7 @@ The root token is not mounted into the application container. The application re
 - L01-01 and L01-02 completed.
 - Vault container is running.
 - `.app-credentials/role_id` and `.app-credentials/secret_id` exist.
-- Docker BuildKit / Docker Compose v2 available.
+- Docker BuildKit / Docker Compose plugin available.
 
 ## 6. Starter Environment
 
