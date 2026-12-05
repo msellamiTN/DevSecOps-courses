@@ -75,7 +75,7 @@ jobs:
           python -m py_compile labs/L03-01-sast-semgrep/fixtures/vulnerable_app.py
           python -m py_compile labs/L03-01-sast-semgrep/fixtures/fixed_app.py
           python -m py_compile labs/L03-03-dast-zap/app/vulnerable_server.py
-          python -m py_compile scripts/module-03/finding_gate.py scripts/module_03_finding_gate.py
+          python -m py_compile scripts/module-03/finding_gate.py scripts/module-03/validate_fixture_gate.py scripts/module_03_finding_gate.py
           python -m unittest discover -s tests -p 'test_module03*.py' -v
           if git ls-files | grep -E '(^|/)(\.env$|\.app-credentials/|.*\.pem$|.*\.key$)'; then
             echo "Potential secret-bearing file is tracked." >&2
@@ -176,29 +176,7 @@ jobs:
           mkdir -p reports
           semgrep scan --config labs/L03-01-sast-semgrep/rules/python-security.yml --json --output reports/semgrep-vulnerable.json labs/L03-01-sast-semgrep/fixtures/vulnerable_app.py
           semgrep scan --config labs/L03-01-sast-semgrep/rules/python-security.yml --json --output reports/semgrep-fixed.json labs/L03-01-sast-semgrep/fixtures/fixed_app.py
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          vulnerable = json.loads(Path("reports/semgrep-vulnerable.json").read_text())
-          fixed = json.loads(Path("reports/semgrep-fixed.json").read_text())
-          vulnerable_count = len(vulnerable.get("results", []))
-          fixed_count = len(fixed.get("results", []))
-          if vulnerable_count < 1:
-              raise SystemExit("Semgrep did not detect the intentionally vulnerable positive fixture.")
-          if fixed_count != 0:
-              raise SystemExit(f"Semgrep reported {fixed_count} finding(s) in the fixed negative fixture.")
-          print(f"PASS: Semgrep positive fixture findings={vulnerable_count}; fixed fixture findings={fixed_count}")
-          PY
-          set +e
-          python scripts/module-03/finding_gate.py --source semgrep --report reports/semgrep-vulnerable.json --output reports/semgrep-vulnerable-normalized.json
-          vulnerable_gate_status=$?
-          set -e
-          if [ "$vulnerable_gate_status" -ne 1 ]; then
-            echo "Expected common policy gate to block the vulnerable Semgrep fixture; got $vulnerable_gate_status." >&2
-            exit 1
-          fi
-          python scripts/module-03/finding_gate.py --source semgrep --report reports/semgrep-fixed.json --output reports/semgrep-fixed-normalized.json
-          echo "PASS: common finding gate blocks vulnerable Semgrep fixture and accepts fixed fixture"
+          python scripts/module-03/validate_fixture_gate.py --source semgrep --positive reports/semgrep-vulnerable.json --negative reports/semgrep-fixed.json --positive-output reports/semgrep-vulnerable-normalized.json --negative-output reports/semgrep-fixed-normalized.json
 
       - name: Run Module 03 pip-audit positive and negative dependency scans
         shell: bash
@@ -216,35 +194,7 @@ jobs:
             exit 1
           fi
           pip-audit -r labs/L03-02-dependency-sca/fixtures/requirements.baseline.txt --format=json --output reports/sca-baseline.json
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          def findings(path):
-              report = json.loads(Path(path).read_text())
-              dependencies = report.get("dependencies")
-              if not isinstance(dependencies, list):
-                  raise SystemExit(f"Unexpected pip-audit JSON schema in {path}")
-              return [(dep.get("name"), dep.get("version"), vuln.get("id"))
-                      for dep in dependencies
-                      for vuln in (dep.get("vulns") or [])]
-          insecure = findings("reports/sca-insecure.json")
-          baseline = findings("reports/sca-baseline.json")
-          if not insecure:
-              raise SystemExit("pip-audit did not detect the vulnerable positive dependency fixture.")
-          if baseline:
-              raise SystemExit(f"pip-audit reported {len(baseline)} finding(s) in the patched baseline fixture.")
-          print(f"PASS: pip-audit vulnerable fixture findings={len(insecure)}; patched baseline findings=0")
-          PY
-          set +e
-          python scripts/module-03/finding_gate.py --source pip-audit --report reports/sca-insecure.json --output reports/sca-insecure-normalized.json
-          insecure_gate_status=$?
-          set -e
-          if [ "$insecure_gate_status" -ne 1 ]; then
-            echo "Expected common policy gate to block vulnerable SCA fixture; got $insecure_gate_status." >&2
-            exit 1
-          fi
-          python scripts/module-03/finding_gate.py --source pip-audit --report reports/sca-baseline.json --output reports/sca-baseline-normalized.json
-          echo "PASS: common finding gate blocks vulnerable SCA fixture and accepts patched baseline"
+          python scripts/module-03/validate_fixture_gate.py --source pip-audit --positive reports/sca-insecure.json --negative reports/sca-baseline.json --positive-output reports/sca-insecure-normalized.json --negative-output reports/sca-baseline-normalized.json
 
       - name: Run Module 03 OWASP ZAP passive baseline scan
         shell: bash
