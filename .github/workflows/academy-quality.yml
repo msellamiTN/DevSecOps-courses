@@ -41,20 +41,31 @@ jobs:
           test -f docs/assessment-plan.md
           test -f docs/lab-standard.md
           test -f docs/module-01-vault-secrets.md
+          test -f docs/module-02-container-iac-security.md
           test -f instructor/module-01-facilitator-guide.md
           test -f labs/L01-01-vault-deployment/README.md
           test -f labs/L01-02-vault-approle-policy/README.md
           test -f labs/L01-03-vault-app-integration/README.md
           test -f labs/module-01-vault/compose.yaml
+          test -f labs/L02-01-container-scanning/README.md
+          test -f labs/L02-01-container-scanning/fixtures/secret-example.txt
+          test -f labs/L02-02-container-hardening/README.md
+          test -f labs/L02-02-container-hardening/starter/Dockerfile
+          test -f labs/L02-02-container-hardening/starter/app.py
+          test -f labs/L02-03-iac-security/README.md
+          test -f labs/L02-03-iac-security/starter/terraform/main.tf
+          test -f labs/L02-03-iac-security/starter/kubernetes/deployment.yaml
+          test -f instructor/module-02-facilitator-guide.md
           while IFS= read -r -d '' script; do
             bash -n "$script"
           done < <(find labs -type f -name '*.sh' -print0)
           python -m py_compile labs/module-01-vault/app/app.py
+          python -m py_compile labs/L02-02-container-hardening/starter/app.py
           if git ls-files | grep -E '(^|/)(\.env$|\.app-credentials/|.*\.pem$|.*\.key$)'; then
             echo "Potential secret-bearing file is tracked." >&2
             exit 1
           fi
-          echo "RESULT: ACADEMY SOURCE QUALITY PASS"
+          echo "RESULT: ACADEMY SOURCE QUALITY PASS (Module 02 assets present; scanner/runtime validation remains BUILDING)"
 
       - name: Validate Vault Compose model
         shell: bash
