@@ -1,32 +1,174 @@
-# Module 01 — Secrets Management with HashiCorp Vault
+# Module 01 — Secrets Management Engineering with HashiCorp Vault
 
-> **Status:** SCAFFOLD · **Target duration:** 6 hours · **Level:** Foundation / Practitioner
+> **Status:** BUILDING · **Target duration:** 6 hours · **Level:** Foundation / Practitioner
 
-## Mission
-Replace embedded credentials and unmanaged configuration secrets with controlled, auditable secret retrieval.
+## 1. Mission
 
-## Competencies
-Learners can explain Vault's architecture and trust model, configure a secrets engine and authentication method, write least-privilege policies, retrieve secrets from an application and describe rotation and revocation.
+Engineer a secure secret lifecycle for a containerized application: provision a secrets service, define access policy, authenticate a workload, retrieve a secret at runtime, revoke its short-lived token and prove that unauthorized access is denied.
 
-## Lesson sequence
-1. Secret lifecycle, threat scenarios and common leakage paths.
-2. Vault architecture: server, storage, seal/unseal, tokens and namespaces (conceptual).
-3. KV secrets engine, policies and token capabilities.
-4. Authentication methods and machine identity.
-5. Dynamic secrets, leases, renewal and revocation.
-6. Workload integration patterns: environment injection, agent/sidecar and Kubernetes auth.
-7. Audit devices, operational safeguards and failure diagnosis.
+## 2. Business scenario — SecureBank
 
-## Labs
-- L01-01 — Deploy Vault in an isolated local environment.
-- L01-02 — Configure authentication, policies and KV.
-- L01-03 — Integrate a containerized application with Vault.
+SecureBank operates a transaction API and several internal services. Database and payment integration credentials must not be embedded in source code, Docker images, deployment manifests or logs. Each workload must receive only the secrets required for its function.
 
-## Evidence
-A policy file, sanitized Vault configuration, successful application retrieval evidence, and proof that a denied identity cannot access a protected path.
+The module uses synthetic records and an isolated local Vault development server. It does not use real banking data, cloud identities or production credentials.
 
-## Exit criteria
-Learner can justify the chosen authentication and secret-delivery pattern, explain token lifecycle and demonstrate least privilege.
+## 3. Learning outcomes
 
-## Safety boundary
-Use a local development server only for introductory exercises. Development mode is not a production deployment pattern. Never place real credentials in lab files or logs.
+Learners will be able to:
+1. Explain Vault's architecture, API, storage, seal/unseal and authentication model.
+2. Distinguish a disposable development server from a production deployment.
+3. Enable and use the KV v2 secrets engine.
+4. Author least-privilege ACL policies using correct KV v2 API paths.
+5. Configure AppRole machine authentication with bounded SecretID and token lifetimes.
+6. Integrate a containerized application with Vault at runtime.
+7. Demonstrate permitted and denied operations with evidence.
+8. Explain secret delivery risks, rotation, revocation and workload identity alternatives.
+
+## 4. Architecture
+
+```mermaid
+flowchart TB
+  subgraph Platform["Data2AI local training platform"]
+    Admin["Lab operator"]
+    Vault["Vault 2.2.2 dev server"]
+    KV["KV v2 secrets"]
+    Policy["ACL policy: app-read"]
+    Auth["AppRole authentication"]
+    App["SecureBank application"]
+    Creds["Local one-use SecretID file"]
+    Admin -->|bootstrap only| Vault
+    Vault --> KV
+    Vault --> Policy
+    Vault --> Auth
+    Creds -->|read-only mount| App
+    App -->|RoleID + SecretID| Auth
+    Auth -->|15m client token| App
+    App -->|read exact path| Policy
+    Policy -->|allow| KV
+    Policy -.->|deny unrelated path| KV
+  end
+```
+
+## 5. Security design
+
+| Control | Training implementation | Security intent |
+|---|---|---|
+| Secret storage | Vault KV v2 | Centralized versioned secret storage |
+| Workload authentication | AppRole | Machine authentication, separated from root administration |
+| SecretID | 10-minute TTL, one use | Limit credential exposure window |
+| Client token | 15-minute TTL, 1-hour maximum | Bound application access |
+| ACL | Read one exact KV v2 data path | Least privilege |
+| Network | Host loopback binding | Keep the lab API local |
+| Credential delivery | Ignored local file, read-only mount | Keep credentials outside image layers |
+| Container | Non-root, read-only root filesystem, dropped capabilities | Reduce application container privileges |
+| Token lifecycle | Revoke self after retrieval | Minimize token lifetime |
+| Evidence | Password/token redaction | Avoid secondary disclosure |
+
+## 6. Important production distinction
+
+The shared lab environment intentionally uses Vault development mode:
+- in-memory storage and ephemeral state;
+- automatic initialization and unseal;
+- a generated development root token;
+- no production TLS, HA, durable storage, audit configuration, backup or recovery design.
+
+It is deliberately unsuitable for production. Production architecture requires a supported storage and HA design, TLS, secure seal/unseal, identity integration, audit devices, backup and restore tests, monitoring, upgrade procedures, disaster recovery and operational ownership.
+
+AppRole is used to teach machine identity. Its SecretID delivery remains a critical trust boundary. In production, evaluate Kubernetes auth, JWT/OIDC, cloud workload identity or SPIFFE-based identity where available. If AppRole is selected, engineer response wrapping, secure delivery, rotation, revocation and monitoring.
+
+## 7. Lesson plan
+
+| Lesson | Focus | Target time |
+|---|---|---:|
+| 01.1 | Secrets threat model and Vault architecture | 45 min |
+| 01.2 | Development environment and Vault lifecycle | 60 min |
+| 01.3 | KV v2, versioning and policy path model | 60 min |
+| 01.4 | AppRole, SecretID, client tokens and TTL | 75 min |
+| 01.5 | Runtime application integration and token revocation | 75 min |
+| 01.6 | Break/Fix, troubleshooting, challenge and review | 45 min |
+| **Total** | | **6 hours** |
+
+## 8. Practical labs
+
+### L01-01 — Deploy Vault in an Isolated Lab
+Deploy the pinned Vault image, inspect health and status, verify loopback binding, reproduce a controlled service failure and clean up.
+
+[Open L01-01](../labs/L01-01-vault-deployment/README.md)
+
+### L01-02 — Configure KV v2, AppRole and Least-Privilege Policies
+Create synthetic secrets, configure a narrowly scoped ACL policy, issue a one-use SecretID and prove allowed and denied access.
+
+[Open L01-02](../labs/L01-02-vault-approle-policy/README.md)
+
+### L01-03 — Integrate a Containerized Application with Vault
+Authenticate a non-root application container, retrieve a KV v2 secret at runtime, redact the value and revoke the client token.
+
+[Open L01-03](../labs/L01-03-vault-app-integration/README.md)
+
+## 9. Shared executable environment
+
+The shared Compose environment and scripts are in [`labs/module-01-vault/`](../labs/module-01-vault/README.md).
+
+Start:
+
+```bash
+cd labs/module-01-vault
+./scripts/start.sh
+```
+
+Configure and validate:
+
+```bash
+./scripts/configure-approle.sh
+./scripts/validate-approle.sh
+```
+
+Run the application:
+
+```bash
+docker compose --profile application build app
+docker compose --profile application run --rm app
+```
+
+Cleanup:
+
+```bash
+./scripts/cleanup.sh
+```
+
+## 10. Assessment and evidence
+
+| Assessment | Evidence |
+|---|---|
+| Architecture understanding | Learner explains trust boundaries and dev/prod differences |
+| Vault deployment | Health, status and loopback binding |
+| Policy engineering | Policy file and positive/negative access tests |
+| Workload authentication | AppRole login evidence without token disclosure |
+| Runtime integration | Application output with redacted password |
+| Token lifecycle | Self-revocation evidence |
+| Break/Fix | Root cause, repair and retest |
+| Challenge | Independent role/policy design with negative tests |
+
+## 11. Knowledge check
+
+1. What is the difference between a SecretID and a Vault client token?
+2. Why does a KV v2 read policy use `secret/data/...`?
+3. Why is a root token not an application credential?
+4. What does a one-use SecretID protect against, and what does it not protect against?
+5. Does a valid Vault token imply access to every mounted secret?
+6. Why should the application revoke its token after the required operation?
+7. Which production controls are absent from this development-mode lab?
+
+## 12. Definition of Done
+
+Module 01 can be promoted to VALIDATED only after the shared Compose environment and all three labs execute successfully on the declared learner workstation, including positive and negative policy tests, application integration, token revocation and cleanup. READY additionally requires instructor materials, independent challenge solutions, rubric, troubleshooting review and pilot evidence.
+
+## 13. Official references
+
+- [Vault 2.x release notes](https://developer.hashicorp.com/vault/docs/updates/release-notes)
+- [Vault installation](https://developer.hashicorp.com/vault/install)
+- [Vault development server](https://developer.hashicorp.com/vault/docs/concepts/dev-server)
+- [KV v2 secrets engine](https://developer.hashicorp.com/vault/docs/secrets/kv/kv-v2)
+- [Vault policies](https://developer.hashicorp.com/vault/docs/concepts/policies)
+- [AppRole authentication](https://developer.hashicorp.com/vault/docs/auth/approle)
+- [Vault important changes](https://developer.hashicorp.com/vault/docs/updates/important-changes)
