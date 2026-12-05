@@ -14,7 +14,7 @@ if ! docker info >/dev/null 2>&1; then
  exit 1
 fi
 if ! docker compose version >/dev/null 2>&1; then
- echo "ERROR: Docker Compose v2 is required." >&2
+ echo "ERROR: Docker Compose plugin is required." >&2
  exit 1
 fi
 if ! command -v openssl >/dev/null 2>&1; then
