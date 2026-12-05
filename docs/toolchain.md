@@ -9,7 +9,7 @@ A course toolchain is a tested compatibility set, not a list of latest-version g
 | Git | Source control | Supported current stable release |
 | Docker Engine/Desktop | Local container runtime | Pin tested release in each lab release |
 | Docker Compose v2 | Multi-container orchestration | Verify plugin availability |
-| HashiCorp Vault | Secrets management | Pin tested image and CLI versions |
+| HashiCorp Vault | Secrets management | Module 01 baseline: `hashicorp/vault:2.2.2`; verify the image digest in CI and pilot before READY |
 | Trivy | Vulnerability, secret and misconfiguration scanning | Pin tested release and record DB metadata |
 | Semgrep | SAST | Pin tested CLI and rule set |
 | OWASP ZAP | DAST | Pin tested image/version; target isolated app only |
