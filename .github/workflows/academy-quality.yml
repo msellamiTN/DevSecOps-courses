@@ -166,6 +166,29 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/trivy" --version
 
+      - name: Run Module 03 Semgrep positive and negative scan
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python -m pip install "semgrep==1.188.0"
+          semgrep --version
+          mkdir -p reports
+          semgrep scan --config labs/L03-01-sast-semgrep/rules/python-security.yml --json --output reports/semgrep-vulnerable.json labs/L03-01-sast-semgrep/fixtures/vulnerable_app.py
+          semgrep scan --config labs/L03-01-sast-semgrep/rules/python-security.yml --json --output reports/semgrep-fixed.json labs/L03-01-sast-semgrep/fixtures/fixed_app.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          vulnerable = json.loads(Path("reports/semgrep-vulnerable.json").read_text())
+          fixed = json.loads(Path("reports/semgrep-fixed.json").read_text())
+          vulnerable_count = len(vulnerable.get("results", []))
+          fixed_count = len(fixed.get("results", []))
+          if vulnerable_count < 1:
+              raise SystemExit("Semgrep did not detect the intentionally vulnerable positive fixture.")
+          if fixed_count != 0:
+              raise SystemExit(f"Semgrep reported {fixed_count} finding(s) in the fixed negative fixture.")
+          print(f"PASS: Semgrep positive fixture findings={vulnerable_count}; fixed fixture findings={fixed_count}")
+          PY
+
       - name: Run Module 02 deterministic policy tests
         shell: bash
         run: |
