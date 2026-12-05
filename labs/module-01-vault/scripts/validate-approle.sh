@@ -18,9 +18,25 @@ set -a
 set +a
 
 role_id="$(<.app-credentials/role_id)"
-secret_id="$(<.app-credentials/secret_id)"
+test_secret_id=""
+app_token=""
 
-login_json="$(docker compose exec -T -e "VAULT_TOKEN=$VAULT_DEV_ROOT_TOKEN_ID" vault vault write -format=json auth/approle/login "role_id=$role_id" "secret_id=$secret_id")"
+cleanup_test_identity() {
+  if [[ -n "$test_secret_id" ]]; then
+    docker compose exec -T -e "VAULT_TOKEN=$VAULT_DEV_ROOT_TOKEN_ID" vault \
+      vault write auth/approle/role/securebank-app/secret-id/destroy "secret_id=$test_secret_id" >/dev/null 2>&1 || true
+  fi
+  unset app_token test_secret_id
+}
+trap cleanup_test_identity EXIT
+
+echo "Creating a temporary one-use SecretID for validation (the application SecretID is preserved)..."
+test_secret_json="$(docker compose exec -T -e "VAULT_TOKEN=$VAULT_DEV_ROOT_TOKEN_ID" vault \
+  vault write -format=json -f auth/approle/role/securebank-app/secret-id)"
+test_secret_id="$(printf '%s' "$test_secret_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["secret_id"])')"
+
+login_json="$(docker compose exec -T -e "VAULT_TOKEN=$VAULT_DEV_ROOT_TOKEN_ID" vault \
+  vault write -format=json auth/approle/login "role_id=$role_id" "secret_id=$test_secret_id")"
 app_token="$(printf '%s' "$login_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["auth"]["client_token"])')"
 
 echo "Checking allowed access to the database secret..."
@@ -35,3 +51,4 @@ fi
 echo "PASS: unrelated payment secret access denied"
 
 echo "RESULT: APPROLE LEAST-PRIVILEGE VALIDATION PASS"
+echo "The application's separate one-use SecretID remains available for L01-03."
