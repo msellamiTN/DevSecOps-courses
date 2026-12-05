@@ -87,6 +87,10 @@ Total: 420 minutes. Adjust after pilot timing.
 
 Fail if learner scans unauthorized public/production targets, commits real credentials, treats unavailable scanner/DB as clean, uses broad ignore rules, claims detections without report evidence, deploys fixtures to a cloud account, or fails cleanup.
 
+## Automated validation design
+
+The CI reference profile pins Trivy 0.77.0, verifies the release archive checksum, runs deterministic policy-gate unit tests, expects the intentionally insecure IaC fixture and synthetic secret fixture to produce findings, scans the remediated IaC, builds the digest-pinned non-root container, and exercises it with a read-only root filesystem, dropped capabilities and no-new-privileges. Vulnerability scan counts are informational because the DB snapshot changes. A CI failure caused by scanner/database unavailability is an execution failure, not a clean security result.
+
 ## Pilot acceptance
 
 Before READY, run clean Linux and Windows/WSL2 pilots. Record Trivy version, DB metadata, Docker version, image digests, scan duration, report output, runtime checks, IaC findings, Break/Fix, cleanup and learner feedback.
