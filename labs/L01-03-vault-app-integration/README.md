@@ -71,7 +71,7 @@ The application:
 5. validates required fields;
 6. prints the username and redacts the password.
 
-The SecretID is configured for one use. After the application authenticates successfully, that SecretID cannot be reused. To repeat the exercise, run `./scripts/configure-approle.sh` to rotate the local SecretID, then rerun the application.
+The SecretID is configured for one use. After the application authenticates successfully, that SecretID cannot be reused. To repeat the exercise, run `bash ./scripts/configure-approle.sh` to rotate the local SecretID, then rerun the application.
 
 ## 9. VALIDATE — Evidence
 
@@ -102,7 +102,7 @@ Do not print or paste the real SecretID into the terminal transcript or evidence
 Restore credentials by rerunning:
 
 ```bash
-./scripts/configure-approle.sh
+bash ./scripts/configure-approle.sh
 docker compose --profile application run --rm app
 ```
 
@@ -136,7 +136,7 @@ The baseline application and Dockerfile are in `labs/module-01-vault/app/`. The 
 From `labs/module-01-vault/`:
 
 ```bash
-./scripts/cleanup.sh
+bash ./scripts/cleanup.sh
 ```
 
 The script attempts to revoke the local SecretID, removes containers, and deletes local credentials and the generated development token.
