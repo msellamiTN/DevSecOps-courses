@@ -43,4 +43,6 @@ jobs:
           test -f labs/L00-01-workstation-readiness/README.md
           test -x labs/L00-01-workstation-readiness/validation/preflight.sh || chmod +x labs/L00-01-workstation-readiness/validation/preflight.sh
           bash -n labs/L00-01-workstation-readiness/validation/preflight.sh
+          bash -n labs/L00-01-workstation-readiness/validation/test-preflight.sh
+          bash labs/L00-01-workstation-readiness/validation/test-preflight.sh
           echo "RESULT: ACADEMY ARTIFACT CHECK PASS"
