@@ -75,6 +75,6 @@ nav:
   - Engineering:
       - Threat Model: threat-model.md
       - Quality Gates: quality-gates.md
-      - Lab Template: templates/lab-template.md
+      - Lab Template: lab-template.md
 
 strict: true
