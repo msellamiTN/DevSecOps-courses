@@ -29,8 +29,14 @@ vault_kv_put() {
   local path="$1"
   local key="$2"
   local value="$3"
-  printf '%s' "$value" | docker compose exec -T vault \
-    sh -c 'export VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID"; exec vault kv put "$1" "$2=-"' vault-kv-put "$path" "$key"
+  local additional_field="${4:-}"
+  if [[ -n "$additional_field" ]]; then
+    printf '%s' "$value" | docker compose exec -T vault \
+      sh -c 'export VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID"; exec vault kv put "$1" "$2=-" "$3"' vault-kv-put "$path" "$key" "$additional_field"
+  else
+    printf '%s' "$value" | docker compose exec -T vault \
+      sh -c 'export VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID"; exec vault kv put "$1" "$2=-"' vault-kv-put "$path" "$key"
+  fi
 }
 
 echo "Enabling KV v2 at secret/ if it is not already mounted..."
@@ -41,9 +47,8 @@ fi
 echo "Writing synthetic SecureBank training records..."
 db_password="$(openssl rand -hex 16)"
 payments_key="$(openssl rand -hex 16)"
-vault_kv_put secret/securebank/db password "$db_password" >/dev/null
+vault_kv_put secret/securebank/db password "$db_password" username=app_reader >/dev/null
 vault_kv_put secret/securebank/payments api_key "$payments_key" >/dev/null
-vault_cli kv put secret/securebank/db username=app_reader >/dev/null
 unset db_password payments_key
 
 echo "Writing the least-privilege application policy..."
