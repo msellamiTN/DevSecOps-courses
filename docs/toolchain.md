@@ -13,7 +13,8 @@ A course toolchain is a tested compatibility set, not a list of latest-version g
 | Trivy | Vulnerability, secret and misconfiguration scanning | Module 02 validated CI candidate: **0.77.0**, release 2026-12-01; Linux binary downloaded from official release and SHA-256 checked against the release checksum manifest. Positive/negative IaC, custom secret detection and hardened-container runtime checks passed on the GitHub-hosted Linux reference profile (2026-12-05) |
 | Semgrep | SAST | Module 03: CLI **1.188.0** selected and pinned for the CI positive/negative fixture scan; validation is pending on the latest workflow run; workstation compatibility is not certified |
 | OWASP ZAP | DAST | Module 03: local-only passive baseline exercise; resolve and record an immutable image digest before cohort delivery |
-| pip-audit | SCA | Module 03: dependency audit example; record CLI version and advisory DB timestamp; advisory results are time-dependent |\n| CycloneDX / SPDX tooling | SBOM | Record generator and format versions |
+| pip-audit | SCA | Module 03: dependency audit example; pin a tested CLI and record advisory DB timestamp before cohort delivery; results are time-dependent |
+| CycloneDX / SPDX tooling | SBOM | Record generator and format versions |
 | Cosign | Artifact signing and verification | Pin tested version and key/identity model |
 | Python application base | SecureBank sample app | `python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016` |
 | MkDocs Material | Learning portal | Pinned in requirements-docs.txt |
