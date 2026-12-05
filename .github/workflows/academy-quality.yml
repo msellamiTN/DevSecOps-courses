@@ -48,7 +48,7 @@ jobs:
           test -f labs/L01-03-vault-app-integration/README.md
           test -f labs/module-01-vault/compose.yaml
           test -f labs/L02-01-container-scanning/README.md
-          test -f labs/L02-01-container-scanning/fixtures/secret-example.txt
+          test -f labs/L02-01-container-scanning/fixtures/secret-example.conf
           test -f labs/L02-02-container-hardening/README.md
           test -f labs/L02-02-container-hardening/starter/Dockerfile
           test -f labs/L02-02-container-hardening/starter/app.py
