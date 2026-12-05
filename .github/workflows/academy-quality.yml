@@ -188,6 +188,16 @@ jobs:
           if fixed_count != 0:
               raise SystemExit(f"Semgrep reported {fixed_count} finding(s) in the fixed negative fixture.")
           print(f"PASS: Semgrep positive fixture findings={vulnerable_count}; fixed fixture findings={fixed_count}")
+          set +e
+          python scripts/module-03/finding_gate.py --source semgrep --report reports/semgrep-vulnerable.json --output reports/semgrep-vulnerable-normalized.json
+          vulnerable_gate_status=$?
+          set -e
+          if [ "$vulnerable_gate_status" -ne 1 ]; then
+            echo "Expected common policy gate to block the vulnerable Semgrep fixture; got $vulnerable_gate_status." >&2
+            exit 1
+          fi
+          python scripts/module-03/finding_gate.py --source semgrep --report reports/semgrep-fixed.json --output reports/semgrep-fixed-normalized.json
+          echo "PASS: common finding gate blocks vulnerable Semgrep fixture and accepts fixed fixture"
           PY
 
       - name: Run Module 03 pip-audit positive and negative dependency scans
@@ -225,6 +235,16 @@ jobs:
               raise SystemExit(f"pip-audit reported {len(baseline)} finding(s) in the patched baseline fixture.")
           print(f"PASS: pip-audit vulnerable fixture findings={len(insecure)}; patched baseline findings=0")
           PY
+          set +e
+          python scripts/module-03/finding_gate.py --source pip-audit --report reports/sca-insecure.json --output reports/sca-insecure-normalized.json
+          insecure_gate_status=$?
+          set -e
+          if [ "$insecure_gate_status" -ne 1 ]; then
+            echo "Expected common policy gate to block vulnerable SCA fixture; got $insecure_gate_status." >&2
+            exit 1
+          fi
+          python scripts/module-03/finding_gate.py --source pip-audit --report reports/sca-baseline.json --output reports/sca-baseline-normalized.json
+          echo "PASS: common finding gate blocks vulnerable SCA fixture and accepts patched baseline"
 
       - name: Run Module 03 OWASP ZAP passive baseline scan
         shell: bash
