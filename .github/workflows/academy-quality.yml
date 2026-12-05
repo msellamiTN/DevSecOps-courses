@@ -208,7 +208,7 @@ jobs:
           python scripts/module-02/policy_gate.py --report reports/iac-remediated.json --exceptions scripts/module-02/exceptions.example.json
 
           echo "=== SYNTHETIC SECRET POSITIVE TEST ==="
-          trivy fs --scanners secret --format json --output reports/secret-fixture.json labs/L02-01-container-scanning/fixtures
+          trivy fs --secret-config labs/L02-01-container-scanning/fixtures/trivy-secret.yaml --scanners secret --format json --output reports/secret-fixture.json labs/L02-01-container-scanning/fixtures
           python - <<'PY'
           import json
           from pathlib import Path
