@@ -1,6 +1,6 @@
 # Module 02 — Container & Infrastructure-as-Code Security Engineering
 
-> **Status:** BUILDING · **Target duration:** 7 hours · **Level:** Practitioner
+> **Status:** VALIDATED (CI Linux reference profile) · **Target duration:** 7 hours · **Level:** Practitioner
 
 ## Mission
 
