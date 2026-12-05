@@ -188,6 +188,7 @@ jobs:
           if fixed_count != 0:
               raise SystemExit(f"Semgrep reported {fixed_count} finding(s) in the fixed negative fixture.")
           print(f"PASS: Semgrep positive fixture findings={vulnerable_count}; fixed fixture findings={fixed_count}")
+          PY
           set +e
           python scripts/module-03/finding_gate.py --source semgrep --report reports/semgrep-vulnerable.json --output reports/semgrep-vulnerable-normalized.json
           vulnerable_gate_status=$?
@@ -198,7 +199,6 @@ jobs:
           fi
           python scripts/module-03/finding_gate.py --source semgrep --report reports/semgrep-fixed.json --output reports/semgrep-fixed-normalized.json
           echo "PASS: common finding gate blocks vulnerable Semgrep fixture and accepts fixed fixture"
-          PY
 
       - name: Run Module 03 pip-audit positive and negative dependency scans
         shell: bash
