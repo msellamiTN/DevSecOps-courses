@@ -4,7 +4,7 @@
 
 ## Objective
 
-Sign and verify an immutable container artifact with Cosign, then demonstrate that verification is not a vulnerability verdict.
+Export a deterministic training artifact from the hardened image, sign and verify its exact bytes with Cosign, then demonstrate that verification is not a vulnerability verdict.
 
 ## Safety
 
@@ -21,27 +21,29 @@ cosign generate-key-pair
 
 The command creates a private key and public key. Store the private key in a temporary directory with restrictive permissions; never commit it.
 
-## Step 2 — Record the artifact digest
+## Step 2 — Export the artifact bytes
 
 ~~~bash
 docker image inspect securebank-api:hardened-ci --format '{{.Id}}'
+docker save securebank-api:hardened-ci -o securebank-image.tar
+sha256sum securebank-image.tar
 ~~~
 
-For registry-backed exercises, resolve and use the immutable registry digest rather than a mutable tag. The image and signature must refer to the same subject.
+Record the image ID and archive SHA-256 separately. The archive is the exact payload signed in this local-key exercise; it is not an OCI registry image signature.
 
-## Step 3 — Sign and verify
+## Step 3 — Sign and verify the exact payload
 
 ~~~bash
-cosign sign --key cosign.key securebank-api:hardened-ci
-cosign verify --key cosign.pub securebank-api:hardened-ci
+cosign sign-blob --key cosign.key --bundle securebank-image.bundle.json securebank-image.tar
+cosign verify-blob --key cosign.pub --bundle securebank-image.bundle.json securebank-image.tar
 ~~~
 
-Depending on the installed Cosign version and registry transport, local daemon images may require an OCI-layout or disposable local registry workflow. Follow the version-pinned instructor path; do not silently switch to a public registry.
+The bundle and payload must be retained together. For a production-style OCI image signature, use a private TLS-enabled training registry or a controlled keyless CI exercise; pin the registry image digest and verify the exact subject digest. Never route learner artifacts to a public registry.
 
 ## Step 4 — Tamper and negative verification
 
-- Create a modified image with a different digest.
-- Verify it against the original signature; verification must fail.
+- Create a modified copy of the archive with a different SHA-256.
+- Verify the modified archive against the original bundle; verification must fail.
 - Verify the original image using an unrelated public key; verification must fail.
 - Record the exact digest, signer key fingerprint, Cosign version and verification output.
 
