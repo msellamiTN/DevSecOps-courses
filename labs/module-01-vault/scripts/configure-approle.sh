@@ -5,22 +5,25 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 LAB_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 cd "$LAB_DIR"
 
-if [[ ! -f .env ]]; then
-  echo "ERROR: .env not found. Run ./scripts/start.sh first." >&2
-  exit 1
-fi
+for tool in docker openssl python3; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "ERROR: required tool not found: $tool" >&2; exit 1; }
+done
+[[ -f .env ]] || { echo "ERROR: .env not found. Run ./scripts/start.sh first." >&2; exit 1; }
+
 set -a
 # shellcheck disable=SC1091
 . ./.env
 set +a
 
-if ! docker compose ps --status running --services | grep -qx vault; then
+docker compose ps --status running --services | grep -qx vault || {
   echo "ERROR: Vault is not running. Run ./scripts/start.sh first." >&2
   exit 1
-fi
+}
 
+# Send the root token through stdin, not as a process argument.
 vault_cli() {
-  docker compose exec -T -e "VAULT_TOKEN=$VAULT_DEV_ROOT_TOKEN_ID" vault vault "$@"
+  printf '%s\n' "$VAULT_DEV_ROOT_TOKEN_ID" | docker compose exec -T vault \
+    sh -c 'IFS= read -r VAULT_TOKEN; export VAULT_TOKEN; exec vault "$@"' vault-cli "$@"
 }
 
 echo "Enabling KV v2 at secret/ if it is not already mounted..."
@@ -57,7 +60,8 @@ chmod 700 .app-credentials
 # Revoke the previously issued application SecretID before replacing it.
 if [[ -f .app-credentials/secret_id ]]; then
   previous_secret_id="$(<.app-credentials/secret_id)"
-  vault_cli write auth/approle/role/securebank-app/secret-id/destroy "secret_id=$previous_secret_id" >/dev/null 2>&1 || true
+  printf '%s\n%s\n' "$VAULT_DEV_ROOT_TOKEN_ID" "$previous_secret_id" | docker compose exec -T vault \
+    sh -c 'IFS= read -r VAULT_TOKEN; IFS= read -r SECRET_ID; export VAULT_TOKEN; exec vault write auth/approle/role/securebank-app/secret-id/destroy "secret_id=$SECRET_ID"' vault-cleanup >/dev/null 2>&1 || true
   unset previous_secret_id
 fi
 
