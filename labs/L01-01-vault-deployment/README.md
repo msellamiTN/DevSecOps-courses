@@ -40,7 +40,7 @@ The Vault port is bound to `127.0.0.1`, not `0.0.0.0` on the host. The developme
 - Git and Docker CLI.
 - Docker Engine/Desktop and Docker Compose v2.
 - Bash-compatible shell.
-- OpenSSL and Python 3 for local token/credential handling.
+- OpenSSL, Python 3 and curl for local token/credential handling and API checks.
 - Repository cloned locally.
 
 ## 6. Starter Environment
@@ -78,7 +78,6 @@ Inspect container state:
 
 ```bash
 docker compose ps
-docker compose logs --tail=50 vault
 ```
 
 Inspect Vault status:
@@ -93,7 +92,7 @@ Inspect the API health endpoint from the host:
 curl -i http://127.0.0.1:8200/v1/sys/health
 ```
 
-Do not copy the development root token into notes, chat, screenshots or Git.
+Vault development mode can emit the initial root token in startup output. Do not publish container logs or copy the token into notes, chat, screenshots or Git. If logs are required for diagnosis, inspect them locally and redact token values before sharing.
 
 ## 9. VALIDATE — Evidence
 
