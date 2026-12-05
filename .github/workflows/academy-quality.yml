@@ -64,6 +64,7 @@ jobs:
           test -f labs/L03-01-sast-semgrep/fixtures/fixed_app.py
           test -f labs/L03-02-dependency-sca/README.md
           test -f labs/L03-02-dependency-sca/fixtures/requirements.insecure.txt
+          test -f labs/L03-02-dependency-sca/fixtures/requirements.baseline.txt
           test -f labs/L03-03-dast-zap/README.md
           test -f labs/L03-03-dast-zap/app/vulnerable_server.py
           while IFS= read -r -d '' script; do
@@ -187,6 +188,42 @@ jobs:
           if fixed_count != 0:
               raise SystemExit(f"Semgrep reported {fixed_count} finding(s) in the fixed negative fixture.")
           print(f"PASS: Semgrep positive fixture findings={vulnerable_count}; fixed fixture findings={fixed_count}")
+          PY
+
+      - name: Run Module 03 pip-audit positive and negative dependency scans
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python -m pip install "pip-audit==2.10.1"
+          pip-audit --version
+          mkdir -p reports
+          set +e
+          pip-audit -r labs/L03-02-dependency-sca/fixtures/requirements.insecure.txt --format=json --output reports/sca-insecure.json
+          insecure_status=$?
+          set -e
+          if [ "$insecure_status" -ne 1 ]; then
+            echo "Expected pip-audit to return 1 for the deliberately vulnerable dependency fixture; got $insecure_status." >&2
+            exit 1
+          fi
+          pip-audit -r labs/L03-02-dependency-sca/fixtures/requirements.baseline.txt --format=json --output reports/sca-baseline.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          def findings(path):
+              report = json.loads(Path(path).read_text())
+              dependencies = report.get("dependencies")
+              if not isinstance(dependencies, list):
+                  raise SystemExit(f"Unexpected pip-audit JSON schema in {path}")
+              return [(dep.get("name"), dep.get("version"), vuln.get("id"))
+                      for dep in dependencies
+                      for vuln in (dep.get("vulns") or [])]
+          insecure = findings("reports/sca-insecure.json")
+          baseline = findings("reports/sca-baseline.json")
+          if not insecure:
+              raise SystemExit("pip-audit did not detect the vulnerable positive dependency fixture.")
+          if baseline:
+              raise SystemExit(f"pip-audit reported {len(baseline)} finding(s) in the patched baseline fixture.")
+          print(f"PASS: pip-audit vulnerable fixture findings={len(insecure)}; patched baseline findings=0")
           PY
 
       - name: Run Module 02 deterministic policy tests
