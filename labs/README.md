@@ -17,9 +17,9 @@ The lab catalogue is the executable core of D2AI-SEC-101. Each lab follows the [
 | L03-01 | Detect and remediate insecure source patterns | SAST | BUILDING |
 | L03-02 | Analyze vulnerable dependencies | SCA | BUILDING |
 | L03-03 | Run DAST against an isolated training application | DAST | BUILDING |
-| L04-01 | Generate and inspect CycloneDX and SPDX SBOMs | SBOM | SCAFFOLD |
-| L04-02 | Sign and verify a container artifact | Artifact integrity | SCAFFOLD |
-| L04-03 | Inspect provenance and attestations | Supply chain assurance | SCAFFOLD |
+| L04-01 | Generate and inspect CycloneDX and SPDX SBOMs | SBOM | BUILDING |
+| L04-02 | Sign and verify a container artifact | Artifact integrity | BUILDING |
+| L04-03 | Inspect provenance and attestations | Supply chain assurance | BUILDING |
 | L05-01 | Build a secure CI/CD pipeline with policy gates | Pipeline engineering | SCAFFOLD |
 | L05-02 | Capstone: SecureBank software delivery | Integrated engineering | SCAFFOLD |
 
