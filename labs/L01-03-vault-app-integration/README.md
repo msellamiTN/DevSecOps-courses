@@ -80,6 +80,7 @@ Expected output:
 ```text
 APPROLE_LOGIN: PASS
 KV_V2_READ: PASS
+TOKEN_REVOKE: PASS
 Database username: app_reader
 Database password: [REDACTED]
 ```
