@@ -8,7 +8,7 @@ Welcome to D2AI-SEC-101. This course is a build-first engineering journey throug
 
 ## Start here
 
-1. [Course charter](../COURSE.md)
+1. [Course charter](https://github.com/msellamiTN/DevSecOps-courses/blob/main/COURSE.md)
 2. [Curriculum and learning path](curriculum.md)
 3. [Prerequisites and environment readiness](prerequisites.md)
 4. [Learning architecture](learning-architecture.md)
