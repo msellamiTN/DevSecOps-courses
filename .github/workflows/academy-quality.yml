@@ -42,6 +42,7 @@ jobs:
           test -f docs/lab-standard.md
           test -f docs/module-01-vault-secrets.md
           test -f docs/module-02-container-iac-security.md
+          test -f docs/module-03-application-security.md
           test -f instructor/module-01-facilitator-guide.md
           test -f labs/L01-01-vault-deployment/README.md
           test -f labs/L01-02-vault-approle-policy/README.md
@@ -56,11 +57,25 @@ jobs:
           test -f labs/L02-03-iac-security/starter/terraform/main.tf
           test -f labs/L02-03-iac-security/starter/kubernetes/deployment.yaml
           test -f instructor/module-02-facilitator-guide.md
+          test -f instructor/module-03-facilitator-guide.md
+          test -f labs/L03-01-sast-semgrep/README.md
+          test -f labs/L03-01-sast-semgrep/rules/python-security.yml
+          test -f labs/L03-01-sast-semgrep/fixtures/vulnerable_app.py
+          test -f labs/L03-01-sast-semgrep/fixtures/fixed_app.py
+          test -f labs/L03-02-dependency-sca/README.md
+          test -f labs/L03-02-dependency-sca/fixtures/requirements.insecure.txt
+          test -f labs/L03-03-dast-zap/README.md
+          test -f labs/L03-03-dast-zap/app/vulnerable_server.py
           while IFS= read -r -d '' script; do
             bash -n "$script"
           done < <(find labs -type f -name '*.sh' -print0)
           python -m py_compile labs/module-01-vault/app/app.py
           python -m py_compile labs/L02-02-container-hardening/starter/app.py
+          python -m py_compile labs/L03-01-sast-semgrep/fixtures/vulnerable_app.py
+          python -m py_compile labs/L03-01-sast-semgrep/fixtures/fixed_app.py
+          python -m py_compile labs/L03-03-dast-zap/app/vulnerable_server.py
+          python -m py_compile scripts/module-03/finding_gate.py scripts/module_03_finding_gate.py
+          python -m unittest tests.test_module03_finding_gate -v
           if git ls-files | grep -E '(^|/)(\.env$|\.app-credentials/|.*\.pem$|.*\.key$)'; then
             echo "Potential secret-bearing file is tracked." >&2
             exit 1
