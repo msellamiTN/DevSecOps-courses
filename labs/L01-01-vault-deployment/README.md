@@ -38,7 +38,7 @@ The Vault port is bound to `127.0.0.1`, not `0.0.0.0` on the host. The developme
 ## 5. Prerequisites
 
 - Git and Docker CLI.
-- Docker Engine/Desktop and Docker Compose v2.
+- Docker Engine/Desktop and Docker Compose plugin.
 - Bash-compatible shell.
 - OpenSSL, Python 3 and curl for local token/credential handling and API checks.
 - Repository cloned locally.
