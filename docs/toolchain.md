@@ -10,7 +10,7 @@ A course toolchain is a tested compatibility set, not a list of latest-version g
 | Docker Engine/Desktop | Local container runtime | CI reference: Docker Engine 29.4.2 (2026-12-05); learner workstation compatibility remains a pilot gate |
 | Docker Compose | Multi-container orchestration | CI reference: v5.1.3 (2026-12-05); learner workstation compatibility remains a pilot gate |
 | HashiCorp Vault | Secrets management | Module 01 baseline: `hashicorp/vault:2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6`; resolved image digest captured and validated on CI Linux runner |
-| Trivy | Vulnerability, secret and misconfiguration scanning | Module 02 candidate: **0.77.0**, release 2026-12-01; Linux binary downloaded from official release and SHA-256 checked against the release checksum manifest. CI validation pending |
+| Trivy | Vulnerability, secret and misconfiguration scanning | Module 02 validated CI candidate: **0.77.0**, release 2026-12-01; Linux binary downloaded from official release and SHA-256 checked against the release checksum manifest. Positive/negative IaC, custom secret detection and hardened-container runtime checks passed on the GitHub-hosted Linux reference profile (2026-12-05) |
 | Semgrep | SAST | Pin tested CLI and rule set |
 | OWASP ZAP | DAST | Pin tested image/version; target isolated app only |
 | CycloneDX / SPDX tooling | SBOM | Record generator and format versions |
@@ -30,7 +30,7 @@ The hardened sample image uses a digest-pinned Python base image. The intentiona
 Before a course release, add a machine-readable toolchain manifest containing exact tested versions, image digests, installation commands, validation date and known compatibility constraints. Until then, tool versions are not certified by this repository.
 
 ## Module 02 validation profile
-Module 02 contains specifications, local synthetic fixtures, instructor reference configurations and deterministic policy tests. Trivy rule coverage, DB provenance, Docker build/runtime behavior and Windows/WSL2 pilot must pass before VALIDATED or READY. No cloud apply or public target scan is part of the labs.
+Module 02 is **VALIDATED for the GitHub-hosted Linux CI reference profile** (2026-12-05). Run #129 passed strict MkDocs, source checks, Vault E2E, 11 deterministic policy tests, Trivy positive/negative IaC checks, the synthetic custom-secret positive test, and hardened Docker build/runtime checks (non-root UID 10001, read-only root filesystem, dropped capabilities, no-new-privileges and healthy endpoint). Four redacted evidence reports were archived. Trivy CLI 0.77.0 and vulnerability DB metadata were recorded; vulnerability findings are snapshot-dependent and not a fixed acceptance count. This status does not certify Windows/WSL2 or learner Linux workstations and does not make the module READY. No cloud apply or public target scan is part of the labs.
 
 ## Module 01 validation profile
 The Academy quality workflow runs on GitHub-hosted `ubuntu-latest` and:
