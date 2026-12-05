@@ -141,3 +141,109 @@ jobs:
             exit 1
           fi
           echo "RESULT: VAULT MODULE BREAK/FIX AND END-TO-END PASS"
+
+      - name: Install checksum-verified Trivy
+        shell: bash
+        env:
+          TRIVY_VERSION: "0.77.0"
+        run: |
+          set -Eeuo pipefail
+          archive="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+          curl --fail --silent --show-error --location "${base}/${archive}" --output "/tmp/${archive}"
+          curl --fail --silent --show-error --location "${base}/trivy_${TRIVY_VERSION}_checksums.txt" --output /tmp/trivy-checksums.txt
+          grep "  ${archive}$" /tmp/trivy-checksums.txt > /tmp/trivy-selected-checksum.txt
+          test -s /tmp/trivy-selected-checksum.txt
+          (cd /tmp && sha256sum --check trivy-selected-checksum.txt)
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf "/tmp/${archive}" -C "$HOME/.local/bin" trivy
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/trivy" --version
+
+      - name: Run Module 02 deterministic policy tests
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python -m unittest discover -s tests -p 'test_module02_policy_gate.py' -v
+          python -m py_compile scripts/module-02/policy_gate.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          json.loads(Path("scripts/module-02/exceptions.example.json").read_text())
+          print("Module 02 exception policy JSON: valid")
+          PY
+
+      - name: Run Module 02 scanner and hardened-container integration
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p reports
+          trap 'docker rm -f securebank-api-ci >/dev/null 2>&1 || true; docker image rm securebank-api:hardened-ci >/dev/null 2>&1 || true; rm -rf reports' EXIT
+
+          echo "=== TRIVY VERSION AND DATABASE ==="
+          trivy --version
+          trivy image --download-db-only
+
+          echo "=== POSITIVE IaC FIXTURE TEST ==="
+          trivy config --format json --output reports/iac-starter.json labs/L02-03-iac-security/starter
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("reports/iac-starter.json").read_text())
+          findings = [
+              item
+              for result in report.get("Results", [])
+              for item in (result.get("Misconfigurations") or [])
+          ]
+          if not findings:
+              raise SystemExit("Expected the intentionally insecure IaC fixture to produce findings; inspect scanner rules/version.")
+          print(f"PASS: starter IaC produced {len(findings)} misconfiguration finding(s)")
+          PY
+
+          echo "=== REMEDIATED IaC POLICY GATE ==="
+          trivy config --format json --output reports/iac-remediated.json labs/L02-03-iac-security/solution
+          python scripts/module-02/policy_gate.py --report reports/iac-remediated.json --exceptions scripts/module-02/exceptions.example.json
+
+          echo "=== SYNTHETIC SECRET POSITIVE TEST ==="
+          trivy fs --scanners secret --format json --output reports/secret-fixture.json labs/L02-01-container-scanning/fixtures
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("reports/secret-fixture.json").read_text())
+          findings = [
+              item
+              for result in report.get("Results", [])
+              for item in (result.get("Secrets") or [])
+          ]
+          if not findings:
+              raise SystemExit("Expected synthetic secret fixture to be detected; scanner rule coverage must be reviewed.")
+          print(f"PASS: synthetic fixture produced {len(findings)} secret finding(s)")
+          PY
+
+          echo "=== HARDENED CONTAINER BUILD AND RUNTIME ==="
+          docker build --pull -t securebank-api:hardened-ci -f labs/L02-02-container-hardening/solution/Dockerfile labs/L02-02-container-hardening/starter
+          configured_user="$(docker image inspect securebank-api:hardened-ci --format '{{.Config.User}}')"
+          test "$configured_user" = "10001:10001"
+          docker run --detach --name securebank-api-ci --read-only --tmpfs /tmp:rw,noexec,nosuid,size=16m --cap-drop ALL --security-opt no-new-privileges:true -p 127.0.0.1:18080:8080 securebank-api:hardened-ci
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:18080/health >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:18080/health
+          runtime_user="$(docker exec securebank-api-ci id -u)"
+          test "$runtime_user" = "10001"
+          docker inspect securebank-api-ci --format 'Container health: {{.State.Health.Status}}' || true
+          docker image inspect securebank-api:hardened-ci --format 'Image ID: {{.Id}}'
+
+          echo "=== VULNERABILITY REPORT (INFORMATIONAL, DATABASE-SNAPSHOT DEPENDENT) ==="
+          trivy image --scanners vuln --format json --output reports/image-vulnerabilities.json securebank-api:hardened-ci
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("reports/image-vulnerabilities.json").read_text())
+          count = sum(len(result.get("Vulnerabilities") or []) for result in report.get("Results", []))
+          print(f"Vulnerability findings in this DB snapshot: {count}; no fixed count is asserted.")
+          PY
+          echo "RESULT: MODULE 02 POLICY, IaC, SECRET AND CONTAINER INTEGRATION PASS"
