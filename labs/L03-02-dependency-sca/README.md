@@ -37,7 +37,7 @@ On Windows PowerShell activate with `.venv\\Scripts\\Activate.ps1`. Tool install
 
 ## SBOM generation — image-level inventory
 
-The Academy CI workflow also generates two machine-readable inventories from the exact hardened image built and tested in the pipeline. Trivy 0.77.0 emits CycloneDX JSON and SPDX JSON; CI checks their document identity fields and requires non-empty component/package inventories. SHA-256 hashes are written to `reports/sbom.sha256` and all three files are retained in the workflow evidence artifact. Trivy supports both formats through its image command. <httpscape></escape>
+The Academy CI workflow also generates two machine-readable inventories from the exact hardened image built and tested in the pipeline. Trivy 0.77.0 emits CycloneDX JSON and SPDX JSON; CI checks their document identity fields and requires non-empty component/package inventories. SHA-256 hashes are written to `reports/sbom.sha256` and all three files are retained in the workflow evidence artifact. Trivy supports both formats through its image command. 
 
 Local example (after building the hardened image as `securebank-api:hardened-ci`):
 
