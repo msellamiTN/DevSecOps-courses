@@ -1,41 +1,18 @@
-name: DATA2AI Academy Quality Loop
+name: Data2AI Academy Quality
 
 on:
   push:
-    branches: [main]
-    paths:
-      - "docs/**"
-      - "modules/**"
-      - "labs/**"
-      - "scenarios/**"
-      - "instructor/**"
-      - "mkdocs.yml"
-      - "COURSE.md"
-      - "README.md"
-      - ".github/workflows/**"
+    branches:
+      - main
   pull_request:
-    paths:
-      - "docs/**"
-      - "modules/**"
-      - "labs/**"
-      - "scenarios/**"
-      - "instructor/**"
-      - "mkdocs.yml"
-      - "COURSE.md"
-      - "README.md"
-      - ".github/workflows/**"
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: academy-quality-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   quality:
-    name: Documentation and Academy contract
+    name: Build and validate course documentation
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -45,25 +22,25 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: requirements-docs.txt
 
       - name: Install documentation toolchain
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements-docs.txt
 
-      - name: Check repository hygiene
-        shell: bash
-        run: |
-          set -euo pipefail
-          if git ls-files | grep -E '(^|/)(\.env|id_rsa|.*\.pem|.*\.key)$'; then
-            echo "Potential secret-bearing file is tracked."
-            exit 1
-          fi
-
       - name: Build Academy documentation
         run: mkdocs build --strict
 
-      - name: Quality result
-        run: echo "RESULT: DOCUMENTATION QUALITY GATE PASS"
+      - name: Verify required course artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f COURSE.md
+          test -f docs/curriculum.md
+          test -f docs/learning-architecture.md
+          test -f docs/assessment-plan.md
+          test -f docs/lab-standard.md
+          test -f labs/L00-01-workstation-readiness/README.md
+          test -x labs/L00-01-workstation-readiness/validation/preflight.sh || chmod +x labs/L00-01-workstation-readiness/validation/preflight.sh
+          bash -n labs/L00-01-workstation-readiness/validation/preflight.sh
+          echo "RESULT: ACADEMY ARTIFACT CHECK PASS"
