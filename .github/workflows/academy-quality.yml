@@ -63,7 +63,7 @@ jobs:
           cd labs/module-01-vault
           mkdir -p .app-credentials
           {
-            echo "VAULT_IMAGE=hashicorp/vault:2.2.2"
+            echo "VAULT_IMAGE=hashicorp/vault:2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6"
             printf 'VAULT_DEV_ROOT_TOKEN_ID=%064d\n' 0
             echo "APP_UID=1001"
             echo "APP_GID=1001"
