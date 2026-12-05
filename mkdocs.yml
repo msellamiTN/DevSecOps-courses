@@ -59,6 +59,13 @@ nav:
       - Quality Gates: quality-gates.md
       - Platform Decision: adr/0001-learning-platform.md
       - Publishing: publishing.md
+  - Learning Path:
+      - 00 — Foundations: module-00-foundations.md
+      - 01 — Vault Secrets: module-01-vault-secrets.md
+      - 02 — Container & IaC Security: module-02-container-iac-security.md
+      - 03 — Application Security: module-03-application-security.md
+      - 04 — Supply Chain: module-04-supply-chain.md
+      - 05 — Secure CI/CD: module-05-secure-cicd.md
   - Labs:
       - Catalogue: lab-catalogue.md
   - Learner:
