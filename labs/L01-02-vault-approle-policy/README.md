@@ -1,0 +1,182 @@
+# L01-02 — Configure KV v2, AppRole and Least-Privilege Policies
+
+> **Status:** BUILDING · **Level:** Practitioner · **Target duration:** 120 minutes
+
+## 1. Business Scenario
+
+SecureBank has placed database and payment integration secrets in a central secrets service. The application team must receive only the database credential it needs. It must not be able to read payment integration secrets or administer Vault.
+
+## 2. Mission
+
+Enable KV v2, create synthetic SecureBank secrets, define a narrowly scoped ACL policy, configure an AppRole with a short-lived single-use SecretID, and prove both permitted and denied access.
+
+## 3. Learning Objectives
+
+- Explain KV v1 versus KV v2 API path differences.
+- Read and interpret Vault ACL policy capabilities.
+- Configure AppRole authentication for a machine workload.
+- Distinguish RoleID, SecretID and client token.
+- Apply TTL and use-count constraints to SecretID and token lifecycle.
+- Prove least privilege with positive and negative tests.
+
+## 4. Architecture and Trust Boundaries
+
+```mermaid
+flowchart LR
+  Admin[Lab administrator / root token] -->|configure| Vault[Vault]
+  Vault --> KV[KV v2 secret engine]
+  Vault --> Policy[app-read ACL policy]
+  App[SecureBank workload identity] -->|AppRole RoleID + SecretID| Auth[AppRole auth]
+  Auth -->|short-lived client token| Policy
+  Policy -->|read only| DB[(securebank/db)]
+  Policy -. deny .-> Pay[(securebank/payments)]
+```
+
+## 5. Prerequisites
+
+- L01-01 environment running.
+- Python 3 and OpenSSL on the host.
+- Docker Compose v2.
+- No real secrets or production identities.
+
+## 6. Starter Environment
+
+Relevant files:
+- `labs/module-01-vault/policies/app-read.hcl`
+- `labs/module-01-vault/scripts/configure-approle.sh`
+- `labs/module-01-vault/scripts/validate-approle.sh`
+
+The scripts create random synthetic secret values. The AppRole SecretID is written to an ignored local directory with restrictive permissions. It is not committed.
+
+## 7. LEARN — Context
+
+KV v2 stores versioned secret data and exposes separate data and metadata API paths. An ACL policy granting read access to a KV v2 secret uses the `secret/data/...` path.
+
+AppRole is a machine authentication method. RoleID identifies the role; SecretID acts as a credential used to authenticate. A successful login returns a Vault client token carrying the role's policies and TTL constraints.
+
+A one-use SecretID is appropriate for this controlled demonstration, but its delivery is a security-critical step. In production, use a secure delivery or response-wrapping workflow, short TTLs, rotation and workload identity controls. Do not bake SecretIDs into images or source code.
+
+## 8. BUILD — Implementation
+
+From `labs/module-01-vault/`:
+
+```bash
+./scripts/configure-approle.sh
+```
+
+Inspect the policy:
+
+```bash
+cat policies/app-read.hcl
+```
+
+Inspect the role configuration without exposing the SecretID:
+
+```bash
+docker compose exec -T -e "VAULT_TOKEN=$(sed -n 's/^VAULT_DEV_ROOT_TOKEN_ID=//p' .env)" vault vault read auth/approle/role/securebank-app
+```
+
+Validate policy behavior:
+
+```bash
+./scripts/validate-approle.sh
+```
+
+The validator creates a separate temporary SecretID for its own test, then destroys it. It preserves the application's one-use SecretID for L01-03.
+
+## 9. VALIDATE — Evidence
+
+Expected evidence:
+- KV v2 mounted at `secret/`.
+- Synthetic records exist for database and payments paths.
+- AppRole authentication is enabled.
+- `securebank-app` role has only the `app-read` policy.
+- Token TTL is 15 minutes; maximum TTL is one hour.
+- SecretID TTL is 10 minutes and use count is one.
+- Database secret read succeeds.
+- Payments secret read is denied.
+- No secret values or tokens appear in evidence.
+
+Expected final marker:
+
+```text
+RESULT: APPROLE LEAST-PRIVILEGE VALIDATION PASS
+```
+
+## 10. BREAK — Controlled Failure
+
+Temporarily change the policy path from:
+
+```hcl
+path "secret/data/securebank/db" {
+  capabilities = ["read"]
+}
+```
+
+to a deliberately incorrect path such as `secret/data/securebank/database`.
+
+Run the validator and capture the denial. Do not broaden the policy to `secret/*` as a shortcut.
+
+## 11. FIX — Diagnosis and Remediation
+
+Restore the exact database data path and reload the policy:
+
+```bash
+docker compose exec -T -e "VAULT_TOKEN=$(sed -n 's/^VAULT_DEV_ROOT_TOKEN_ID=//p' .env)" vault vault policy write app-read /vault/policies/app-read.hcl
+./scripts/validate-approle.sh
+```
+
+Explain the difference between a missing secret, a wrong KV v2 path and a policy denial.
+
+## 12. EXPLAIN — Engineering Reasoning
+
+1. Why does KV v2 policy syntax include `data/`?
+2. Why should the application not receive the root token?
+3. What is the difference between SecretID TTL, SecretID use count and client token TTL?
+4. Why is the payments path denied even though the same KV engine stores it?
+5. What additional controls are needed to deliver AppRole SecretIDs safely in production?
+
+## 13. CHALLENGE — Independent Engineering
+
+Create a second role called `securebank-reporting` that can read one new synthetic reporting secret and cannot read either the database or payments paths.
+
+Acceptance criteria:
+- separate policy and role;
+- read capability on exactly one KV v2 data path;
+- no create, update, delete, list or sudo capabilities;
+- positive read test and negative tests for the other two paths;
+- short-lived token and SecretID settings documented;
+- no secrets committed.
+
+## 14. SOLUTION — Reference Implementation
+
+The base reference policy and scripts are in `labs/module-01-vault/policies/` and `labs/module-01-vault/scripts/`. The challenge solution is reserved for instructor material.
+
+## 15. CLEANUP
+
+Run `./scripts/cleanup.sh` from the shared Vault lab directory. It revokes the locally generated AppRole SecretID when possible and deletes the ephemeral environment.
+
+## 16. Evidence Checklist
+
+- [ ] KV v2 mount verified.
+- [ ] ACL policy reviewed.
+- [ ] AppRole role configuration captured without secrets.
+- [ ] Allowed database read passed.
+- [ ] Denied payments read passed.
+- [ ] Controlled policy failure and repair documented.
+- [ ] Independent role challenge completed.
+- [ ] Cleanup verified.
+
+## 17. Troubleshooting
+
+| Symptom | Likely cause | Diagnosis |
+|---|---|---|
+| Permission denied on database read | Policy path or policy attachment wrong | Inspect policy and role token policies |
+| Permission denied on AppRole login | RoleID/SecretID invalid, expired or consumed | Generate a fresh SecretID |
+| KV mount already exists | Script is being rerun | Confirm mount path and continue; do not create a duplicate mount |
+| Policy write fails | Policy file not mounted | Inspect Compose volume and file path |
+| SecretID is invalid after validation | Old validator consumed the application SecretID | Use the current validator, which creates and destroys a separate test SecretID; re-run configuration if needed |
+
+## Definition of Done
+
+Learner configures KV v2 and AppRole, demonstrates narrowly scoped access and denial, repairs a controlled policy error, completes the independent role challenge and cleans up.
