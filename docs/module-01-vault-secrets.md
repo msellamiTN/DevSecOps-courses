@@ -93,21 +93,21 @@ AppRole is used to teach machine identity. Its SecretID delivery remains a criti
 ### L01-01 — Deploy Vault in an Isolated Lab
 Deploy the pinned Vault image, inspect health and status, verify loopback binding, reproduce a controlled service failure and clean up.
 
-[Open L01-01](../labs/L01-01-vault-deployment/README.md)
+[Open L01-01](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L01-01-vault-deployment)
 
 ### L01-02 — Configure KV v2, AppRole and Least-Privilege Policies
 Create synthetic secrets, configure a narrowly scoped ACL policy, issue a one-use SecretID and prove allowed and denied access.
 
-[Open L01-02](../labs/L01-02-vault-approle-policy/README.md)
+[Open L01-02](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L01-02-vault-approle-policy)
 
 ### L01-03 — Integrate a Containerized Application with Vault
 Authenticate a non-root application container, retrieve a KV v2 secret at runtime, redact the value and revoke the client token.
 
-[Open L01-03](../labs/L01-03-vault-app-integration/README.md)
+[Open L01-03](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L01-03-vault-app-integration)
 
 ## 9. Shared executable environment
 
-The shared Compose environment and scripts are in [`labs/module-01-vault/`](../labs/module-01-vault/README.md).
+The shared Compose environment and scripts are in [`labs/module-01-vault/`](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/module-01-vault).
 
 Start:
 
