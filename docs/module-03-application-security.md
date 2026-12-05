@@ -69,10 +69,10 @@ flowchart LR
 
 ## Lab sequence
 
-1. [L03-01 — SAST with Semgrep](../labs/L03-01-sast-semgrep/README.md)
-2. [L03-02 — Dependency and SCA review](../labs/L03-02-dependency-sca/README.md)
-3. [L03-03 — DAST with OWASP ZAP](../labs/L03-03-dast-zap/README.md)
-
+1. [L03-01 — SAST with Semgrep](https://github.com/msellamiTN/DevSecOps-courses/tree/module-03-application-security/labs/L03-01-sast-semgrep)
+2. [L03-02 — Dependency and SCA review](https://github.com/msellamiTN/DevSecOps-courses/tree/module-03-application-security/labs/L03-02-dependency-sca)
+3. [L03-03 — DAST with OWASP ZAP](https://github.com/msellamiTN/DevSecOps-courses/tree/module-03-application-security/labs/L03-03-dast-zap)
+4. [Instructor facilitator guide](https://github.com/msellamiTN/DevSecOps-courses/blob/module-03-application-security/instructor/module-03-facilitator-guide.md)
 ## Finding lifecycle
 
 `DETECT → NORMALIZE → DEDUPLICATE → TRIAGE → ASSIGN → REMEDIATE → RETEST → CLOSE`
