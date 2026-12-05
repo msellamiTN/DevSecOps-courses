@@ -1,6 +1,6 @@
 # Module 03 — Application Security Engineering
 
-> **Status: BUILDING** — specification and local training fixtures are being implemented. Tool execution, CI integration and workstation pilots are separate validation gates.
+> **Status: VALIDATED (GitHub-hosted Linux CI reference profile)** — the complete automated quality workflow passed Run #152 (2026-12-05). This status covers CI integration only; learner workstation and cohort delivery gates remain open.
 
 ## Business scenario: SecureBank API
 
@@ -95,4 +95,4 @@ The training policy blocks Critical, High and UNKNOWN-severity findings. Medium,
 
 ## Status and limitations
 
-Module 03 is **BUILDING**. This specification and training assets do not imply that Semgrep, SCA or ZAP have passed CI or learner workstation validation. The course remains BUILDING; READY requires instructor review, clean Windows/WSL2 and Linux pilots, cohort feedback and verified cleanup.
+Module 03 is **VALIDATED for the GitHub-hosted Linux CI reference profile**. Run #152 passed the strict documentation build, Vault E2E, Semgrep and pip-audit positive/negative fixtures with the common finding gate, ZAP passive baseline against the loopback-only target, Module 02 policy tests, Trivy/container checks, CycloneDX and SPDX SBOM generation and validation, and evidence archiving. This does not certify learner workstations or cohort delivery. The module is not READY: instructor review, clean Windows/WSL2 and Linux workstation pilots, cohort feedback, learner Break/Fix/Challenge execution and verified local cleanup remain required.
