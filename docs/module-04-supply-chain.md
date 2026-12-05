@@ -1,32 +1,120 @@
 # Module 04 — Software Supply Chain Security
 
-> **Status:** SCAFFOLD · **Target duration:** 6 hours · **Level:** Practitioner / Advanced
+> **Status: BUILDING** — specification and executable validation utilities are being developed. CI signing/attestation integration and workstation pilots remain separate gates.
 
-## Mission
-Make software components and build artifacts inspectable, traceable and verifiable from dependency resolution through delivery.
+## Business scenario: SecureBank release integrity
 
-## Competencies
-Learners can generate and inspect SBOMs, distinguish CycloneDX and SPDX use cases, identify component provenance, sign an artifact, verify its digest/signature and interpret build provenance.
+SecureBank has passed source, dependency, IaC and container checks. The release team must answer four different questions before promotion:
 
-## Lesson sequence
-1. Software supply chain threat landscape and trust assumptions.
-2. SBOM purpose, scope, completeness and lifecycle.
-3. CycloneDX and SPDX formats; component identity and dependency relationships.
-4. SBOM generation, validation, storage and change comparison.
-5. Artifact digests, signing identities, keyless signing concepts and Cosign.
-6. Attestations, provenance, SLSA levels and in-toto concepts.
-7. Verification policy and release promotion.
+1. What is inside the artifact? — SBOM inventory.
+2. Which exact bytes are being promoted? — cryptographic digest.
+3. Who or what signed those bytes? — signature and identity trust policy.
+4. How were those bytes built? — provenance/attestation and trusted builder context.
+
+Learners assemble a verifiable release bundle and deliberately test tampering, identity mismatch, stale inventory and missing provenance.
+
+## Learning outcomes
+
+Learners can:
+- Explain the scope and limitations of CycloneDX and SPDX SBOMs.
+- Generate SBOMs for a specific immutable artifact digest.
+- Validate SBOM structure, inventory presence and sidecar hashes.
+- Distinguish digest, signature, certificate identity, attestation and provenance.
+- Sign and verify a container image with Cosign in a disposable lab.
+- Inspect build provenance and evaluate builder/source/workflow claims.
+- Enforce a promotion decision that fails closed when required evidence is missing or inconsistent.
+
+## Scope and suggested timebox
+
+**6 guided hours**, provisional until instructor and learner pilots.
+
+| Segment | Duration | Evidence |
+|---|---:|---|
+| Supply-chain threat model and trust boundaries | 45 min | Threat scenarios and trust assumptions |
+| SBOM semantics, CycloneDX and SPDX | 75 min | Two SBOMs and comparison notes |
+| Digest and inventory validation | 60 min | Validation output and SHA-256 manifest |
+| Cosign signing and verification | 90 min | Signature verification evidence |
+| Provenance and attestations | 60 min | Provenance inspection record |
+| Promotion policy and independent challenge | 60 min | Decision record, tamper test and cleanup |
+
+## Reference architecture
+
+~~~mermaid
+flowchart LR
+  Source[Reviewed source revision] --> Build[Isolated trusted build]
+  Deps[Locked dependencies] --> Build
+  Build --> Image[Immutable image digest]
+  Image --> SBOM[CycloneDX + SPDX SBOM]
+  Image --> Sign[Cosign signature]
+  Build --> Prov[Build provenance attestation]
+  SBOM --> Verify[Evidence verification policy]
+  Sign --> Verify
+  Prov --> Verify
+  Image --> Verify
+  Verify -->|All controls satisfied| Promote[Promotion / registry]
+  Verify -->|Missing, invalid or mismatched evidence| Reject[Reject / investigate]
+~~~
+
+## Trust boundaries and threat model
+
+| Threat | Required control | Residual limitation |
+|---|---|---|
+| Artifact replaced after scanning | Bind all evidence to immutable image digest | Digest alone does not identify a trusted builder |
+| SBOM altered or stale | Hash SBOM, bind it to image digest, regenerate on rebuild | Hash proves file integrity only relative to trusted hash source |
+| Unauthorized signer | Verify certificate/key identity and issuer against explicit policy | A trusted identity can still sign vulnerable content |
+| Compromised build workflow | Provenance, protected source/workflow, least-privilege runner | Provenance is only as trustworthy as builder and workflow |
+| Missing or incomplete inventory | Require expected SBOM formats and non-empty inventory; document scope | Scanner inventory may omit runtime downloads or inaccessible components |
+| Replay of old evidence | Require artifact digest, source revision and build identity to match current release | Policy must define freshness and revocation handling |
+| Secret leakage in metadata | Scan/redact metadata and never embed credentials in annotations | SBOMs and attestations may expose internal names and versions |
+
+## Core concepts — do not conflate
+
+- **Digest:** identifies exact bytes. It does not prove origin or safety.
+- **SBOM:** describes inventoried components and relationships. It does not prove absence of vulnerabilities or completeness.
+- **Signature:** binds a signing identity/key to a digest or payload under a trust model. It does not prove the artifact is benign.
+- **Attestation:** signed statement about a subject and predicate (for example, build provenance).
+- **Provenance:** records how an artifact was produced, including source and builder context. Its value depends on trust in the builder and controls.
+- **Policy decision:** evaluates all required evidence and context; no single scanner or cryptographic primitive is sufficient.
 
 ## Labs
-- L04-01 — Generate and inspect CycloneDX and SPDX SBOMs.
-- L04-02 — Sign and verify a container artifact.
-- L04-03 — Inspect provenance and attestations.
 
-## Evidence
-SBOM files, schema/format validation, artifact digest, signature verification output and provenance/attestation evidence.
+1. [L04-01 — SBOM generation, validation and comparison](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-01-sbom-engineering)
+2. [L04-02 — Cosign artifact signing and verification](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-02-cosign-signing)
+3. [L04-03 — Provenance and attestation verification](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-03-provenance-attestations)
 
-## Exit criteria
-Learner can explain what an SBOM, signature and provenance statement establish—and what each does not establish.
+## Promotion policy — baseline
 
-## Important limitation
-An SBOM is an inventory, not a vulnerability verdict. A valid signature proves integrity and signer identity under the selected trust model, not that the artifact is safe.
+Promotion requires all of the following:
+- SBOMs refer to the exact image digest being promoted.
+- CycloneDX and SPDX documents pass structural and inventory checks.
+- SBOM SHA-256 manifest validates.
+- Signature verifies under an explicitly configured signer identity/key trust policy.
+- Provenance subject digest matches the artifact digest.
+- Source revision, repository and builder identity satisfy release policy.
+- Required evidence is present, current and retained.
+
+Missing, malformed, mismatched or unverifiable evidence is **REJECTED**, not silently downgraded to a warning.
+
+## Safety and lab isolation
+
+- Use only synthetic training images and disposable local keys.
+- Never use production signing keys or credentials in the training environment.
+- Do not publish private keys, Cosign password files, OIDC tokens or sensitive attestations.
+- A locally generated key demonstrates mechanics only; it does not establish enterprise trust.
+- Keyless signing requires an explicitly trusted OIDC issuer and identity policy; never accept any signer identity by default.
+- Do not push learner images to public registries.
+
+## Acceptance criteria
+
+- [ ] Learner generates CycloneDX and SPDX SBOMs from a known image digest.
+- [ ] Structural validation rejects malformed documents and empty package inventories.
+- [ ] SHA-256 manifest detects a modified SBOM.
+- [ ] Learner explains why digest, SBOM, signature and provenance provide different assurances.
+- [ ] Cosign verification accepts the correct artifact and rejects tampered content or wrong identity.
+- [ ] Provenance subject digest and source/builder claims are checked against release policy.
+- [ ] Promotion policy rejects missing or mismatched evidence.
+- [ ] Keys, temporary credentials, containers and reports are cleaned up.
+
+## Status and limitations
+
+Module 04 is **BUILDING**. The module's CI and learner exercises are not yet validated. The existing Module 03 workflow generates CycloneDX/SPDX inventories and SHA-256 evidence, but does not yet prove signature or provenance verification. **READY** requires CI signing/attestation tests, instructor review, clean Windows/WSL2 and Linux workstation pilots, learner challenge execution, cohort feedback and verified cleanup.
