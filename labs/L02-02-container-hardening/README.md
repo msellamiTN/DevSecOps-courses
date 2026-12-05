@@ -44,7 +44,7 @@ cat labs/L02-02-container-hardening/starter/Dockerfile
 docker build -t securebank-api:starter labs/L02-02-container-hardening/starter
 ```
 
-Create your hardened Dockerfile in `solution/Dockerfile`. Required properties:
+Review the instructor reference at `solution/Dockerfile` only after completing your own implementation. Required properties:
 - explicit reproducible base-image pinning strategy;
 - dedicated non-root UID/GID;
 - no compiler/package manager in runtime unless justified;
