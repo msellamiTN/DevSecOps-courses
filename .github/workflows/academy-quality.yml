@@ -75,7 +75,7 @@ jobs:
           python -m py_compile labs/L03-01-sast-semgrep/fixtures/fixed_app.py
           python -m py_compile labs/L03-03-dast-zap/app/vulnerable_server.py
           python -m py_compile scripts/module-03/finding_gate.py scripts/module_03_finding_gate.py
-          python -m unittest tests.test_module03_finding_gate -v
+          python -m unittest discover -s tests -p 'test_module03*.py' -v
           if git ls-files | grep -E '(^|/)(\.env$|\.app-credentials/|.*\.pem$|.*\.key$)'; then
             echo "Potential secret-bearing file is tracked." >&2
             exit 1
