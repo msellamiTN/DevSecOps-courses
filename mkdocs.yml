@@ -58,6 +58,9 @@ nav:
       - Course Threat Model: threat-model.md
       - Quality Gates: quality-gates.md
       - Platform Decision: adr/0001-learning-platform.md
+      - Publishing: publishing.md
+  - Labs:
+      - Catalogue: lab-catalogue.md
   - Learner:
       - Prerequisites: prerequisites.md
       - Lab Standard: lab-standard.md
