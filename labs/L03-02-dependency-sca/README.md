@@ -34,6 +34,21 @@ pip-audit -r labs/L03-02-dependency-sca/fixtures/requirements.insecure.txt --for
 
 On Windows PowerShell activate with `.venv\\Scripts\\Activate.ps1`. Tool installation and advisory results are network- and database-dependent; record versions and timestamps. Do not assert a fixed vulnerability count.
 
+
+## SBOM generation — image-level inventory
+
+The Academy CI workflow also generates two machine-readable inventories from the exact hardened image built and tested in the pipeline. Trivy 0.77.0 emits CycloneDX JSON and SPDX JSON; CI checks their document identity fields and requires non-empty component/package inventories. SHA-256 hashes are written to `reports/sbom.sha256` and all three files are retained in the workflow evidence artifact. Trivy supports both formats through its image command. <httpscape></escape>
+
+Local example (after building the hardened image as `securebank-api:hardened-ci`):
+
+```bash
+trivy image --format cyclonedx --output securebank-image.cdx.json securebank-api:hardened-ci
+trivy image --format spdx-json --output securebank-image.spdx.json securebank-api:hardened-ci
+sha256sum securebank-image.cdx.json securebank-image.spdx.json
+```
+
+An SBOM is an inventory, not proof that an image is safe, signed, or free of vulnerabilities. Pair it with vulnerability analysis, provenance and artifact integrity controls. The generated inventories describe the built training image, not every dependency a learner may install at runtime.
+
 ## Triage
 
 For each advisory, determine:
