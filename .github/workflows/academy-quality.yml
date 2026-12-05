@@ -190,7 +190,9 @@ jobs:
           trivy config --format json --output reports/iac-remediated.json labs/L02-03-iac-security/solution
           python scripts/module-02/policy_gate.py --report reports/iac-remediated.json --exceptions scripts/module-02/exceptions.example.json
           echo "=== SYNTHETIC SECRET POSITIVE TEST ==="
-          mkdir -p "$RUNNER_TEMP/trivy-secret-fixture"\n          cp labs/L02-01-container-scanning/fixtures/secret-example.conf "$RUNNER_TEMP/trivy-secret-fixture/secret-example.conf"\n          trivy fs --debug --secret-config labs/L02-01-container-scanning/fixtures/trivy-secret.yaml --scanners secret --format json --output reports/secret-fixture.json "$RUNNER_TEMP/trivy-secret-fixture"
+          mkdir -p "$RUNNER_TEMP/trivy-secret-fixture"
+          cp labs/L02-01-container-scanning/fixtures/secret-example.conf "$RUNNER_TEMP/trivy-secret-fixture/secret-example.conf"
+          trivy fs --secret-config labs/L02-01-container-scanning/fixtures/trivy-secret.yaml --scanners secret --format json --output reports/secret-fixture.json "$RUNNER_TEMP/trivy-secret-fixture"
           python - <<'PY'
           import json
           from pathlib import Path
