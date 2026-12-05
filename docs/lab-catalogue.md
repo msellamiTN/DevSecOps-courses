@@ -18,7 +18,7 @@ The authoritative lab specifications and executable assets live in the repositor
 - [L02-03 — IaC Security](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L02-03-iac-security)
 - [Instructor guide](https://github.com/msellamiTN/DevSecOps-courses/blob/main/instructor/module-02-facilitator-guide.md)
 
-## Planned progression
+## Module 03 — BUILDING\n\n- [Module 03 specification](module-03-application-security.md)\n- [L03-01 — SAST with Semgrep](../labs/L03-01-sast-semgrep/README.md)\n- [L03-02 — Dependency and SCA review](../labs/L03-02-dependency-sca/README.md)\n- [L03-03 — DAST with OWASP ZAP](../labs/L03-03-dast-zap/README.md)\n- [Instructor guide](../instructor/module-03-facilitator-guide.md)\n\n## Planned progression
 
 | Module | Focus | Planned labs |
 |---|---|---:|
