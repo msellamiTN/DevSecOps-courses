@@ -12,6 +12,11 @@ class FindingGateTests(unittest.TestCase):
         findings = normalize("semgrep", {"results": [{"check_id": "rule.i", "extra": {"severity": "INFO"}}]})
         self.assertTrue(evaluate(findings)[0])
 
+    def test_missing_semgrep_severity_fails_closed(self):
+        findings = normalize("semgrep", {"results": [{"check_id": "rule.unknown", "extra": {}}]})
+        self.assertEqual(findings[0]["severity"], "UNKNOWN")
+        self.assertFalse(evaluate(findings)[0])
+
     def test_pip_audit_missing_severity_defaults_to_high(self):
         report = {"dependencies": [{"name": "demo", "version": "1.0", "vulns": [{"id": "PYSEC-TEST"}]}]}
         findings = normalize("pip-audit", report)
@@ -27,6 +32,11 @@ class FindingGateTests(unittest.TestCase):
     def test_zap_low_risk_is_non_blocking(self):
         findings = normalize("zap", {"site": [{"alerts": [{"riskdesc": "Low (Medium)", "name": "Info"}]}]})
         self.assertTrue(evaluate(findings)[0])
+
+    def test_missing_zap_risk_fails_closed(self):
+        findings = normalize("zap", {"site": [{"alerts": [{"name": "Alert without risk metadata"}]}]})
+        self.assertEqual(findings[0]["severity"], "UNKNOWN")
+        self.assertFalse(evaluate(findings)[0])
 
     def test_empty_reports_pass(self):
         self.assertTrue(evaluate([])[0])
