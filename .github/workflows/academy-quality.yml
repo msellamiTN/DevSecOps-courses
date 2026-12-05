@@ -31,18 +31,64 @@ jobs:
       - name: Build Academy documentation
         run: mkdocs build --strict
 
-      - name: Verify required course artifacts
+      - name: Verify course artifacts and source syntax
         shell: bash
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
           test -f COURSE.md
           test -f docs/curriculum.md
           test -f docs/learning-architecture.md
           test -f docs/assessment-plan.md
           test -f docs/lab-standard.md
-          test -f labs/L00-01-workstation-readiness/README.md
-          test -x labs/L00-01-workstation-readiness/validation/preflight.sh || chmod +x labs/L00-01-workstation-readiness/validation/preflight.sh
-          bash -n labs/L00-01-workstation-readiness/validation/preflight.sh
-          bash -n labs/L00-01-workstation-readiness/validation/test-preflight.sh
-          bash labs/L00-01-workstation-readiness/validation/test-preflight.sh
-          echo "RESULT: ACADEMY ARTIFACT CHECK PASS"
+          test -f docs/module-01-vault-secrets.md
+          test -f instructor/module-01-facilitator-guide.md
+          test -f labs/L01-01-vault-deployment/README.md
+          test -f labs/L01-02-vault-approle-policy/README.md
+          test -f labs/L01-03-vault-app-integration/README.md
+          test -f labs/module-01-vault/compose.yaml
+          while IFS= read -r -d '' script; do
+            bash -n "$script"
+          done < <(find labs -type f -name '*.sh' -print0)
+          python -m py_compile labs/module-01-vault/app/app.py
+          if git ls-files | grep -E '(^|/)(\.env$|\.app-credentials/|.*\.pem$|.*\.key$)'; then
+            echo "Potential secret-bearing file is tracked." >&2
+            exit 1
+          fi
+          echo "RESULT: ACADEMY SOURCE QUALITY PASS"
+
+      - name: Validate Vault Compose model
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cd labs/module-01-vault
+          mkdir -p .app-credentials
+          {
+            echo "VAULT_IMAGE=hashicorp/vault:2.2.2"
+            printf 'VAULT_DEV_ROOT_TOKEN_ID=%064d\n' 0
+            echo "APP_UID=1001"
+            echo "APP_GID=1001"
+          } > .env
+          trap 'rm -rf .env .app-credentials' EXIT
+          docker compose config --quiet
+
+      - name: End-to-end Vault and AppRole integration
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cd labs/module-01-vault
+          trap './scripts/cleanup.sh' EXIT
+          ./scripts/start.sh
+          ./scripts/configure-approle.sh
+          ./scripts/validate-approle.sh
+          docker compose --profile application build app
+          app_output="$(docker compose --profile application run --rm app)"
+          printf '%s\n' "$app_output"
+          grep -q 'APPROLE_LOGIN: PASS' <<< "$app_output"
+          grep -q 'KV_V2_READ: PASS' <<< "$app_output"
+          grep -q 'TOKEN_REVOKE: PASS' <<< "$app_output"
+          grep -q 'Database password: \[REDACTED\]' <<< "$app_output"
+          if grep -Eqi 'client_token|secret_id|password=[^[]' <<< "$app_output"; then
+            echo "Sensitive value detected in application output." >&2
+            exit 1
+          fi
+          echo "RESULT: VAULT MODULE END-TO-END PASS"
