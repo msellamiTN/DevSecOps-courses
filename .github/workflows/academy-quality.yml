@@ -226,6 +226,48 @@ jobs:
           print(f"PASS: pip-audit vulnerable fixture findings={len(insecure)}; patched baseline findings=0")
           PY
 
+      - name: Run Module 03 OWASP ZAP passive baseline scan
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p reports
+          chmod 777 reports
+          image="zaproxy/zap-stable@sha256:5ca82326d46caeb263d64ace43af453219ba1c86375017d079b315680e24e2d7"
+          docker pull "$image"
+          docker image inspect "$image" --format 'ZAP image: {{index .RepoDigests 0}}'
+          python labs/L03-03-dast-zap/app/vulnerable_server.py >/tmp/securebank-dast.log 2>&1 &
+          target_pid=$!
+          cleanup() {
+            kill "$target_pid" >/dev/null 2>&1 || true
+            wait "$target_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          ready=0
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8088/health >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat /tmp/securebank-dast.log
+            echo "Local DAST target did not become ready." >&2
+            exit 1
+          fi
+          docker run --rm --network host -v "$PWD/reports:/zap/wrk:rw" "$image" zap-baseline.py -t http://127.0.0.1:8088 -J zap-report.json -I -m 2 -T 5
+          test -s reports/zap-report.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("reports/zap-report.json").read_text())
+          sites = report.get("site")
+          if not isinstance(sites, list) or not sites:
+              raise SystemExit("ZAP report did not contain the expected site array.")
+          alerts = [alert for site in sites for alert in (site.get("alerts") or [])]
+          if not alerts:
+              raise SystemExit("ZAP baseline did not produce any passive alerts; verify target coverage and scanner configuration.")
+          print(f"PASS: ZAP passive baseline report schema valid; alerts recorded={len(alerts)}")
+          PY
+          python scripts/module-03/finding_gate.py --source zap --report reports/zap-report.json --output reports/zap-normalized.json
+
       - name: Run Module 02 deterministic policy tests
         shell: bash
         run: |
@@ -314,7 +356,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: module-02-security-validation
+          name: academy-security-validation
           path: reports/
           if-no-files-found: ignore
           retention-days: 14
