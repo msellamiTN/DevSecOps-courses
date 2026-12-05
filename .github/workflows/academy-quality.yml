@@ -184,6 +184,8 @@ jobs:
           echo "=== TRIVY VERSION AND DATABASE ==="
           trivy --version
           trivy image --download-db-only
+          echo "=== SCANNER AND DATABASE METADATA ==="
+          trivy --version
 
           echo "=== POSITIVE IaC FIXTURE TEST ==="
           trivy config --format json --output reports/iac-starter.json labs/L02-03-iac-security/starter
