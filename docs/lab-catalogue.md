@@ -18,18 +18,10 @@ The authoritative lab specifications and executable assets live in the repositor
 - [L02-03 — IaC Security](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L02-03-iac-security)
 - [Instructor guide](https://github.com/msellamiTN/DevSecOps-courses/blob/main/instructor/module-02-facilitator-guide.md)
 
-## Planned progression
+## Module 03 — VALIDATED (CI Linux reference profile; not READY)
 
-| Module | Focus | Planned labs |
-|---|---|---:|
-| 00 | Workstation, Git, Docker and threat modeling | 2 |
-| 01 | Vault secrets management | 3 |
-| 02 | Trivy container and IaC security | 3 |
-| 03 | SAST, SCA and DAST | 3 |
-| 04 | SBOM, signing and provenance | 3 |
-| 05 | Secure CI/CD and capstone | 2 |
-| **Total** | | **16** |
-
-## Status policy
-
-The catalogue in [`labs/README.md`](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/README.md) is the status register. A lab is VALIDATED only after documented execution and automated validation pass. READY additionally requires instructor materials, safe Break/Fix, independent Challenge, cleanup, troubleshooting and pilot review.
+- [Module 03 specification](module-03-application-security.md)
+- [L03-01 — SAST with Semgrep](https://github.com/msellamiTN/DevSecOps-courses/tree/module-03-application-security/labs/L03-01-sast-semgrep)
+- [L03-02 — Dependency and SCA review](https://github.com/msellamiTN/DevSecOps-courses/tree/module-03-application-security/labs/L03-02-dependency-sca)
+- [L03-03 — DAST with OWASP ZAP](https://github.com/msellamiTN/DevSecOps-courses/tree/module-03-application-security/labs/L03-03-dast-zap)
+- [Instructor guide](https://github.com/msellamiTN/DevSecOps-courses/blob/module-03-application-security/instructor/module-03-facilitator-guide.md)

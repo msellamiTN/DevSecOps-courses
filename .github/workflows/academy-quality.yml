@@ -42,6 +42,7 @@ jobs:
           test -f docs/lab-standard.md
           test -f docs/module-01-vault-secrets.md
           test -f docs/module-02-container-iac-security.md
+          test -f docs/module-03-application-security.md
           test -f instructor/module-01-facilitator-guide.md
           test -f labs/L01-01-vault-deployment/README.md
           test -f labs/L01-02-vault-approle-policy/README.md
@@ -56,11 +57,26 @@ jobs:
           test -f labs/L02-03-iac-security/starter/terraform/main.tf
           test -f labs/L02-03-iac-security/starter/kubernetes/deployment.yaml
           test -f instructor/module-02-facilitator-guide.md
+          test -f instructor/module-03-facilitator-guide.md
+          test -f labs/L03-01-sast-semgrep/README.md
+          test -f labs/L03-01-sast-semgrep/rules/python-security.yml
+          test -f labs/L03-01-sast-semgrep/fixtures/vulnerable_app.py
+          test -f labs/L03-01-sast-semgrep/fixtures/fixed_app.py
+          test -f labs/L03-02-dependency-sca/README.md
+          test -f labs/L03-02-dependency-sca/fixtures/requirements.insecure.txt
+          test -f labs/L03-02-dependency-sca/fixtures/requirements.baseline.txt
+          test -f labs/L03-03-dast-zap/README.md
+          test -f labs/L03-03-dast-zap/app/vulnerable_server.py
           while IFS= read -r -d '' script; do
             bash -n "$script"
           done < <(find labs -type f -name '*.sh' -print0)
           python -m py_compile labs/module-01-vault/app/app.py
           python -m py_compile labs/L02-02-container-hardening/starter/app.py
+          python -m py_compile labs/L03-01-sast-semgrep/fixtures/vulnerable_app.py
+          python -m py_compile labs/L03-01-sast-semgrep/fixtures/fixed_app.py
+          python -m py_compile labs/L03-03-dast-zap/app/vulnerable_server.py
+          python -m py_compile scripts/module-03/finding_gate.py scripts/module-03/validate_fixture_gate.py scripts/module_03_finding_gate.py
+          python -m unittest discover -s tests -p 'test_module03*.py' -v
           if git ls-files | grep -E '(^|/)(\.env$|\.app-credentials/|.*\.pem$|.*\.key$)'; then
             echo "Potential secret-bearing file is tracked." >&2
             exit 1
@@ -151,6 +167,77 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/trivy" --version
 
+      - name: Run Module 03 Semgrep positive and negative scan
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python -m pip install "semgrep==1.188.0"
+          semgrep --version
+          mkdir -p reports
+          semgrep scan --config labs/L03-01-sast-semgrep/rules/python-security.yml --json --output reports/semgrep-vulnerable.json labs/L03-01-sast-semgrep/fixtures/vulnerable_app.py
+          semgrep scan --config labs/L03-01-sast-semgrep/rules/python-security.yml --json --output reports/semgrep-fixed.json labs/L03-01-sast-semgrep/fixtures/fixed_app.py
+          python scripts/module-03/validate_fixture_gate.py --source semgrep --positive reports/semgrep-vulnerable.json --negative reports/semgrep-fixed.json --positive-output reports/semgrep-vulnerable-normalized.json --negative-output reports/semgrep-fixed-normalized.json
+
+      - name: Run Module 03 pip-audit positive and negative dependency scans
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python -m pip install "pip-audit==2.10.1"
+          pip-audit --version
+          mkdir -p reports
+          set +e
+          pip-audit -r labs/L03-02-dependency-sca/fixtures/requirements.insecure.txt --format=json --output reports/sca-insecure.json
+          insecure_status=$?
+          set -e
+          if [ "$insecure_status" -ne 1 ]; then
+            echo "Expected pip-audit to return 1 for the deliberately vulnerable dependency fixture; got $insecure_status." >&2
+            exit 1
+          fi
+          pip-audit -r labs/L03-02-dependency-sca/fixtures/requirements.baseline.txt --format=json --output reports/sca-baseline.json
+          python scripts/module-03/validate_fixture_gate.py --source pip-audit --positive reports/sca-insecure.json --negative reports/sca-baseline.json --positive-output reports/sca-insecure-normalized.json --negative-output reports/sca-baseline-normalized.json
+
+      - name: Run Module 03 OWASP ZAP passive baseline scan
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p reports
+          chmod 777 reports
+          image="zaproxy/zap-stable@sha256:5ca82326d46caeb263d64ace43af453219ba1c86375017d079b315680e24e2d7"
+          docker pull "$image"
+          docker image inspect "$image" --format 'ZAP image: {{index .RepoDigests 0}}'
+          python labs/L03-03-dast-zap/app/vulnerable_server.py >/tmp/securebank-dast.log 2>&1 &
+          target_pid=$!
+          cleanup() {
+            kill "$target_pid" >/dev/null 2>&1 || true
+            wait "$target_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          ready=0
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8088/health >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat /tmp/securebank-dast.log
+            echo "Local DAST target did not become ready." >&2
+            exit 1
+          fi
+          docker run --rm --network host -v "$PWD/reports:/zap/wrk:rw" "$image" zap-baseline.py -t http://127.0.0.1:8088 -J zap-report.json -I -m 2 -T 5
+          test -s reports/zap-report.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("reports/zap-report.json").read_text())
+          sites = report.get("site")
+          if not isinstance(sites, list) or not sites:
+              raise SystemExit("ZAP report did not contain the expected site array.")
+          alerts = [alert for site in sites for alert in (site.get("alerts") or [])]
+          if not alerts:
+              raise SystemExit("ZAP baseline did not produce any passive alerts; verify target coverage and scanner configuration.")
+          print(f"PASS: ZAP passive baseline report schema valid; alerts recorded={len(alerts)}")
+          PY
+          python scripts/module-03/finding_gate.py --source zap --report reports/zap-report.json --output reports/zap-normalized.json
+
       - name: Run Module 02 deterministic policy tests
         shell: bash
         run: |
@@ -233,13 +320,35 @@ jobs:
           count = sum(len(result.get("Vulnerabilities") or []) for result in report.get("Results", []))
           print(f"Vulnerability findings in this DB snapshot: {count}; no fixed count is asserted.")
           PY
-          echo "RESULT: MODULE 02 POLICY, IaC, SECRET AND CONTAINER INTEGRATION PASS"
+          echo "=== GENERATE CYCLONEDX AND SPDX SBOMS FROM THE BUILT IMAGE ==="
+          trivy image --format cyclonedx --output reports/securebank-image.cdx.json securebank-api:hardened-ci
+          trivy image --format spdx-json --output reports/securebank-image.spdx.json securebank-api:hardened-ci
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          cdx = json.loads(Path("reports/securebank-image.cdx.json").read_text())
+          spdx = json.loads(Path("reports/securebank-image.spdx.json").read_text())
+          if cdx.get("bomFormat") != "CycloneDX" or not cdx.get("specVersion"):
+              raise SystemExit("CycloneDX document metadata is missing or invalid.")
+          if not isinstance(cdx.get("components"), list) or not cdx["components"]:
+              raise SystemExit("CycloneDX SBOM contains no components.")
+          if not str(spdx.get("spdxVersion", "")).startswith("SPDX-2."):
+              raise SystemExit("SPDX version metadata is missing or invalid.")
+          if not spdx.get("documentNamespace") or not spdx.get("name"):
+              raise SystemExit("SPDX document identity metadata is missing.")
+          if not isinstance(spdx.get("packages"), list) or not spdx["packages"]:
+              raise SystemExit("SPDX SBOM contains no packages.")
+          print(f"PASS: CycloneDX components={len(cdx['components'])}; SPDX packages={len(spdx['packages'])}")
+          PY
+          sha256sum reports/securebank-image.cdx.json reports/securebank-image.spdx.json > reports/sbom.sha256
+          cat reports/sbom.sha256
+          echo "RESULT: MODULE 02 POLICY, IaC, SECRET, CONTAINER AND SBOM INTEGRATION PASS"
 
       - name: Archive Module 02 validation evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: module-02-security-validation
+          name: academy-security-validation
           path: reports/
           if-no-files-found: ignore
           retention-days: 14

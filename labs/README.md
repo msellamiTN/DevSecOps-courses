@@ -14,9 +14,9 @@ The lab catalogue is the executable core of D2AI-SEC-101. Each lab follows the [
 | L02-01 | Scan and triage a container image | Trivy image/filesystem/secret scanning | BUILDING |
 | L02-02 | Harden the SecureBank container | Dockerfile and runtime hardening | BUILDING |
 | L02-03 | Scan Terraform and Kubernetes IaC | Misconfiguration detection | BUILDING |
-| L03-01 | Detect and remediate insecure source patterns | SAST | SCAFFOLD |
-| L03-02 | Analyze vulnerable dependencies | SCA | SCAFFOLD |
-| L03-03 | Run DAST against an isolated training application | DAST | SCAFFOLD |
+| L03-01 | Detect and remediate insecure source patterns | SAST | BUILDING |
+| L03-02 | Analyze vulnerable dependencies | SCA | BUILDING |
+| L03-03 | Run DAST against an isolated training application | DAST | BUILDING |
 | L04-01 | Generate and inspect CycloneDX and SPDX SBOMs | SBOM | SCAFFOLD |
 | L04-02 | Sign and verify a container artifact | Artifact integrity | SCAFFOLD |
 | L04-03 | Inspect provenance and attestations | Supply chain assurance | SCAFFOLD |
@@ -25,4 +25,6 @@ The lab catalogue is the executable core of D2AI-SEC-101. Each lab follows the [
 
 Module 01 is VALIDATED against the GitHub Actions Linux reference profile. Windows/WSL2 and learner-workstation compatibility, instructor delivery and cohort pilot remain gates for READY.
 
-Module 02 is BUILDING. Its specifications and local starter fixtures are published on the feature branch; scanner/runtime validation and a learner pilot are not yet certified.
+Module 02 is VALIDATED for the GitHub-hosted Linux CI reference profile (Run #131); Windows/WSL2 and Linux learner workstation pilots, instructor review and cohort feedback remain open.
+
+Module 03 is **VALIDATED for the GitHub-hosted Linux CI reference profile** (Run [#152](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47577619122)): Semgrep and pip-audit positive/negative fixtures with common-gate enforcement, ZAP passive baseline, and integrated SBOM generation passed. This does not certify workstation compatibility or cohort readiness; instructor review, Windows/WSL2 and Linux workstation pilots, learner challenge and cleanup verification remain open.
