@@ -1,6 +1,6 @@
 # Practical Labs
 
-The lab catalogue is the executable core of D2AI-SEC-101. Each lab must follow the [Data2AI Lab Standard](../docs/lab-standard.md) and the [Lab Template](../docs/templates/lab-template.md).
+The lab catalogue is the executable core of D2AI-SEC-101. Each lab must follow the [Data2AI Lab Standard](../docs/lab-standard.md) and the [Lab Template](../docs/lab-template.md).
 
 ## Planned lab catalogue
 
