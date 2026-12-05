@@ -78,6 +78,11 @@ jobs:
           cd labs/module-01-vault
           trap 'bash ./scripts/cleanup.sh' EXIT
           bash ./scripts/start.sh
+          echo "=== VALIDATED RUNTIME TOOLCHAIN ==="
+          docker version --format 'Docker Engine server: {{.Server.Version}}'
+          docker compose version
+          docker compose exec -T vault vault version
+          docker image inspect hashicorp/vault:2.2.2 --format 'Vault image digest: {{index .RepoDigests 0}}'
 
           # L01-01: controlled service outage and recovery.
           docker compose stop vault
