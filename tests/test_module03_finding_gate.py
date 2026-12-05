@@ -1,7 +1,4 @@
-import json
-import tempfile
 import unittest
-from pathlib import Path
 from scripts.module_03_finding_gate import evaluate, normalize
 
 class FindingGateTests(unittest.TestCase):
@@ -15,7 +12,7 @@ class FindingGateTests(unittest.TestCase):
         findings = normalize("semgrep", {"results": [{"check_id": "rule.i", "extra": {"severity": "INFO"}}]})
         self.assertTrue(evaluate(findings)[0])
 
-    def test_pip_audit_vulnerability_is_blocking_by_default(self):
+    def test_pip_audit_missing_severity_defaults_to_high(self):
         report = {"dependencies": [{"name": "demo", "version": "1.0", "vulns": [{"id": "PYSEC-TEST"}]}]}
         findings = normalize("pip-audit", report)
         self.assertEqual(findings[0]["severity"], "HIGH")
