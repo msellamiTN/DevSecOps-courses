@@ -82,7 +82,7 @@ jobs:
           docker version --format 'Docker Engine server: {{.Server.Version}}'
           docker compose version
           docker compose exec -T vault vault version
-          docker image inspect hashicorp/vault:2.2.2 --format 'Vault image digest: {{index .RepoDigests 0}}'
+          docker image inspect hashicorp/vault:2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6 --format 'Vault image digest: {{index .RepoDigests 0}}'
 
           # L01-01: controlled service outage and recovery.
           docker compose stop vault
