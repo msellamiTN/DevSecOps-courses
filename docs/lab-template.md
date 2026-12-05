@@ -2,7 +2,7 @@
 title: "Data2AI Academy Lab Template"
 ---
 
-# Lab XX-YY — <Mission>
+# Lab XX-YY — Mission title
 
 > **Status:** SCAFFOLD · **Level:** Foundation / Practitioner / Advanced · **Duration:** To be measured
 
