@@ -113,14 +113,14 @@ Start:
 
 ```bash
 cd labs/module-01-vault
-./scripts/start.sh
+bash ./scripts/start.sh
 ```
 
 Configure and validate:
 
 ```bash
-./scripts/configure-approle.sh
-./scripts/validate-approle.sh
+bash ./scripts/configure-approle.sh
+bash ./scripts/validate-approle.sh
 ```
 
 Run the application:
@@ -133,7 +133,7 @@ docker compose --profile application run --rm app
 Cleanup:
 
 ```bash
-./scripts/cleanup.sh
+bash ./scripts/cleanup.sh
 ```
 
 ## 10. Assessment and evidence
