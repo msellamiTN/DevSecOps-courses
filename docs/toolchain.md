@@ -9,7 +9,7 @@ A course toolchain is a tested compatibility set, not a list of latest-version g
 | Git | Source control | Version recorded from CI runner for each release |
 | Docker Engine/Desktop | Local container runtime | Exact server version emitted by the Academy integration workflow; learner workstation compatibility remains a pilot gate |
 | Docker Compose v2 | Multi-container orchestration | Exact version emitted by the Academy integration workflow; learner workstation compatibility remains a pilot gate |
-| HashiCorp Vault | Secrets management | Module 01 baseline: `hashicorp/vault:2.2.2`; CI records the resolved image digest |
+| HashiCorp Vault | Secrets management | Module 01 baseline: `hashicorp/vault:2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6`; multi-platform image digest captured from the CI runner |
 | Trivy | Vulnerability, secret and misconfiguration scanning | Pin tested release and record DB metadata |
 | Semgrep | SAST | Pin tested CLI and rule set |
 | OWASP ZAP | DAST | Pin tested image/version; target isolated app only |
