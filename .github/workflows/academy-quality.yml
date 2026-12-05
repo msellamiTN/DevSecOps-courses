@@ -41,20 +41,31 @@ jobs:
           test -f docs/assessment-plan.md
           test -f docs/lab-standard.md
           test -f docs/module-01-vault-secrets.md
+          test -f docs/module-02-container-iac-security.md
           test -f instructor/module-01-facilitator-guide.md
           test -f labs/L01-01-vault-deployment/README.md
           test -f labs/L01-02-vault-approle-policy/README.md
           test -f labs/L01-03-vault-app-integration/README.md
           test -f labs/module-01-vault/compose.yaml
+          test -f labs/L02-01-container-scanning/README.md
+          test -f labs/L02-01-container-scanning/fixtures/secret-fixture.conf
+          test -f labs/L02-02-container-hardening/README.md
+          test -f labs/L02-02-container-hardening/starter/Dockerfile
+          test -f labs/L02-02-container-hardening/starter/app.py
+          test -f labs/L02-03-iac-security/README.md
+          test -f labs/L02-03-iac-security/starter/terraform/main.tf
+          test -f labs/L02-03-iac-security/starter/kubernetes/deployment.yaml
+          test -f instructor/module-02-facilitator-guide.md
           while IFS= read -r -d '' script; do
             bash -n "$script"
           done < <(find labs -type f -name '*.sh' -print0)
           python -m py_compile labs/module-01-vault/app/app.py
+          python -m py_compile labs/L02-02-container-hardening/starter/app.py
           if git ls-files | grep -E '(^|/)(\.env$|\.app-credentials/|.*\.pem$|.*\.key$)'; then
             echo "Potential secret-bearing file is tracked." >&2
             exit 1
           fi
-          echo "RESULT: ACADEMY SOURCE QUALITY PASS"
+          echo "RESULT: ACADEMY SOURCE QUALITY PASS (Module 02 assets present; scanner/runtime validation remains BUILDING)"
 
       - name: Validate Vault Compose model
         shell: bash
@@ -83,8 +94,6 @@ jobs:
           docker compose version
           docker compose exec -T vault vault version
           docker image inspect hashicorp/vault:2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6 --format 'Vault image digest: {{index .RepoDigests 0}}'
-
-          # L01-01: controlled service outage and recovery.
           docker compose stop vault
           if curl -fsS http://127.0.0.1:8200/v1/sys/health >/dev/null 2>&1; then
             echo "FAIL: Vault API remained reachable after stop." >&2
@@ -92,12 +101,8 @@ jobs:
           fi
           docker compose start vault
           docker compose up -d --wait
-
-          # L01-02: baseline positive/negative authorization checks.
           bash ./scripts/configure-approle.sh
           bash ./scripts/validate-approle.sh
-
-          # L01-02: deliberately break the ACL path, prove denial, then restore.
           printf 'path "secret/data/securebank/database" { capabilities = ["read"] }\n' |
             docker compose exec -T vault sh -c 'export VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID"; exec vault policy write app-read -'
           if bash ./scripts/validate-approle.sh >/dev/null 2>&1; then
@@ -106,8 +111,6 @@ jobs:
           fi
           bash ./scripts/configure-approle.sh
           bash ./scripts/validate-approle.sh
-
-          # L01-03: reject an invalid SecretID without consuming the valid one.
           docker compose --profile application build app
           cp .app-credentials/secret_id .app-credentials/secret_id.backup
           printf 'not-a-valid-training-secret-id\n' > .app-credentials/secret_id
@@ -117,8 +120,6 @@ jobs:
             exit 1
           fi
           mv .app-credentials/secret_id.backup .app-credentials/secret_id
-
-          # L01-03: successful runtime retrieval and token self-revocation.
           app_output="$(docker compose --profile application run --rm app)"
           printf '%s\n' "$app_output"
           grep -q 'APPROLE_LOGIN: PASS' <<< "$app_output"
@@ -130,3 +131,115 @@ jobs:
             exit 1
           fi
           echo "RESULT: VAULT MODULE BREAK/FIX AND END-TO-END PASS"
+
+      - name: Install checksum-verified Trivy
+        shell: bash
+        env:
+          TRIVY_VERSION: "0.77.0"
+        run: |
+          set -Eeuo pipefail
+          archive="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+          curl --fail --silent --show-error --location "${base}/${archive}" --output "/tmp/${archive}"
+          curl --fail --silent --show-error --location "${base}/trivy_${TRIVY_VERSION}_checksums.txt" --output /tmp/trivy-checksums.txt
+          echo "8bae635124385ea8e63dfbf5308ea30df8de6326a01be38368360b67de65977a  /tmp/trivy-checksums.txt" | sha256sum --check -
+          grep "  ${archive}$" /tmp/trivy-checksums.txt > /tmp/trivy-selected-checksum.txt
+          test -s /tmp/trivy-selected-checksum.txt
+          (cd /tmp && sha256sum --check trivy-selected-checksum.txt)
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf "/tmp/${archive}" -C "$HOME/.local/bin" trivy
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/trivy" --version
+
+      - name: Run Module 02 deterministic policy tests
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python -m unittest discover -s tests -p 'test_module02*.py' -v
+          python -m py_compile scripts/module-02/policy_gate.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          json.loads(Path("scripts/module-02/exceptions.example.json").read_text())
+          print("Module 02 exception policy JSON: valid")
+          PY
+
+      - name: Run Module 02 scanner and hardened-container integration
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p reports
+          trap 'docker rm -f securebank-api-ci >/dev/null 2>&1 || true; docker image rm securebank-api:hardened-ci >/dev/null 2>&1 || true' EXIT
+          echo "=== TRIVY VERSION AND DATABASE ==="
+          trivy --version
+          trivy image --download-db-only
+          echo "=== SCANNER AND DATABASE METADATA ==="
+          trivy --version
+          echo "=== POSITIVE IaC FIXTURE TEST ==="
+          trivy config --format json --output reports/iac-starter.json labs/L02-03-iac-security/starter
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("reports/iac-starter.json").read_text())
+          findings = [item for result in report.get("Results", []) for item in (result.get("Misconfigurations") or [])]
+          if not findings:
+              raise SystemExit("Expected the intentionally insecure IaC fixture to produce findings; inspect scanner rules/version.")
+          print(f"PASS: starter IaC produced {len(findings)} misconfiguration finding(s)")
+          PY
+          echo "=== REMEDIATED IaC POLICY GATE ==="
+          trivy config --format json --output reports/iac-remediated.json labs/L02-03-iac-security/solution
+          python scripts/module-02/policy_gate.py --report reports/iac-remediated.json --exceptions scripts/module-02/exceptions.example.json
+          echo "=== SYNTHETIC SECRET POSITIVE TEST ==="
+          mkdir -p "$RUNNER_TEMP/trivy-secret-fixture"
+          cp labs/L02-01-container-scanning/fixtures/secret-fixture.conf "$RUNNER_TEMP/trivy-secret-fixture/secret-fixture.conf"
+          trivy fs --secret-config labs/L02-01-container-scanning/fixtures/trivy-secret.yaml --scanners secret --format json --output reports/secret-fixture.json "$RUNNER_TEMP/trivy-secret-fixture"
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("reports/secret-fixture.json").read_text())
+          findings = [item for result in report.get("Results", []) for item in (result.get("Secrets") or [])]
+          if not findings:
+              raise SystemExit("Expected synthetic secret fixture to be detected; inspect Trivy debug output for file/rule selection.")
+          for result in report.get("Results", []):
+              for finding in result.get("Secrets") or []:
+                  for sensitive_field in ("Match", "Raw", "Code", "Value"):
+                      finding.pop(sensitive_field, None)
+          Path("reports/secret-fixture.json").write_text(json.dumps(report, indent=2))
+          print(f"PASS: synthetic fixture produced {len(findings)} secret finding(s); match material redacted")
+          PY
+          echo "=== HARDENED CONTAINER BUILD AND RUNTIME ==="
+          docker build --pull -t securebank-api:hardened-ci -f labs/L02-02-container-hardening/solution/Dockerfile labs/L02-02-container-hardening/starter
+          configured_user="$(docker image inspect securebank-api:hardened-ci --format '{{.Config.User}}')"
+          test "$configured_user" = "10001:10001"
+          docker run --detach --name securebank-api-ci --read-only --tmpfs /tmp:rw,noexec,nosuid,size=16m --cap-drop ALL --security-opt no-new-privileges:true -p 127.0.0.1:18080:8080 securebank-api:hardened-ci
+          for attempt in $(seq 1 30); do
+            health_status="$(docker inspect securebank-api-ci --format '{{.State.Health.Status}}')"
+            if [ "$health_status" = "healthy" ]; then break; fi
+            if [ "$health_status" = "unhealthy" ]; then docker logs securebank-api-ci; exit 1; fi
+            sleep 2
+          done
+          test "$(docker inspect securebank-api-ci --format '{{.State.Health.Status}}')" = "healthy"
+          curl --fail --silent http://127.0.0.1:18080/health
+          runtime_user="$(docker exec securebank-api-ci id -u)"
+          test "$runtime_user" = "10001"
+          docker inspect securebank-api-ci --format 'Container health: {{.State.Health.Status}}'
+          docker image inspect securebank-api:hardened-ci --format 'Image ID: {{.Id}}'
+          echo "=== VULNERABILITY REPORT (INFORMATIONAL, DATABASE-SNAPSHOT DEPENDENT) ==="
+          trivy image --scanners vuln --format json --output reports/image-vulnerabilities.json securebank-api:hardened-ci
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("reports/image-vulnerabilities.json").read_text())
+          count = sum(len(result.get("Vulnerabilities") or []) for result in report.get("Results", []))
+          print(f"Vulnerability findings in this DB snapshot: {count}; no fixed count is asserted.")
+          PY
+          echo "RESULT: MODULE 02 POLICY, IaC, SECRET AND CONTAINER INTEGRATION PASS"
+
+      - name: Archive Module 02 validation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: module-02-security-validation
+          path: reports/
+          if-no-files-found: ignore
+          retention-days: 14

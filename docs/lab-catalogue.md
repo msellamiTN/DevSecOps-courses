@@ -4,7 +4,19 @@ The authoritative lab specifications and executable assets live in the repositor
 
 ## Current learner entry point
 
-- [L00-01 — Workstation Readiness and Docker Preflight](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L00-01-workstation-readiness)\n- [Module 01 — Vault Secrets Management](https://github.com/msellamiTN/DevSecOps-courses/blob/main/docs/module-01-vault-secrets.md)\n- [L01-01 — Vault Deployment](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L01-01-vault-deployment)\n- [L01-02 — AppRole and Policies](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L01-02-vault-approle-policy)\n- [L01-03 — Application Integration](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L01-03-vault-app-integration)
+- [L00-01 — Workstation Readiness and Docker Preflight](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L00-01-workstation-readiness)
+- [Module 01 — Vault Secrets Management](https://github.com/msellamiTN/DevSecOps-courses/blob/main/docs/module-01-vault-secrets.md)
+- [L01-01 — Vault Deployment](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L01-01-vault-deployment)
+- [L01-02 — AppRole and Policies](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L01-02-vault-approle-policy)
+- [L01-03 — Application Integration](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L01-03-vault-app-integration)
+
+## Module 02 — VALIDATED (CI Linux reference profile)
+
+- [Module 02 specification](module-02-container-iac-security.md)
+- [L02-01 — Container Scanning](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L02-01-container-scanning)
+- [L02-02 — Container Hardening](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L02-02-container-hardening)
+- [L02-03 — IaC Security](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L02-03-iac-security)
+- [Instructor guide](https://github.com/msellamiTN/DevSecOps-courses/blob/main/instructor/module-02-facilitator-guide.md)
 
 ## Planned progression
 
@@ -20,6 +32,4 @@ The authoritative lab specifications and executable assets live in the repositor
 
 ## Status policy
 
-The catalogue in [`labs/README.md`](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/README.md) is the status register. Planned work remains SCAFFOLD until the implementation and evidence pass the release gate.
-
-A lab is VALIDATED only after its documented environment and automated validation pass. READY additionally requires instructor materials, safe Break/Fix, independent Challenge, cleanup, troubleshooting and pilot review.
+The catalogue in [`labs/README.md`](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/README.md) is the status register. A lab is VALIDATED only after documented execution and automated validation pass. READY additionally requires instructor materials, safe Break/Fix, independent Challenge, cleanup, troubleshooting and pilot review.

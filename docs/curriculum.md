@@ -22,7 +22,7 @@ The course is build-first, scenario-driven and evidence-based. Learners progress
 |---|---|---|
 | 00 — Foundations | DevSecOps, secure SDLC, Git, Docker, threat modeling, environment readiness | Workstation readiness evidence and course threat model |
 | 01 — Secrets Management | Vault architecture, auth methods, policies, KV, dynamic secrets, rotation, Kubernetes integration | Application retrieves secrets without embedding credentials |
-| 02 — Container & IaC Security | Trivy image/filesystem/config/secret scanning, image hardening, Terraform and Kubernetes misconfiguration | Remediated image and actionable scan report |
+| 02 — Container & IaC Security | Trivy image/filesystem/config/secret scanning, image hardening, Terraform and Kubernetes misconfiguration | Hardened non-root image, remediated IaC and actionable scan report |
 | 03 — Application Security | OWASP ASVS/WSTG context, Semgrep SAST, SCA, OWASP ZAP DAST, triage and retesting | Findings register with remediation and retest evidence |
 | 04 — Supply Chain Security | SBOM, CycloneDX, SPDX, Cosign, signatures, attestations, SLSA and in-toto | SBOM and signed, verified artifact |
 | 05 — Secure CI/CD | Workflow identity, permissions, security gates, artifact promotion, evidence, capstone | End-to-end secure pipeline and technical defense |
@@ -39,4 +39,7 @@ Every major lab follows:
 
 ## Status
 
-Module 01 is **VALIDATED (CI reference profile)** with three executable labs and a digest-pinned Vault Compose environment. Modules 00 and 02–05 remain **SCAFFOLD**. Module 01 is not READY until clean Windows/WSL2 and Linux learner-workstation pilots, instructor review and cohort feedback are complete.
+- Module 01: **VALIDATED (CI Linux reference profile)** with three executable labs and a digest-pinned Vault Compose environment. Not READY pending Windows/WSL2 and Linux workstation pilots, instructor review and cohort feedback.
+- Module 02: **VALIDATED (CI Linux reference profile)** — strict documentation build, 11 policy tests, positive/negative IaC scans, custom synthetic-secret detection, and hardened-container runtime checks passed in GitHub Actions run [#129](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47571809443). Not READY pending Windows/WSL2 and Linux learner-workstation pilots, instructor review and cohort feedback.
+- Modules 00 and 03–05: **SCAFFOLD**.
+- Overall course: **BUILDING**. No module is READY based on documentation alone.
