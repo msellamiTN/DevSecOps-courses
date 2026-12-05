@@ -21,4 +21,4 @@ Welcome to D2AI-SEC-101. This course is a build-first engineering journey throug
 
 ## Current release status
 
-**SCAFFOLD** — course architecture and governance are being established. Individual labs will be promoted only after implementation and validation evidence is available.
+**Course status: BUILDING.** Module 01 is VALIDATED on the CI Linux reference profile; the other modules remain SCAFFOLD. READY requires learner-workstation pilots and release evidence.
