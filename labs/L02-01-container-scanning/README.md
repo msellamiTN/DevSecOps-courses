@@ -80,7 +80,7 @@ PY
 
 ## BREAK
 
-Scan the synthetic fake-token fixture at `fixtures/secret-example.txt`. It is not a valid credential. Capture the finding without copying its value into evidence.
+Scan the synthetic fake-token fixture at `fixtures/secret-example.conf`. It is not a valid credential. Capture the finding without copying its value into evidence.
 
 ## FIX
 
