@@ -10,7 +10,7 @@ A course toolchain is a tested compatibility set, not a list of latest-version g
 | Docker Engine/Desktop | Local container runtime | CI reference: Docker Engine 29.4.2 (2026-12-05); learner workstation compatibility remains a pilot gate |
 | Docker Compose | Multi-container orchestration | CI reference: v5.1.3 (2026-12-05); learner workstation compatibility remains a pilot gate |
 | HashiCorp Vault | Secrets management | Module 01 baseline: `hashicorp/vault:2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6`; resolved image digest captured and validated on the CI Linux runner |
-| Trivy | Vulnerability, secret and misconfiguration scanning | Pin tested release and record DB metadata |
+| Trivy | Vulnerability, secret and misconfiguration scanning | Module 02: BUILDING; select and pin a tested release before CI scanner validation; record DB metadata and provenance |
 | Semgrep | SAST | Pin tested CLI and rule set |
 | OWASP ZAP | DAST | Pin tested image/version; target isolated app only |
 | CycloneDX / SPDX tooling | SBOM | Record generator and format versions |
@@ -23,6 +23,10 @@ Trivy and other scanners consume evolving vulnerability data. A lab must not ass
 
 ## Release manifest
 Before a course release, add a machine-readable toolchain manifest containing exact tested versions, image digests, installation commands, validation date and known compatibility constraints. Until then, tool versions are not certified by this repository.
+
+## Module 02 validation profile
+
+Module 02 currently contains specifications and local synthetic fixtures. Trivy CLI version, installation source, DB metadata policy, Docker image pins and scanner rule coverage must be certified before the module can be marked VALIDATED. The starter Dockerfile is intentionally weak and uses a floating base tag for teaching; it is not a production image. No cloud apply or public target scan is part of the labs.
 
 ## Module 01 validation profile
 
