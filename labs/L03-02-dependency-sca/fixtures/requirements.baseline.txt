@@ -1,3 +1,2 @@
-# Minimal pinned baseline for the training application.
-# Refresh and validate this version as part of the course toolchain release.
-urllib3==2.2.3
+# Minimal pinned baseline for the training application; verified clean by pip-audit in CI.
+urllib3==2.8.0
