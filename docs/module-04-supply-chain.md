@@ -82,6 +82,18 @@ flowchart LR
 2. [L04-02 — Cosign artifact signing and verification](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-02-cosign-signing)
 3. [L04-03 — Provenance and attestation verification](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-03-provenance-attestations)
 
+## Executable promotion policy
+
+The repository includes `scripts/module-04/release_policy.py`. It consumes a JSON evidence bundle and a release policy and fails closed on missing or mismatched evidence:
+
+~~~bash
+python scripts/module-04/release_policy.py --evidence reports/release-evidence.json --policy policy/release-policy.json
+~~~
+
+The evidence contract binds the artifact digest, source repository/revision, CycloneDX and SPDX hashes, signature subject, signer identity and issuer, provenance subject, source revision, builder identity and issuer. The gate rejects any absent, malformed or mismatched field.
+
+**Important trust boundary:** this policy evaluator does not perform cryptographic verification. The `verified` fields must be populated only by successful, identity-constrained Cosign and attestation verifier steps. Never accept a learner-edited JSON boolean as cryptographic proof. CI integration must connect verifier exit status and parsed output to this evidence contract.
+
 ## Promotion policy — baseline
 
 Promotion requires all of the following:
@@ -112,7 +124,7 @@ Missing, malformed, mismatched or unverifiable evidence is **REJECTED**, not sil
 - [ ] Learner explains why digest, SBOM, signature and provenance provide different assurances.
 - [ ] Cosign verification accepts the correct artifact and rejects tampered content or wrong identity.
 - [ ] Provenance subject digest and source/builder claims are checked against release policy.
-- [ ] Promotion policy rejects missing or mismatched evidence.
+- [ ] Promotion policy rejects missing or mismatched evidence (8 deterministic policy tests cover positive and negative cases).
 - [ ] Keys, temporary credentials, containers and reports are cleaned up.
 
 ## Status and limitations
