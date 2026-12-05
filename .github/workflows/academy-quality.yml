@@ -49,7 +49,9 @@ jobs:
           test -f labs/L04-02-cosign-signing/README.md
           test -f labs/L04-03-provenance-attestations/README.md
           test -f scripts/module-04/sbom_validate.py
+          test -f scripts/module-04/release_policy.py
           test -f tests/test_module04_sbom_validate.py
+          test -f tests/test_module04_release_policy.py
           test -f instructor/module-01-facilitator-guide.md
           test -f labs/L01-01-vault-deployment/README.md
           test -f labs/L01-02-vault-approle-policy/README.md
@@ -83,7 +85,7 @@ jobs:
           python -m py_compile labs/L03-01-sast-semgrep/fixtures/fixed_app.py
           python -m py_compile labs/L03-03-dast-zap/app/vulnerable_server.py
           python -m py_compile scripts/module-03/finding_gate.py scripts/module-03/validate_fixture_gate.py scripts/module_03_finding_gate.py
-          python -m py_compile scripts/module-04/sbom_validate.py scripts/module_04_sbom_validate.py
+          python -m py_compile scripts/module-04/sbom_validate.py scripts/module_04_sbom_validate.py scripts/module-04/release_policy.py scripts/module_04_release_policy.py
           python -m unittest discover -s tests -p 'test_module04*.py' -v
           python -m unittest discover -s tests -p 'test_module03*.py' -v
           if git ls-files | grep -E '(^|/)(\.env$|\.app-credentials/|.*\.pem$|.*\.key$)'; then
