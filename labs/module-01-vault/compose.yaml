@@ -1,0 +1,50 @@
+services:
+  vault:
+    image: ${VAULT_IMAGE:-hashicorp/vault:2.2.2}
+    container_name: data2ai-vault-lab
+    command:
+      - server
+      - -dev
+      - -dev-listen-address=0.0.0.0:8200
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: ${VAULT_DEV_ROOT_TOKEN_ID:?Run ./scripts/start.sh to create the local lab token}
+      VAULT_ADDR: http://127.0.0.1:8200
+      VAULT_LOG_LEVEL: info
+    ports:
+      - "127.0.0.1:8200:8200"
+    volumes:
+      - ./policies:/vault/policies:ro
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - vault status -address=http://127.0.0.1:8200 >/dev/null 2>&1
+      interval: 3s
+      timeout: 2s
+      retries: 20
+      start_period: 5s
+    restart: unless-stopped
+
+  app:
+    profiles: ["application"]
+    build:
+      context: ./app
+    environment:
+      VAULT_ADDR: http://vault:8200
+      VAULT_KV_PATH: secret/data/securebank/db
+      VAULT_ROLE_ID_FILE: /run/credentials/role_id
+      VAULT_SECRET_ID_FILE: /run/credentials/secret_id
+    volumes:
+      - ./.app-credentials:/run/credentials:ro
+    depends_on:
+      vault:
+        condition: service_healthy
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    restart: "no"
