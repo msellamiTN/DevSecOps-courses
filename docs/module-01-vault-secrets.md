@@ -161,7 +161,9 @@ bash ./scripts/cleanup.sh
 
 ## 12. Definition of Done
 
-**Validation evidence (2026-12-05):** GitHub Actions completed the full module workflow on its Ubuntu Linux reference runner. The run validated Vault deployment, stop/recovery, KV v2, AppRole, positive/negative authorization, policy Break/Fix, invalid SecretID rejection, runtime application retrieval, token self-revocation and cleanup. Runtime baseline: Docker Engine 29.4.2, Docker Compose v5.1.3, Vault 2.2.2 with the pinned image digest, and Python 3.12 slim pinned by digest.\n\n**READY remains gated:** repeat the labs on clean learner workstations (Windows/WSL2 and Linux), validate local registry/network constraints, complete instructor review and independent challenge solutions, and collect pilot-cohort feedback.
+**Validation evidence (2026-12-05):** GitHub Actions completed the full module workflow on its Ubuntu Linux reference runner. The run validated Vault deployment, stop/recovery, KV v2, AppRole, positive/negative authorization, policy Break/Fix, invalid SecretID rejection, runtime application retrieval, token self-revocation and cleanup. Runtime baseline: Docker Engine 29.4.2, Docker Compose v5.1.3, Vault 2.2.2 with the pinned image digest, and Python 3.12 slim pinned by digest.
+
+**READY remains gated:** repeat the labs on clean learner workstations (Windows/WSL2 and Linux), validate local registry/network constraints, complete instructor review and independent challenge solutions, and collect pilot-cohort feedback.
 
 ## 13. Official references
 
