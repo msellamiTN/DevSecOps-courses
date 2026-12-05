@@ -123,7 +123,7 @@ An exception records finding ID, artifact/resource, owner, rationale, compensati
 
 ## Definition of Done
 
-**BUILDING:** specifications and executable labs are under implementation. Do not mark VALIDATED until CI runs deterministic fixture tests, Docker build/runtime checks and IaC policy checks with pinned tooling.
+**BUILDING:** specifications and executable labs are under implementation. Do not mark VALIDATED until CI runs deterministic policy unit tests, positive/negative Trivy fixtures, Docker build/runtime checks and IaC policy checks with pinned tooling and captured scanner/database provenance.
 
 **READY gates:** clean Linux and Windows/WSL2 learner pilots; instructor guide and reference solutions; independent challenge; safe Break/Fix; cleanup; toolchain/database provenance; documentation review; cohort feedback.
 
