@@ -152,6 +152,7 @@ jobs:
           base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
           curl --fail --silent --show-error --location "${base}/${archive}" --output "/tmp/${archive}"
           curl --fail --silent --show-error --location "${base}/trivy_${TRIVY_VERSION}_checksums.txt" --output /tmp/trivy-checksums.txt
+          echo "8bae635124385ea8e63dfbf5308ea30df8de6326a01be38368360b67de65977a  /tmp/trivy-checksums.txt" | sha256sum --check -
           grep "  ${archive}$" /tmp/trivy-checksums.txt > /tmp/trivy-selected-checksum.txt
           test -s /tmp/trivy-selected-checksum.txt
           (cd /tmp && sha256sum --check trivy-selected-checksum.txt)
