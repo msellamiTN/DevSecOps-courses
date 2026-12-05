@@ -41,5 +41,5 @@ Every major lab follows:
 
 - Module 01: **VALIDATED (CI Linux reference profile)** with three executable labs and a digest-pinned Vault Compose environment. Not READY pending Windows/WSL2 and Linux workstation pilots, instructor review and cohort feedback.
 - Module 02: **VALIDATED (CI Linux reference profile)** — strict documentation build, 11 policy tests, positive/negative IaC scans, custom synthetic-secret detection, and hardened-container runtime checks passed in GitHub Actions run [#129](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47571809443). Not READY pending Windows/WSL2 and Linux learner-workstation pilots, instructor review and cohort feedback.
-- Modules 00 and 03–05: **SCAFFOLD**.
+- Module 03: **BUILDING** — Semgrep/SCA/DAST lab assets and a common finding gate are being implemented; CI and workstation validation are pending.\n- Modules 00 and 04–05: **SCAFFOLD**.
 - Overall course: **BUILDING**. No module is READY based on documentation alone.
