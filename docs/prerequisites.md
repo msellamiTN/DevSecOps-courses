@@ -15,7 +15,7 @@ Kubernetes fundamentals are recommended for the extension labs, not required for
 
 A supported workstation must provide:
 - a current Docker Engine or Docker Desktop installation;
-- Docker Compose v2;
+- Docker Compose plugin;
 - Git;
 - a POSIX-compatible shell or documented PowerShell alternative;
 - a browser;
