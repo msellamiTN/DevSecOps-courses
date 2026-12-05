@@ -71,7 +71,7 @@ From the repository root:
 
 ```bash
 cd labs/module-01-vault
-./scripts/start.sh
+bash ./scripts/start.sh
 ```
 
 Inspect container state:
@@ -166,7 +166,7 @@ The shared reference implementation is in `labs/module-01-vault/compose.yaml` an
 From `labs/module-01-vault/`:
 
 ```bash
-./scripts/cleanup.sh
+bash ./scripts/cleanup.sh
 ```
 
 This removes the container, generated root token and local AppRole credentials.
