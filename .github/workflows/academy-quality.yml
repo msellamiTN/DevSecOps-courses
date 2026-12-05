@@ -179,7 +179,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           mkdir -p reports
-          trap 'docker rm -f securebank-api-ci >/dev/null 2>&1 || true; docker image rm securebank-api:hardened-ci >/dev/null 2>&1 || true; rm -rf reports' EXIT
+          trap 'docker rm -f securebank-api-ci >/dev/null 2>&1 || true; docker image rm securebank-api:hardened-ci >/dev/null 2>&1 || true' EXIT
 
           echo "=== TRIVY VERSION AND DATABASE ==="
           trivy --version
@@ -218,7 +218,12 @@ jobs:
           ]
           if not findings:
               raise SystemExit("Expected synthetic secret fixture to be detected; scanner rule coverage must be reviewed.")
-          print(f"PASS: synthetic fixture produced {len(findings)} secret finding(s)")
+          for result in report.get("Results", []):
+              for finding in result.get("Secrets") or []:
+                  for sensitive_field in ("Match", "Raw", "Code", "Value"):
+                      finding.pop(sensitive_field, None)
+          Path("reports/secret-fixture.json").write_text(json.dumps(report, indent=2))
+          print(f"PASS: synthetic fixture produced {len(findings)} secret finding(s); match material redacted")
           PY
 
           echo "=== HARDENED CONTAINER BUILD AND RUNTIME ==="
@@ -227,15 +232,16 @@ jobs:
           test "$configured_user" = "10001:10001"
           docker run --detach --name securebank-api-ci --read-only --tmpfs /tmp:rw,noexec,nosuid,size=16m --cap-drop ALL --security-opt no-new-privileges:true -p 127.0.0.1:18080:8080 securebank-api:hardened-ci
           for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:18080/health >/dev/null; then
-              break
-            fi
+            health_status="$(docker inspect securebank-api-ci --format '{{.State.Health.Status}}')"
+            if [ "$health_status" = "healthy" ]; then break; fi
+            if [ "$health_status" = "unhealthy" ]; then docker logs securebank-api-ci; exit 1; fi
             sleep 2
           done
+          test "$(docker inspect securebank-api-ci --format '{{.State.Health.Status}}')" = "healthy"
           curl --fail --silent http://127.0.0.1:18080/health
           runtime_user="$(docker exec securebank-api-ci id -u)"
           test "$runtime_user" = "10001"
-          docker inspect securebank-api-ci --format 'Container health: {{.State.Health.Status}}' || true
+          docker inspect securebank-api-ci --format 'Container health: {{.State.Health.Status}}'
           docker image inspect securebank-api:hardened-ci --format 'Image ID: {{.Id}}'
 
           echo "=== VULNERABILITY REPORT (INFORMATIONAL, DATABASE-SNAPSHOT DEPENDENT) ==="
@@ -248,3 +254,12 @@ jobs:
           print(f"Vulnerability findings in this DB snapshot: {count}; no fixed count is asserted.")
           PY
           echo "RESULT: MODULE 02 POLICY, IaC, SECRET AND CONTAINER INTEGRATION PASS"
+
+      - name: Archive Module 02 validation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: module-02-security-validation
+          path: reports/
+          if-no-files-found: ignore
+          retention-days: 14
