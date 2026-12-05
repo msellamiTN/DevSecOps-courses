@@ -18,21 +18,26 @@ python labs/L03-03-dast-zap/app/vulnerable_server.py
 
 The server binds to loopback on port 8088. Confirm locally:
 
-```curl -i http://127.0.0.1:8088/health```
+```bash
+curl -i http://127.0.0.1:8088/health
+```
 
 The app is intentionally unsafe and is not a production template. It exposes a reflected input route and omits security headers.
 
 ## Run ZAP baseline
 
-Use the official OWASP ZAP Docker image and pin the exact image version/digest selected by the instructor. From a Linux host, a loopback-published app may be reached from the container using the host gateway:
+The GitHub-hosted Linux reference workflow pins the official ZAP stable image to the Linux AMD64 manifest digest:
 
 ```bash
-docker run --rm --network host -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://127.0.0.1:8088 -J zap-report.json
+docker pull zaproxy/zap-stable@sha256:5ca82326d46caeb263d64ace43af453219ba1c86375017d079b315680e24e2d7
+docker run --rm --network host -v "$PWD/reports:/zap/wrk:rw" \
+  zaproxy/zap-stable@sha256:5ca82326d46caeb263d64ace43af453219ba1c86375017d079b315680e24e2d7 \
+  zap-baseline.py -t http://127.0.0.1:8088 -J zap-report.json -I
 ```
 
-The `stable` tag is shown as a discovery example only, not a certified course pin. For repeatable delivery, record the resolved image digest and scanner version before the cohort. On Docker Desktop, use the supported host gateway name and validate connectivity first.
+The CI run uses the same immutable image, starts the supplied API on loopback, performs the passive baseline scan, validates the JSON report and sends it through the common fail-closed finding gate. The `-I` option ignores warning-only results; the policy gate still blocks Critical, High and unknown/missing risk levels. The workflow does not run active scans.
 
-The baseline scan is passive. Do not add `-j` (AJAX spider), `-a` or active-scan options unless explicitly included in an instructor-approved isolated exercise.
+For Docker Desktop, do not assume `--network host` provides the same host-loopback behavior as Linux. Use a documented host gateway or a dedicated isolated Docker network, validate connectivity first, and retain the loopback-only target restriction.
 
 ## Verify and remediate
 
@@ -43,7 +48,7 @@ The baseline scan is passive. Do not add `-j` (AJAX spider), `-a` or active-scan
 
 ## Challenge
 
-Create a short retest report with scanner/image digest, target URL, date, findings before/after, remediation commit and evidence hash.
+Create a short retest report with scanner version/image digest, target URL, date, findings before/after, remediation commit and evidence hash.
 
 ## Cleanup
 
