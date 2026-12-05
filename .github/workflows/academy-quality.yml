@@ -78,9 +78,42 @@ jobs:
           cd labs/module-01-vault
           trap 'bash ./scripts/cleanup.sh' EXIT
           bash ./scripts/start.sh
+
+          # L01-01: controlled service outage and recovery.
+          docker compose stop vault
+          if curl -fsS http://127.0.0.1:8200/v1/sys/health >/dev/null 2>&1; then
+            echo "FAIL: Vault API remained reachable after stop." >&2
+            exit 1
+          fi
+          docker compose start vault
+          docker compose up -d --wait
+
+          # L01-02: baseline positive/negative authorization checks.
           bash ./scripts/configure-approle.sh
           bash ./scripts/validate-approle.sh
+
+          # L01-02: deliberately break the ACL path, prove denial, then restore.
+          printf 'path "secret/data/securebank/database" { capabilities = ["read"] }\n' |
+            docker compose exec -T vault sh -c 'export VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID"; exec vault policy write app-read -'
+          if bash ./scripts/validate-approle.sh >/dev/null 2>&1; then
+            echo "FAIL: deliberately broken ACL policy unexpectedly passed." >&2
+            exit 1
+          fi
+          bash ./scripts/configure-approle.sh
+          bash ./scripts/validate-approle.sh
+
+          # L01-03: reject an invalid SecretID without consuming the valid one.
           docker compose --profile application build app
+          cp .app-credentials/secret_id .app-credentials/secret_id.backup
+          printf 'not-a-valid-training-secret-id\n' > .app-credentials/secret_id
+          chmod 600 .app-credentials/secret_id
+          if docker compose --profile application run --rm app >/dev/null 2>&1; then
+            echo "FAIL: application accepted an invalid SecretID." >&2
+            exit 1
+          fi
+          mv .app-credentials/secret_id.backup .app-credentials/secret_id
+
+          # L01-03: successful runtime retrieval and token self-revocation.
           app_output="$(docker compose --profile application run --rm app)"
           printf '%s\n' "$app_output"
           grep -q 'APPROLE_LOGIN: PASS' <<< "$app_output"
@@ -91,4 +124,4 @@ jobs:
             echo "Sensitive value detected in application output." >&2
             exit 1
           fi
-          echo "RESULT: VAULT MODULE END-TO-END PASS"
+          echo "RESULT: VAULT MODULE BREAK/FIX AND END-TO-END PASS"
