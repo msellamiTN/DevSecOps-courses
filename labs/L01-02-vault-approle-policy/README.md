@@ -73,7 +73,7 @@ cat policies/app-read.hcl
 Inspect the role configuration without exposing the SecretID:
 
 ```bash
-docker compose exec -T -e "VAULT_TOKEN=$(sed -n 's/^VAULT_DEV_ROOT_TOKEN_ID=//p' .env)" vault vault read auth/approle/role/securebank-app
+docker compose exec -T vault sh -c 'export VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID"; exec vault read auth/approle/role/securebank-app'
 ```
 
 Validate policy behavior:
