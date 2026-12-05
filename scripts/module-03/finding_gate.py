@@ -1,21 +1,26 @@
 #!/usr/bin/env python3
-"""Normalize scanner findings and enforce a deterministic training release gate."""
+"""Normalize scanner findings and enforce a deterministic, fail-closed training gate."""
 from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
 
-SEVERITY = {"CRITICAL": 4, "HIGH": 3, "MEDIUM": 2, "LOW": 1, "INFO": 0}
+KNOWN = {"CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"}
+
+def severity_or_unknown(value: object) -> str:
+    text = str(value).upper()
+    aliases = {"ERROR": "HIGH", "WARNING": "MEDIUM", "INFORMATIONAL": "INFO", "INFORMATION": "INFO"}
+    normalized = aliases.get(text, text)
+    return normalized if normalized in KNOWN else "UNKNOWN"
 
 def normalize(source: str, payload: dict) -> list[dict]:
     findings = []
     if source == "semgrep":
         for item in payload.get("results", []):
             extra = item.get("extra") or {}
-            level = str(extra.get("severity", "INFO")).upper()
             findings.append({
                 "source": source, "id": item.get("check_id", "unknown"),
-                "severity": {"ERROR": "HIGH", "WARNING": "MEDIUM", "INFO": "INFO"}.get(level, level),
+                "severity": severity_or_unknown(extra.get("severity")),
                 "location": f'{item.get("path", "unknown")}:{(item.get("start") or {}).get("line", 0)}',
                 "message": extra.get("message", "Semgrep finding"),
             })
@@ -24,18 +29,18 @@ def normalize(source: str, payload: dict) -> list[dict]:
             for vuln in item.get("vulns", []):
                 findings.append({
                     "source": source, "id": vuln.get("id", "unknown"),
-                    "severity": str(vuln.get("severity") or "HIGH").upper(),
+                    # pip-audit output may not include a normalized severity; fail closed.
+                    "severity": severity_or_unknown(vuln.get("severity", "HIGH")),
                     "location": f'{item.get("name", "unknown")}=={item.get("version", "unknown")}',
                     "message": vuln.get("description") or "Dependency advisory",
                 })
     elif source == "zap":
         for site in payload.get("site", []):
             for alert in site.get("alerts", []):
-                risk = str(alert.get("riskdesc", "Informational")).split()[0].upper()
-                severity = {"INFORMATIONAL": "INFO", "INFORMATION": "INFO"}.get(risk, risk)
+                risk = str(alert.get("riskdesc", "")).split()[0]
                 findings.append({
-                    "source": source, "id": alert.get("pluginid", alert.get("alert", "unknown")),
-                    "severity": severity,
+                    "source": source, "id": str(alert.get("pluginid", alert.get("alert", "unknown"))),
+                    "severity": severity_or_unknown(risk),
                     "location": site.get("@name", "unknown"),
                     "message": alert.get("name", "ZAP alert"),
                 })
@@ -44,7 +49,8 @@ def normalize(source: str, payload: dict) -> list[dict]:
     return findings
 
 def evaluate(findings: list[dict]) -> tuple[bool, list[dict]]:
-    blockers = [f for f in findings if f["severity"] in {"CRITICAL", "HIGH"}]
+    # Only an explicit LOW, MEDIUM or INFO result is non-blocking.
+    blockers = [f for f in findings if f.get("severity") not in {"LOW", "MEDIUM", "INFO"}]
     return not blockers, blockers
 
 def main() -> int:
@@ -58,7 +64,7 @@ def main() -> int:
         if not isinstance(payload, dict):
             raise ValueError("Scanner report root must be an object")
         findings = normalize(args.source, payload)
-    except (OSError, json.JSONDecodeError, ValueError, TypeError) as exc:
+    except (OSError, json.JSONDecodeError, ValueError, TypeError, AttributeError) as exc:
         print(f"ERROR: invalid scanner report: {exc}")
         return 2
     passed, blockers = evaluate(findings)
