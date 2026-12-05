@@ -1,15 +1,17 @@
 rules:
   - id: d2ai.python.unsafe-html-interpolation
-    languages: [python]
+    languages:
+      - python
     severity: ERROR
     message: Untrusted input is interpolated into an HTML response without contextual escaping.
     metadata:
       category: security
       confidence: HIGH
       cwe: "CWE-79"
-      technology: [python]
-    pattern: |
-      return f"<html>$...{ $INPUT }...</html>"
+      technology:
+        - python
+    pattern-regex: |
+      return f["'].*\{[^}]+\}.*["']
     paths:
       include:
         - "**/vulnerable_app.py"
