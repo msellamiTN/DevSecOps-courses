@@ -26,3 +26,5 @@ The lab catalogue is the executable core of D2AI-SEC-101. Each lab follows the [
 Module 01 is VALIDATED against the GitHub Actions Linux reference profile. Windows/WSL2 and learner-workstation compatibility, instructor delivery and cohort pilot remain gates for READY.
 
 Module 02 is VALIDATED for the GitHub-hosted Linux CI reference profile (Run #131); Windows/WSL2 and Linux learner workstation pilots, instructor review and cohort feedback remain open.
+
+Module 03 is **VALIDATED for the GitHub-hosted Linux CI reference profile** (Run [#152](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47577619122)): Semgrep and pip-audit positive/negative fixtures with common-gate enforcement, ZAP passive baseline, and integrated SBOM generation passed. This does not certify workstation compatibility or cohort readiness; instructor review, Windows/WSL2 and Linux workstation pilots, learner challenge and cleanup verification remain open.
