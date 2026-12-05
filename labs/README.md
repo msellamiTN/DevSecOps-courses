@@ -8,9 +8,9 @@ The lab catalogue is the executable core of D2AI-SEC-101. Each lab must follow t
 |---|---|---|---|
 | L00-01 | Workstation readiness and Docker preflight | Environment engineering | SCAFFOLD |
 | L00-02 | Map the software delivery trust boundaries | Threat modeling | SCAFFOLD |
-| L01-01 | Deploy Vault in an isolated lab | Vault operations | SCAFFOLD |
-| L01-02 | Configure authentication, policies and KV | Secrets access control | SCAFFOLD |
-| L01-03 | Integrate an application with Vault | Runtime secret retrieval | SCAFFOLD |
+| L01-01 | Deploy Vault in an isolated lab | Vault operations | BUILDING |
+| L01-02 | Configure authentication, policies and KV | Secrets access control | BUILDING |
+| L01-03 | Integrate an application with Vault | Runtime secret retrieval | BUILDING |
 | L02-01 | Scan and interpret a container image | Trivy image scanning | SCAFFOLD |
 | L02-02 | Scan IaC and Kubernetes manifests | Misconfiguration detection | SCAFFOLD |
 | L02-03 | Harden an image and enforce a vulnerability gate | Container hardening | SCAFFOLD |
