@@ -36,7 +36,7 @@ flowchart LR
 
 - L01-01 environment running.
 - Python 3 and OpenSSL on the host.
-- Docker Compose v2.
+- Docker Compose plugin.
 - No real secrets or production identities.
 
 ## 6. Starter Environment
