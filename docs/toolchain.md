@@ -12,7 +12,7 @@ A course toolchain is a tested compatibility set, not a list of latest-version g
 | HashiCorp Vault | Secrets management | Module 01 baseline: `hashicorp/vault:2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6`; resolved image digest captured and validated on CI Linux runner |
 | Trivy | Vulnerability, secret and misconfiguration scanning | Module 02 validated CI candidate: **0.77.0**, release 2026-12-01; Linux binary downloaded from official release and SHA-256 checked against the release checksum manifest. Positive/negative IaC, custom secret detection and hardened-container runtime checks passed on the GitHub-hosted Linux reference profile (2026-12-05) |
 | Semgrep | SAST | Module 03: CLI **1.188.0** pinned; positive vulnerable-fixture and negative fixed-fixture scans passed on the GitHub-hosted Linux reference profile (Run #144, 2026-12-05); workstation compatibility is not certified |
-| OWASP ZAP | DAST | Module 03: local-only passive baseline exercise; resolve and record an immutable image digest before cohort delivery |
+| OWASP ZAP | DAST | Module 03: **2.17.1** stable Linux AMD64 image pinned to `zaproxy/zap-stable@sha256:5ca82326d46caeb263d64ace43af453219ba1c86375017d079b315680e24e2d7`; passive baseline CI integration added, first execution pending |
 | pip-audit | SCA | Module 03: CLI **2.10.1** pinned for CI positive/negative dependency scans; results and advisory database are time-dependent; workstation compatibility is not certified until pilot |
 | CycloneDX / SPDX tooling | SBOM | Record generator and format versions |
 | Cosign | Artifact signing and verification | Pin tested version and key/identity model |
