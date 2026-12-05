@@ -33,7 +33,7 @@ A completed lab requires evidence, not merely a successful command.
 | ID | Module | Core capability | Status |
 |---|---|---|---|
 | 00 | Academy & Security Engineering Foundations | Workstation, Git, containers, threat modeling | SCAFFOLD |
-| 01 | Secrets Management | Vault, identity, policies, rotation, workload integration | SCAFFOLD |
+| 01 | Secrets Management | Vault, identity, policies, rotation, workload integration | BUILDING |
 | 02 | Container & IaC Security | Trivy, image hardening, configuration scanning | SCAFFOLD |
 | 03 | Application Security Testing | SAST, SCA, DAST, OWASP verification | SCAFFOLD |
 | 04 | Software Supply Chain Security | SBOM, signing, attestations, provenance | SCAFFOLD |
