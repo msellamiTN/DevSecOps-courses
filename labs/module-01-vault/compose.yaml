@@ -30,6 +30,7 @@ services:
     profiles: ["application"]
     build:
       context: ./app
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"
     environment:
       VAULT_ADDR: http://vault:8200
       VAULT_KV_PATH: secret/data/securebank/db
