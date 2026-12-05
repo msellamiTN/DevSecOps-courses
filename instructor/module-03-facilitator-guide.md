@@ -45,4 +45,4 @@ Pass threshold: 70%, with no critical safety failure. A safety failure requires 
 
 ## Status
 
-This guide is BUILDING. Validate tool versions, local network behavior and report schemas before using it for a cohort.
+**Status: VALIDATED (GitHub-hosted Linux CI reference profile), not READY.** Run [#152](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47577619122) passed the integrated automated toolchain. Before cohort delivery, the instructor must pilot the complete lab sequence on clean Windows/WSL2 and Linux learner workstations, verify local ZAP networking and cleanup, inspect evidence redaction, and record timing and learner feedback.
