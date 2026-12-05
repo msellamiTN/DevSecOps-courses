@@ -35,7 +35,7 @@ A completed lab requires evidence, not merely a successful command.
 | 00 | Academy & Security Engineering Foundations | Workstation, Git, containers, threat modeling | SCAFFOLD |
 | 01 | Secrets Management | Vault, identity, policies, rotation, workload integration | VALIDATED (CI) |
 | 02 | Container & IaC Security | Trivy, image hardening, configuration scanning | VALIDATED (CI) |
-| 03 | Application Security Testing | SAST, SCA, DAST, OWASP verification | SCAFFOLD |
+| 03 | Application Security Testing | SAST, SCA, DAST, OWASP verification | BUILDING |
 | 04 | Software Supply Chain Security | SBOM, signing, attestations, provenance | SCAFFOLD |
 | 05 | Secure CI/CD & Capstone | Security gates, policy, evidence, release controls | SCAFFOLD |
 
