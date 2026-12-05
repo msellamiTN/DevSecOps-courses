@@ -19,8 +19,13 @@ test_secret_id=""
 app_token=""
 
 vault_cli() {
-  printf '%s\n' "$VAULT_DEV_ROOT_TOKEN_ID" | docker compose exec -T vault \
-    sh -c 'IFS= read -r VAULT_TOKEN; export VAULT_TOKEN; exec vault "$@"' vault-cli "$@"
+  docker compose exec -T vault sh -c 'export VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID"; exec vault "$@"' vault-cli "$@"
+}
+vault_login() {
+  local secret_id="$1"
+  local role_id="$2"
+  printf '%s' "$secret_id" | docker compose exec -T vault \
+    sh -c 'export VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID"; exec vault write -format=json auth/approle/login "role_id=$1" secret_id=-' vault-login "$role_id"
 }
 vault_as_token() {
   local token="$1"
@@ -41,7 +46,7 @@ echo "Creating a temporary one-use SecretID for validation (the application Secr
 test_secret_json="$(vault_cli write -format=json -f auth/approle/role/securebank-app/secret-id)"
 test_secret_id="$(printf '%s' "$test_secret_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["secret_id"])')"
 
-login_json="$(vault_cli write -format=json auth/approle/login "role_id=$role_id" "secret_id=$test_secret_id")"
+login_json="$(vault_login "$test_secret_id" "$role_id")"
 app_token="$(printf '%s' "$login_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["auth"]["client_token"])')"
 
 echo "Checking allowed access to the database secret..."
