@@ -29,7 +29,6 @@ def normalize(source: str, payload: dict) -> list[dict]:
             for vuln in item.get("vulns", []):
                 findings.append({
                     "source": source, "id": vuln.get("id", "unknown"),
-                    # pip-audit output may not include a normalized severity; fail closed.
                     "severity": severity_or_unknown(vuln.get("severity", "HIGH")),
                     "location": f'{item.get("name", "unknown")}=={item.get("version", "unknown")}',
                     "message": vuln.get("description") or "Dependency advisory",
@@ -37,7 +36,8 @@ def normalize(source: str, payload: dict) -> list[dict]:
     elif source == "zap":
         for site in payload.get("site", []):
             for alert in site.get("alerts", []):
-                risk_text = str(alert.get("riskdesc") or "").strip()\n                risk = risk_text.split(maxsplit=1)[0] if risk_text else ""
+                risk_text = str(alert.get("riskdesc") or "").strip()
+                risk = risk_text.split(maxsplit=1)[0] if risk_text else ""
                 findings.append({
                     "source": source, "id": str(alert.get("pluginid", alert.get("alert", "unknown"))),
                     "severity": severity_or_unknown(risk),
@@ -49,7 +49,7 @@ def normalize(source: str, payload: dict) -> list[dict]:
     return findings
 
 def evaluate(findings: list[dict]) -> tuple[bool, list[dict]]:
-    # Only an explicit LOW, MEDIUM or INFO result is non-blocking.
+    # Only explicit LOW, MEDIUM or INFO results are non-blocking.
     blockers = [f for f in findings if f.get("severity") not in {"LOW", "MEDIUM", "INFO"}]
     return not blockers, blockers
 
