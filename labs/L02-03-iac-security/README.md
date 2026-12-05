@@ -47,7 +47,7 @@ trivy config --format table labs/L02-03-iac-security/starter
 trivy config --format json --output reports/iac-starter.json labs/L02-03-iac-security/starter
 ```
 
-Review `starter/terraform/main.tf` and `starter/kubernetes/deployment.yaml`. Keep starter unchanged; create remediated copies under `solution/`.
+Review `starter/terraform/main.tf` and `starter/kubernetes/deployment.yaml`. Keep starter unchanged. Build your own remediated copies; instructor references are under `solution/` and should be inspected only after the independent attempt.
 
 ## VALIDATE
 
@@ -79,7 +79,7 @@ Design a secure Terraform network rule and Kubernetes workload for a new service
 
 ## SOLUTION
 
-Instructor reference files are maintained separately.
+Instructor reference Terraform and Kubernetes files are under `solution/`; complete the challenge independently before inspecting them.
 
 ## CLEANUP
 
