@@ -84,7 +84,7 @@ flowchart LR
 
 ## Executable promotion policy
 
-The repository includes `scripts/module-04/release_policy.py`. It consumes a JSON evidence bundle and a release policy and fails closed on missing or mismatched evidence:
+The repository includes strict JSON contracts in `schemas/release-evidence.schema.json` and `schemas/release-policy.schema.json`, plus `scripts/module-04/release_policy.py`. The evaluator consumes an evidence bundle and release policy and fails closed on missing or mismatched evidence:
 
 ~~~bash
 python scripts/module-04/release_policy.py --evidence reports/release-evidence.json --policy policy/release-policy.json
