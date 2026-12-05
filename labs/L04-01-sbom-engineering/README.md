@@ -27,7 +27,7 @@ Record the image ID/digest and tag separately. A mutable tag is not a release id
 mkdir -p reports
 trivy image --format cyclonedx --output reports/securebank.cdx.json securebank-api:hardened-ci
 trivy image --format spdx-json --output reports/securebank.spdx.json securebank-api:hardened-ci
-sha256sum reports/securebank.cdx.json reports/securebank.spdx.json > reports/sbom.sha256
+(cd reports && sha256sum securebank.cdx.json securebank.spdx.json > sbom.sha256)
 ~~~
 
 Inspect package names, versions, dependency relationships where available, metadata and creation timestamps. Explain any components that are absent or represented differently between formats.
