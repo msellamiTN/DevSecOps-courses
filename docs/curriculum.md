@@ -39,4 +39,4 @@ Every major lab follows:
 
 ## Status
 
-Module 01 is **BUILDING** with three authored labs and a shared Vault Compose environment. Modules 00 and 02–05 remain **SCAFFOLD**. Status changes require implementation and validation evidence.
+Module 01 is **VALIDATED (CI reference profile)** with three executable labs and a digest-pinned Vault Compose environment. Modules 00 and 02–05 remain **SCAFFOLD**. Module 01 is not READY until clean Windows/WSL2 and Linux learner-workstation pilots, instructor review and cohort feedback are complete.
