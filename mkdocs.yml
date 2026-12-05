@@ -68,6 +68,7 @@ nav:
       - 05 — Secure CI/CD: module-05-secure-cicd.md
   - Labs:
       - Catalogue: lab-catalogue.md
+      - Module 01 Labs: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs
   - Learner:
       - Prerequisites: prerequisites.md
       - Lab Standard: lab-standard.md
