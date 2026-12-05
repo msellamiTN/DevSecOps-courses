@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+LAB_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
+cd "$LAB_DIR"
+
+if [[ ! -f .env ]]; then
+  echo "ERROR: .env not found. Run ./scripts/start.sh first." >&2
+  exit 1
+fi
+set -a
+# shellcheck disable=SC1091
+. ./.env
+set +a
+
+if [[ ! -d /dev/null ]]; then
+  echo "ERROR: unexpected local environment." >&2
+  exit 1
+fi
+if ! docker compose ps --status running --services | grep -qx vault; then
+  echo "ERROR: Vault is not running. Run ./scripts/start.sh first." >&2
+  exit 1
+fi
+
+vault_cli() {
+  docker compose exec -T -e "VAULT_TOKEN=$VAULT_DEV_ROOT_TOKEN_ID" vault vault "$@"
+}
+
+echo "Enabling KV v2 at secret/ if it is not already mounted..."
+if ! vault_cli secrets list -format=json | grep -q '"secret/"'; then
+  vault_cli secrets enable -path=secret kv-v2
+fi
+
+echo "Writing synthetic SecureBank training records..."
+db_password="$(openssl rand -hex 16)"
+payments_key="$(openssl rand -hex 16)"
+vault_cli kv put secret/securebank/db username=app_reader "password=$db_password" >/dev/null
+vault_cli kv put secret/securebank/payments "api_key=$payments_key" >/dev/null
+unset db_password payments_key
+
+echo "Writing the least-privilege application policy..."
+vault_cli policy write app-read /vault/policies/app-read.hcl
+
+echo "Enabling AppRole if it is not already enabled..."
+if ! vault_cli auth list -format=json | grep -q '"approle/"'; then
+  vault_cli auth enable approle
+fi
+
+echo "Creating the SecureBank application role..."
+vault_cli write auth/approle/role/securebank-app \
+  token_policies=app-read \
+  token_ttl=15m \
+  token_max_ttl=1h \
+  secret_id_ttl=10m \
+  secret_id_num_uses=1 >/dev/null
+
+mkdir -p .app-credentials
+chmod 700 .app-credentials
+
+role_id_json="$(vault_cli read -format=json auth/approle/role/securebank-app/role-id)"
+secret_id_json="$(vault_cli write -format=json -f auth/approle/role/securebank-app/secret-id)"
+
+printf '%s' "$role_id_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["role_id"])' > .app-credentials/role_id
+printf '%s' "$secret_id_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["secret_id"])' > .app-credentials/secret_id
+chmod 600 .app-credentials/role_id .app-credentials/secret_id
+
+echo "AppRole configured. Credentials are stored locally with restrictive permissions."
+echo "Role: securebank-app | Policy: app-read | SecretID: one use, 10-minute TTL"
+echo "Run ./scripts/validate-approle.sh before launching the application."
