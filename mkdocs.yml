@@ -71,7 +71,10 @@ nav:
       - Module 01 Labs: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs
       - L02-01 Container Scanning: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L02-01-container-scanning
       - L02-02 Container Hardening: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L02-02-container-hardening
-      - L02-03 IaC Security: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L02-03-iac-security\n      - L03-01 SAST: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L03-01-sast-semgrep\n      - L03-02 SCA: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L03-02-dependency-sca\n      - L03-03 DAST: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L03-03-dast-zap
+      - L02-03 IaC Security: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L02-03-iac-security
+      - L03-01 SAST: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L03-01-sast-semgrep
+      - L03-02 SCA: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L03-02-dependency-sca
+      - L03-03 DAST: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L03-03-dast-zap
   - Learner:
       - Prerequisites: prerequisites.md
       - Lab Standard: lab-standard.md
