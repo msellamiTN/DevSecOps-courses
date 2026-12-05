@@ -39,4 +39,4 @@ Every major lab follows:
 
 ## Status
 
-All modules are initially **SCAFFOLD**. Module and lab statuses must be updated only when evidence supports the transition.
+Module 01 is **BUILDING** with three authored labs and a shared Vault Compose environment. Modules 00 and 02–05 remain **SCAFFOLD**. Status changes require implementation and validation evidence.
