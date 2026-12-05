@@ -10,20 +10,29 @@ Create a reproducible dependency inventory, understand vulnerability metadata an
 
 1. Inspect `fixtures/requirements.insecure.txt` and `fixtures/requirements.baseline.txt`.
 2. Generate a lock/installation report in an isolated virtual environment; do not install vulnerable dependencies into a workstation-wide Python environment.
-3. Run a selected SCA tool (for example pip-audit) and record its exact version, advisory database/update time, package version, advisory ID, fixed version and direct/transitive status.
+3. Run pip-audit and record its exact version, advisory source/update time, package version, advisory ID, fixed version and direct/transitive status.
 4. Export an SBOM (CycloneDX or SPDX) and preserve the generator version and file hash.
 
-Example commands (use a disposable environment):
+## Automated CI exercise
+
+The Academy workflow pins **pip-audit 2.10.1** and runs two resolver-backed scans:
+
+- **Positive fixture:** `urllib3==1.25.8` must produce at least one advisory; pip-audit's expected vulnerability exit status is 1.
+- **Negative fixture:** `urllib3==2.8.0` must produce valid JSON with zero advisories.
+
+The workflow validates the JSON schema and positive/negative behavior, then archives machine-readable reports with the Academy security evidence. Advisory results are time-dependent: the acceptance test asserts that the deliberately old dependency is reported and the patched baseline is clean, not a fixed CVE count. If advisory intelligence changes, review and deliberately refresh the fixture rather than weakening the test.
+
+Run the scan locally in a disposable virtual environment:
 
 ```bash
 python -m venv .venv
 . .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install pip-audit
-pip-audit -r labs/L03-02-dependency-sca/fixtures/requirements.insecure.txt --format json --output sca-report.json
+python -m pip install "pip-audit==2.10.1"
+pip-audit -r labs/L03-02-dependency-sca/fixtures/requirements.insecure.txt --format=json --output sca-report.json
 ```
 
-On Windows PowerShell activate with `.venv\Scripts\Activate.ps1`. Tool installation and advisory results are network- and database-dependent; record versions and timestamps. Do not assert a fixed vulnerability count.
+On Windows PowerShell activate with `.venv\\Scripts\\Activate.ps1`. Tool installation and advisory results are network- and database-dependent; record versions and timestamps. Do not assert a fixed vulnerability count.
 
 ## Triage
 
