@@ -4,7 +4,7 @@ This directory contains the shared local environment used by L01-01, L01-02 and 
 
 ## Environment contract
 
-- Vault Community image: `hashicorp/vault:2.2.2`.
+- Vault Community image: `hashicorp/vault:2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6`.
 - Vault runs in development mode with in-memory storage and auto-unseal.
 - API is published only on host loopback: `127.0.0.1:8200`.
 - A random development root token is generated locally into ignored `.env` with mode 0600.
