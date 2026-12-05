@@ -1,0 +1,42 @@
+# D2AI-SEC-101 — Curriculum and Learning Path
+
+> **Unlock the power of your data with Data2AI. Decision Driven.**
+
+## Course philosophy
+
+**Read less. Build more. Break it. Fix it. Explain it. Automate it. Defend it.**
+
+The course is build-first, scenario-driven and evidence-based. Learners progress from understanding security objectives to engineering a secure software delivery workflow.
+
+## Proposed delivery
+
+- 35 guided hours across five days.
+- Six modules.
+- Progressive practical labs and one integrated capstone.
+- Instructor-led and self-paced delivery variants.
+- Duration and lab timings to be validated in a pilot cohort.
+
+## Learning path
+
+| Module | Topics | Exit artifact |
+|---|---|---|
+| 00 — Foundations | DevSecOps, secure SDLC, Git, Docker, threat modeling, environment readiness | Workstation readiness evidence and course threat model |
+| 01 — Secrets Management | Vault architecture, auth methods, policies, KV, dynamic secrets, rotation, Kubernetes integration | Application retrieves secrets without embedding credentials |
+| 02 — Container & IaC Security | Trivy image/filesystem/config/secret scanning, image hardening, Terraform and Kubernetes misconfiguration | Remediated image and actionable scan report |
+| 03 — Application Security | OWASP ASVS/WSTG context, Semgrep SAST, SCA, OWASP ZAP DAST, triage and retesting | Findings register with remediation and retest evidence |
+| 04 — Supply Chain Security | SBOM, CycloneDX, SPDX, Cosign, signatures, attestations, SLSA and in-toto | SBOM and signed, verified artifact |
+| 05 — Secure CI/CD | Workflow identity, permissions, security gates, artifact promotion, evidence, capstone | End-to-end secure pipeline and technical defense |
+
+## Learning contract
+
+Every major lab follows:
+
+**LEARN → BUILD → VALIDATE → BREAK → FIX → EXPLAIN → CHALLENGE → SOLUTION → CLEANUP**
+
+## Competency progression
+
+`UNDERSTAND → IMPLEMENT → VALIDATE → DIAGNOSE → REMEDIATE → ENGINEER`
+
+## Status
+
+All modules are initially **SCAFFOLD**. Module and lab statuses must be updated only when evidence supports the transition.
