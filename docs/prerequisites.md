@@ -1,0 +1,44 @@
+# Learner Prerequisites and Environment Readiness
+
+## Required foundations
+
+- Linux shell navigation, files, processes and environment variables.
+- Git clone, branch, commit and pull request workflow.
+- HTTP request/response basics.
+- Basic programming and dependency management.
+- Docker images, containers, ports, volumes and networks.
+- CI/CD concepts: source, build, test, artifact and deployment.
+
+Kubernetes fundamentals are recommended for the extension labs, not required for the initial local pathway.
+
+## Workstation
+
+A supported workstation must provide:
+- a current Docker Engine or Docker Desktop installation;
+- Docker Compose v2;
+- Git;
+- a POSIX-compatible shell or documented PowerShell alternative;
+- a browser;
+- sufficient memory and disk for the selected lab profile.
+
+Exact resource sizing and tested versions will be published in the toolchain manifest after pilot validation.
+
+## Readiness check
+
+Learners must demonstrate:
+1. Git can clone the course repository.
+2. Docker daemon is reachable.
+3. Docker Compose is available.
+4. Required local ports are free.
+5. The learner can build and run a simple container.
+6. No production credentials or sensitive data are present in the lab environment.
+
+## Environment profiles
+
+- **Local Core:** Docker-based labs; recommended starting profile.
+- **Kubernetes Practitioner:** Kind or K3d for workload identity, admission and deployment extensions.
+- **Enterprise Simulation:** optional ephemeral cluster and registry; requires cost, access and cleanup controls.
+
+## Safe-use policy
+
+Use only the provided training application and isolated lab network. Do not scan public IP addresses, third-party applications, employer systems or other targets without explicit written authorization. Do not paste real credentials into chat, logs, reports or repository files.
