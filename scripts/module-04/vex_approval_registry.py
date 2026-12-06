@@ -264,6 +264,60 @@ class ApprovalRegistry:
         return [dict(row) for row in rows]
 
 
+
+def create_audit_checkpoint(registry: ApprovalRegistry, output: Path) -> dict:
+    """Create a one-time checkpoint for storage outside the registry trust domain.
+
+    The caller must place this file in authenticated, immutable/WORM storage.
+    A checkpoint kept beside a writable SQLite database does not anchor it.
+    """
+    audit = registry.verify_audit_chain()
+    if not audit.get("valid"):
+        raise ValueError("cannot checkpoint an invalid audit chain")
+    checkpoint = {
+        "schema_version": 1,
+        "event_count": audit["event_count"],
+        "head_hash": audit["head_hash"],
+        "created_at": utc_now(),
+    }
+    output = Path(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    # Exclusive creation prevents accidental replacement of a previously
+    # anchored checkpoint through this CLI.
+    with output.open("x", encoding="utf-8", newline="\\n") as handle:
+        handle.write(canonical_json(checkpoint) + "\\n")
+    return checkpoint
+
+
+def verify_audit_checkpoint(registry: ApprovalRegistry, checkpoint_path: Path) -> dict:
+    """Compare the live chain with a checkpoint retrieved from trusted storage."""
+    try:
+        checkpoint = json.loads(Path(checkpoint_path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return {"valid": False, "reason": "CHECKPOINT_UNAVAILABLE_OR_INVALID",
+                "error": type(exc).__name__}
+    if (not isinstance(checkpoint, dict)
+            or set(checkpoint) != {"schema_version", "event_count", "head_hash", "created_at"}
+            or checkpoint.get("schema_version") != 1
+            or type(checkpoint.get("event_count")) is not int
+            or checkpoint["event_count"] < 0
+            or not isinstance(checkpoint.get("head_hash"), str)
+            or not re.fullmatch(r"[0-9a-f]{64}", checkpoint["head_hash"])
+            or not isinstance(checkpoint.get("created_at"), str)):
+        return {"valid": False, "reason": "CHECKPOINT_SCHEMA_INVALID"}
+    audit = registry.verify_audit_chain()
+    if not audit.get("valid"):
+        return {"valid": False, "reason": "AUDIT_CHAIN_INVALID", "audit": audit}
+    matches = (audit["event_count"] == checkpoint["event_count"]
+               and audit["head_hash"] == checkpoint["head_hash"])
+    return {"valid": matches,
+            "reason": "CHECKPOINT_MATCH" if matches else "CHECKPOINT_MISMATCH",
+            "checkpoint_event_count": checkpoint["event_count"],
+            "current_event_count": audit["event_count"],
+            "checkpoint_head_hash": checkpoint["head_hash"],
+            "current_head_hash": audit["head_hash"]}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -285,6 +339,12 @@ def main() -> int:
     status.add_argument("--approval-id", required=True)
     audit = sub.add_parser("verify-audit")
     audit.add_argument("--database", required=True, type=Path)
+    checkpoint = sub.add_parser("create-checkpoint")
+    checkpoint.add_argument("--database", required=True, type=Path)
+    checkpoint.add_argument("--output", required=True, type=Path)
+    verify_checkpoint = sub.add_parser("verify-checkpoint")
+    verify_checkpoint.add_argument("--database", required=True, type=Path)
+    verify_checkpoint.add_argument("--checkpoint", required=True, type=Path)
     args = parser.parse_args()
     registry = ApprovalRegistry(args.database)
     try:
@@ -300,6 +360,13 @@ def main() -> int:
                                      args.reason, args.revocation_ref)
         elif args.command == "status":
             result = registry.lookup(args.approval_id)
+        elif args.command == "create-checkpoint":
+            result = create_audit_checkpoint(registry, args.output)
+        elif args.command == "verify-checkpoint":
+            result = verify_audit_checkpoint(registry, args.checkpoint)
+            if not result["valid"]:
+                print(json.dumps(result, indent=2))
+                return 1
         else:
             result = registry.verify_audit_chain()
             if not result["valid"]:
