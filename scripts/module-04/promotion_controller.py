@@ -120,9 +120,6 @@ class PromotionReconciler:
             else:
                 rv = (current.get("metadata") or {}).get("resourceVersion") if current else None
                 observed = self.client.apply_deployment(namespace, desired, rv)
-            status = self._status(request, "Applying", "DeploymentConverged",
-                                  "Desired Deployment state has been applied; rollout is pending.")
-            self._write_status(namespace, name, metadata, status)
             self.client.publish_event_once(
                 f"{uid}:{generation}:promotion.accepted",
                 {"type": "Normal", "reason": "PromotionAccepted",
@@ -130,19 +127,22 @@ class PromotionReconciler:
             if self._rollout_ready(observed, desired):
                 status = self._status(request, "Applied", "RolloutReady",
                                       "Desired generation is observed and all replicas are ready.")
-                self._write_status(namespace, name, metadata, status)
+                self._write_status(namespace, name, metadata, status, request.get("status"))
                 self.client.publish_event_once(
                     f"{uid}:{generation}:promotion.applied",
                     {"type": "Normal", "reason": "PromotionApplied",
                      "requestUID": uid, "requestName": name, "namespace": namespace, "generation": generation, "resource": resource})
                 return status
+            status = self._status(request, "Applying", "DeploymentConverged",
+                                  "Desired Deployment state has been applied; rollout is pending.")
+            self._write_status(namespace, name, metadata, status, request.get("status"))
             return status
         except ResourceVersionConflict:
             # The controller runtime must requeue and re-read both objects.
             raise
         except (ValueError, PermissionError) as exc:
             status = self._status(request, "Rejected", str(exc), str(exc))
-            self._write_status(namespace, name, metadata, status)
+            self._write_status(namespace, name, metadata, status, request.get("status"))
             return status
 
     @staticmethod
@@ -212,16 +212,44 @@ class PromotionReconciler:
         token = spec.get("fencingToken")
         if phase != "Rejected" and isinstance(token, int) and not isinstance(token, bool) and token > 0:
             status["acceptedFencingToken"] = token
-        status["conditions"] = [{
+        observed_generation = (request.get("metadata") or {}).get("generation", 1)
+        condition = {
             "type": "Ready",
             "status": "True" if phase == "Applied" else "False",
             "reason": reason,
             "message": message,
-            "lastTransitionTime": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-            "observedGeneration": (request.get("metadata") or {}).get("generation", 1),
-        }]
+            "observedGeneration": observed_generation,
+        }
+        previous = next((item for item in (request.get("status") or {}).get("conditions", [])
+                         if item.get("type") == "Ready"), None)
+        if previous and all(previous.get(key) == value for key, value in condition.items()):
+            condition["lastTransitionTime"] = previous.get("lastTransitionTime")
+        if not condition.get("lastTransitionTime"):
+            condition["lastTransitionTime"] = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+        status["conditions"] = [condition]
         return status
 
     def _write_status(self, namespace: str, name: str,
-                      metadata: dict[str, Any], status: dict[str, Any]) -> None:
-        self.client.update_status(namespace, name, metadata["resourceVersion"], status)
+                      metadata: dict[str, Any], status: dict[str, Any],
+                      current_status: dict[str, Any] | None = None) -> None:
+        current = current_status or {}
+        patch = dict(status)
+        # JSON merge-patch nulls remove stale optional status fields.
+        for field in ("observedRequestSha256", "acceptedFencingToken"):
+            if field not in patch and field in current:
+                patch[field] = None
+            elif patch.get(field) is None and field not in current:
+                patch.pop(field, None)
+        owned_fields = ("phase", "observedRequestSha256", "acceptedFencingToken", "conditions")
+        equivalent = True
+        for field in owned_fields:
+            desired_value = patch.get(field)
+            current_value = current.get(field)
+            if desired_value is None and current_value is None:
+                continue
+            if desired_value != current_value:
+                equivalent = False
+                break
+        if equivalent:
+            return
+        self.client.update_status(namespace, name, metadata["resourceVersion"], patch)
