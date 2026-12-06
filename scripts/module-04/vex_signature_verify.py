@@ -62,9 +62,19 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _reject_duplicate_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
 def load_json(path: Path) -> Any:
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        return json.loads(path.read_text(encoding="utf-8"),
+                          object_pairs_hook=_reject_duplicate_keys)
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError(f"cannot load JSON from {path}: {exc}") from exc
 
@@ -72,7 +82,11 @@ def load_json(path: Path) -> Any:
 def validate_payload(payload: Any, policy: dict, vex_document: dict,
                      expected_artifact_digest: str, now: datetime | None = None) -> dict:
     require(isinstance(payload, dict), "approval payload must be a JSON object")
-    require(REQUIRED_FIELDS.issubset(payload), "approval payload is missing required fields")
+    require(set(payload) == REQUIRED_FIELDS,
+            "approval payload fields do not match the strict v1 contract")
+    require(isinstance(policy.get("accepted_justifications"), list)
+            and isinstance(policy.get("allowed_approver_roles"), list),
+            "trust policy role and justification allowlists must be arrays")
     require(payload.get("schema_version") == "data2ai.vex-approval/v1",
             "unsupported approval schema_version")
     require(payload.get("decision") == "not_affected",
@@ -141,9 +155,10 @@ def validate_payload(payload: Any, policy: dict, vex_document: dict,
     not_before = parse_timestamp(payload["not_before"], "not_before")
     expires = parse_timestamp(payload["expires_at"], "expires_at")
     require(issued <= current, "approval was issued in the future")
+    require(issued <= not_before, "not_before must not precede issued_at")
     require(not_before <= current, "approval is not yet valid")
     require(expires > current, "approval has expired")
-    require(expires > issued, "expires_at must be after issued_at")
+    require(expires > not_before, "expires_at must be after not_before")
     lifetime = (expires - issued).total_seconds()
     maximum = policy.get("maximum_approval_lifetime_seconds")
     require(isinstance(maximum, int) and maximum > 0,
