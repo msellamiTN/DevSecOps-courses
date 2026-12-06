@@ -57,3 +57,30 @@ Create a release inventory record containing the immutable image digest, tool/ve
 ## Cleanup
 
 Remove temporary image tags and reports after preserving sanitized evidence. Do not commit generated SBOMs containing internal metadata unless approved.
+
+## Step 5 — Evaluate vulnerability and license risk
+
+Generate a Trivy vulnerability report for the same image and run the policy gate:
+
+~~~bash
+trivy image --scanners vuln --format json \
+  --output reports/trivy-vulnerabilities.json securebank-api:hardened-ci
+
+python scripts/module-04/sbom_risk_gate.py \
+  --cyclonedx reports/securebank.cdx.json \
+  --vulnerabilities reports/trivy-vulnerabilities.json \
+  --policy policy/sbom-risk-policy.example.json \
+  --output reports/sbom-risk-decision.json
+~~~
+
+The example rejects HIGH/CRITICAL vulnerabilities, rejects UNKNOWN severity, and denies the configured license identifiers. Components without license metadata are reported; the example policy warns rather than rejecting them. Change this deliberately to `reject` and observe the impact. Do not interpret the example deny-list as legal advice or a universal compatibility rule.
+
+## Step 6 — Break/Fix and policy challenge
+
+1. Add a synthetic HIGH vulnerability to a copy of the Trivy JSON report; the gate must return exit code 1.
+2. Change its severity to UNKNOWN; the gate must still reject it.
+3. Add a configured denied license to a CycloneDX component; the gate must reject it.
+4. Remove license metadata and compare `warn` versus `reject` policy behavior.
+5. Explain why a clean policy result is not proof of SBOM completeness or legal compliance.
+
+Preserve sanitized decision JSON as evidence. Do not edit a real scanner report to claim a finding was fixed; use the synthetic fixture only for policy behavior.
