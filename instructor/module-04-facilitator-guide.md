@@ -24,6 +24,7 @@ Learners must distinguish inventory, integrity, identity and provenance. Do not 
 4. Demonstrate SBOM tampering and distinguish a hash manifest from an authenticated signature.
 5. Generate a Trivy vulnerability report and run the SBOM risk gate. Ask learners to explain HIGH/CRITICAL rejection, UNKNOWN severity handling, denied license identifiers and unknown-license metadata policy.
 6. Run synthetic Break/Fix cases: inject HIGH and UNKNOWN vulnerabilities, add a denied license, then compare unknown-license warn versus reject behavior.
+7. Inspect the OpenVEX-shaped not_affected statement and its separate digest-bound approval record. Verify exact vulnerability/PURL/digest binding, expiry, distinct owner/reviewer and ticket reference. Demonstrate that affected/under_investigation or missing PURL never suppresses a finding.
 7. Sign the exported image archive with keyless Cosign and verify exact identity/issuer; verify tamper rejection. Clarify that this is blob signing, not an OCI registry signature.
 8. Generate and inspect the GitHub SLSA v1 provenance attestation; verify subject digest, source commit, repository, ref and workflow identity.
 9. Apply the promotion policy and require a defensible accept/reject decision.
@@ -37,6 +38,7 @@ Learners must distinguish inventory, integrity, identity and provenance. Do not 
 - Missing or malformed evidence is treated as a warning and bypassed.
 - Learner claims an SBOM proves absence of vulnerabilities or complete runtime inventory.
 - Learner interprets the example license deny-list as legal advice or treats missing license metadata as proof of compatibility.
+- Learner treats a VEX statement as a vulnerability fix, accepts an expired or mismatched approval, or bypasses the independent-review requirement.
 
 ## Assessment rubric
 
