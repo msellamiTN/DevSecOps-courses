@@ -390,13 +390,13 @@ jobs:
           curl --fail --silent --show-error --location https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign-linux-amd64 --output /tmp/module04-tools/cosign
           echo "318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6  /tmp/module04-tools/cosign" | sha256sum --check -
           install -m 0755 /tmp/module04-tools/cosign "$HOME/.local/bin/cosign"
-          curl --fail --silent --show-error --location https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz --output /tmp/module04-tools/trivy.tar.gz
+          curl --fail --silent --show-error --location https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz --output /tmp/module04-tools/trivy_0.77.0_Linux-64bit.tar.gz
           curl --fail --silent --show-error --location https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_checksums.txt --output /tmp/module04-tools/trivy-checksums.txt
           echo "8bae635124385ea8e63dfbf5308ea30df8de6326a01be38368360b67de65977a  /tmp/module04-tools/trivy-checksums.txt" | sha256sum --check -
           grep "  trivy_0.77.0_Linux-64bit.tar.gz$" /tmp/module04-tools/trivy-checksums.txt > /tmp/module04-tools/trivy-selected-checksum.txt
           test -s /tmp/module04-tools/trivy-selected-checksum.txt
           (cd /tmp/module04-tools && sha256sum --check trivy-selected-checksum.txt)
-          tar -xzf /tmp/module04-tools/trivy.tar.gz -C "$HOME/.local/bin" trivy
+          tar -xzf /tmp/module04-tools/trivy_0.77.0_Linux-64bit.tar.gz -C "$HOME/.local/bin" trivy
           curl --fail --silent --show-error --location https://github.com/cli/cli/releases/download/v2.106.1/gh_2.106.1_linux_amd64.tar.gz --output /tmp/module04-tools/gh.tar.gz
           echo "1bbab1a7006c882dcfb729ea48dd592958b0a681b38da26692018f941955266d  /tmp/module04-tools/gh.tar.gz" | sha256sum --check -
           tar -xzf /tmp/module04-tools/gh.tar.gz -C /tmp/module04-tools
