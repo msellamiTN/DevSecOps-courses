@@ -1,0 +1,48 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: data2ai-promotion-deployment-fence
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    matchPolicy: Equivalent
+    namespaceSelector:
+      matchLabels:
+        supplychain.data2ai.io/enforce-promotion-fencing: "true"
+    resourceRules:
+      - apiGroups:
+          - apps
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - deployments
+        scope: Namespaced
+  validations:
+    - expression: request.userInfo.username == "system:serviceaccount:supply-chain-system:promotion-effect-receiver"
+      message: "Only the dedicated promotion effect receiver may mutate Deployments in this namespace"
+    - expression: has(object.metadata.annotations) && "supplychain.data2ai.io/promotion-request-uid" in object.metadata.annotations && "supplychain.data2ai.io/resource" in object.metadata.annotations && "supplychain.data2ai.io/idempotency-key" in object.metadata.annotations && "supplychain.data2ai.io/request-sha256" in object.metadata.annotations && "supplychain.data2ai.io/fencing-token" in object.metadata.annotations && "supplychain.data2ai.io/artifact-digest" in object.metadata.annotations
+      message: "Deployment must carry the complete Data2AI promotion identity and fencing annotations"
+    - expression: object.metadata.annotations["supplychain.data2ai.io/fencing-token"].matches("^[1-9][0-9]*$")
+      message: "Deployment fencing token must be a positive decimal integer"
+    - expression: object.metadata.annotations["supplychain.data2ai.io/request-sha256"].matches("^sha256:[a-f0-9]{64}$") && object.metadata.annotations["supplychain.data2ai.io/artifact-digest"].matches("^sha256:[a-f0-9]{64}$")
+      message: "Deployment request and artifact digests must use lowercase SHA-256"
+    - expression: size(object.spec.template.spec.containers) > 0 && object.spec.template.spec.containers.all(c, c.image.matches("^.+@sha256:[a-f0-9]{64}$"))
+      message: "Every application container image must be pinned by SHA-256 digest"
+    - expression: !has(object.spec.template.spec.initContainers) || object.spec.template.spec.initContainers.all(c, c.image.matches("^.+@sha256:[a-f0-9]{64}$"))
+      message: "Every init container image must be pinned by SHA-256 digest"
+    - expression: object.spec.template.spec.containers.exists(c, c.image.endsWith("@" + object.metadata.annotations["supplychain.data2ai.io/artifact-digest"]))
+      message: "At least one application container must match the promoted artifact digest"
+    - expression: !has(oldObject) || int(object.metadata.annotations["supplychain.data2ai.io/fencing-token"]) >= int(oldObject.metadata.annotations["supplychain.data2ai.io/fencing-token"])
+      message: "Deployment fencing token must never decrease"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: data2ai-promotion-deployment-fence
+spec:
+  policyName: data2ai-promotion-deployment-fence
+  validationActions:
+    - Deny
