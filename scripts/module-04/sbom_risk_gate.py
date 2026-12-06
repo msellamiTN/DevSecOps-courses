@@ -122,7 +122,7 @@ def evaluate(cyclonedx: dict, vulnerability_report: dict, policy: dict) -> dict:
 
 
 def apply_vex_decisions(result: dict, bundle: dict, artifact_digest: str,
-                        today: date | None = None) -> dict:
+                        today: date | None = None, vex_policy: dict | None = None) -> dict:
     """Apply narrowly scoped, time-bounded OpenVEX not_affected statements.
 
     This accepts an OpenVEX-shaped document plus a separate governance approval
@@ -133,6 +133,36 @@ def apply_vex_decisions(result: dict, bundle: dict, artifact_digest: str,
     require(isinstance(result, dict) and isinstance(result.get("findings"), list),
             "risk result is malformed")
     require(isinstance(bundle, dict), "VEX bundle root must be an object")
+    selected_policy = vex_policy or {
+        "vex": {
+            "accepted_context": "https://openvex.dev/ns/v0.2.0",
+            "suppression_status": "not_affected",
+            "accepted_justifications": [
+                "component_not_present",
+                "vulnerable_code_not_present",
+                "vulnerable_code_not_in_execute_path",
+                "inline_mitigations_already_exist",
+            ],
+            "require_independent_reviewer": True,
+            "require_ticket_reference": True,
+            "require_artifact_digest_binding": True,
+        }
+    }
+    require(isinstance(selected_policy, dict) and isinstance(selected_policy.get("vex"), dict),
+            "VEX policy must contain a vex object")
+    vex_rules = selected_policy["vex"]
+    require(vex_rules.get("accepted_context") == "https://openvex.dev/ns/v0.2.0",
+            "VEX policy must pin the supported OpenVEX context")
+    require(vex_rules.get("suppression_status") == "not_affected",
+            "only not_affected VEX status may suppress a finding")
+    justifications = vex_rules.get("accepted_justifications")
+    require(isinstance(justifications, list) and justifications
+            and all(isinstance(item, str) for item in justifications),
+            "VEX accepted_justifications must be a non-empty string array")
+    require(vex_rules.get("require_independent_reviewer") is True
+            and vex_rules.get("require_ticket_reference") is True
+            and vex_rules.get("require_artifact_digest_binding") is True,
+            "VEX policy cannot disable independent review, ticketing or digest binding")
     require(isinstance(artifact_digest, str)
             and re.fullmatch(r"sha256:[0-9a-f]{64}", artifact_digest),
             "artifact digest must be sha256:<64 lowercase hex>")
@@ -141,7 +171,7 @@ def apply_vex_decisions(result: dict, bundle: dict, artifact_digest: str,
     document = bundle.get("document")
     approvals = bundle.get("approvals")
     require(isinstance(document, dict), "OpenVEX document is missing")
-    require(document.get("@context") == "https://openvex.dev/ns/v0.2.0",
+    require(document.get("@context") == vex_rules["accepted_context"],
             "unsupported OpenVEX context")
     require(isinstance(document.get("@id"), str) and document["@id"].strip(),
             "OpenVEX document @id is missing")
@@ -159,12 +189,7 @@ def apply_vex_decisions(result: dict, bundle: dict, artifact_digest: str,
     require(isinstance(statements, list), "OpenVEX statements must be an array")
     require(isinstance(approvals, list), "VEX governance approvals must be an array")
 
-    allowed_justifications = {
-        "component_not_present",
-        "vulnerable_code_not_present",
-        "vulnerable_code_not_in_execute_path",
-        "inline_mitigations_already_exist",
-    }
+    allowed_justifications = set(justifications)
     statement_index: dict[tuple[str, str], dict] = {}
     for statement in statements:
         require(isinstance(statement, dict), "VEX statement must be an object")
@@ -179,7 +204,7 @@ def apply_vex_decisions(result: dict, bundle: dict, artifact_digest: str,
         status = statement.get("status")
         require(status in {"not_affected", "affected", "fixed", "under_investigation"},
                 f"{vuln_id}: invalid VEX status")
-        if status == "not_affected":
+        if status == vex_rules["suppression_status"]:
             require(statement.get("justification") in allowed_justifications,
                     f"{vuln_id}: unsupported or missing not_affected justification")
             require(isinstance(statement.get("impact_statement"), str)
@@ -262,6 +287,7 @@ def main() -> int:
     parser.add_argument("--policy", required=True, type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--vex-bundle", type=Path)
+    parser.add_argument("--vex-policy", type=Path)
     parser.add_argument("--artifact-digest")
     args = parser.parse_args()
     try:
@@ -269,9 +295,12 @@ def main() -> int:
                           load_json(args.policy))
         require(bool(args.vex_bundle) == bool(args.artifact_digest),
                 "--vex-bundle and --artifact-digest must be supplied together")
+        if args.vex_policy and not args.vex_bundle:
+            raise ValueError("--vex-policy requires --vex-bundle")
         if args.vex_bundle:
+            selected_vex_policy = load_json(args.vex_policy) if args.vex_policy else None
             result = apply_vex_decisions(result, load_json(args.vex_bundle),
-                                         args.artifact_digest)
+                                         args.artifact_digest, vex_policy=selected_vex_policy)
     except (ValueError, TypeError) as exc:
         parser.exit(2, f"ERROR: SBOM risk gate: {exc}\n")
     rendered = json.dumps(result, indent=2) + "\n"
