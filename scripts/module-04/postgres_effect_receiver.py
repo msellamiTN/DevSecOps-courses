@@ -8,6 +8,7 @@ This is a bounded critical section, not a distributed transaction.
 """
 from __future__ import annotations
 
+import copy
 import json
 import re
 from typing import Any, Callable
@@ -64,7 +65,7 @@ class PostgresEffectReceiver:
                         raise StalePromotionEffect("STALE_OR_UNKNOWN_FENCING_TOKEN")
 
                     cur.execute(
-                        "SELECT resource, request_sha256, fencing_token "
+                        "SELECT resource, request_sha256, fencing_token, response_json "
                         "FROM promotion_operations WHERE idempotency_key=%s",
                         (idempotency_key,)
                     )
@@ -74,6 +75,21 @@ class PostgresEffectReceiver:
                     if (operation[0] != resource or operation[1].strip() != request_sha256
                             or int(operation[2]) != fencing_token):
                         raise StalePromotionEffect("PROMOTION_OPERATION_BINDING_MISMATCH")
+
+                    operation_response = (json.loads(operation[3])
+                                          if isinstance(operation[3], str) else operation[3])
+                    artifact_digest = operation_response["deployment"]["artifact_digest"]
+                    effect_manifest = copy.deepcopy(deployment)
+                    annotations = effect_manifest.setdefault("metadata", {}).setdefault("annotations", {})
+                    annotations.update({
+                        "supplychain.data2ai.io/resource": resource,
+                        "supplychain.data2ai.io/idempotency-key": idempotency_key,
+                        "supplychain.data2ai.io/request-sha256": "sha256:" + request_sha256,
+                        "supplychain.data2ai.io/fencing-token": str(fencing_token),
+                        "supplychain.data2ai.io/artifact-digest": artifact_digest,
+                    })
+                    if not annotations.get("supplychain.data2ai.io/promotion-request-uid"):
+                        raise ValueError("PROMOTION_REQUEST_UID_ANNOTATION_REQUIRED")
 
                     cur.execute(
                         "SELECT effect_json FROM promotion_effects WHERE idempotency_key=%s",
@@ -87,7 +103,7 @@ class PostgresEffectReceiver:
                     # The callback must perform an idempotent, resourceVersion-
                     # aware Kubernetes create/patch and read-after-timeout check.
                     # It runs under the DB row lock; configure strict timeouts.
-                    result = apply_deployment(deployment)
+                    result = apply_deployment(effect_manifest)
                     if not isinstance(result, dict):
                         raise ValueError("DEPLOYMENT_APPLIER_RESULT_MUST_BE_OBJECT")
                     encoded = _canonical(result)
