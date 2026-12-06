@@ -203,8 +203,9 @@ class PromotionReconciler:
     @staticmethod
     def _status(request: dict[str, Any], phase: str, reason: str,
                 message: str) -> dict[str, Any]:
-        return {"phase": phase, "observedRequestSha256": request["spec"]["requestSha256"],
-                "acceptedFencingToken": request["spec"]["fencingToken"] if phase != "Rejected" else None,
+        spec = request.get("spec") or {}
+        return {"phase": phase, "observedRequestSha256": spec.get("requestSha256", ""),
+                "acceptedFencingToken": spec.get("fencingToken") if phase != "Rejected" else None,
                 "conditions": [{"type": "Ready", "status": "True" if phase == "Applied" else "False",
                                 "reason": reason, "message": message,
                                 "observedGeneration": (request.get("metadata") or {}).get("generation", 1)}]}
