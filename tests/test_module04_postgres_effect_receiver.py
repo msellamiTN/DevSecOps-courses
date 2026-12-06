@@ -31,7 +31,15 @@ class PostgresEffectReceiverIntegrationTests(unittest.TestCase):
         self.gateway = PostgresPromotionGateway(lambda: psycopg.connect(self.dsn))
         self.receiver = PostgresEffectReceiver(lambda: psycopg.connect(self.dsn))
         self.request = {"artifact_digest": "sha256:" + "e" * 64, "environment": "staging"}
-        self.deployment = {"name": "securebank", "image": "registry.invalid/app@sha256:" + "e" * 64}
+        self.deployment = {
+            "metadata": {"name": "securebank", "annotations": {
+                "supplychain.data2ai.io/promotion-request-uid": "promotion-uid-1"
+            }},
+            "spec": {"template": {"spec": {"containers": [{
+                "name": "app",
+                "image": "registry.invalid/app@sha256:" + "e" * 64
+            }]}}},
+        }
 
     def accepted(self, resource, key, token):
         return self.gateway.apply(resource=resource, idempotency_key=key,
