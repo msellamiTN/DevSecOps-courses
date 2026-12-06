@@ -107,6 +107,33 @@ The baseline example denies AGPL-3.0-only, GPL-3.0-only and SSPL-1.0 identifiers
 
 CI runs deterministic positive and negative fixtures rather than asserting a fixed vulnerability count from a live database. Scanner findings vary with the Trivy database snapshot.
 
+
+### Governed VEX decisions — exact scope only
+
+The SBOM risk gate supports a deliberately narrow OpenVEX-shaped subset through an optional governance envelope. A `not_affected` statement suppresses a scanner finding only when all of the following match exactly:
+
+- vulnerability identifier;
+- package URL (PURL) extracted from the Trivy finding;
+- immutable artifact SHA-256 digest in both the VEX envelope and approval;
+- an accepted `not_affected` justification and non-empty impact statement;
+- a non-expired approval with distinct owner and independent reviewer, ticket reference, rationale and compensating control.
+
+The evaluator never suppresses `affected`, `fixed` or `under_investigation` statements. Missing PURL, missing approval, expired approval or digest mismatch leaves the finding blocking. Wildcards are prohibited. VEX does not change scanner severity or claim that a vulnerability has been fixed.
+
+Example invocation:
+
+~~~bash
+python scripts/module-04/sbom_risk_gate.py \
+  --cyclonedx reports/securebank.cdx.json \
+  --vulnerabilities reports/trivy-vulnerabilities.json \
+  --policy policy/sbom-risk-policy.example.json \
+  --vex-bundle policy/openvex-governance.example.json \
+  --artifact-digest sha256:<64-lowercase-hex> \
+  --output reports/sbom-risk-decision.json
+~~~
+
+The sample files are in `policy/openvex-governance.example.json`, `policy/vex-policy.example.json` and `schemas/openvex-governance.schema.json`. The executable validates a supported subset; it is not a full official OpenVEX schema validator or cryptographic signature verifier. The governance envelope must be authenticated by a separate approval workflow before production use. The example context and identifiers are synthetic; replace them with organization-owned VEX statements and approvals. Never treat a manually edited JSON approval as an authenticated approval record.
+
 ## Executable promotion policy
 
 The repository includes strict JSON contracts in `schemas/release-evidence.schema.json` and `schemas/release-policy.schema.json`, plus `scripts/module-04/release_policy.py`. The evaluator consumes an evidence bundle and release policy and fails closed on missing or mismatched evidence:
@@ -158,4 +185,4 @@ The keyless Cosign exercise uses Sigstore transparency services. Signing creates
 
 ## Status and limitations
 
-Module 04 remains **BUILDING** until the new cryptographic workflow has a successful run. The complete Academy workflow passed on GitHub-hosted Linux in [Run #178](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47695125777), including strict documentation, Vault E2E, Semgrep/SCA positive-negative checks, ZAP passive baseline, Module 02 scanner/container validation, Module 04 unit tests and the separate keyless Cosign/SLSA provenance chain. The SBOM risk gate was added after this run and requires a new CI execution before its implementation is considered validated. **READY** additionally requires the full Academy workflow, instructor review, clean Windows/WSL2 and Linux workstation pilots, learner challenge execution, cohort feedback and verified cleanup.
+Module 04 remains **BUILDING** until the new cryptographic workflow has a successful run. The complete Academy workflow passed on GitHub-hosted Linux in [Run #178](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47695125777), including strict documentation, Vault E2E, Semgrep/SCA positive-negative checks, ZAP passive baseline, Module 02 scanner/container validation, Module 04 unit tests and the separate keyless Cosign/SLSA provenance chain. The SBOM risk gate and digest-bound VEX governance extension were added after this run; the former passed in Run #184, while the VEX extension is awaiting the current CI execution. **READY** additionally requires the full Academy workflow, instructor review, clean Windows/WSL2 and Linux workstation pilots, learner challenge execution, cohort feedback and verified cleanup.
