@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+from contextlib import contextmanager
 import json
 import re
 import sqlite3
@@ -40,12 +41,26 @@ class ApprovalRegistry:
         self.database.parent.mkdir(parents=True, exist_ok=True)
         self._initialize()
 
+    @contextmanager
     def _connect(self):
+        """Yield a transaction-scoped connection and always close its handle.
+
+        sqlite3.Connection's built-in context manager commits/rolls back but
+        does not close the connection. Explicit closure is required on Windows
+        so temporary registries and backup/restore operations can release files.
+        """
         connection = sqlite3.connect(self.database, timeout=10)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
         connection.execute("PRAGMA busy_timeout = 10000")
-        return connection
+        try:
+            yield connection
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
 
     def _initialize(self):
         with self._connect() as db:
