@@ -158,6 +158,21 @@ class VexGovernanceTests(unittest.TestCase):
         result = evaluate(cdx, report, policy)
         self.assertEqual(result["findings"][0]["product_purl"], PURL)
 
+    def test_policy_cannot_disable_independent_review(self):
+        policy = {
+            "vex": {
+                "accepted_context": "https://openvex.dev/ns/v0.2.0",
+                "suppression_status": "not_affected",
+                "accepted_justifications": ["vulnerable_code_not_present"],
+                "require_independent_reviewer": False,
+                "require_ticket_reference": True,
+                "require_artifact_digest_binding": True,
+            }
+        }
+        with self.assertRaisesRegex(ValueError, "cannot disable"):
+            apply_vex_decisions(copy.deepcopy(self.result), copy.deepcopy(self.bundle),
+                                DIGEST, today=date(2026, 12, 6), vex_policy=policy)
+
     def test_invalid_timestamp_rejected(self):
         bundle = copy.deepcopy(self.bundle)
         bundle["document"]["timestamp"] = "not-a-date"
