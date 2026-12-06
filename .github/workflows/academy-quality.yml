@@ -555,3 +555,51 @@ jobs:
           path: reports/
           if-no-files-found: ignore
           retention-days: 14
+
+
+  vex-cross-platform:
+    name: VEX registry tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run VEX registry and promotion tests
+        shell: bash
+        run: |
+          python -m unittest discover -s tests -p 'test_module04*.py' -v
+
+      - name: Execute nested CLIs outside the repository (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          repo="$GITHUB_WORKSPACE"
+          outside="$(mktemp -d)"
+          cd "$outside"
+          python "$repo/scripts/module-04/vex_approval_registry.py" --help >/dev/null
+          python "$repo/scripts/module-04/release_promotion.py" --help >/dev/null
+          echo "PASS: both nested CLIs import and execute outside the checkout."
+
+      - name: Execute nested CLIs outside the repository (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $repo = $env:GITHUB_WORKSPACE
+          $outside = Join-Path $env:RUNNER_TEMP "vex-cli-outside-repo"
+          New-Item -ItemType Directory -Force -Path $outside | Out-Null
+          Set-Location $outside
+          python (Join-Path $repo "scripts/module-04/vex_approval_registry.py") --help
+          if ($LASTEXITCODE -ne 0) { throw "VEX registry CLI failed outside repository." }
+          python (Join-Path $repo "scripts/module-04/release_promotion.py") --help
+          if ($LASTEXITCODE -ne 0) { throw "Release promotion CLI failed outside repository." }
+          Write-Host "PASS: both nested CLIs import and execute outside the checkout."
