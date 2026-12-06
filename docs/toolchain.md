@@ -17,7 +17,7 @@ A course toolchain is a tested compatibility set, not a list of latest-version g
 | CycloneDX / SPDX | SBOM | Trivy **0.77.0** generates CycloneDX JSON and SPDX JSON from the hardened SecureBank image; CI validates document identity and non-empty component/package inventories and records SHA-256 hashes (Run #152 passed, 2026-12-05) |
 | Cosign | Artifact signing and verification | Module 04 CI: **3.1.6** pinned; Linux AMD64 binary SHA-256 verified against GitHub release asset digest; keyless blob signing and exact certificate identity/issuer verification (cryptographic workflow validation pending) |
 | GitHub CLI | Artifact attestation verification | Module 04 CI: **2.106.1** pinned; Linux AMD64 archive SHA-256 verified against GitHub release asset digest; repository/workflow/source-ref constrained SLSA v1 verification (cryptographic workflow validation pending) |
-| GitHub actions/attest | Build provenance | Module 04 CI: **v4.2.2** pinned to commit `4d101475d8b20a2381f78447822ac1eab6504dd8`; short-lived Sigstore identity and SLSA build provenance (cryptographic workflow validation pending) |
+| GitHub actions/attest | Build provenance | Module 04 CI: **v4.2.2** pinned to commit `1e69f48acb82d1966a394da916b4c1698aa569d6`; short-lived Sigstore identity and SLSA build provenance (cryptographic workflow validation pending) |
 | Python application base | SecureBank sample app | `python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016` |
 | MkDocs Material | Learning portal | Pinned in requirements-docs.txt |
 
