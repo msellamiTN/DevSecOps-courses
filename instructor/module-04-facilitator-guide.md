@@ -14,6 +14,7 @@ Learners must distinguish inventory, integrity, identity and provenance. Do not 
 - For keyless exercises, constrain the expected OIDC issuer and certificate identity to the exact training repository/workflow/ref.
 - Review the Academy cryptographic job: checksum-pinned Cosign and GitHub CLI, image-archive export, SBOM generation, keyless signature verification, tamper rejection, GitHub SLSA provenance, and release-policy evaluation.
 - Confirm the signing job has only `contents: read`, `id-token: write` and `attestations: write`; do not add package publishing permissions for the archive exercise.
+- Explain that keyless Sigstore signing writes to a public, append-only transparency log; entries are immutable. Use only synthetic artifacts and non-sensitive metadata.
 
 ## Facilitation sequence
 
@@ -28,6 +29,7 @@ Learners must distinguish inventory, integrity, identity and provenance. Do not 
 ## Critical failure conditions
 
 - Private signing key or token is committed, logged or shared.
+- Confidential metadata, personal data or secrets are included in a payload or annotation sent to a public transparency log.
 - Learner accepts a signature without checking signer identity under policy.
 - Learner promotes a different digest from the one covered by the SBOM/signature/attestation.
 - Missing or malformed evidence is treated as a warning and bypassed.
