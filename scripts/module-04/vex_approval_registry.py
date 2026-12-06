@@ -1,0 +1,283 @@
+#!/usr/bin/env python3
+"""Append-only SQLite registry for Cosign-verified VEX approval assertions.
+
+The registry is a reference implementation, not a production identity provider.
+Call register_verified() only inside a trusted service after verify_approval()
+has completed. Revocation actor identity must be authenticated by the service
+front-end; CLI actor strings are training inputs, not proof of identity.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sqlite3
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+
+GENESIS = "0" * 64
+
+
+def canonical_json(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+class ApprovalRegistry:
+    def __init__(self, database: Path):
+        self.database = Path(database)
+        self.database.parent.mkdir(parents=True, exist_ok=True)
+        self._initialize()
+
+    def _connect(self):
+        connection = sqlite3.connect(self.database, timeout=10)
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute("PRAGMA busy_timeout = 10000")
+        return connection
+
+    def _initialize(self):
+        with self._connect() as db:
+            db.executescript("""
+                CREATE TABLE IF NOT EXISTS approvals (
+                    approval_id TEXT PRIMARY KEY,
+                    artifact_digest TEXT NOT NULL,
+                    vulnerability_id TEXT NOT NULL,
+                    product_purl TEXT NOT NULL,
+                    decision TEXT NOT NULL CHECK(decision = 'not_affected'),
+                    justification TEXT NOT NULL,
+                    ticket_ref TEXT NOT NULL,
+                    approver_subject TEXT NOT NULL,
+                    approver_role TEXT NOT NULL,
+                    issued_at TEXT NOT NULL,
+                    expires_at TEXT NOT NULL,
+                    policy_version TEXT NOT NULL,
+                    payload_sha256 TEXT NOT NULL,
+                    signer_identity TEXT NOT NULL,
+                    oidc_issuer TEXT NOT NULL,
+                    registered_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS audit_events (
+                    sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+                    event_type TEXT NOT NULL,
+                    approval_id TEXT NOT NULL,
+                    event_json TEXT NOT NULL,
+                    previous_hash TEXT NOT NULL,
+                    event_hash TEXT NOT NULL UNIQUE,
+                    created_at TEXT NOT NULL
+                );
+                CREATE TRIGGER IF NOT EXISTS approvals_no_update
+                BEFORE UPDATE ON approvals BEGIN
+                    SELECT RAISE(ABORT, 'approval records are immutable');
+                END;
+                CREATE TRIGGER IF NOT EXISTS approvals_no_delete
+                BEFORE DELETE ON approvals BEGIN
+                    SELECT RAISE(ABORT, 'approval records are immutable');
+                END;
+                CREATE TRIGGER IF NOT EXISTS audit_no_update
+                BEFORE UPDATE ON audit_events BEGIN
+                    SELECT RAISE(ABORT, 'audit events are append-only');
+                END;
+                CREATE TRIGGER IF NOT EXISTS audit_no_delete
+                BEFORE DELETE ON audit_events BEGIN
+                    SELECT RAISE(ABORT, 'audit events are append-only');
+                END;
+            """)
+
+    def _append_event(self, db, event_type: str, approval_id: str, details: dict):
+        previous = db.execute(
+            "SELECT event_hash FROM audit_events ORDER BY sequence DESC LIMIT 1"
+        ).fetchone()
+        previous_hash = previous["event_hash"] if previous else GENESIS
+        event = {
+            "event_type": event_type,
+            "approval_id": approval_id,
+            "details": details,
+        }
+        event_json = canonical_json(event)
+        event_hash = hashlib.sha256((previous_hash + event_json).encode("utf-8")).hexdigest()
+        db.execute(
+            """INSERT INTO audit_events
+               (event_type, approval_id, event_json, previous_hash, event_hash, created_at)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (event_type, approval_id, event_json, previous_hash, event_hash, utc_now()),
+        )
+
+    def register_verified(self, evidence: dict) -> dict:
+        """Persist verifier output; never accept serialized learner JSON here."""
+        if not isinstance(evidence, dict) or evidence.get("verified") is not True:
+            raise ValueError("only successful verifier output can be registered")
+        approval = evidence.get("approval")
+        signature = evidence.get("signature")
+        if not isinstance(approval, dict) or not isinstance(signature, dict):
+            raise ValueError("verified approval claims and signature evidence are required")
+        required = (
+            "approval_id", "artifact_digest", "vulnerability_id", "product_purl",
+            "decision", "justification", "ticket_ref", "approver_subject",
+            "approver_role", "issued_at", "expires_at", "policy_version",
+        )
+        if any(not isinstance(approval.get(field), str) or not approval[field].strip()
+               for field in required):
+            raise ValueError("verified approval claims are incomplete")
+        if approval["decision"] != "not_affected":
+            raise ValueError("only not_affected approvals can be registered")
+        if signature.get("verified") is not True:
+            raise ValueError("Cosign signature evidence is not verified")
+        for field in ("signer_identity", "oidc_issuer", "payload_sha256"):
+            if not isinstance(signature.get(field), str) or not signature[field].strip():
+                raise ValueError(f"signature evidence is missing {field}")
+        if len(approval["artifact_digest"]) != 71 or not approval["artifact_digest"].startswith("sha256:"):
+            raise ValueError("artifact digest is malformed")
+        registered_at = utc_now()
+        with self._connect() as db:
+            try:
+                db.execute(
+                    """INSERT INTO approvals VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (
+                        approval["approval_id"], approval["artifact_digest"],
+                        approval["vulnerability_id"], approval["product_purl"],
+                        approval["decision"], approval["justification"],
+                        approval["ticket_ref"], approval["approver_subject"],
+                        approval["approver_role"], approval["issued_at"],
+                        approval["expires_at"], approval["policy_version"],
+                        signature["payload_sha256"], signature["signer_identity"],
+                        signature["oidc_issuer"], registered_at,
+                    ),
+                )
+            except sqlite3.IntegrityError as exc:
+                raise ValueError("duplicate approval_id or invalid immutable approval record") from exc
+            self._append_event(db, "REGISTER", approval["approval_id"], {
+                "artifact_digest": approval["artifact_digest"],
+                "vulnerability_id": approval["vulnerability_id"],
+                "product_purl": approval["product_purl"],
+                "payload_sha256": signature["payload_sha256"],
+                "signer_identity": signature["signer_identity"],
+            })
+        return self.lookup(approval["approval_id"])
+
+    def revoke(self, approval_id: str, actor_subject: str, reason: str,
+               revocation_ref: str) -> dict:
+        if not all(isinstance(x, str) and x.strip()
+                   for x in (approval_id, actor_subject, reason, revocation_ref)):
+            raise ValueError("revocation requires approval_id, authenticated actor, reason and reference")
+        with self._connect() as db:
+            exists = db.execute(
+                "SELECT approval_id FROM approvals WHERE approval_id = ?", (approval_id,)
+            ).fetchone()
+            if not exists:
+                raise ValueError("cannot revoke an unknown approval_id")
+            prior = db.execute(
+                "SELECT 1 FROM audit_events WHERE approval_id = ? AND event_type = 'REVOKE'",
+                (approval_id,),
+            ).fetchone()
+            if prior:
+                raise ValueError("approval is already revoked")
+            self._append_event(db, "REVOKE", approval_id, {
+                "actor_subject": actor_subject,
+                "reason": reason,
+                "revocation_ref": revocation_ref,
+            })
+        return self.lookup(approval_id)
+
+    def lookup(self, approval_id: str, now: datetime | None = None) -> dict:
+        with self._connect() as db:
+            row = db.execute(
+                "SELECT * FROM approvals WHERE approval_id = ?", (approval_id,)
+            ).fetchone()
+            if not row:
+                return {"status": "UNKNOWN", "approval_id": approval_id}
+            revoked = db.execute(
+                "SELECT event_json, created_at FROM audit_events "
+                "WHERE approval_id = ? AND event_type = 'REVOKE' ORDER BY sequence DESC LIMIT 1",
+                (approval_id,),
+            ).fetchone()
+            record = dict(row)
+            if revoked:
+                record.update({"status": "REVOKED", "revocation": json.loads(revoked["event_json"]),
+                               "revoked_at": revoked["created_at"]})
+                return record
+            current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+            try:
+                expiry = datetime.fromisoformat(record["expires_at"].replace("Z", "+00:00"))
+                if expiry.tzinfo is None:
+                    raise ValueError("expiry timestamp lacks timezone")
+            except (TypeError, ValueError):
+                record["status"] = "INVALID"
+                return record
+            record["status"] = "ACTIVE" if expiry.astimezone(timezone.utc) > current else "EXPIRED"
+            return record
+
+    def verify_audit_chain(self) -> dict:
+        with self._connect() as db:
+            rows = db.execute("SELECT * FROM audit_events ORDER BY sequence").fetchall()
+        previous = GENESIS
+        for row in rows:
+            event = json.loads(row["event_json"])
+            expected = hashlib.sha256(
+                (previous + canonical_json(event)).encode("utf-8")
+            ).hexdigest()
+            if row["previous_hash"] != previous or row["event_hash"] != expected:
+                return {"valid": False, "sequence": row["sequence"], "event_count": len(rows)}
+            previous = row["event_hash"]
+        return {"valid": True, "event_count": len(rows), "head_hash": previous}
+
+    def events(self) -> list[dict]:
+        with self._connect() as db:
+            rows = db.execute("SELECT * FROM audit_events ORDER BY sequence").fetchall()
+        return [dict(row) for row in rows]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    register = sub.add_parser("register")
+    register.add_argument("--database", required=True, type=Path)
+    register.add_argument("--payload", required=True, type=Path)
+    register.add_argument("--bundle", required=True, type=Path)
+    register.add_argument("--vex-document", required=True, type=Path)
+    register.add_argument("--trust-policy", required=True, type=Path)
+    register.add_argument("--artifact-digest", required=True)
+    revoke = sub.add_parser("revoke")
+    revoke.add_argument("--database", required=True, type=Path)
+    revoke.add_argument("--approval-id", required=True)
+    revoke.add_argument("--actor-subject", required=True)
+    revoke.add_argument("--reason", required=True)
+    revoke.add_argument("--revocation-ref", required=True)
+    status = sub.add_parser("status")
+    status.add_argument("--database", required=True, type=Path)
+    status.add_argument("--approval-id", required=True)
+    audit = sub.add_parser("verify-audit")
+    audit.add_argument("--database", required=True, type=Path)
+    args = parser.parse_args()
+    registry = ApprovalRegistry(args.database)
+    try:
+        if args.command == "register":
+            from scripts.module_04_vex_signature_verify import verify_approval
+            evidence = verify_approval(
+                args.payload, args.bundle, args.vex_document,
+                args.trust_policy, args.artifact_digest,
+            )
+            result = registry.register_verified(evidence)
+        elif args.command == "revoke":
+            result = registry.revoke(args.approval_id, args.actor_subject,
+                                     args.reason, args.revocation_ref)
+        elif args.command == "status":
+            result = registry.lookup(args.approval_id)
+        else:
+            result = registry.verify_audit_chain()
+            if not result["valid"]:
+                print(json.dumps(result, indent=2))
+                return 1
+    except (ValueError, OSError, sqlite3.Error) as exc:
+        parser.exit(2, f"ERROR: approval registry: {exc}\n")
+    print(json.dumps(result, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
