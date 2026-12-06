@@ -15,7 +15,9 @@ A course toolchain is a tested compatibility set, not a list of latest-version g
 | OWASP ZAP | DAST | Module 03: **2.17.1** stable Linux AMD64 image pinned to `zaproxy/zap-stable@sha256:5ca82326d46caeb263d64ace43af453219ba1c86375017d079b315680e24e2d7`; passive baseline CI integration passed in Run #146 (2026-12-05) |
 | pip-audit | SCA | Module 03: CLI **2.10.1** pinned for CI positive/negative dependency scans; results and advisory database are time-dependent; workstation compatibility is not certified until pilot |
 | CycloneDX / SPDX | SBOM | Trivy **0.77.0** generates CycloneDX JSON and SPDX JSON from the hardened SecureBank image; CI validates document identity and non-empty component/package inventories and records SHA-256 hashes (Run #152 passed, 2026-12-05) |
-| Cosign | Artifact signing and verification | Pin tested version and key/identity model |
+| Cosign | Artifact signing and verification | Module 04 CI: **3.1.6** pinned; Linux AMD64 binary SHA-256 verified against GitHub release asset digest; keyless blob signing and exact certificate identity/issuer verification (cryptographic workflow validation pending) |
+| GitHub CLI | Artifact attestation verification | Module 04 CI: **2.106.1** pinned; Linux AMD64 archive SHA-256 verified against GitHub release asset digest; repository/workflow/source-ref constrained SLSA v1 verification (cryptographic workflow validation pending) |
+| GitHub actions/attest | Build provenance | Module 04 CI: **v4.2.2** pinned to commit `4d101475d8b20a2381f78447822ac1eab6504dd8`; short-lived Sigstore identity and SLSA build provenance (cryptographic workflow validation pending) |
 | Python application base | SecureBank sample app | `python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016` |
 | MkDocs Material | Learning portal | Pinned in requirements-docs.txt |
 
@@ -46,3 +48,8 @@ The Academy quality workflow runs on GitHub-hosted `ubuntu-latest` and:
 - executes Vault deployment, stop/recovery, KV v2, AppRole, positive/negative authorization, policy Break/Fix, invalid SecretID rejection, application retrieval, token revocation and cleanup.
 
 The GitHub runner profile is an automated reference environment. Before READY, run the same labs on a clean learner workstation (Windows/WSL2 and Linux) and record exact local versions and image digests.
+
+
+## Module 04 cryptographic CI profile
+
+The Module 04 supply-chain job pins Cosign 3.1.6, Trivy 0.77.0, GitHub CLI 2.106.1 and actions/attest v4.2.2 (commit-pinned). Cosign and GitHub CLI binaries are checked against the SHA-256 digests published for their exact GitHub release assets; Trivy is checked against its release checksum manifest and pinned manifest digest. The workflow signs the exported SecureBank image archive using keyless GitHub OIDC, verifies the exact workflow identity and issuer, tests tamper rejection, creates a GitHub SLSA provenance attestation, verifies repository/workflow/source-ref constraints, checks the provenance subject digest and source commit, and evaluates the release evidence policy. The signed object is an exported image archive, not an OCI registry manifest. Do not mark this profile validated until the complete job passes on the current branch head.
