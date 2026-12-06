@@ -841,14 +841,17 @@ Use the primary/strongly consistent writer for every claim and effect-boundary
 check.
 
 The Python adapter requires Psycopg 3 and accepts an injected connection
-factory, or can be constructed with `from_dsn()`. No production DSN, secret,
-PostgreSQL service or live integration test is included in this training
-increment. Unit tests validate fail-closed inputs without a database. CI
-compiles the adapter and runs those deterministic tests.
+factory, or can be constructed with `from_dsn()`. No production DSN or secret is included. CI now starts an ephemeral PostgreSQL 16
+service, applies the migration, and runs database-backed concurrency, replay
+and stale-token tests. These tests establish transaction behavior against that
+CI service version; they do not validate managed-service failover, network
+partitions, cross-region replication, backup recovery, or the Kubernetes
+effect receiver.
 
 **Acceptance status:** this is a PostgreSQL transactional reference
 implementation, not yet a production-certified distributed fencing service.
-Before multi-replica use, add PostgreSQL service-backed concurrency and
-failover tests, test isolation/locking under the chosen PostgreSQL version,
-and implement the Kubernetes admission/effect receiver so the same
+Before multi-replica use, extend PostgreSQL service-backed tests to failover,
+network partitions and the selected managed-service configuration, test
+isolation/locking under the deployed PostgreSQL version, and implement the
+Kubernetes admission/effect receiver so the same
 resource-scoped high-water mark is checked at the actual side-effect boundary.
