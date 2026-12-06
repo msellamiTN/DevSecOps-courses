@@ -475,3 +475,6 @@ production transactional outbox. The current module therefore remains
 **BUILDING** until a real gateway adapter demonstrates the effect-boundary
 contract under crash, timeout, duplicate-delivery and concurrent-revocation
 fault injection, with independent evidence and operator review.
+
+
+**Implementation note:** the Python import shim `scripts/module_04_promotion_coordinator.py` exposes the hyphenated source directory to the cross-platform unittest suite; CI validates this import on both Linux and Windows.
