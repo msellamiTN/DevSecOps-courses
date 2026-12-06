@@ -134,7 +134,7 @@ class PromotionReconciler:
                 self.client.publish_event_once(
                     f"{uid}:{generation}:promotion.applied",
                     {"type": "Normal", "reason": "PromotionApplied",
-                     "requestUID": uid, "generation": generation, "resource": resource})
+                     "requestUID": uid, "requestName": name, "namespace": namespace, "generation": generation, "resource": resource})
                 return status
             return status
         except ResourceVersionConflict:
