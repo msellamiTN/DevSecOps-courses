@@ -696,3 +696,30 @@ implementation, workload security policy, NetworkPolicy, or cluster e2e test
 is delivered by this adapter. The adapter also uses the local SQLite fencing
 reference unless a stronger store is injected. These remain explicit release
 gates.
+
+
+### VEX-T14.2 — single-active watch runtime
+
+A watch runtime now consumes namespaced PromotionRequest ADDED/MODIFIED events,
+tracks the Kubernetes resourceVersion, ignores DELETED objects, and delegates
+each event to the reconciler. It applies bounded exponential retries to
+resourceVersion conflicts. Crucially, it advances its stored watch cursor only
+after successful reconciliation: if retries are exhausted, the watch restarts
+from the last successfully processed resourceVersion so the failed event can
+be replayed. Empty watch streams use backoff rather than a tight polling loop.
+Expired watch history (HTTP 410) resets the cursor for a fresh list/watch cycle;
+HTTP 401/403 is treated as a fatal permission/configuration failure.
+
+The runtime tests cover conflict retry, bounded retries, deleted events,
+resourceVersion progression, replay after exhausted retries and idle backoff.
+The runtime is intentionally **single-active-instance only**. It does not
+implement Kubernetes Lease leader election; deploy exactly one replica until
+leader election and split-brain/fencing tests are added. A watch timeout is
+used to periodically regain control for shutdown. Transient API failures are
+retried with bounded backoff.
+
+This delivers the reconciler, optional Kubernetes API adapter, durable local
+fencing backend and a basic watch runtime. It still does not include a
+production trust callback, signed human approval authentication, admission
+controls, NetworkPolicy, leader election, multi-host durable fencing backend,
+container image/build pipeline, or live cluster integration and chaos tests.
