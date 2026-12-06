@@ -802,3 +802,53 @@ it cannot cancel a Kubernetes API request already in flight, and it cannot
 fence a paused former leader at the remote deployment effect boundary. Keep
 the deployment at one replica until a strongly consistent shared fencing
 backend is enforced by the effect receiver and real-cluster fault tests pass.
+
+## VEX-T16 — PostgreSQL transactional fencing gateway
+
+A PostgreSQL reference backend is added under
+`scripts/module-04/postgres_gateway.py`, with an import shim at
+`scripts/module_04_postgres_gateway.py` and schema migration
+`infra/postgres/module-04-promotion-gateway/001_schema.sql`.
+
+The gateway uses a resource-scoped row lock (`SELECT ... FOR UPDATE`) to
+serialize competing promotion operations. In one database transaction it:
+1. Checks the idempotency receipt and returns the original committed response
+   for an exact replay; mismatched resource or request hash is rejected.
+2. Creates the resource fencing row if needed and locks it.
+3. Rejects a fencing token less than or equal to the current high-water mark.
+4. Advances the high-water mark and inserts the operation receipt and outbox
+   event atomically.
+
+This makes the PostgreSQL transaction the acceptance boundary for promotion
+intent. A committed outbox event is the durable hand-off to the deployment
+dispatcher. It does **not** make an external Kubernetes API write part of the
+same PostgreSQL transaction. The dispatcher is at-least-once and needs an
+idempotent receiver; production admission/effect enforcement must independently
+reject a request whose token is below the authoritative resource high-water
+mark. A stale controller must not be able to bypass that receiver and write
+directly to Deployments.
+
+### Deployment and operational contract
+
+The migration is in `infra/postgres/module-04-promotion-gateway/001_schema.sql`.
+Apply it through a controlled migration identity. Give the runtime identity only
+the minimum required DML privileges; do not give it schema-owner or migration
+privileges. Configure PostgreSQL with synchronous durability appropriate to
+the deployment's failure model, authenticated TLS connections, managed
+credentials, backups and tested point-in-time recovery. Do not use asynchronous
+read replicas for fencing reads or route fencing writes to a lagging replica.
+Use the primary/strongly consistent writer for every claim and effect-boundary
+check.
+
+The Python adapter requires Psycopg 3 and accepts an injected connection
+factory, or can be constructed with `from_dsn()`. No production DSN, secret,
+PostgreSQL service or live integration test is included in this training
+increment. Unit tests validate fail-closed inputs without a database. CI
+compiles the adapter and runs those deterministic tests.
+
+**Acceptance status:** this is a PostgreSQL transactional reference
+implementation, not yet a production-certified distributed fencing service.
+Before multi-replica use, add PostgreSQL service-backed concurrency and
+failover tests, test isolation/locking under the chosen PostgreSQL version,
+and implement the Kubernetes admission/effect receiver so the same
+resource-scoped high-water mark is checked at the actual side-effect boundary.
