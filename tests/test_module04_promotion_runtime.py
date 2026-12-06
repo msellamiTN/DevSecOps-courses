@@ -1,7 +1,7 @@
 import unittest
 from threading import Event
 
-from scripts.module_04_promotion_runtime import PromotionControllerRuntime
+from scripts.module_04_promotion_runtime import LeadershipLost, PromotionControllerRuntime
 from scripts.module_04_promotion_controller import ResourceVersionConflict
 
 
@@ -110,6 +110,50 @@ class PromotionRuntimeTests(unittest.TestCase):
         with self.assertRaises(ResourceVersionConflict):
             runtime.run_once(Event())
         self.assertEqual(runtime.resource_version, "rv-9")
+
+    def test_leadership_loss_blocks_reconciliation(self):
+        reconciler = FakeReconciler()
+        runtime = PromotionControllerRuntime(
+            reconciler, FakeCustomObjects(), leadership_check=lambda: False
+        )
+        with self.assertRaises(LeadershipLost):
+            runtime.process_event({
+                "type": "MODIFIED",
+                "object": {"metadata": {"name": "pr-1"}}
+            })
+        self.assertEqual(reconciler.calls, [])
+
+    def test_leadership_is_rechecked_after_conflict_backoff(self):
+        checks = iter([True, False])
+        reconciler = FakeReconciler(conflicts=1)
+        runtime = PromotionControllerRuntime(
+            reconciler, FakeCustomObjects(),
+            leadership_check=lambda: next(checks),
+            sleep=lambda delay: None, max_conflict_retries=3
+        )
+        with self.assertRaises(LeadershipLost):
+            runtime.process_event({
+                "type": "MODIFIED",
+                "object": {"metadata": {"name": "pr-1"}}
+            })
+        self.assertEqual(len(reconciler.calls), 1)
+
+    def test_watch_cursor_is_not_advanced_after_leadership_loss(self):
+        checks = iter([True, False])
+        watcher = FakeWatcher([{
+            "type": "MODIFIED",
+            "object": {"metadata": {"name": "pr-1", "resourceVersion": "rv-10"}}
+        }])
+        runtime = PromotionControllerRuntime(
+            FakeReconciler(), FakeCustomObjects(),
+            watch_factory=lambda: watcher,
+            leadership_check=lambda: next(checks)
+        )
+        runtime.resource_version = "rv-9"
+        with self.assertRaises(LeadershipLost):
+            runtime.run_once(Event())
+        self.assertEqual(runtime.resource_version, "rv-9")
+        self.assertTrue(watcher.stopped)
 
     def test_empty_watch_stream_uses_backoff_instead_of_busy_loop(self):
         stop = Event()
