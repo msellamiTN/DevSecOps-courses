@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from scripts.module_04_vex_approval_registry import ApprovalRegistry
+from scripts.module_04_vex_approval_registry import (\n    ApprovalRegistry, create_audit_checkpoint, verify_audit_checkpoint,\n)
 
 
 DIGEST = "sha256:" + "a" * 64
@@ -106,6 +106,44 @@ class VexApprovalRegistryTests(unittest.TestCase):
                 db.execute("UPDATE approvals SET ticket_ref='FORGED' WHERE approval_id=?",
                            (APPROVAL_ID,))
         db.close()
+
+    def test_external_checkpoint_matches_current_audit_head(self):
+        self.registry.register_verified(evidence())
+        checkpoint = Path(self.temp.name) / "external-anchor.json"
+        created = create_audit_checkpoint(self.registry, checkpoint)
+        verified = verify_audit_checkpoint(self.registry, checkpoint)
+        self.assertEqual(created["event_count"], 1)
+        self.assertTrue(verified["valid"])
+        self.assertEqual(verified["reason"], "CHECKPOINT_MATCH")
+
+    def test_external_checkpoint_detects_valid_chain_truncation(self):
+        self.registry.register_verified(evidence())
+        self.registry.revoke(APPROVAL_ID, "user:security-admin", "test", "SEC-REV-ANCHOR")
+        checkpoint = Path(self.temp.name) / "external-anchor.json"
+        create_audit_checkpoint(self.registry, checkpoint)
+        # Simulate a privileged attacker deleting the tail and removing the
+        # local append-only trigger. The remaining prefix is internally valid.
+        with sqlite3.connect(self.db_path) as db:
+            db.execute("DROP TRIGGER audit_no_delete")
+            db.execute("DELETE FROM audit_events WHERE sequence=2")
+        result = verify_audit_checkpoint(self.registry, checkpoint)
+        self.assertFalse(result["valid"])
+        self.assertEqual(result["reason"], "CHECKPOINT_MISMATCH")
+        self.assertEqual(result["current_event_count"], 1)
+        self.assertEqual(result["checkpoint_event_count"], 2)
+
+    def test_checkpoint_creation_refuses_overwrite(self):
+        checkpoint = Path(self.temp.name) / "external-anchor.json"
+        create_audit_checkpoint(self.registry, checkpoint)
+        with self.assertRaises(FileExistsError):
+            create_audit_checkpoint(self.registry, checkpoint)
+
+    def test_malformed_checkpoint_fails_closed(self):
+        checkpoint = Path(self.temp.name) / "bad-anchor.json"
+        checkpoint.write_text('{"schema_version": 1}', encoding="utf-8")
+        result = verify_audit_checkpoint(self.registry, checkpoint)
+        self.assertFalse(result["valid"])
+        self.assertEqual(result["reason"], "CHECKPOINT_SCHEMA_INVALID")
 
     def test_audit_chain_detects_out_of_band_database_tampering(self):
         self.registry.register_verified(evidence())
