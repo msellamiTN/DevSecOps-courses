@@ -911,3 +911,61 @@ RBAC bypass resistance, managed PostgreSQL failover, or network partition
 recovery. T17 is a tested reference receiver, not production deployment
 readiness. A real-cluster integration and fault-injection pilot remains a
 release gate.
+
+
+## VEX-T18 — Kubernetes Deployment effect adapter and admission boundary
+
+T18 adds the idempotent Kubernetes Deployment applier at
+scripts/module-04/kubernetes_deployment_applier.py. It is designed to be
+passed as the callback to PostgresEffectReceiver.apply, so the PostgreSQL
+receiver retains the authoritative row lock while the adapter performs the
+Kubernetes API operation.
+
+The receiver derives resource, idempotency key, request hash, fencing token
+and artifact digest annotations from the locked PostgreSQL operation record.
+The trusted PromotionRequest UID must be present on the incoming manifest.
+The applier requires the complete annotation set, digest-pinned application
+and init-container images, and at least one image matching the promoted
+artifact digest. It reads the live Deployment before writing, rejects a
+higher live token, treats an exact same-token effect as a replay, and rejects
+same-token/different-effect reuse. Create/patch operations use
+resourceVersion-aware optimistic concurrency. After ambiguous API errors it
+reads live state and returns success only if the exact desired effect is
+observed. A non-matching 404/409 becomes a requeueable conflict.
+
+### RBAC split and admission policy
+
+The former controller Role granted direct Deployment create/patch/update
+permissions. T18 removes mutation permissions from the reconciliation
+controller. It can read Deployments for observation, read/watch PromotionRequests,
+update PromotionRequest status and publish Events only. A separate
+promotion-effect-receiver ServiceAccount receives only Deployment get/create/
+patch rights. It has no Deployment delete, update, scale-subresource, Pod or
+Secret permissions.
+
+k8s/module-04/deployment-fencing-admission.yaml adds a Kubernetes
+ValidatingAdmissionPolicy and binding for namespaces labelled
+supplychain.data2ai.io/enforce-promotion-fencing=true. The policy fails
+closed, permits Deployment and scale-subresource writes only from the
+dedicated receiver identity, requires promotion identity/fence/digest
+annotations, requires all container images to be digest-pinned, binds at
+least one container to the artifact digest, and prevents a Deployment
+fencing annotation from decreasing. The namespace manifest carries the
+opt-in label. The PromotionRequest CRD is repaired and now validates the
+image/artifact digest binding and optional deploymentName field.
+
+Version and deployment requirements: ValidatingAdmissionPolicy
+(admissionregistration.k8s.io/v1) is GA in Kubernetes 1.30 or later. Apply
+the CRD and namespace before controller resources, and apply the admission
+policy/binding only after the dedicated receiver identity exists. The API
+server must support CEL for both CRD and admission policies. If the policy
+cannot be installed, do not enable this promotion path. The policy is not a
+PostgreSQL lookup: it constrains identity, annotations and monotonicity in
+the API object. The PostgreSQL receiver remains responsible for authoritative
+equality with the current high-water mark.
+
+The applier tests use Kubernetes API doubles and fault injection; they are not
+a live API-server/Kind test. CI parses the manifests and checks the RBAC
+separation, but admission-policy CEL compilation, live RBAC authorization,
+policy bypass tests and a real-cluster fault-injection pilot remain required
+before production use.
