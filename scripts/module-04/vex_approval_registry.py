@@ -469,7 +469,7 @@ def main() -> int:
                     print(json.dumps(result, indent=2))
                     return 1
     except (ValueError, OSError, sqlite3.Error) as exc:
-        parser.exit(2, f"ERROR: approval registry: {exc}\\n")
+        parser.exit(2, f"ERROR: approval registry: {exc}\n")
     print(json.dumps(result, indent=2))
     return 0
 
