@@ -11,7 +11,9 @@ Learners must distinguish inventory, integrity, identity and provenance. Do not 
 - Generate reference CycloneDX and SPDX SBOMs.
 - Prepare a tampered SBOM, tampered image and mismatched provenance examples.
 - Verify the training registry is private/local and that learner cleanup is possible.
-- For keyless exercises, constrain the expected OIDC issuer and certificate identity to the exact training repository/workflow.
+- For keyless exercises, constrain the expected OIDC issuer and certificate identity to the exact training repository/workflow/ref.
+- Review the Academy cryptographic job: checksum-pinned Cosign and GitHub CLI, image-archive export, SBOM generation, keyless signature verification, tamper rejection, GitHub SLSA provenance, and release-policy evaluation.
+- Confirm the signing job has only `contents: read`, `id-token: write` and `attestations: write`; do not add package publishing permissions for the archive exercise.
 
 ## Facilitation sequence
 
@@ -19,8 +21,8 @@ Learners must distinguish inventory, integrity, identity and provenance. Do not 
 2. Ask learners what a digest proves, then identify what it cannot prove.
 3. Compare CycloneDX and SPDX inventories and discuss scope, dependency relationships and blind spots.
 4. Demonstrate SBOM tampering and distinguish a hash manifest from an authenticated signature.
-5. Sign an immutable image and verify both positive and negative cases.
-6. Inspect provenance subject, source revision, builder identity and materials.
+5. Sign the exported image archive with keyless Cosign and verify exact identity/issuer; verify tamper rejection. Clarify that this is blob signing, not an OCI registry signature.
+6. Generate and inspect the GitHub SLSA v1 provenance attestation; verify subject digest, source commit, repository, ref and workflow identity.
 7. Apply the promotion policy and require a defensible accept/reject decision.
 
 ## Critical failure conditions
@@ -46,4 +48,4 @@ Pass threshold: 70%, with no critical key-handling or identity-verification fail
 
 ## Status
 
-BUILDING. CI integration, exact toolchain pinning, local registry behavior and learner workstation compatibility must be validated before cohort delivery.
+BUILDING. The CI workflow now implements keyless Cosign signing/verification, tamper rejection, GitHub SLSA provenance generation/verification and a fail-closed promotion gate. Do not call this validated until the complete cryptographic job passes. Workstation compatibility, instructor rehearsal and learner cleanup remain open release gates.
