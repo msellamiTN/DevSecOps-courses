@@ -19,7 +19,8 @@ class FencingStore:
         if self.database == ":memory:":
             raise ValueError("FENCING_STORE_REQUIRES_DURABLE_DATABASE")
         Path(self.database).parent.mkdir(parents=True, exist_ok=True)
-        with self._connect() as connection:
+        connection = self._connect()
+        try:
             connection.execute("""
                 CREATE TABLE IF NOT EXISTS resource_fencing (
                     resource TEXT PRIMARY KEY,
@@ -28,6 +29,8 @@ class FencingStore:
                     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 )
             """)
+        finally:
+            connection.close()
 
     def _connect(self) -> sqlite3.Connection:
         connection = sqlite3.connect(self.database, timeout=self.timeout,
@@ -38,12 +41,15 @@ class FencingStore:
     def highest_fencing_token(self, resource: str) -> int:
         if not isinstance(resource, str) or not resource.strip():
             raise ValueError("FENCING_RESOURCE_INVALID")
-        with self._connect() as connection:
+        connection = self._connect()
+        try:
             row = connection.execute(
                 "SELECT highest_token FROM resource_fencing WHERE resource = ?",
                 (resource,)
             ).fetchone()
-        return int(row[0]) if row else 0
+            return int(row[0]) if row else 0
+        finally:
+            connection.close()
 
     def accept_fencing_token(self, resource: str, token: int,
                              request_uid: str) -> bool:
