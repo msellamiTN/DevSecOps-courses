@@ -94,6 +94,11 @@ class PromotionControllerTests(unittest.TestCase):
         status = self.reconciler.reconcile("supply-chain-system", "deploy-001")
         self.assertEqual(status["phase"], "Applied")
         self.assertIn("uid-001:1:promotion.applied", self.client.events)
+        writes_after_applied = len(self.client.status_writes)
+        stable = self.reconciler.reconcile("supply-chain-system", "deploy-001")
+        self.assertEqual(stable["phase"], "Applied")
+        self.assertEqual(len(self.client.status_writes), writes_after_applied)
+        self.assertEqual(len(self.client.events), 2)
 
     def test_duplicate_reconcile_does_not_reapply_same_deployment(self):
         self.reconciler.reconcile("supply-chain-system", "deploy-001")
