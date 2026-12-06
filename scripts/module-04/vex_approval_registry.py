@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
@@ -71,6 +72,8 @@ class ApprovalRegistry:
                     event_hash TEXT NOT NULL UNIQUE,
                     created_at TEXT NOT NULL
                 );
+                CREATE UNIQUE INDEX IF NOT EXISTS one_revocation_per_approval
+                ON audit_events(approval_id) WHERE event_type = 'REVOKE';
                 CREATE TRIGGER IF NOT EXISTS approvals_no_update
                 BEFORE UPDATE ON approvals BEGIN
                     SELECT RAISE(ABORT, 'approval records are immutable');
@@ -131,8 +134,10 @@ class ApprovalRegistry:
         for field in ("signer_identity", "oidc_issuer", "payload_sha256"):
             if not isinstance(signature.get(field), str) or not signature[field].strip():
                 raise ValueError(f"signature evidence is missing {field}")
-        if len(approval["artifact_digest"]) != 71 or not approval["artifact_digest"].startswith("sha256:"):
+        if not re.fullmatch(r"sha256:[0-9a-f]{64}", approval["artifact_digest"]):
             raise ValueError("artifact digest is malformed")
+        if not re.fullmatch(r"[0-9a-f]{64}", signature["payload_sha256"]):
+            raise ValueError("signed payload SHA-256 is malformed")
         registered_at = utc_now()
         with self._connect() as db:
             try:
