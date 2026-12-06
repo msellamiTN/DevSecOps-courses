@@ -778,3 +778,27 @@ a shared strongly consistent fencing backend, real Kubernetes integration
 tests, and split-brain/partition/clock-skew fault injection remain required
 before enabling multiple controller replicas. Until those gates pass, operate
 a single controller replica.
+
+### VEX-T15.1 — leadership-loss guard in the watch runtime
+
+The watch runtime now accepts an optional `leadership_check` callback. When
+configured, it checks leadership before opening a watch, before processing
+each event, and immediately before every reconciliation attempt (including
+after conflict backoff). A false result raises `LeadershipLost`; the runtime
+does not reconcile that event and does not advance its watch resourceVersion.
+The run loop backs off and retries the leadership check rather than continuing
+to process as a follower.
+
+Wire the callback to the Lease coordinator's `acquire_or_renew` method, and
+configure the watch timeout materially shorter than the Lease duration so an
+idle watch periodically returns control for renewal. The callback must fail
+closed on API errors. A deployment must not configure multiple replicas with
+the guard omitted.
+
+Three additional runtime tests cover initial leadership denial, leadership
+loss after a resourceVersion conflict, and cursor preservation when leadership
+is lost during a watch. This is still a cooperative process-level guard:
+it cannot cancel a Kubernetes API request already in flight, and it cannot
+fence a paused former leader at the remote deployment effect boundary. Keep
+the deployment at one replica until a strongly consistent shared fencing
+backend is enforced by the effect receiver and real-cluster fault tests pass.
