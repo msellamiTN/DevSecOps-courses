@@ -298,3 +298,19 @@ signature proves the configured service identity, not the human approver by
 itself. Unit tests that mock the Cosign process test policy wiring, not the
 cryptographic implementation; the separate CI signing job is the real
 keyless-signing/provenance integration exercise.
+
+
+## VEX-T5 — Approval Registry & Release Promotion (reference implementation)
+
+The repository now contains:
+
+- `scripts/module-04/vex_approval_registry.py`: SQLite registry with immutable approval rows, unique approval IDs, one-way revocation events and a SHA-256 chained audit history.
+- `scripts/module-04/release_promotion.py`: fail-closed state machine producing `PASS`, `REJECT`, `HOLD` or `REVOKE` based on base release evidence and exact registry scope.
+- `tests/test_module04_vex_approval_registry.py`: registration, replay, expiry, revocation, immutability and audit-tamper tests.
+- `tests/test_module04_release_promotion.py`: all four decision states, missing/expired approvals and scope mismatch.
+
+### Trust and deployment limitations
+
+The registry is a local reference implementation, not a production-grade identity provider or distributed ledger. The registration CLI invokes the Cosign verifier, but the in-process `register_verified()` method is a trusted-service API and must not be exposed directly to untrusted clients. The revocation CLI's actor field is descriptive; production must authenticate the actor and authorize revocation through a protected service. A local hash chain detects event modification when the chain is intact, but does not by itself prevent privileged truncation or database replacement. Production must externally anchor chain heads and retain signed audit checkpoints in protected/WORM storage.
+
+The state machine is fail-closed: missing/expired/unknown approvals produce `HOLD`; invalid scope or base evidence produces `REJECT`; a revoked approval produces `REVOKE`. None of these states permits promotion. The registry does not yet integrate with a ticketing system, enterprise IAM/SCIM, a high-availability database, or a production revocation distribution mechanism.
