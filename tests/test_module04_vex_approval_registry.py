@@ -128,6 +128,7 @@ class VexApprovalRegistryTests(unittest.TestCase):
         with sqlite3.connect(self.db_path) as db:
             db.execute("DROP TRIGGER audit_no_delete")
             db.execute("DELETE FROM audit_events WHERE sequence=2")
+        db.close()
         result = verify_audit_checkpoint(self.registry, checkpoint)
         self.assertFalse(result["valid"])
         self.assertEqual(result["reason"], "CHECKPOINT_MISMATCH")
