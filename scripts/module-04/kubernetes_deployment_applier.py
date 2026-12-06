@@ -15,7 +15,7 @@ from scripts.module_04_promotion_controller import ResourceVersionConflict
 
 _PREFIX = "supplychain.data2ai.io/"
 _REQUIRED = (
-    "promotion-request-uid", "idempotency-key", "request-sha256",
+    "promotion-request-uid", "resource", "idempotency-key", "request-sha256",
     "fencing-token", "artifact-digest",
 )
 _DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
