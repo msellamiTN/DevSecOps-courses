@@ -737,3 +737,44 @@ status-update/reconcile loop. A ready Deployment is evaluated before writing
 status, so the controller does not oscillate between Applying and Applied.
 The controller tests assert that a stable Applied request produces no
 additional status writes or duplicate logical events.
+
+## VEX-T15 — Kubernetes Lease leadership primitive
+
+The controller now includes a Kubernetes `coordination.k8s.io/v1` Lease
+coordinator in `scripts/module-04/leader_election.py` and a cross-platform
+import shim. It supports create-on-404, renew by the current holder, takeover
+after expiry, explicit release, and optimistic-concurrency updates using the
+Lease `metadata.resourceVersion`. A 409 during create, renew or takeover fails
+closed: the contender does not consider itself leader. The lease transition
+counter increments when an expired lease changes holder.
+
+The deterministic tests exercise initial acquisition, exclusion while a
+Lease is live, same-holder renewal, expiry/takeover, transition accounting,
+holder-only release, conflict handling and invalid duration. These tests use
+an API double; they do not establish Kubernetes API-server behavior under
+network partitions, clock skew, process pauses, or real concurrent contenders.
+
+### Leadership safety contract and deployment boundary
+
+A controller process must renew substantially more frequently than the
+configured Lease duration. It must stop accepting new reconciliation work
+immediately when renewal fails, its Lease is observed under another holder,
+or the API becomes unavailable. On process shutdown it should attempt a
+holder-checked release; correctness must not depend on release succeeding.
+
+**A Kubernetes Lease is not a fencing token.** A paused former leader may
+resume after its Lease expires and after another process has acquired it.
+Therefore Lease ownership alone cannot guarantee that stale work is rejected
+at the deployment effect boundary. Production multi-replica operation still
+requires a strongly consistent, resource-scoped fencing high-water mark that
+the actual deployment gateway validates atomically with idempotency and the
+effect. The current SQLite fencing store remains a single-host reference and
+must not be presented as a multi-host backend.
+
+T15 delivers the Lease coordination primitive and its deterministic unit
+tests, not a complete HA controller manager. Runtime renewal scheduling,
+leadership-loss cancellation wired through every in-flight API operation,
+a shared strongly consistent fencing backend, real Kubernetes integration
+tests, and split-brain/partition/clock-skew fault injection remain required
+before enabling multiple controller replicas. Until those gates pass, operate
+a single controller replica.
