@@ -82,8 +82,11 @@ def evaluate(cyclonedx: dict, vulnerability_report: dict, policy: dict) -> dict:
                     f"{vuln_id}: missing or unrecognized severity")
             normalized = severity.upper()
             if normalized == "UNKNOWN" or normalized in {x.upper() for x in blocked_severities}:
+                package_identifier = vuln.get("PkgIdentifier")
+                product_purl = package_identifier.get("PURL") if isinstance(package_identifier, dict) else None
                 findings.append({"kind": "vulnerability", "id": vuln_id,
-                                 "severity": normalized, "decision": "REJECT"})
+                                 "severity": normalized, "product_purl": product_purl,
+                                 "target": result.get("Target"), "decision": "REJECT"})
 
     denied = {item.casefold() for item in denied_licenses}
     unknown_components: list[str] = []
