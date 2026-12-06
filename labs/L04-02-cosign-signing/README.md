@@ -4,57 +4,69 @@
 
 ## Objective
 
-Export a deterministic training artifact from the hardened image, sign and verify its exact bytes with Cosign, then demonstrate that verification is not a vulnerability verdict.
+Export the hardened SecureBank container as a training payload, sign and verify its exact bytes with Cosign, and prove that a valid signature is not a vulnerability verdict.
 
 ## Safety
 
-Use a disposable local image and a temporary training key only. Never use production keys, production identities or public registries. Keep private key material outside the repository and remove it during cleanup.
+Use only disposable training artifacts. The CI exercise uses short-lived keyless Sigstore identity from GitHub Actions. Never use production signing keys or credentials. Do not publish learner images to public registries.
 
-## Step 1 — Prepare a local key pair
+## CI reference profile — keyless signing
 
-Install a pinned Cosign release using the official Sigstore installation instructions. Record the exact version and verify the release checksum/signature before use.
+The Academy workflow pins Cosign **3.1.6** and verifies the binary SHA-256 before use. The job receives only the permissions required for OIDC signing and artifact attestations.
 
 ~~~bash
+cosign sign-blob --yes \
+  --bundle reports/securebank-image.sigstore.json \
+  reports/securebank-image.tar
+
+EXPECTED_IDENTITY="https://github.com/OWNER/REPOSITORY/.github/workflows/academy-quality.yml@REF"
+cosign verify-blob reports/securebank-image.tar \
+  --bundle reports/securebank-image.sigstore.json \
+  --certificate-identity "$EXPECTED_IDENTITY" \
+  --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
+~~~
+
+The expected certificate identity must name the exact repository, workflow path and ref. Do not use a wildcard identity or issuer. The Sigstore bundle contains the signature and verification material; verification checks the payload, certificate identity, issuer and transparency evidence.
+
+## Step 1 — Inspect the signed payload
+
+~~~bash
+sha256sum reports/securebank-image.tar
 cosign version
+~~~
+
+The signed object is the exported image archive. Its SHA-256 is distinct from an OCI registry manifest digest. This exercise demonstrates blob signing; it does not claim that a registry-hosted OCI image has been signed.
+
+## Step 2 — Tamper and negative verification
+
+~~~bash
+cp reports/securebank-image.tar /tmp/securebank-image-tampered.tar
+printf 'tamper' >> /tmp/securebank-image-tampered.tar
+
+cosign verify-blob /tmp/securebank-image-tampered.tar \
+  --bundle reports/securebank-image.sigstore.json \
+  --certificate-identity "$EXPECTED_IDENTITY" \
+  --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
+~~~
+
+The final command must fail. Also repeat verification with a different certificate identity; that must fail too.
+
+## Step 3 — Local key-pair alternative
+
+For an offline instructor-led demonstration, install a pinned Cosign release and use a disposable key pair:
+
+~~~bash
 cosign generate-key-pair
-~~~
-
-The command creates a private key and public key. Store the private key in a temporary directory with restrictive permissions; never commit it.
-
-## Step 2 — Export the artifact bytes
-
-~~~bash
-docker image inspect securebank-api:hardened-ci --format '{{.Id}}'
-docker save securebank-api:hardened-ci -o securebank-image.tar
-sha256sum securebank-image.tar
-~~~
-
-Record the image ID and archive SHA-256 separately. The archive is the exact payload signed in this local-key exercise; it is not an OCI registry image signature.
-
-## Step 3 — Sign and verify the exact payload
-
-~~~bash
 cosign sign-blob --key cosign.key --bundle securebank-image.bundle.json securebank-image.tar
 cosign verify-blob --key cosign.pub --bundle securebank-image.bundle.json securebank-image.tar
 ~~~
 
-The bundle and payload must be retained together. For a production-style OCI image signature, use a private TLS-enabled training registry or a controlled keyless CI exercise; pin the registry image digest and verify the exact subject digest. Never route learner artifacts to a public registry.
-
-## Step 4 — Tamper and negative verification
-
-- Create a modified copy of the archive with a different SHA-256.
-- Verify the modified archive against the original bundle; verification must fail.
-- Verify the original image using an unrelated public key; verification must fail.
-- Record the exact digest, signer key fingerprint, Cosign version and verification output.
-
-## Keyless extension
-
-For GitHub-hosted workflows, keyless signing uses OIDC identity and short-lived certificates. Verification must constrain both certificate identity and OIDC issuer to the exact repository/workflow identity expected by release policy. A generic “signature valid” check without identity constraints is insufficient.
+Store the private key outside the repository with restrictive permissions and delete it during cleanup. A local key proves the signing mechanics only; it does not establish enterprise trust or a trusted builder identity.
 
 ## Challenge
 
-Explain what the signature proves and what it does not prove. Demonstrate that a correctly signed image can still contain a known vulnerability.
+Explain what the signature proves and what it does not prove. Demonstrate that a correctly signed image archive can still contain a known vulnerability.
 
 ## Cleanup
 
-Delete the temporary private key, password material, local registry data and disposable images. Retain only sanitized public verification evidence.
+Delete temporary private keys, password material, local registry data, disposable images and tampered copies. Retain only sanitized public verification evidence.
