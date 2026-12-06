@@ -40,8 +40,8 @@ jobs:
 
           kubectl wait --for=condition=Established --timeout=90s \
             crd/promotionrequests.supplychain.data2ai.io
-          kubectl get validatingadmissionpolicy deployment-promotion-fencing
-          kubectl get validatingadmissionpolicybinding deployment-promotion-fencing
+          kubectl get validatingadmissionpolicy data2ai-promotion-deployment-fence
+          kubectl get validatingadmissionpolicybinding data2ai-promotion-deployment-fence
 
       - name: Verify least-privilege service-account permissions
         shell: bash
