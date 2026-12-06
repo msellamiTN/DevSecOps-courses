@@ -5,7 +5,9 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from scripts.module_04_vex_approval_registry import (\n    ApprovalRegistry, create_audit_checkpoint, verify_audit_checkpoint,\n)
+from scripts.module_04_vex_approval_registry import (
+    ApprovalRegistry, create_audit_checkpoint, verify_audit_checkpoint,
+)
 
 
 DIGEST = "sha256:" + "a" * 64
