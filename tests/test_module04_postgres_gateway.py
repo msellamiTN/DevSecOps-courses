@@ -47,3 +47,73 @@ class PostgresGatewayValidationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+import os
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+try:
+    import psycopg
+except ImportError:
+    psycopg = None
+
+
+@unittest.skipUnless(os.getenv("DATA2AI_POSTGRES_TEST_DSN") and psycopg,
+                     "PostgreSQL integration DSN/psycopg not configured")
+class PostgresGatewayIntegrationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dsn = os.environ["DATA2AI_POSTGRES_TEST_DSN"]
+        cls.schema_sql = (Path(__file__).parents[1] /
+                          "infra/postgres/module-04-promotion-gateway/001_schema.sql").read_text()
+        with psycopg.connect(cls.dsn) as db:
+            db.execute(cls.schema_sql)
+            db.execute("TRUNCATE promotion_outbox, promotion_operations, promotion_fencing")
+
+    def setUp(self):
+        self.gateway = PostgresPromotionGateway(lambda: psycopg.connect(self.dsn))
+        self.request = {
+            "artifact_digest": "sha256:" + "d" * 64,
+            "environment": "staging",
+            "manifest": {"replicas": 2},
+        }
+
+    def test_concurrent_equal_token_has_exactly_one_commit(self):
+        barrier = threading.Barrier(8)
+
+        def apply(index):
+            barrier.wait()
+            try:
+                return self.gateway.apply(
+                    resource="integration/concurrent",
+                    idempotency_key=f"parallel-{index}",
+                    fencing_token=17,
+                    request=self.request,
+                )["state"]
+            except RuntimeError as exc:
+                return str(exc)
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            outcomes = list(pool.map(apply, range(8)))
+        self.assertEqual(outcomes.count("ACCEPTED"), 1)
+        self.assertEqual(outcomes.count("STALE_FENCING_TOKEN"), 7)
+        self.assertEqual(self.gateway.highest_fencing_token("integration/concurrent"), 17)
+        self.assertEqual(len(self.gateway.pending_outbox()), 1)
+
+    def test_exact_replay_and_stale_token_rejection(self):
+        first = self.gateway.apply(
+            resource="integration/replay", idempotency_key="once",
+            fencing_token=3, request=self.request
+        )
+        replay = self.gateway.apply(
+            resource="integration/replay", idempotency_key="once",
+            fencing_token=3, request=self.request
+        )
+        self.assertFalse(first["replayed"])
+        self.assertTrue(replay["replayed"])
+        with self.assertRaisesRegex(RuntimeError, "STALE_FENCING_TOKEN"):
+            self.gateway.apply(
+                resource="integration/replay", idempotency_key="stale",
+                fencing_token=2, request=self.request
+            )
