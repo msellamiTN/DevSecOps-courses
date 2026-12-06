@@ -45,7 +45,7 @@ def statements(report: Any) -> list[dict]:
     return unique
 
 
-def extract(report: Any, artifact: Path, repository: str, revision: str, ref: str, workflow_path: str) -> dict:
+def extract(report: Any, artifact: Path, repository: str, revision: str, ref: str, workflow_path: str, server_url: str = "https://github.com") -> dict:
     digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
     candidates = statements(report)
     if not candidates:
@@ -71,18 +71,22 @@ def extract(report: Any, artifact: Path, repository: str, revision: str, ref: st
         if not isinstance(predicate, dict):
             continue
         build_definition = predicate.get("buildDefinition")
-        if not isinstance(build_definition, dict):
+        run_details = predicate.get("runDetails")
+        if not isinstance(build_definition, dict) or not isinstance(run_details, dict):
+            continue
+        if build_definition.get("buildType") != "https://actions.github.io/buildtypes/workflow/v1":
             continue
 
         dependencies = build_definition.get("resolvedDependencies", [])
         source_match = False
+        expected_source_prefix = f"git+{server_url}/{repository}@"
         for dependency in dependencies if isinstance(dependencies, list) else []:
             if not isinstance(dependency, dict):
                 continue
             uri = str(dependency.get("uri", ""))
             digest_data = dependency.get("digest", {})
             if (
-                f"github.com/{repository}" in uri
+                uri.startswith(expected_source_prefix)
                 and isinstance(digest_data, dict)
                 and digest_data.get("gitCommit") == revision
             ):
@@ -94,28 +98,33 @@ def extract(report: Any, artifact: Path, repository: str, revision: str, ref: st
         workflow_repo = str(workflow.get("repository", "")) if isinstance(workflow, dict) else ""
         workflow_ref = str(workflow.get("ref", "")) if isinstance(workflow, dict) else ""
         workflow_file = str(workflow.get("path", "")) if isinstance(workflow, dict) else ""
+        builder = run_details.get("builder", {})
+        builder_id = str(builder.get("id", "")) if isinstance(builder, dict) else ""
+        expected_builder = f"{server_url}/{repository}/{workflow_path}@{ref}"
 
-        repo_match = repository in workflow_repo
         if not source_match:
             continue
-        if not repo_match or workflow_ref != ref or workflow_file != workflow_path:
+        if workflow_repo != f"{server_url}/{repository}" or workflow_ref != ref or workflow_file != workflow_path:
+            continue
+        if builder_id != expected_builder:
             continue
 
-        matched.append(statement)
+        matched.append((statement, builder_id))
 
     if len(matched) != 1:
         raise ValueError(
-            "expected exactly one SLSA v1 statement matching artifact digest, "
-            "source repository/commit and workflow identity; "
+            "expected exactly one GitHub workflow SLSA v1 statement matching artifact digest, "
+            "source repository/commit, workflow identity and runDetails.builder.id; "
             f"matched={len(matched)}"
         )
 
+    _, builder_identity = matched[0]
     return {
         "verified": True,
         "subject_digest": f"sha256:{digest}",
         "source_repository": repository,
         "source_revision": revision,
-        "builder_identity": f"{repository}/{workflow_path}",
+        "builder_identity": builder_identity,
         "issuer": "https://token.actions.githubusercontent.com",
         "verifier": "gh attestation verify",
         "verifier_version": "see gh --version in CI evidence",
@@ -130,11 +139,12 @@ def main() -> int:
     parser.add_argument("--revision", required=True)
     parser.add_argument("--ref", required=True)
     parser.add_argument("--workflow-path", required=True)
+    parser.add_argument("--server-url", default="https://github.com")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
         report = json.loads(args.report.read_text(encoding="utf-8"))
-        evidence = extract(report, args.artifact, args.repository, args.revision, args.ref, args.workflow_path)
+        evidence = extract(report, args.artifact, args.repository, args.revision, args.ref, args.workflow_path, args.server_url)
         args.output.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     except (OSError, json.JSONDecodeError, ValueError, TypeError) as exc:
         parser.exit(1, f"REJECT: attestation evidence: {exc}\n")
