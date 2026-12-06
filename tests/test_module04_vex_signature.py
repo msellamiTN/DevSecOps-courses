@@ -184,6 +184,13 @@ class VexSignatureVerificationTests(unittest.TestCase):
                              self.artifact_digest,
                              now=datetime(2026, 12, 6, 12, tzinfo=timezone.utc))
 
+    def test_unknown_payload_field_rejected(self):
+        payload = dict(self.payload, untrusted_verified=True)
+        with self.assertRaisesRegex(ValueError, "strict v1 contract"):
+            validate_payload(payload, self.policy["vex_trust"], self.vex,
+                             self.artifact_digest,
+                             now=datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc))
+
     def test_missing_cosign_bundle_rejected(self):
         self.bundle_path.unlink()
         with self.assertRaisesRegex(ValueError, "bundle is missing"):
