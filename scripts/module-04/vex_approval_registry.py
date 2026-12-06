@@ -432,41 +432,44 @@ def main() -> int:
     restore.add_argument("--backup", required=True, type=Path)
     restore.add_argument("--checkpoint", required=True, type=Path)
     args = parser.parse_args()
-    registry = ApprovalRegistry(args.database)
     try:
-        if args.command == "register":
-            from scripts.module_04_vex_signature_verify import verify_approval
-            evidence = verify_approval(
-                args.payload, args.bundle, args.vex_document,
-                args.trust_policy, args.artifact_digest,
-            )
-            result = registry.register_verified(evidence)
-        elif args.command == "revoke":
-            result = registry.revoke(args.approval_id, args.actor_subject,
-                                     args.reason, args.revocation_ref)
-        elif args.command == "status":
-            result = registry.lookup(args.approval_id)
-        elif args.command == "create-checkpoint":
-            result = create_audit_checkpoint(registry, args.output)
-        elif args.command == "backup":
-            result = backup_registry(registry, args.output)
-        elif args.command == "restore":
+        # Restore must validate the candidate before opening or initializing the
+        # target database; a rejected backup must not mutate the live target.
+        if args.command == "restore":
             result = restore_registry_backup(args.backup, args.database, args.checkpoint)
             if not result["restored"]:
                 print(json.dumps(result, indent=2))
                 return 1
-        elif args.command == "verify-checkpoint":
-            result = verify_audit_checkpoint(registry, args.checkpoint)
-            if not result["valid"]:
-                print(json.dumps(result, indent=2))
-                return 1
         else:
-            result = registry.verify_audit_chain()
-            if not result["valid"]:
-                print(json.dumps(result, indent=2))
-                return 1
+            registry = ApprovalRegistry(args.database)
+            if args.command == "register":
+                from scripts.module_04_vex_signature_verify import verify_approval
+                evidence = verify_approval(
+                    args.payload, args.bundle, args.vex_document,
+                    args.trust_policy, args.artifact_digest,
+                )
+                result = registry.register_verified(evidence)
+            elif args.command == "revoke":
+                result = registry.revoke(args.approval_id, args.actor_subject,
+                                         args.reason, args.revocation_ref)
+            elif args.command == "status":
+                result = registry.lookup(args.approval_id)
+            elif args.command == "create-checkpoint":
+                result = create_audit_checkpoint(registry, args.output)
+            elif args.command == "backup":
+                result = backup_registry(registry, args.output)
+            elif args.command == "verify-checkpoint":
+                result = verify_audit_checkpoint(registry, args.checkpoint)
+                if not result["valid"]:
+                    print(json.dumps(result, indent=2))
+                    return 1
+            else:
+                result = registry.verify_audit_chain()
+                if not result["valid"]:
+                    print(json.dumps(result, indent=2))
+                    return 1
     except (ValueError, OSError, sqlite3.Error) as exc:
-        parser.exit(2, f"ERROR: approval registry: {exc}\n")
+        parser.exit(2, f"ERROR: approval registry: {exc}\\n")
     print(json.dumps(result, indent=2))
     return 0
 
