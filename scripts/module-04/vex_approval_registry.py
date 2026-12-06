@@ -284,8 +284,8 @@ def create_audit_checkpoint(registry: ApprovalRegistry, output: Path) -> dict:
     output.parent.mkdir(parents=True, exist_ok=True)
     # Exclusive creation prevents accidental replacement of a previously
     # anchored checkpoint through this CLI.
-    with output.open("x", encoding="utf-8", newline="\\n") as handle:
-        handle.write(canonical_json(checkpoint) + "\\n")
+    with output.open("x", encoding="utf-8", newline="\n") as handle:
+        handle.write(canonical_json(checkpoint) + "\n")
     return checkpoint
 
 
