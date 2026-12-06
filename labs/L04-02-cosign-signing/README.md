@@ -63,6 +63,10 @@ cosign verify-blob --key cosign.pub --bundle securebank-image.bundle.json secure
 
 Store the private key outside the repository with restrictive permissions and delete it during cleanup. A local key proves the signing mechanics only; it does not establish enterprise trust or a trusted builder identity.
 
+## Transparency and privacy
+
+Keyless Sigstore signing publishes certificate/signature verification material to a public, append-only transparency log (Rekor). Entries are designed to be immutable and cannot be removed on request. Before signing, inspect the artifact, annotations and metadata for secrets, personal data, internal hostnames or confidential project details. Use synthetic training artifacts only. Do not treat the transparency log as a private evidence store.
+
 ## Challenge
 
 Explain what the signature proves and what it does not prove. Demonstrate that a correctly signed image archive can still contain a known vulnerability.
