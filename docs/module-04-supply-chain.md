@@ -116,23 +116,26 @@ The legacy SBOM risk-gate helper supports a deliberately narrow OpenVEX-shaped g
 - package URL (PURL) extracted from the Trivy finding;
 - immutable artifact SHA-256 digest in both the VEX envelope and approval;
 - an accepted `not_affected` justification and non-empty impact statement;
-- a non-expired approval with distinct owner and independent reviewer, ticket reference, rationale and compensating control.
+- a non-expired, Cosign-verified approval with distinct authenticated requester and approver, authorized role, ticket reference, rationale and compensating control.
 
 The evaluator never suppresses `affected`, `fixed` or `under_investigation` statements. Missing PURL, missing approval, expired approval or digest mismatch leaves the finding blocking. Wildcards are prohibited. VEX does not change scanner severity or claim that a vulnerability has been fixed.
 
-Example invocation:
+Production invocation (all signed approval inputs are mandatory together):
 
 ~~~bash
 python scripts/module-04/sbom_risk_gate.py \
   --cyclonedx reports/securebank.cdx.json \
   --vulnerabilities reports/trivy-vulnerabilities.json \
   --policy policy/sbom-risk-policy.example.json \
-  --vex-bundle policy/openvex-governance.example.json \
+  --vex-document reports/openvex.json \
+  --vex-approval-payload reports/vex-approval.json \
+  --vex-signature-bundle reports/vex-approval.sigstore.json \
+  --vex-trust-policy policy/vex-trust-policy.example.json \
   --artifact-digest sha256:<64-lowercase-hex> \
   --output reports/sbom-risk-decision.json
 ~~~
 
-The sample files are in `policy/openvex-governance.example.json`, `policy/vex-policy.example.json` and `schemas/openvex-governance.schema.json`. The executable validates a supported subset; it is not a full official OpenVEX schema validator or cryptographic signature verifier. The governance envelope must be authenticated by a separate approval workflow before production use. The example context and identifiers are synthetic; replace them with organization-owned VEX statements and approvals. Never treat a manually edited JSON approval as an authenticated approval record.
+The sample files are in `policy/openvex-governance.example.json`, `policy/vex-policy.example.json` and `schemas/openvex-governance.schema.json`. The production path invokes the VEX signature verifier, which constrains the exact Cosign signer identity and OIDC issuer and binds the signed approval payload to the canonicalized VEX document, exact artifact digest, vulnerability and PURL. The supported OpenVEX profile remains a subset, not a full official OpenVEX schema validator. The legacy governance envelope is compatibility-only and is rejected by the production CLI. The example context and identifiers are synthetic; replace them with organization-owned VEX statements and approvals. Never treat a manually edited JSON approval as an authenticated approval record.
 
 ## Executable promotion policy
 
