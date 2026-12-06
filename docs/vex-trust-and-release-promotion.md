@@ -660,3 +660,39 @@ T14 is a durable local fencing primitive plus schema-conformance hardening.
 It does not yet provide the Kubernetes API adapter, manager lifecycle,
 leader election, admission policy, production trust callback or a real-cluster
 pilot. Those remain release gates.
+
+
+### VEX-T14.1 — Kubernetes API adapter
+
+The optional `KubernetesPromotionClient` adapter now maps the reconciler
+contract to Kubernetes CustomObjects, Apps and Core APIs:
+
+- Reads PromotionRequests through the namespaced custom-object API.
+- Reads Deployments and distinguishes 404 (not found) from authorization or
+  transport errors (which remain visible).
+- Creates a Deployment when absent and patches an existing Deployment with
+  the observed `metadata.resourceVersion`; API 404/409 races are surfaced as
+  `ResourceVersionConflict` so the caller re-reads and requeues.
+- Patches PromotionRequest status with the observed resourceVersion.
+- Delegates fencing reads/claims to the durable fencing store.
+- Emits deterministic, UID/generation-keyed Kubernetes Events; an event-name
+  collision/409 is treated as an already-published event.
+
+The adapter is dependency-injected for deterministic tests. The optional
+`from_kubeconfig` factory imports the Kubernetes Python client only when
+called, and supports kubeconfig or in-cluster configuration. Install the
+Kubernetes Python client in the controller image before using this factory.
+
+Adapter tests use API doubles and cover 404 handling, conflict translation,
+resourceVersion propagation, event de-duplication and fencing delegation.
+They do not constitute a live API-server or Kubernetes-version compatibility
+test. The event deduplication mechanism relies on deterministic Event names;
+Kubernetes Event retention is finite and must not be treated as the durable
+audit ledger.
+
+**Still not production-ready:** no controller manager/watch loop, leader
+election, retry/backoff scheduler, admission enforcement, trust verifier
+implementation, workload security policy, NetworkPolicy, or cluster e2e test
+is delivered by this adapter. The adapter also uses the local SQLite fencing
+reference unless a stronger store is injected. These remain explicit release
+gates.
