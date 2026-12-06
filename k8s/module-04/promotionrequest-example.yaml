@@ -1,0 +1,17 @@
+apiVersion: supplychain.data2ai.io/v1alpha1
+kind: PromotionRequest
+metadata:
+  name: securebank-staging-20261206-001
+  namespace: supply-chain-system
+  labels:
+    app.kubernetes.io/part-of: data2ai-devsecops-academy
+    supplychain.data2ai.io/environment: staging
+spec:
+  resource: securebank/staging
+  idempotencyKey: securebank-staging-20261206-001
+  requestSha256: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  fencingToken: 42
+  artifactDigest: sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+  image: ghcr.io/data2ai/securebank-api@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+  environment: staging
+  replicas: 3
