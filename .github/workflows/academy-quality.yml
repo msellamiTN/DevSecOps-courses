@@ -467,6 +467,7 @@ jobs:
             --revision "$GITHUB_SHA" \
             --ref "$GITHUB_REF" \
             --workflow-path ".github/workflows/academy-quality.yml" \
+            --server-url "$GITHUB_SERVER_URL" \
             --output reports/provenance-evidence.json
 
       - name: Evaluate complete release evidence policy
@@ -474,7 +475,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           export RELEASE_SIGNER_IDENTITY="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/.github/workflows/academy-quality.yml@${GITHUB_REF}"
-          export RELEASE_BUILDER_IDENTITY="${GITHUB_REPOSITORY}/.github/workflows/academy-quality.yml"
+          export RELEASE_BUILDER_IDENTITY="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/.github/workflows/academy-quality.yml@${GITHUB_REF}"
           python - <<'PY'
           import hashlib
           import json
