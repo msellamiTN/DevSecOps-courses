@@ -1,0 +1,138 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: promotionrequests.supplychain.data2ai.io
+spec:
+  group: supplychain.data2ai.io
+  scope: Namespaced
+  names:
+    plural: promotionrequests
+    singular: promotionrequest
+    kind: PromotionRequest
+    shortNames:
+      - promreq
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: Phase
+          type: string
+          jsonPath: .status.phase
+        - name: Environment
+          type: string
+          jsonPath: .spec.environment
+        - name: Fencing
+          type: integer
+          jsonPath: .spec.fencingToken
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+      schema:
+        openAPIV3Schema:
+          type: object
+          required:
+            - spec
+          properties:
+            spec:
+              type: object
+              required:
+                - resource
+                - idempotencyKey
+                - requestSha256
+                - fencingToken
+                - artifactDigest
+                - image
+                - environment
+              properties:
+                resource:
+                  type: string
+                  minLength: 1
+                  maxLength: 253
+                idempotencyKey:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                requestSha256:
+                  type: string
+                  pattern: '^sha256:[a-f0-9]{64}$'
+                fencingToken:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                artifactDigest:
+                  type: string
+                  pattern: '^sha256:[a-f0-9]{64}$'
+                image:
+                  type: string
+                  minLength: 1
+                  maxLength: 512
+                  description: Immutable OCI image reference; must include @sha256 digest
+                environment:
+                  type: string
+                  enum:
+                    - development
+                    - staging
+                    - production
+                replicas:
+                  type: integer
+                  minimum: 1
+                  maximum: 50
+                  default: 1
+            status:
+              type: object
+              properties:
+                observedGeneration:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                acceptedFencingToken:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                observedRequestSha256:
+                  type: string
+                  pattern: '^sha256:[a-f0-9]{64}$'
+                phase:
+                  type: string
+                  enum:
+                    - Pending
+                    - Accepted
+                    - Applying
+                    - Applied
+                    - Rejected
+                    - Failed
+                conditions:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - type
+                      - status
+                      - reason
+                      - message
+                      - lastTransitionTime
+                    properties:
+                      type:
+                        type: string
+                      status:
+                        type: string
+                        enum:
+                          - "True"
+                          - "False"
+                          - Unknown
+                      reason:
+                        type: string
+                      message:
+                        type: string
+                      lastTransitionTime:
+                        type: string
+                        format: date-time
+                      observedGeneration:
+                        type: integer
+                        format: int64
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys:
+                    - type
