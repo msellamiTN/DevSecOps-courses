@@ -1,6 +1,6 @@
 # Module 04 — Software Supply Chain Security
 
-> **Status: BUILDING** — specification and executable validation utilities are being developed. CI signing/attestation integration and workstation pilots remain separate gates.
+> **Status: BUILDING** — specification, executable policy and CI keyless signing/provenance verification are implemented. The latest cryptographic CI execution and workstation pilots remain validation gates.
 
 ## Business scenario: SecureBank release integrity
 
@@ -82,6 +82,14 @@ flowchart LR
 2. [L04-02 — Cosign artifact signing and verification](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-02-cosign-signing)
 3. [L04-03 — Provenance and attestation verification](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-03-provenance-attestations)
 
+## CI cryptographic reference profile
+
+The Academy workflow now builds and exports the SecureBank image archive, generates CycloneDX and SPDX SBOMs from that archive, signs the exact archive bytes with keyless Cosign 3.1.6, and verifies the certificate identity against the exact repository/workflow/ref and GitHub OIDC issuer. A tamper-positive negative test must be rejected.
+
+The workflow also generates a GitHub SLSA provenance attestation for the same archive using a pinned `actions/attest` commit. `gh attestation verify` is constrained to the repository, workflow and source ref. The evidence parser then checks the SLSA v1 subject digest, source repository/commit and workflow path/ref before the normalized result is passed to the release policy.
+
+The signing job uses `contents: read`, `id-token: write` and `attestations: write`; it does not push images to a public registry. The signed object is the exported container archive, not an OCI registry manifest. This is a real cryptographic CI exercise, but does not certify registry signature workflows or enterprise key management.
+
 ## Executable promotion policy
 
 The repository includes strict JSON contracts in `schemas/release-evidence.schema.json` and `schemas/release-policy.schema.json`, plus `scripts/module-04/release_policy.py`. The evaluator consumes an evidence bundle and release policy and fails closed on missing or mismatched evidence:
@@ -122,11 +130,11 @@ Missing, malformed, mismatched or unverifiable evidence is **REJECTED**, not sil
 - [ ] Structural validation rejects malformed documents and empty package inventories.
 - [ ] SHA-256 manifest detects a modified SBOM.
 - [ ] Learner explains why digest, SBOM, signature and provenance provide different assurances.
-- [ ] Cosign verification accepts the correct artifact and rejects tampered content or wrong identity.
-- [ ] Provenance subject digest and source/builder claims are checked against release policy.
+- [ ] Cosign verification accepts the correct artifact and rejects tampered content or wrong identity (CI integration added; latest run must pass).
+- [ ] Provenance subject digest and source/builder claims are checked against release policy (CI integration added; latest run must pass).
 - [ ] Promotion policy rejects missing or mismatched evidence (8 deterministic policy tests cover positive and negative cases).
 - [ ] Keys, temporary credentials, containers and reports are cleaned up.
 
 ## Status and limitations
 
-Module 04 is **BUILDING**. The module's CI and learner exercises are not yet validated. The existing Module 03 workflow generates CycloneDX/SPDX inventories and SHA-256 evidence, but does not yet prove signature or provenance verification. **READY** requires CI signing/attestation tests, instructor review, clean Windows/WSL2 and Linux workstation pilots, learner challenge execution, cohort feedback and verified cleanup.
+Module 04 remains **BUILDING** until the new cryptographic workflow has a successful run. The Academy workflow now contains real Cosign keyless signing/verification, tamper rejection, GitHub SLSA provenance generation/verification and verifier-to-policy integration. **READY** additionally requires instructor review, clean Windows/WSL2 and Linux workstation pilots, learner challenge execution, cohort feedback and verified cleanup.
