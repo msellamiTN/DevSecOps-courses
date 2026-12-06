@@ -110,7 +110,7 @@ CI runs deterministic positive and negative fixtures rather than asserting a fix
 
 ### Governed VEX decisions — exact scope only
 
-The SBOM risk gate supports a deliberately narrow OpenVEX-shaped subset through an optional governance envelope. A `not_affected` statement suppresses a scanner finding only when all of the following match exactly:
+The legacy SBOM risk-gate helper supports a deliberately narrow OpenVEX-shaped governance envelope for compatibility tests only. It is unsigned and must not be used for production suppression. The production CLI rejects `--vex-bundle` and `--vex-policy`. A `not_affected` statement can suppress a production finding only through the authenticated approval path when all of the following match exactly:
 
 - vulnerability identifier;
 - package URL (PURL) extracted from the Trivy finding;
@@ -186,3 +186,42 @@ The keyless Cosign exercise uses Sigstore transparency services. Signing creates
 ## Status and limitations
 
 Module 04 remains **BUILDING** until the new cryptographic workflow has a successful run. The complete Academy workflow passed on GitHub-hosted Linux in [Run #178](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47695125777), including strict documentation, Vault E2E, Semgrep/SCA positive-negative checks, ZAP passive baseline, Module 02 scanner/container validation, Module 04 unit tests and the separate keyless Cosign/SLSA provenance chain. The SBOM risk gate and digest-bound VEX governance extension were added after this run; the former passed in Run #184, while the VEX extension is awaiting the current CI execution. **READY** additionally requires the full Academy workflow, instructor review, clean Windows/WSL2 and Linux workstation pilots, learner challenge execution, cohort feedback and verified cleanup.
+
+
+### VEX-T5 — Approval registry and release promotion
+
+The reference registry is implemented in `scripts/module-04/vex_approval_registry.py`. Its `register` command invokes `verify_approval()` before persistence, so the local CLI does not accept a learner-supplied verification boolean as proof:
+
+~~~bash
+python scripts/module-04/vex_approval_registry.py register \
+  --database reports/vex-approvals.sqlite \
+  --payload reports/vex-approval.json \
+  --bundle reports/vex-approval.sigstore.json \
+  --vex-document reports/openvex.json \
+  --trust-policy policy/vex-trust-policy.example.json \
+  --artifact-digest sha256:<64-lowercase-hex>
+
+python scripts/module-04/vex_approval_registry.py status \
+  --database reports/vex-approvals.sqlite --approval-id <approval-id>
+
+python scripts/module-04/vex_approval_registry.py revoke \
+  --database reports/vex-approvals.sqlite --approval-id <approval-id> \
+  --actor-subject user:security-admin --reason "risk reassessment" \
+  --revocation-ref SEC-REV-123
+
+python scripts/module-04/vex_approval_registry.py verify-audit \
+  --database reports/vex-approvals.sqlite
+~~~
+
+The SQLite reference stores immutable approval rows and append-only registration/revocation events. Events are chained by SHA-256 and the verifier checks the chain. Duplicate approval IDs are rejected as replay; revocation is one-way. The local registry is a training/reference component, not a distributed or independently tamper-proof ledger. A privileged database operator can replace the database or truncate its tail; production must externally anchor chain heads, replicate to protected/WORM storage, enforce database access controls and provide authenticated revocation APIs. The CLI actor string is not human authentication: production revocation must be authorized by an authenticated control plane.
+
+The release promotion engine is `scripts/module-04/release_promotion.py`. It evaluates the exact approval ID, artifact digest, CVE and PURL against the registry and emits four explicit states:
+
+| State | Meaning |
+|---|---|
+| `PASS` | Base evidence is valid and every required VEX exception is active and exact-scope |
+| `REJECT` | Base evidence failed, malformed scope or digest/scope mismatch |
+| `HOLD` | Required evidence/approval is missing, expired or cannot be established |
+| `REVOKE` | At least one approval has been revoked; promotion is denied |
+
+The promotion engine never rebuilds the artifact. The release orchestrator must promote the already verified digest. An unavailable/corrupt registry audit chain yields `HOLD`, not permission to continue. These scripts are reference policy components; the local SQLite deployment does not yet provide high availability, authenticated user sessions, ticketing integration or external identity lifecycle.
