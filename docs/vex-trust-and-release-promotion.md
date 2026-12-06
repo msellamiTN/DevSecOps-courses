@@ -270,3 +270,31 @@ Until then, the existing 17 VEX unit tests validate policy behavior only. Run #1
 ## 12. Privacy and operational cautions
 
 Keyless signing can create public transparency-log records. Do not place personal data, confidential ticket content, internal system names or sensitive vulnerability details in public signed payloads. Prefer opaque approval IDs and minimal non-sensitive claims; keep detailed approval/audit metadata in a protected registry. Define retention, access control, data residency and revocation procedures before production deployment.
+
+
+## Production risk-gate enforcement (VEX-T3/T4)
+
+The legacy Python helper `apply_vex_decisions()` remains available only as a
+compatibility fixture for the governance-policy teaching tests. It accepts
+unsigned owner/reviewer fields and must not be treated as production evidence.
+The production CLI explicitly rejects the legacy `--vex-bundle` and
+`--vex-policy` arguments.
+
+For production-style evaluation, pass all of
+`--vex-document`, `--vex-approval-payload`, `--vex-signature-bundle`,
+`--vex-trust-policy`, and `--artifact-digest`. The risk gate invokes
+`verify_approval()` internally; it does not accept a caller-supplied
+`verified: true` JSON object. Cosign verification is constrained by the exact
+signer identity and OIDC issuer in the trust policy. Only the exact
+vulnerability ID, PURL, and artifact digest in the signed approval can suppress
+a matching scanner finding. Other findings and license-policy findings remain
+blocking; original scanner severity is retained in the suppression evidence.
+
+This local gate still does not query an approval registry. Production release
+promotion must remain blocked until the trusted approval service/registry
+provides authenticated human identity, ticket-state validation, role revocation,
+approval-ID replay protection, and an auditable revocation mechanism. A Cosign
+signature proves the configured service identity, not the human approver by
+itself. Unit tests that mock the Cosign process test policy wiring, not the
+cryptographic implementation; the separate CI signing job is the real
+keyless-signing/provenance integration exercise.
