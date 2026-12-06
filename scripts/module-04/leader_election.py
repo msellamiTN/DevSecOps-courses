@@ -192,7 +192,7 @@ class KubernetesLeaseCoordinator:
             "apiVersion": "coordination.k8s.io/v1",
             "kind": "Lease",
             "metadata": {"name": self.lease_name, "namespace": self.namespace,
-                         "resourceVersion": meta.get("resourceVersion")},
+                         "resourceVersion": _get(meta, "resourceVersion", "resource_version")},
             "spec": {
                 "holderIdentity": None,
                 "leaseDurationSeconds": _get(spec, "leaseDurationSeconds", "lease_duration_seconds", self.duration),
@@ -210,5 +210,5 @@ class KubernetesLeaseCoordinator:
             raise
         self._leadership = LeaseLeadership(False, None,
                                            int(_get(spec, "leaseTransitions", "lease_transitions", 0) or 0),
-                                           meta.get("resourceVersion"))
+                                           _get(meta, "resourceVersion", "resource_version"))
         return True
