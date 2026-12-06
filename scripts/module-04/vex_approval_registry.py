@@ -12,8 +12,10 @@ import argparse
 import hashlib
 from contextlib import contextmanager
 import json
+import os
 import re
 import sqlite3
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 import sys
@@ -318,6 +320,83 @@ def verify_audit_checkpoint(registry: ApprovalRegistry, checkpoint_path: Path) -
             "current_head_hash": audit["head_hash"]}
 
 
+def backup_registry(registry: ApprovalRegistry, output: Path) -> dict:
+    """Create a consistent SQLite backup without overwriting an existing file."""
+    output = Path(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    if output.exists():
+        raise FileExistsError(output)
+    source = sqlite3.connect(registry.database, timeout=10)
+    destination = sqlite3.connect(output, timeout=10)
+    try:
+        source.backup(destination)
+        integrity = destination.execute("PRAGMA integrity_check").fetchone()[0]
+        if integrity != "ok":
+            raise ValueError(f"backup integrity check failed: {integrity}")
+    except Exception:
+        destination.close()
+        source.close()
+        output.unlink(missing_ok=True)
+        raise
+    finally:
+        try:
+            destination.close()
+        except sqlite3.Error:
+            pass
+        source.close()
+    backup_registry = ApprovalRegistry(output)
+    audit = backup_registry.verify_audit_chain()
+    if not audit.get("valid"):
+        output.unlink(missing_ok=True)
+        raise ValueError("backup audit chain is invalid")
+    return {"created": True, "path": str(output), **audit}
+
+
+def restore_registry_backup(backup: Path, database: Path, checkpoint: Path) -> dict:
+    """Validate a backup against an external anchor, then atomically install it.
+
+    The target registry must be quiesced: callers must stop writers/readers and
+    close all SQLite handles before restore. The checkpoint must come from
+    authenticated storage outside both database failure domains.
+    """
+    backup = Path(backup)
+    database = Path(database)
+    checkpoint = Path(checkpoint)
+    if not backup.is_file():
+        return {"restored": False, "reason": "BACKUP_UNAVAILABLE"}
+    database.parent.mkdir(parents=True, exist_ok=True)
+    fd, staging_name = tempfile.mkstemp(
+        prefix=f".{database.name}.restore-", suffix=".sqlite", dir=database.parent
+    )
+    os.close(fd)
+    staging = Path(staging_name)
+    try:
+        source = sqlite3.connect(f"file:{backup.resolve().as_posix()}?mode=ro", uri=True)
+        destination = sqlite3.connect(staging)
+        try:
+            source.backup(destination)
+            integrity = destination.execute("PRAGMA integrity_check").fetchone()[0]
+            if integrity != "ok":
+                return {"restored": False, "reason": "BACKUP_INTEGRITY_INVALID"}
+        finally:
+            destination.close()
+            source.close()
+        candidate = ApprovalRegistry(staging)
+        anchor = verify_audit_checkpoint(candidate, checkpoint)
+        if not anchor.get("valid"):
+            return {"restored": False, "reason": "BACKUP_CHECKPOINT_MISMATCH",
+                    "checkpoint": anchor}
+        os.replace(staging, database)
+        return {"restored": True, "reason": "RESTORE_VERIFIED",
+                "event_count": anchor["current_event_count"],
+                "head_hash": anchor["current_head_hash"]}
+    except (OSError, sqlite3.Error, ValueError) as exc:
+        return {"restored": False, "reason": "RESTORE_FAILED",
+                "error": type(exc).__name__}
+    finally:
+        staging.unlink(missing_ok=True)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -345,6 +424,13 @@ def main() -> int:
     verify_checkpoint = sub.add_parser("verify-checkpoint")
     verify_checkpoint.add_argument("--database", required=True, type=Path)
     verify_checkpoint.add_argument("--checkpoint", required=True, type=Path)
+    backup = sub.add_parser("backup")
+    backup.add_argument("--database", required=True, type=Path)
+    backup.add_argument("--output", required=True, type=Path)
+    restore = sub.add_parser("restore")
+    restore.add_argument("--database", required=True, type=Path)
+    restore.add_argument("--backup", required=True, type=Path)
+    restore.add_argument("--checkpoint", required=True, type=Path)
     args = parser.parse_args()
     registry = ApprovalRegistry(args.database)
     try:
@@ -362,6 +448,13 @@ def main() -> int:
             result = registry.lookup(args.approval_id)
         elif args.command == "create-checkpoint":
             result = create_audit_checkpoint(registry, args.output)
+        elif args.command == "backup":
+            result = backup_registry(registry, args.output)
+        elif args.command == "restore":
+            result = restore_registry_backup(args.backup, args.database, args.checkpoint)
+            if not result["restored"]:
+                print(json.dumps(result, indent=2))
+                return 1
         elif args.command == "verify-checkpoint":
             result = verify_audit_checkpoint(registry, args.checkpoint)
             if not result["valid"]:
