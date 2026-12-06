@@ -1,0 +1,5 @@
+{
+  "blocked_severities": ["HIGH", "CRITICAL"],
+  "denied_licenses": ["AGPL-3.0-only", "GPL-3.0-only", "SSPL-1.0"],
+  "unknown_license_action": "warn"
+}
