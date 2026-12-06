@@ -564,3 +564,11 @@ generation. These manifests do not constitute an exactly-once guarantee or a
 validated production controller. Admission enforcement, controller code,
 service account isolation, network policy, rollout fault injection and a
 Kubernetes integration pilot remain outstanding.
+
+
+The Kubernetes scaffold also includes `namespace.yaml`, labelled with the
+Pod Security Standards `restricted` profile. The CRD now uses CEL validation
+to make the entire `spec` immutable after creation and validates the image
+reference as an OCI digest-pinned reference. The cluster must support CRD
+CEL validation; the controller must still independently verify request
+authorization, token freshness and artifact provenance.
