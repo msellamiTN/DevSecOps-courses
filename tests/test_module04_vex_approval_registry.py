@@ -6,7 +6,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from scripts.module_04_vex_approval_registry import (
-    ApprovalRegistry, create_audit_checkpoint, verify_audit_checkpoint,
+    ApprovalRegistry, backup_registry, create_audit_checkpoint,
+    restore_registry_backup, verify_audit_checkpoint,
 )
 
 
@@ -157,6 +158,55 @@ class VexApprovalRegistryTests(unittest.TestCase):
         result = self.registry.verify_audit_chain()
         self.assertFalse(result["valid"])
         self.assertEqual(result["sequence"], 1)
+
+
+    def test_backup_preserves_consistent_registry_and_audit_head(self):
+        self.registry.register_verified(evidence())
+        checkpoint = Path(self.temp.name) / "anchor.json"
+        create_audit_checkpoint(self.registry, checkpoint)
+        backup = Path(self.temp.name) / "registry-backup.sqlite"
+        result = backup_registry(self.registry, backup)
+        self.assertTrue(result["created"])
+        self.assertTrue(verify_audit_checkpoint(ApprovalRegistry(backup), checkpoint)["valid"])
+
+    def test_backup_refuses_overwrite(self):
+        backup = Path(self.temp.name) / "registry-backup.sqlite"
+        backup_registry(self.registry, backup)
+        with self.assertRaises(FileExistsError):
+            backup_registry(self.registry, backup)
+
+    def test_restore_requires_checkpoint_and_installs_verified_backup(self):
+        self.registry.register_verified(evidence())
+        checkpoint = Path(self.temp.name) / "anchor.json"
+        create_audit_checkpoint(self.registry, checkpoint)
+        backup = Path(self.temp.name) / "registry-backup.sqlite"
+        backup_registry(self.registry, backup)
+        target = Path(self.temp.name) / "restored.sqlite"
+        result = restore_registry_backup(backup, target, checkpoint)
+        self.assertTrue(result["restored"])
+        restored = ApprovalRegistry(target)
+        self.assertEqual(restored.lookup(APPROVAL_ID)["status"], "ACTIVE")
+        self.assertTrue(restored.verify_audit_chain()["valid"])
+
+    def test_restore_rejects_rollback_before_replacing_target(self):
+        self.registry.register_verified(evidence())
+        self.registry.revoke(APPROVAL_ID, "user:security-admin", "revoked", "SEC-REV-RESTORE")
+        checkpoint = Path(self.temp.name) / "anchor.json"
+        create_audit_checkpoint(self.registry, checkpoint)
+        backup = Path(self.temp.name) / "registry-backup.sqlite"
+        backup_registry(self.registry, backup)
+        old = Path(self.temp.name) / "old.sqlite"
+        import shutil
+        shutil.copy2(backup, old)
+        with sqlite3.connect(old) as db:
+            db.execute("DROP TRIGGER audit_no_delete")
+            db.execute("DELETE FROM audit_events WHERE sequence=2")
+        target = Path(self.temp.name) / "target.sqlite"
+        target.write_bytes(b"preserve-existing-target")
+        result = restore_registry_backup(old, target, checkpoint)
+        self.assertFalse(result["restored"])
+        self.assertEqual(result["reason"], "BACKUP_CHECKPOINT_MISMATCH")
+        self.assertEqual(target.read_bytes(), b"preserve-existing-target")
 
 
 if __name__ == "__main__":
