@@ -157,7 +157,7 @@ def main() -> int:
         base = {"pass": True, "reject": False, "unavailable": None}[args.base_evidence]
         result = evaluate_promotion_from_database(base, scopes, args.database)
     except (OSError, json.JSONDecodeError, ValueError) as exc:
-        parser.exit(2, f"ERROR: release promotion input: {exc}\\n")
+        parser.exit(2, f"ERROR: release promotion input: {exc}\n")
     rendered = json.dumps(result, indent=2) + "\n"
     if args.output:
         args.output.write_text(rendered, encoding="utf-8")
