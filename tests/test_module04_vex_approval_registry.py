@@ -57,7 +57,7 @@ class VexApprovalRegistryTests(unittest.TestCase):
             self.registry.register_verified(evidence())
 
     def test_self_asserted_verified_boolean_without_signature_evidence_rejected(self):
-        with self.assertRaisesRegex(ValueError, "claims and signature evidence"):
+        with self.assertRaisesRegex(ValueError, "claims are incomplete"):
             self.registry.register_verified({"verified": True, "approval": {}, "signature": {}})
 
     def test_expired_approval_is_not_active(self):
