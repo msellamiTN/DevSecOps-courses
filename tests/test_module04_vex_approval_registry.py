@@ -105,12 +105,14 @@ class VexApprovalRegistryTests(unittest.TestCase):
             with self.assertRaises(sqlite3.IntegrityError):
                 db.execute("UPDATE approvals SET ticket_ref='FORGED' WHERE approval_id=?",
                            (APPROVAL_ID,))
+        db.close()
 
     def test_audit_chain_detects_out_of_band_database_tampering(self):
         self.registry.register_verified(evidence())
         with sqlite3.connect(self.db_path) as db:
             db.execute("DROP TRIGGER audit_no_update")
             db.execute("UPDATE audit_events SET event_json='{}' WHERE sequence=1")
+        db.close()
         result = self.registry.verify_audit_chain()
         self.assertFalse(result["valid"])
         self.assertEqual(result["sequence"], 1)
