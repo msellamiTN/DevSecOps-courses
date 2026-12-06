@@ -358,3 +358,45 @@ A checkpoint captures the audit event count and chain head hash. Verification co
 **Trust boundary:** the checkpoint must be copied to authenticated, immutable/WORM storage outside the SQLite registry's administrative and failure domain. A checkpoint stored beside the writable database, or accepted from the same untrusted caller, is not an independent anchor. The reference JSON checkpoint is not itself signed; production must authenticate its origin and integrity using the external storage control plane or a separately managed signing key. Checkpoint cadence defines the maximum unanchored audit window: events after the latest checkpoint are not protected against privileged truncation until the next successful external anchor.
 
 The tests cover a matching checkpoint, tampered checkpoint schema, overwrite refusal, and a privileged deletion of the audit tail where the remaining local chain is still internally valid. The external checkpoint detects that truncation. These are reference tests, not evidence of a production WORM deployment or disaster-recovery exercise.
+
+
+## VEX-T8 — Backup, restore and rollback rejection
+
+The registry now exposes `backup` and `restore` operations:
+
+```bash
+# Quiesce registry writers, then create the consistent SQLite backup.
+python scripts/module-04/vex_approval_registry.py backup \
+  --database reports/vex-approvals.sqlite \
+  --output reports/vex-approvals-backup.sqlite
+
+# Restore only against a checkpoint retrieved from the independent trust domain.
+python scripts/module-04/vex_approval_registry.py restore \
+  --database reports/vex-approvals-restored.sqlite \
+  --backup reports/vex-approvals-backup.sqlite \
+  --checkpoint /secure-external-store/vex-audit-checkpoint.json
+```
+
+The backup uses SQLite's online backup API, checks `PRAGMA integrity_check`,
+and validates the audit hash chain. It refuses to overwrite an existing backup.
+Restore first copies the candidate into a staging database, checks SQLite
+integrity, validates the local audit chain against the supplied external
+checkpoint, and only then atomically replaces the target path. A mismatch,
+missing backup, or integrity failure does not replace an existing target.
+
+**Operational contract:** stop registry writers and close all SQLite handles
+before backup/restore maintenance. The atomic rename prevents readers from
+seeing a partially copied file; it does not coordinate active processes or
+replace a maintenance lock. The checkpoint must be retrieved from authenticated
+immutable storage outside both the source and restore database failure domains.
+The checkpoint and backup must represent the same audit head. A checkpoint
+created after the backup will correctly reject that older backup; create the
+checkpoint immediately after backup from the same quiesced registry state, or
+use a controlled snapshot workflow that captures both from one frozen state.
+
+**Recovery acceptance tests:** consistent backup preserves the audit head;
+existing backup files are not overwritten; a verified backup restores approval
+state; a valid-prefix rollback fails checkpoint verification; and a failed
+restore leaves an existing target byte-for-byte unchanged. These tests validate
+the reference implementation, not a production disaster-recovery exercise,
+multi-node failover, or WORM storage configuration.
