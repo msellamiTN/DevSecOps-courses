@@ -1,6 +1,7 @@
 import sqlite3
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -74,6 +75,26 @@ class VexApprovalRegistryTests(unittest.TestCase):
         self.assertTrue(self.registry.verify_audit_chain()["valid"])
         with self.assertRaisesRegex(ValueError, "already revoked"):
             self.registry.revoke(APPROVAL_ID, "user:security-admin", "duplicate", "SEC-REV-13")
+
+    def test_concurrent_revocation_allows_exactly_one_winner(self):
+        self.registry.register_verified(evidence())
+
+        def attempt(index):
+            try:
+                self.registry.revoke(
+                    APPROVAL_ID, f"user:admin-{index}", "concurrent revocation",
+                    f"SEC-REV-CONCURRENT-{index}",
+                )
+                return "success"
+            except ValueError:
+                return "rejected"
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            outcomes = list(pool.map(attempt, range(8)))
+        self.assertEqual(outcomes.count("success"), 1)
+        self.assertEqual(outcomes.count("rejected"), 7)
+        self.assertEqual(self.registry.lookup(APPROVAL_ID)["status"], "REVOKED")
+        self.assertTrue(self.registry.verify_audit_chain()["valid"])
 
     def test_unknown_approval_returns_unknown(self):
         self.assertEqual(self.registry.lookup("missing-id")["status"], "UNKNOWN")
