@@ -69,7 +69,10 @@ class PostgresGatewayIntegrationTests(unittest.TestCase):
                           "infra/postgres/module-04-promotion-gateway/001_schema.sql").read_text()
         with psycopg.connect(cls.dsn) as db:
             db.execute(cls.schema_sql)
-            db.execute("TRUNCATE promotion_outbox, promotion_operations, promotion_fencing")
+            migration_002 = (Path(__file__).parents[1] /
+                             "infra/postgres/module-04-promotion-gateway/002_effect_receipts.sql").read_text()
+            db.execute(migration_002)
+            db.execute("TRUNCATE promotion_effects, promotion_outbox, promotion_operations, promotion_fencing")
 
     def setUp(self):
         self.gateway = PostgresPromotionGateway(lambda: psycopg.connect(self.dsn))
