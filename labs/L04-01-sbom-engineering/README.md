@@ -84,3 +84,30 @@ The example rejects HIGH/CRITICAL vulnerabilities, rejects UNKNOWN severity, and
 5. Explain why a clean policy result is not proof of SBOM completeness or legal compliance.
 
 Preserve sanitized decision JSON as evidence. Do not edit a real scanner report to claim a finding was fixed; use the synthetic fixture only for policy behavior.
+
+## Step 7 — Apply an exact, governed VEX statement
+
+Review `policy/openvex-governance.example.json` and `schemas/openvex-governance.schema.json`. The example contains one synthetic `not_affected` statement and a separate approval record. Run the risk gate with the immutable artifact digest:
+
+~~~bash
+python scripts/module-04/sbom_risk_gate.py \
+  --cyclonedx reports/securebank.cdx.json \
+  --vulnerabilities reports/trivy-vulnerabilities.json \
+  --policy policy/sbom-risk-policy.example.json \
+  --vex-bundle policy/openvex-governance.example.json \
+  --artifact-digest sha256:<64-lowercase-hex> \
+  --output reports/sbom-risk-decision.json
+~~~
+
+A finding is suppressible only when vulnerability ID, exact package PURL and artifact digest match, the VEX status is `not_affected`, the justification is supported, and the separate approval is current and reviewed by someone other than its owner. A VEX record does not rewrite the scanner result or assert that the vulnerability was fixed.
+
+### VEX Break/Fix challenge
+
+1. Change the approval expiry to yesterday: the finding must remain blocking.
+2. Change the artifact digest: evaluation must fail closed.
+3. Change the status to `affected` or `under_investigation`: the finding must remain blocking.
+4. Remove the package PURL from the scanner finding: the VEX statement must not match.
+5. Set owner and reviewer to the same identity: the governance document must be rejected.
+6. Add a wildcard vulnerability or package identifier: the document must be rejected.
+
+This lab implements a supported OpenVEX-shaped subset and governance envelope, not full official schema or signature validation. The approval JSON is a training artifact; production use requires authenticated approval from a trusted workflow or governance system.
