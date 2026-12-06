@@ -400,3 +400,24 @@ state; a valid-prefix rollback fails checkpoint verification; and a failed
 restore leaves an existing target byte-for-byte unchanged. These tests validate
 the reference implementation, not a production disaster-recovery exercise,
 multi-node failover, or WORM storage configuration.
+
+
+## VEX-T9 — Multi-process revocation serialization
+
+The registry's revocation path uses SQLite `BEGIN IMMEDIATE` plus a partial
+unique index enforcing at most one `REVOKE` event per approval. VEX-T9 adds a
+spawn-based test using independent OS processes (not threads): six workers
+open the same registry and race to revoke one approval. The acceptance
+condition is exactly one successful revocation, five rejected attempts, a
+single terminal `REVOKED` state, and a valid audit hash chain.
+
+This test is a local SQLite concurrency check. It does not establish
+distributed consensus, multi-host locking, or safe operation over network
+filesystems. For multi-node services, use a transactional database with
+documented isolation/locking semantics or a single-writer control plane.
+
+**Promotion boundary remains explicit:** the current final recheck is not an
+atomic transaction with an external deployment API. A production deployment
+gateway must enforce a serialized promotion protocol and idempotency/fencing
+at the effect boundary; a local preflight check alone cannot eliminate a
+revocation race.
