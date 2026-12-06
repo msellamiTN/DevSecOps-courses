@@ -38,6 +38,9 @@ spec:
           properties:
             spec:
               type: object
+              x-kubernetes-validations:
+                - rule: "self == oldSelf"
+                  message: "PromotionRequest spec is immutable; create a new request for a new promotion"
               required:
                 - resource
                 - idempotencyKey
@@ -69,7 +72,75 @@ spec:
                   type: string
                   minLength: 1
                   maxLength: 512
-                  description: Immutable OCI image reference; must include @sha256 digest
+                  pattern: '^.+@sha256:[a-f0-9]{64}
+                environment:
+                  type: string
+                  enum:
+                    - development
+                    - staging
+                    - production
+                replicas:
+                  type: integer
+                  minimum: 1
+                  maximum: 50
+                  default: 1
+            status:
+              type: object
+              properties:
+                observedGeneration:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                acceptedFencingToken:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                observedRequestSha256:
+                  type: string
+                  pattern: '^sha256:[a-f0-9]{64}$'
+                phase:
+                  type: string
+                  enum:
+                    - Pending
+                    - Accepted
+                    - Applying
+                    - Applied
+                    - Rejected
+                    - Failed
+                conditions:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - type
+                      - status
+                      - reason
+                      - message
+                      - lastTransitionTime
+                    properties:
+                      type:
+                        type: string
+                      status:
+                        type: string
+                        enum:
+                          - "True"
+                          - "False"
+                          - Unknown
+                      reason:
+                        type: string
+                      message:
+                        type: string
+                      lastTransitionTime:
+                        type: string
+                        format: date-time
+                      observedGeneration:
+                        type: integer
+                        format: int64
+                  x-kubernetes-list-type: map
+                  x-kubernetes-list-map-keys:
+                    - type
+
+                  description: Immutable OCI image reference pinned by sha256 digest
                 environment:
                   type: string
                   enum:
