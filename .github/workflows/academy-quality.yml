@@ -49,6 +49,10 @@ jobs:
           test -f labs/L04-02-cosign-signing/README.md
           test -f labs/L04-03-provenance-attestations/README.md
           test -f scripts/module-04/sbom_validate.py
+          test -f scripts/module-04/sbom_risk_gate.py
+          test -f scripts/module_04_sbom_risk_gate.py
+          test -f policy/sbom-risk-policy.example.json
+          test -f tests/test_module04_sbom_risk_gate.py
           test -f schemas/release-evidence.schema.json
           test -f schemas/release-policy.schema.json
           test -f scripts/module-04/release_policy.py
@@ -91,14 +95,15 @@ jobs:
           python -m py_compile scripts/module-03/finding_gate.py scripts/module-03/validate_fixture_gate.py scripts/module_03_finding_gate.py
           python -m json.tool schemas/release-evidence.schema.json >/dev/null
           python -m json.tool schemas/release-policy.schema.json >/dev/null
-          python -m py_compile scripts/module-04/sbom_validate.py scripts/module_04_sbom_validate.py scripts/module-04/release_policy.py scripts/module_04_release_policy.py scripts/module-04/attestation_evidence.py scripts/module_04_attestation_evidence.py
+          python -m json.tool policy/sbom-risk-policy.example.json >/dev/null
+          python -m py_compile scripts/module-04/sbom_validate.py scripts/module_04_sbom_validate.py scripts/module-04/sbom_risk_gate.py scripts/module_04_sbom_risk_gate.py scripts/module-04/release_policy.py scripts/module_04_release_policy.py scripts/module-04/attestation_evidence.py scripts/module_04_attestation_evidence.py
           python -m unittest discover -s tests -p 'test_module04*.py' -v
           python -m unittest discover -s tests -p 'test_module03*.py' -v
           if git ls-files | grep -E '(^|/)(\.env$|\.app-credentials/|.*\.pem$|.*\.key$)'; then
             echo "Potential secret-bearing file is tracked." >&2
             exit 1
           fi
-          echo "RESULT: ACADEMY SOURCE QUALITY PASS (Module 04 SBOM, release-policy and attestation-evidence unit tests included)"
+          echo "RESULT: ACADEMY SOURCE QUALITY PASS (Module 04 SBOM validation, risk policy, release-policy and attestation-evidence unit tests included)"
 
       - name: Validate Vault Compose model
         shell: bash
