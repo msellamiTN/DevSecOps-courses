@@ -136,7 +136,7 @@ The keyless Cosign exercise uses Sigstore transparency services. Signing creates
 - [ ] Learner explains why digest, SBOM, signature and provenance provide different assurances.
 - [x] Cosign verification accepts the correct artifact and rejects tampered content or wrong identity (dedicated cryptographic CI job passed in Run #174).
 - [x] Provenance subject digest and source/builder claims are checked against release policy (dedicated cryptographic CI job passed in Run #174).
-- [ ] Promotion policy rejects missing or mismatched evidence (8 deterministic policy tests cover positive and negative cases).
+- [ ] Promotion policy rejects missing or mismatched evidence (8 deterministic release-policy tests plus 6 provenance-parser tests cover positive and negative cases).
 - [ ] Keys, temporary credentials, containers and reports are cleaned up.
 
 ## Status and limitations
