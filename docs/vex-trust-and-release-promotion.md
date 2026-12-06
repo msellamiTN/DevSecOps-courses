@@ -572,3 +572,57 @@ to make the entire `spec` immutable after creation and validates the image
 reference as an OCI digest-pinned reference. The cluster must support CRD
 CEL validation; the controller must still independently verify request
 authorization, token freshness and artifact provenance.
+
+
+## VEX-T13 — Kubernetes PromotionRequest reconciliation core
+
+The repository now includes an adapter-neutral reconciliation engine at
+`scripts/module-04/promotion_controller.py`, an import shim, and deterministic
+tests in `tests/test_module04_promotion_controller.py`. The core intentionally
+does not vendor a Kubernetes SDK or claim to be a running controller manager.
+A Kubernetes adapter/runtime must implement the declared client contract.
+
+Before changing a workload, the reconciler:
+
+1. Re-reads the PromotionRequest and validates required fields, digest formats,
+   the canonical request hash, replica bounds and exact image/artifact digest
+   binding.
+2. Calls a mandatory trust callback. The production implementation must
+   authenticate the requester, verify approval/provenance evidence and enforce
+   environment authorization; a callback that always succeeds is test-only.
+3. Compares the request fencing token with a durable resource-scoped high-water
+   mark. The backing store must atomically accept a higher token and bind an
+   equal-token replay to the same PromotionRequest UID. This store must be
+   shared and strongly consistent across controller replicas.
+4. Builds a deterministic Deployment target and carries the PromotionRequest
+   UID, idempotency key, request hash, artifact digest and fencing token as
+   annotations. A repeated reconcile inspects live state before applying.
+5. Writes status using the latest CR `resourceVersion`; conflicts are surfaced
+   for a fresh read/reconcile. The runtime must use bounded retries with
+   backoff and requeue after conflicts or transient API failures.
+6. Reports `Applied` only when the observed Deployment generation and
+   updated/available/ready replica counts satisfy the requested target.
+   Events are emitted with a UID+generation deduplication key.
+
+The acceptance tests cover request tampering, trust denial, image/digest
+mismatch, stale and replayed fencing tokens, idempotent Deployment convergence,
+rollout readiness, event deduplication and optimistic-concurrency conflict
+handling. The tests use a fake adapter; they do **not** exercise a Kubernetes
+API server, controller-runtime cache semantics, admission, RBAC, leader
+election, multi-replica fencing-store consistency or real rollout behavior.
+
+**Critical integration boundary:** the fencing high-water mark cannot safely
+live only in process memory or in the PromotionRequest status projection.
+Production must provide an atomic durable compare-and-set store (or equivalent
+single-writer control plane), and the Kubernetes adapter must implement
+resourceVersion-aware reads/writes. If the controller crashes after Deployment
+mutation but before status/event publication, the next reconcile must discover
+the existing Deployment and converge status without repeating a logical
+promotion. Kubernetes object writes and external event delivery remain
+separate effects; event consumers must deduplicate. This remains at-least-once
+reconciliation, not exactly-once execution.
+
+VEX-T13 is a tested reconciliation core, not production deployment readiness.
+A concrete controller runtime, admission policy, NetworkPolicy, least-privilege
+cluster integration, multi-controller race tests, crash/timeout fault
+injection and isolated Kubernetes pilot remain release gates.
