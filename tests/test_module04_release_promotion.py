@@ -4,7 +4,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from scripts.module_04_vex_approval_registry import ApprovalRegistry
-from scripts.module_04_release_promotion import (\n    evaluate_promotion, evaluate_promotion_from_database, final_recheck_before_promotion,\n)
+from scripts.module_04_release_promotion import (
+    evaluate_promotion, evaluate_promotion_from_database, final_recheck_before_promotion,
+)
 
 
 NOW = datetime(2026, 12, 6, tzinfo=timezone.utc)
