@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 import sys
@@ -93,6 +94,57 @@ def evaluate_promotion(base_evidence_valid: bool | None,
     }
 
 
+def evaluate_promotion_from_database(base_evidence_valid: bool | None,
+                                     required_vex_scopes: list[dict],
+                                     database: Path,
+                                     now: datetime | None = None) -> dict:
+    """Open, audit and evaluate the registry; any registry failure is HOLD."""
+    try:
+        registry = ApprovalRegistry(database)
+        audit = registry.verify_audit_chain()
+        if not audit.get("valid"):
+            return {"decision": "HOLD", "reason_codes": ["REGISTRY_AUDIT_CHAIN_INVALID"],
+                    "registry_audit": audit, "approved_scopes": [],
+                    "blocked_scopes": required_vex_scopes}
+        result = evaluate_promotion(base_evidence_valid, required_vex_scopes, registry, now=now)
+        result["registry_audit"] = audit
+        return result
+    except (OSError, sqlite3.Error, ValueError, json.JSONDecodeError) as exc:
+        return {"decision": "HOLD", "reason_codes": ["REGISTRY_UNAVAILABLE_OR_CORRUPT"],
+                "registry_error": type(exc).__name__, "approved_scopes": [],
+                "blocked_scopes": required_vex_scopes}
+
+
+def final_recheck_before_promotion(initial_decision: dict,
+                                   base_evidence_valid: bool | None,
+                                   required_vex_scopes: list[dict],
+                                   registry: ApprovalRegistry,
+                                   now: datetime | None = None) -> dict:
+    """Re-evaluate immediately before the irreversible promotion operation.
+
+    This narrows the revocation race window but cannot make an external
+    deployment API atomic with SQLite. Serialize revocation and promotion or
+    use a transactional control plane/lease to close the remaining race.
+    """
+    if not isinstance(initial_decision, dict) or initial_decision.get("decision") != "PASS":
+        return {"decision": "HOLD", "reason_codes": ["INITIAL_GATE_NOT_PASSED"],
+                "approved_scopes": [], "blocked_scopes": required_vex_scopes}
+    try:
+        audit = registry.verify_audit_chain()
+        if not audit.get("valid"):
+            return {"decision": "HOLD", "reason_codes": ["REGISTRY_AUDIT_CHAIN_INVALID"],
+                    "registry_audit": audit, "approved_scopes": [],
+                    "blocked_scopes": required_vex_scopes}
+        result = evaluate_promotion(base_evidence_valid, required_vex_scopes, registry, now=now)
+        result["registry_audit"] = audit
+        result["final_recheck"] = True
+        return result
+    except (OSError, sqlite3.Error, ValueError, json.JSONDecodeError) as exc:
+        return {"decision": "HOLD", "reason_codes": ["REGISTRY_UNAVAILABLE_OR_CORRUPT"],
+                "registry_error": type(exc).__name__, "approved_scopes": [],
+                "blocked_scopes": required_vex_scopes}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", required=True, type=Path)
@@ -103,16 +155,9 @@ def main() -> int:
     try:
         scopes = json.loads(args.required_scopes.read_text(encoding="utf-8"))
         base = {"pass": True, "reject": False, "unavailable": None}[args.base_evidence]
-        registry = ApprovalRegistry(args.database)
-        audit = registry.verify_audit_chain()
-        if not audit["valid"]:
-            result = {"decision": "HOLD", "reason_codes": ["REGISTRY_AUDIT_CHAIN_INVALID"],
-                      "registry_audit": audit}
-        else:
-            result = evaluate_promotion(base, scopes, registry)
-            result["registry_audit"] = audit
+        result = evaluate_promotion_from_database(base, scopes, args.database)
     except (OSError, json.JSONDecodeError, ValueError) as exc:
-        parser.exit(2, f"ERROR: release promotion: {exc}\n")
+        parser.exit(2, f"ERROR: release promotion input: {exc}\\n")
     rendered = json.dumps(result, indent=2) + "\n"
     if args.output:
         args.output.write_text(rendered, encoding="utf-8")
