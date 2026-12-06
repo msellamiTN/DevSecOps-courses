@@ -1,0 +1,85 @@
+name: Module 04 Kubernetes API integration
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kind-admission-rbac:
+    name: Kind API-server admission and RBAC validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Create Kubernetes 1.30 cluster
+        uses: helm/kind-action@v1.12.0
+        with:
+          version: v0.26.0
+          node_image: kindest/node:v1.30.0
+          cluster_name: data2ai-module04
+
+      - name: Validate manifests against the real Kubernetes API server
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          kubectl version
+          kubectl apply --dry-run=server -f k8s/module-04/namespace.yaml
+          kubectl apply --dry-run=server -f k8s/module-04/promotionrequest-crd.yaml
+          kubectl apply --dry-run=server -f k8s/module-04/promotion-controller-rbac.yaml
+          kubectl apply --dry-run=server -f k8s/module-04/deployment-fencing-admission.yaml
+
+          kubectl apply -f k8s/module-04/namespace.yaml
+          kubectl apply -f k8s/module-04/promotionrequest-crd.yaml
+          kubectl apply -f k8s/module-04/promotion-controller-rbac.yaml
+          kubectl apply -f k8s/module-04/deployment-fencing-admission.yaml
+
+          kubectl wait --for=condition=Established --timeout=90s \
+            crd/promotionrequests.supplychain.data2ai.io
+          kubectl get validatingadmissionpolicy deployment-promotion-fencing
+          kubectl get validatingadmissionpolicybinding deployment-promotion-fencing
+
+      - name: Verify least-privilege service-account permissions
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          namespace=supply-chain-system
+          controller=system:serviceaccount:${namespace}:promotion-controller
+          receiver=system:serviceaccount:${namespace}:promotion-effect-receiver
+
+          expect() {
+            local expected="$1"
+            shift
+            local actual
+            actual="$(kubectl auth can-i "$@" --as="$identity" -n "$namespace")"
+            if [[ "$actual" != "$expected" ]]; then
+              echo "Expected can-i=$expected for $identity: $*; got $actual" >&2
+              exit 1
+            fi
+            printf 'PASS: %s can-i %s -> %s\n' "$identity" "$*" "$actual"
+          }
+
+          identity="$controller"
+          expect yes get deployments
+          expect yes list deployments
+          expect no create deployments
+          expect no patch deployments
+          expect no update deployments
+          expect no delete deployments
+          expect no patch deployments/scale
+
+          identity="$receiver"
+          expect yes get deployments
+          expect yes create deployments
+          expect yes patch deployments
+          expect no update deployments
+          expect no delete deployments
+          expect no patch deployments/scale
+          expect no get secrets
+          expect no create pods
+
+          echo "RESULT: KIND API-SERVER MANIFEST, CRD, CEL POLICY AND RBAC CHECKS PASS"
