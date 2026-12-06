@@ -90,6 +90,23 @@ The workflow also generates a GitHub SLSA provenance attestation for the same ar
 
 The signing job uses `contents: read`, `id-token: write` and `attestations: write`; it does not push images to a public registry. The signed object is the exported container archive, not an OCI registry manifest. This is a real cryptographic CI exercise, but does not certify registry signature workflows or enterprise key management.
 
+## SBOM vulnerability and license risk policy
+
+Module 04 also includes `scripts/module-04/sbom_risk_gate.py`, a deterministic policy evaluator that consumes a CycloneDX inventory, Trivy vulnerability JSON and an explicit policy file. It blocks HIGH/CRITICAL findings, always rejects UNKNOWN or missing severity, and can reject configured license identifiers. Components without license metadata are handled by an explicit `unknown_license_action` (`reject`, `warn`, or `allow`); the example uses `warn` because SBOM license metadata is often incomplete and must not be silently treated as a legal conclusion.
+
+~~~bash
+trivy image --scanners vuln --format json --output reports/trivy-vulnerabilities.json securebank-api:hardened-ci
+python scripts/module-04/sbom_risk_gate.py \
+  --cyclonedx reports/securebank.cdx.json \
+  --vulnerabilities reports/trivy-vulnerabilities.json \
+  --policy policy/sbom-risk-policy.example.json \
+  --output reports/sbom-risk-decision.json
+~~~
+
+The baseline example denies AGPL-3.0-only, GPL-3.0-only and SSPL-1.0 identifiers. These are training defaults, not universal legal rules: organizations must define their own compatibility and exception policy with legal/compliance input. The evaluator compares exact identifiers/expressions; it does not parse SPDX expressions into a full license logic model. It does not implement VEX, exploitability, reachability or exception expiry. A PASS means only that the supplied report and configured checks passed; it does not prove SBOM completeness, scanner coverage, absence of vulnerabilities, or legal compliance.
+
+CI runs deterministic positive and negative fixtures rather than asserting a fixed vulnerability count from a live database. Scanner findings vary with the Trivy database snapshot.
+
 ## Executable promotion policy
 
 The repository includes strict JSON contracts in `schemas/release-evidence.schema.json` and `schemas/release-policy.schema.json`, plus `scripts/module-04/release_policy.py`. The evaluator consumes an evidence bundle and release policy and fails closed on missing or mismatched evidence:
@@ -141,4 +158,4 @@ The keyless Cosign exercise uses Sigstore transparency services. Signing creates
 
 ## Status and limitations
 
-Module 04 remains **BUILDING** until the new cryptographic workflow has a successful run. The dedicated cryptographic CI job passed on GitHub-hosted Linux in [Run #177](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47695010694): keyless Cosign signing, exact identity/issuer verification, tamper rejection, GitHub SLSA provenance generation/verification, provenance subject/source/workflow checks and release-policy evaluation all passed. The separate full Academy quality job in the same run is still executing; this job-level result does not mark the entire course pipeline green. **READY** additionally requires the full Academy workflow, instructor review, clean Windows/WSL2 and Linux workstation pilots, learner challenge execution, cohort feedback and verified cleanup.
+Module 04 remains **BUILDING** until the new cryptographic workflow has a successful run. The complete Academy workflow passed on GitHub-hosted Linux in [Run #178](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47695125777), including strict documentation, Vault E2E, Semgrep/SCA positive-negative checks, ZAP passive baseline, Module 02 scanner/container validation, Module 04 unit tests and the separate keyless Cosign/SLSA provenance chain. The SBOM risk gate was added after this run and requires a new CI execution before its implementation is considered validated. **READY** additionally requires the full Academy workflow, instructor review, clean Windows/WSL2 and Linux workstation pilots, learner challenge execution, cohort feedback and verified cleanup.
