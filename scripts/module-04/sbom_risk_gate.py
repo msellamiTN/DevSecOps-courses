@@ -10,6 +10,8 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from datetime import date, datetime, timezone
+import re
 from typing import Any
 
 BLOCKING = {"CRITICAL", "HIGH"}
@@ -116,16 +118,157 @@ def evaluate(cyclonedx: dict, vulnerability_report: dict, policy: dict) -> dict:
     }
 
 
+def apply_vex_decisions(result: dict, bundle: dict, artifact_digest: str,
+                        today: date | None = None) -> dict:
+    """Apply narrowly scoped, time-bounded OpenVEX not_affected statements.
+
+    This accepts an OpenVEX-shaped document plus a separate governance approval
+    envelope. It is not a full OpenVEX schema validator or cryptographic verifier.
+    Only exact vulnerability ID + package PURL + artifact digest matches can
+    suppress a vulnerability finding. All other statuses remain blocking.
+    """
+    require(isinstance(result, dict) and isinstance(result.get("findings"), list),
+            "risk result is malformed")
+    require(isinstance(bundle, dict), "VEX bundle root must be an object")
+    require(isinstance(artifact_digest, str)
+            and re.fullmatch(r"sha256:[0-9a-f]{64}", artifact_digest),
+            "artifact digest must be sha256:<64 lowercase hex>")
+    require(bundle.get("artifact_digest") == artifact_digest,
+            "VEX bundle is not bound to the evaluated artifact digest")
+    document = bundle.get("document")
+    approvals = bundle.get("approvals")
+    require(isinstance(document, dict), "OpenVEX document is missing")
+    require(document.get("@context") == "https://openvex.dev/ns/v0.2.0",
+            "unsupported OpenVEX context")
+    require(isinstance(document.get("@id"), str) and document["@id"].strip(),
+            "OpenVEX document @id is missing")
+    require(isinstance(document.get("author"), str) and document["author"].strip(),
+            "OpenVEX author is missing")
+    require(isinstance(document.get("version"), str) and document["version"].strip(),
+            "OpenVEX version is missing")
+    try:
+        timestamp = datetime.fromisoformat(document.get("timestamp", "").replace("Z", "+00:00"))
+    except (TypeError, ValueError) as exc:
+        raise ValueError("OpenVEX timestamp must be ISO-8601") from exc
+    require(timestamp.tzinfo is not None, "OpenVEX timestamp must include a timezone")
+    require(timestamp <= datetime.now(timezone.utc), "OpenVEX timestamp is in the future")
+    statements = document.get("statements")
+    require(isinstance(statements, list), "OpenVEX statements must be an array")
+    require(isinstance(approvals, list), "VEX governance approvals must be an array")
+
+    allowed_justifications = {
+        "component_not_present",
+        "vulnerable_code_not_present",
+        "vulnerable_code_not_in_execute_path",
+        "inline_mitigations_already_exist",
+    }
+    statement_index: dict[tuple[str, str], dict] = {}
+    for statement in statements:
+        require(isinstance(statement, dict), "VEX statement must be an object")
+        vulnerability = statement.get("vulnerability")
+        products = statement.get("products")
+        require(isinstance(vulnerability, dict), "VEX vulnerability must be an object")
+        vuln_id = vulnerability.get("name") or vulnerability.get("@id")
+        require(isinstance(vuln_id, str) and vuln_id.strip(),
+                "VEX vulnerability name or @id is required")
+        require(isinstance(products, list) and products,
+                f"{vuln_id}: VEX products must be a non-empty array")
+        status = statement.get("status")
+        require(status in {"not_affected", "affected", "fixed", "under_investigation"},
+                f"{vuln_id}: invalid VEX status")
+        if status == "not_affected":
+            require(statement.get("justification") in allowed_justifications,
+                    f"{vuln_id}: unsupported or missing not_affected justification")
+            require(isinstance(statement.get("impact_statement"), str)
+                    and statement["impact_statement"].strip(),
+                    f"{vuln_id}: not_affected requires impact_statement")
+        for product in products:
+            require(isinstance(product, dict), f"{vuln_id}: product entry must be an object")
+            purl = product.get("@id")
+            require(isinstance(purl, str) and purl.startswith("pkg:"),
+                    f"{vuln_id}: product @id must be a package URL")
+            key = (vuln_id, purl)
+            require(key not in statement_index, f"duplicate VEX statement for {vuln_id} and {purl}")
+            statement_index[key] = statement
+
+    approval_index: dict[tuple[str, str], dict] = {}
+    current_date = today or date.today()
+    required = ("vulnerability_id", "product_purl", "artifact_digest", "expires_on",
+                "owner", "reviewer", "ticket_ref", "rationale", "compensating_control")
+    for approval in approvals:
+        require(isinstance(approval, dict), "VEX approval must be an object")
+        require(all(isinstance(approval.get(field), str) and approval[field].strip()
+                    for field in required), "VEX approval is missing required governance fields")
+        require(approval["artifact_digest"] == artifact_digest,
+                "VEX approval artifact digest does not match")
+        require(approval["owner"] != approval["reviewer"],
+                "VEX owner and independent reviewer must be different")
+        require("*" not in approval["vulnerability_id"] and "*" not in approval["product_purl"],
+                "wildcard VEX approvals are prohibited")
+        try:
+            expires = date.fromisoformat(approval["expires_on"])
+        except ValueError as exc:
+            raise ValueError("VEX approval expires_on must be an ISO date") from exc
+        key = (approval["vulnerability_id"], approval["product_purl"])
+        require(key not in approval_index, "duplicate VEX governance approval")
+        if expires >= current_date:
+            approval_index[key] = approval
+
+    remaining: list[dict] = []
+    suppressed: list[dict] = []
+    for finding in result["findings"]:
+        if finding.get("kind") != "vulnerability":
+            remaining.append(finding)
+            continue
+        purl = finding.get("product_purl")
+        key = (finding.get("id"), purl)
+        statement = statement_index.get(key) if isinstance(purl, str) else None
+        approval = approval_index.get(key)
+        if statement and statement.get("status") == "not_affected" and approval:
+            item = dict(finding)
+            item["vex_justification"] = statement["justification"]
+            item["vex_document_id"] = document["@id"]
+            item["approval_ticket"] = approval["ticket_ref"]
+            suppressed.append(item)
+        else:
+            remaining.append(finding)
+
+    result = dict(result)
+    result["findings"] = remaining
+    result["vex_suppressed_findings"] = suppressed
+    result["decision"] = "REJECT" if remaining else "PASS"
+    result["vex_review"] = {
+        "artifact_digest": artifact_digest,
+        "statements_evaluated": len(statement_index),
+        "active_governed_approvals": len(approval_index),
+        "suppressed_count": len(suppressed),
+        "limitations": [
+            "OpenVEX subset only; full official schema and signature validation are not performed.",
+            "The governance envelope must be authenticated by an external approval system.",
+            "VEX does not change scanner output and must not be interpreted as a vulnerability fix.",
+            "Expired, mismatched, unsigned or unreviewed statements do not suppress findings."
+        ]
+    }
+    return result
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cyclonedx", required=True, type=Path)
     parser.add_argument("--vulnerabilities", required=True, type=Path)
     parser.add_argument("--policy", required=True, type=Path)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--vex-bundle", type=Path)
+    parser.add_argument("--artifact-digest")
     args = parser.parse_args()
     try:
         result = evaluate(load_json(args.cyclonedx), load_json(args.vulnerabilities),
                           load_json(args.policy))
+        require(bool(args.vex_bundle) == bool(args.artifact_digest),
+                "--vex-bundle and --artifact-digest must be supplied together")
+        if args.vex_bundle:
+            result = apply_vex_decisions(result, load_json(args.vex_bundle),
+                                         args.artifact_digest)
     except (ValueError, TypeError) as exc:
         parser.exit(2, f"ERROR: SBOM risk gate: {exc}\n")
     rendered = json.dumps(result, indent=2) + "\n"
