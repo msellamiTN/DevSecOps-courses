@@ -1,0 +1,15 @@
+{
+  "vex": {
+    "accepted_context": "https://openvex.dev/ns/v0.2.0",
+    "suppression_status": "not_affected",
+    "accepted_justifications": [
+      "component_not_present",
+      "vulnerable_code_not_present",
+      "vulnerable_code_not_in_execute_path",
+      "inline_mitigations_already_exist"
+    ],
+    "require_independent_reviewer": true,
+    "require_ticket_reference": true,
+    "require_artifact_digest_binding": true
+  }
+}
