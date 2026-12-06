@@ -64,7 +64,9 @@ def validate_request(request: dict[str, Any]) -> tuple[dict[str, Any], dict[str,
         raise ValueError("PROMOTION_ARTIFACT_DIGEST_INVALID")
     if not _DIGEST.fullmatch(str(spec["requestSha256"])):
         raise ValueError("PROMOTION_REQUEST_DIGEST_INVALID")
-    if (not isinstance(spec["image"], str)\n            or not re.search(r"@sha256:[0-9a-f]{64}$", spec["image"])\n            or spec["image"].rsplit("@", 1)[-1] != spec["artifactDigest"]):
+    if (not isinstance(spec["image"], str)
+            or not re.search(r"@sha256:[0-9a-f]{64}$", spec["image"])
+            or spec["image"].rsplit("@", 1)[-1] != spec["artifactDigest"]):
         raise ValueError("PROMOTION_IMAGE_NOT_PINNED_TO_ARTIFACT")
     if not isinstance(spec["idempotencyKey"], str) or not spec["idempotencyKey"].strip():
         raise ValueError("PROMOTION_IDEMPOTENCY_KEY_INVALID")
