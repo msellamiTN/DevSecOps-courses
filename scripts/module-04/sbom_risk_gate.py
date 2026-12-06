@@ -280,27 +280,139 @@ def apply_vex_decisions(result: dict, bundle: dict, artifact_digest: str,
     return result
 
 
+
+def apply_authenticated_vex_decision(
+    result: dict,
+    vex_document_path: Path,
+    approval_payload_path: Path,
+    signature_bundle_path: Path,
+    trust_policy_path: Path,
+    artifact_digest: str,
+    runner=None,
+    now: datetime | None = None,
+) -> dict:
+    """Suppress only findings covered by a Cosign-verified, exact-scope approval.
+
+    The verifier is invoked inside this function. Callers cannot pass a JSON
+    object containing a self-asserted verified=true flag as evidence.
+    Human identity, ticket state, role revocation and replay protection remain
+    responsibilities of the trusted approval service/registry.
+    """
+    require(isinstance(result, dict) and isinstance(result.get("findings"), list),
+            "risk result is malformed")
+    require(isinstance(artifact_digest, str)
+            and re.fullmatch(r"sha256:[0-9a-f]{64}", artifact_digest),
+            "artifact digest must be sha256:<64 lowercase hex>")
+    from scripts.module_04_vex_signature_verify import verify_approval
+
+    kwargs = {}
+    if runner is not None:
+        kwargs["runner"] = runner
+    if now is not None:
+        kwargs["now"] = now
+    verified = verify_approval(
+        approval_payload_path, signature_bundle_path, vex_document_path,
+        trust_policy_path, artifact_digest, **kwargs
+    )
+    require(isinstance(verified, dict) and verified.get("verified") is True,
+            "VEX approval verifier did not return verified evidence")
+    approval = verified.get("approval")
+    require(isinstance(approval, dict), "verified VEX approval claims are missing")
+    require(approval.get("decision") == "not_affected",
+            "only verified not_affected approvals may suppress findings")
+    require(approval.get("artifact_digest") == artifact_digest,
+            "verified approval is not bound to the evaluated artifact")
+    key = (approval.get("vulnerability_id"), approval.get("product_purl"))
+    require(all(isinstance(value, str) and value for value in key),
+            "verified approval vulnerability/PURL scope is malformed")
+    document = load_json(vex_document_path)
+    statements = document.get("statements") if isinstance(document, dict) else None
+    require(isinstance(statements, list), "OpenVEX statements must be an array")
+    matches = []
+    for statement in statements:
+        if not isinstance(statement, dict):
+            continue
+        vulnerability = statement.get("vulnerability")
+        vuln_id = (vulnerability.get("name") or vulnerability.get("@id")
+                   if isinstance(vulnerability, dict) else None)
+        products = statement.get("products")
+        if vuln_id == key[0] and isinstance(products, list) and any(
+            isinstance(product, dict) and product.get("@id") == key[1]
+            for product in products
+        ):
+            matches.append(statement)
+    require(len(matches) == 1, "verified approval must match exactly one OpenVEX statement")
+    statement = matches[0]
+    require(statement.get("status") == "not_affected",
+            "verified approval does not reference a not_affected statement")
+    require(statement.get("justification") == approval.get("justification"),
+            "verified approval justification does not match OpenVEX statement")
+
+    remaining = []
+    suppressed = []
+    for finding in result["findings"]:
+        if (finding.get("kind") == "vulnerability"
+                and finding.get("id") == key[0]
+                and finding.get("product_purl") == key[1]):
+            item = dict(finding)
+            item["vex_justification"] = statement["justification"]
+            item["vex_document_id"] = document.get("@id")
+            item["approval_id"] = approval.get("approval_id")
+            item["approval_ticket"] = approval.get("ticket_ref")
+            item["approval_signer_identity"] = verified["signature"]["signer_identity"]
+            suppressed.append(item)
+        else:
+            remaining.append(finding)
+
+    updated = dict(result)
+    updated["findings"] = remaining
+    updated["vex_suppressed_findings"] = suppressed
+    updated["decision"] = "REJECT" if remaining else "PASS"
+    updated["vex_review"] = {
+        "artifact_digest": artifact_digest,
+        "approval_id": approval.get("approval_id"),
+        "verified_signer_identity": verified["signature"]["signer_identity"],
+        "verified_oidc_issuer": verified["signature"]["oidc_issuer"],
+        "suppressed_count": len(suppressed),
+        "limitations": list(verified.get("limitations", [])) + [
+            "Approval ID replay, ticket state and approver-role revocation require a trusted external registry; they are not checked by this local gate.",
+            "The signed service assertion is not independent human authentication by this verifier.",
+            "VEX disposition does not modify the original scanner result or severity."
+        ],
+    }
+    return updated
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cyclonedx", required=True, type=Path)
     parser.add_argument("--vulnerabilities", required=True, type=Path)
     parser.add_argument("--policy", required=True, type=Path)
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--vex-bundle", type=Path)
-    parser.add_argument("--vex-policy", type=Path)
+    parser.add_argument("--vex-bundle", type=Path,
+                        help="Legacy unsigned training envelope; rejected by the production CLI")
+    parser.add_argument("--vex-policy", type=Path,
+                        help="Legacy policy option; not accepted by the production CLI")
+    parser.add_argument("--vex-document", type=Path)
+    parser.add_argument("--vex-approval-payload", type=Path)
+    parser.add_argument("--vex-signature-bundle", type=Path)
+    parser.add_argument("--vex-trust-policy", type=Path)
     parser.add_argument("--artifact-digest")
     args = parser.parse_args()
     try:
         result = evaluate(load_json(args.cyclonedx), load_json(args.vulnerabilities),
                           load_json(args.policy))
-        require(bool(args.vex_bundle) == bool(args.artifact_digest),
-                "--vex-bundle and --artifact-digest must be supplied together")
-        if args.vex_policy and not args.vex_bundle:
-            raise ValueError("--vex-policy requires --vex-bundle")
-        if args.vex_bundle:
-            selected_vex_policy = load_json(args.vex_policy) if args.vex_policy else None
-            result = apply_vex_decisions(result, load_json(args.vex_bundle),
-                                         args.artifact_digest, vex_policy=selected_vex_policy)
+        if args.vex_bundle or args.vex_policy:
+            raise ValueError("unsigned legacy VEX envelopes are compatibility-only and cannot be used by the production CLI")
+        secure_inputs = (args.vex_document, args.vex_approval_payload,
+                         args.vex_signature_bundle, args.vex_trust_policy, args.artifact_digest)
+        if any(secure_inputs) and not all(secure_inputs):
+            raise ValueError("--vex-document, --vex-approval-payload, --vex-signature-bundle, --vex-trust-policy and --artifact-digest are required together")
+        if all(secure_inputs):
+            result = apply_authenticated_vex_decision(
+                result, args.vex_document, args.vex_approval_payload,
+                args.vex_signature_bundle, args.vex_trust_policy, args.artifact_digest
+            )
     except (ValueError, TypeError) as exc:
         parser.exit(2, f"ERROR: SBOM risk gate: {exc}\n")
     rendered = json.dumps(result, indent=2) + "\n"
