@@ -145,5 +145,24 @@ class PromotionControllerTests(unittest.TestCase):
         self.assertEqual(len(self.client.events), 1)
 
 
+    def test_rejection_status_omits_null_fields_and_has_crd_transition_time(self):
+        self.client.highest["securebank/staging"] = 3
+        status = self.reconciler.reconcile("supply-chain-system", "deploy-001")
+        self.assertEqual(status["phase"], "Rejected")
+        self.assertNotIn("acceptedFencingToken", status)
+        self.assertEqual(status["observedRequestSha256"], self.request["spec"]["requestSha256"])
+        condition = status["conditions"][0]
+        self.assertIn("lastTransitionTime", condition)
+        self.assertTrue(condition["lastTransitionTime"].endswith("Z"))
+
+    def test_malformed_spec_produces_schema_safe_rejection_status(self):
+        del self.client.request["spec"]["requestSha256"]
+        status = self.reconciler.reconcile("supply-chain-system", "deploy-001")
+        self.assertEqual(status["phase"], "Rejected")
+        self.assertNotIn("observedRequestSha256", status)
+        self.assertNotIn("acceptedFencingToken", status)
+        self.assertIn("lastTransitionTime", status["conditions"][0])
+
+
 if __name__ == "__main__":
     unittest.main()
