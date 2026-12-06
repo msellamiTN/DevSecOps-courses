@@ -107,7 +107,9 @@ class ReleasePromotionTests(unittest.TestCase):
         self.assertIn("REGISTRY_UNAVAILABLE_OR_CORRUPT", result["reason_codes"])
 
     def test_registry_database_path_unavailable_fails_closed(self):
-        unavailable = Path(self.temp.name) / "missing-parent" / "registry.sqlite"
+        blocker = Path(self.temp.name) / "not-a-directory"
+        blocker.write_text("file blocks directory creation", encoding="utf-8")
+        unavailable = blocker / "registry.sqlite"
         result = evaluate_promotion_from_database(True, [SCOPE], unavailable, now=NOW)
         self.assertEqual(result["decision"], "HOLD")
         self.assertIn("REGISTRY_UNAVAILABLE_OR_CORRUPT", result["reason_codes"])
