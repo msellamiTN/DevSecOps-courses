@@ -4,45 +4,77 @@
 
 ## Objective
 
-Inspect a signed provenance attestation and decide whether the subject, source revision, builder identity and workflow satisfy a release policy.
+Generate and verify a GitHub SLSA provenance attestation for the exact SecureBank image archive, then enforce subject digest, source commit and workflow identity.
 
 ## Concepts
 
-A provenance statement is a claim about how an artifact was produced. Verify the attestation signature and identity, then inspect its predicate. Do not treat the presence of an attestation as proof that the build was trustworthy.
+A provenance statement is a claim about how an artifact was produced. The CI reference uses GitHub artifact attestations, backed by a short-lived Sigstore signing certificate. Verification must constrain the repository and signer workflow; merely finding an attestation is insufficient.
 
-## Step 1 — Obtain a training attestation
+## CI reference profile
 
-Use the instructor-provided training artifact and its provenance bundle, or generate a GitHub artifact attestation in a dedicated training repository using GitHub's documented attestation workflow. The workflow requires narrowly scoped permissions and an OIDC-enabled trusted builder.
+The Academy workflow uses a pinned actions/attest release and narrowly scoped permissions:
 
-Do not use production artifacts or grant broad repository permissions for this exercise.
-
-## Step 2 — Verify the attestation
-
-For GitHub artifact attestations, use a pinned GitHub CLI version and the documented gh attestation verify command. Constrain the expected repository and inspect the verified predicate.
-
-Example shape (replace placeholders with the exact training artifact and repository):
-
-~~~bash
-gh attestation verify ./securebank-image.tar \
-  --repo OWNER/REPOSITORY \
-  --format json
+~~~yaml
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
 ~~~
 
-A successful cryptographic verification is only the first stage. Check that the subject digest equals the artifact digest being promoted, source repository and commit are expected, builder/workflow identity is approved, build parameters and materials are consistent with policy, and evidence is fresh and tied to the intended release.
+The workflow attests the exported image archive:
 
-## Step 3 — Negative tests
+~~~yaml
+- name: Generate build provenance
+  uses: actions/attest@<pinned-commit>
+  with:
+    subject-path: reports/securebank-image.tar
+~~~
 
-The policy must reject:
+The verifier checks the artifact against the repository and exact workflow identity:
+
+~~~bash
+gh attestation verify reports/securebank-image.tar \
+  --repo OWNER/REPOSITORY \
+  --signer-workflow OWNER/REPOSITORY/.github/workflows/academy-quality.yml \
+  --source-ref "$GITHUB_REF" \
+  --format json > reports/provenance-verification.json
+~~~
+
+The command must succeed before the evidence parser is invoked. The parser then requires a single SLSA v1 statement whose subject SHA-256 matches the archive, whose resolved source dependency contains the expected repository and commit, and whose workflow repository, ref and path match the expected run.
+
+## Evidence extraction and policy
+
+~~~bash
+python scripts/module-04/attestation_evidence.py \
+  --report reports/provenance-verification.json \
+  --artifact reports/securebank-image.tar \
+  --repository "$GITHUB_REPOSITORY" \
+  --revision "$GITHUB_SHA" \
+  --ref "$GITHUB_REF" \
+  --workflow-path ".github/workflows/academy-quality.yml" \
+  --output reports/provenance-evidence.json
+
+python scripts/module-04/release_policy.py \
+  --evidence reports/release-evidence.json \
+  --policy reports/release-policy.json
+~~~
+
+The parser does not perform cryptographic verification. It consumes JSON emitted by a successful gh attestation verify command, which is constrained by repository, signer workflow and source ref. The parser independently checks the subject digest, source commit and workflow metadata before producing normalized evidence.
+
+## Negative tests
+
+The policy and parser must reject:
 - a different artifact digest;
-- a provenance statement from an unapproved repository/workflow;
-- missing source revision or builder identity;
-- malformed or unsigned evidence;
-- an expired or superseded release record, where freshness policy applies.
+- a provenance statement from another repository or workflow;
+- a source commit mismatch;
+- a missing or malformed SLSA v1 predicate;
+- a missing or mismatched subject digest;
+- missing signature verification or an unapproved signer.
 
 ## Challenge
 
-Write a concise promotion decision with evidence references and explicit reasons for acceptance or rejection. Distinguish verified claims from assumptions.
+Write a promotion decision with evidence references and explicit reasons for acceptance or rejection. Distinguish verified claims from assumptions.
 
 ## Cleanup
 
-Remove temporary artifact bundles and reports. Retain only sanitized evidence and the exact tool/version record.
+Remove temporary artifact bundles and reports. Retain only sanitized evidence and exact tool/version records.
