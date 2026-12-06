@@ -201,6 +201,7 @@ class VexApprovalRegistryTests(unittest.TestCase):
         with sqlite3.connect(old) as db:
             db.execute("DROP TRIGGER audit_no_delete")
             db.execute("DELETE FROM audit_events WHERE sequence=2")
+        db.close()
         target = Path(self.temp.name) / "target.sqlite"
         target.write_bytes(b"preserve-existing-target")
         result = restore_registry_backup(old, target, checkpoint)
