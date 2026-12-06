@@ -61,6 +61,7 @@ jobs:
           test -f schemas/vex-approval.schema.json
           test -f policy/vex-trust-policy.example.json
           test -f tests/test_module04_vex_signature.py
+          test -f tests/test_module04_vex_authenticated_gate.py
           test -f tests/test_module04_sbom_risk_gate.py
           test -f schemas/release-evidence.schema.json
           test -f schemas/release-policy.schema.json
