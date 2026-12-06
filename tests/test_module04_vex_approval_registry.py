@@ -1,3 +1,4 @@
+import multiprocessing
 import sqlite3
 import tempfile
 import unittest
@@ -40,6 +41,26 @@ def evidence(expires_at=None):
             "policy_version": "v1",
         },
     }
+
+
+
+def _process_revoke_worker(database, index, start_event, ready_queue, result_queue):
+    """Spawn-safe worker used to exercise independent SQLite processes."""
+    try:
+        registry = ApprovalRegistry(Path(database))
+        ready_queue.put(("ready", index))
+        if not start_event.wait(15):
+            result_queue.put((index, "timeout"))
+            return
+        registry.revoke(
+            APPROVAL_ID, f"user:process-{index}", "multiprocess race",
+            f"SEC-REV-PROCESS-{index}",
+        )
+        result_queue.put((index, "success"))
+    except ValueError:
+        result_queue.put((index, "rejected"))
+    except Exception as exc:
+        result_queue.put((index, f"error:{type(exc).__name__}:{exc}"))
 
 
 class VexApprovalRegistryTests(unittest.TestCase):
@@ -208,6 +229,45 @@ class VexApprovalRegistryTests(unittest.TestCase):
         self.assertFalse(result["restored"])
         self.assertEqual(result["reason"], "BACKUP_CHECKPOINT_MISMATCH")
         self.assertEqual(target.read_bytes(), b"preserve-existing-target")
+
+
+
+    def test_multiprocess_revocation_allows_exactly_one_winner(self):
+        self.registry.register_verified(evidence())
+        context = multiprocessing.get_context("spawn")
+        start_event = context.Event()
+        ready_queue = context.Queue()
+        result_queue = context.Queue()
+        worker_count = 6
+        processes = [
+            context.Process(
+                target=_process_revoke_worker,
+                args=(str(self.db_path), index, start_event, ready_queue, result_queue),
+            )
+            for index in range(worker_count)
+        ]
+        for process in processes:
+            process.start()
+        try:
+            ready = [ready_queue.get(timeout=20) for _ in processes]
+            self.assertEqual(len(ready), worker_count)
+            start_event.set()
+            outcomes = [result_queue.get(timeout=25) for _ in processes]
+            for process in processes:
+                process.join(timeout=20)
+            self.assertTrue(all(not process.is_alive() for process in processes))
+            self.assertTrue(all(process.exitcode == 0 for process in processes))
+            states = [outcome for _, outcome in outcomes]
+            self.assertEqual(states.count("success"), 1, outcomes)
+            self.assertEqual(states.count("rejected"), worker_count - 1, outcomes)
+            self.assertEqual(self.registry.lookup(APPROVAL_ID)["status"], "REVOKED")
+            self.assertTrue(self.registry.verify_audit_chain()["valid"])
+        finally:
+            start_event.set()
+            for process in processes:
+                if process.is_alive():
+                    process.terminate()
+                process.join(timeout=5)
 
 
 if __name__ == "__main__":
