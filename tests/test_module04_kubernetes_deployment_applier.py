@@ -19,8 +19,9 @@ def manifest(token=7, key="once", image_digest="a"):
             "name": "securebank",
             "annotations": {
                 "supplychain.data2ai.io/promotion-request-uid": "uid-1",
+                "supplychain.data2ai.io/resource": "securebank/staging",
                 "supplychain.data2ai.io/idempotency-key": key,
-                "supplychain.data2ai.io/request-sha256": "b" * 64,
+                "supplychain.data2ai.io/request-sha256": "sha256:" + "b" * 64,
                 "supplychain.data2ai.io/fencing-token": str(token),
                 "supplychain.data2ai.io/artifact-digest": digest,
             },
