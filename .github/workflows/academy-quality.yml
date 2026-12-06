@@ -44,6 +44,9 @@ jobs:
           test -f docs/module-02-container-iac-security.md
           test -f docs/module-03-application-security.md
           test -f docs/module-04-supply-chain.md
+          grep -q 'VEX-T5' docs/vex-trust-and-release-promotion.md
+          grep -q 'REVOKE' docs/module-04-supply-chain.md
+          grep -q 'Production invocation' docs/module-04-supply-chain.md
           test -f instructor/module-04-facilitator-guide.md
           test -f labs/L04-01-sbom-engineering/README.md
           test -f labs/L04-02-cosign-signing/README.md
