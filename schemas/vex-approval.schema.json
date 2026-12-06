@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Data2AI authenticated VEX approval payload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "approval_id", "vex_document_sha256",
+    "vulnerability_id", "product_purl", "artifact_digest", "decision",
+    "justification", "impact_statement_sha256", "requester_subject",
+    "approver_subject", "approver_role", "issued_at", "not_before",
+    "expires_at", "ticket_ref", "rationale", "compensating_control",
+    "policy_version"
+  ],
+  "properties": {
+    "schema_version": { "const": "data2ai.vex-approval/v1" },
+    "approval_id": { "type": "string", "minLength": 16, "maxLength": 128, "pattern": "^[A-Za-z0-9._:-]+$" },
+    "vex_document_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "vulnerability_id": { "type": "string", "minLength": 1, "not": { "const": "*" } },
+    "product_purl": { "type": "string", "minLength": 5, "pattern": "^pkg:", "not": { "const": "*" } },
+    "artifact_digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "decision": { "const": "not_affected" },
+    "justification": {
+      "enum": [
+        "component_not_present",
+        "vulnerable_code_not_present",
+        "vulnerable_code_not_in_execute_path",
+        "inline_mitigations_already_exist"
+      ]
+    },
+    "impact_statement_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "requester_subject": { "type": "string", "minLength": 1 },
+    "approver_subject": { "type": "string", "minLength": 1 },
+    "approver_role": { "type": "string", "minLength": 1 },
+    "issued_at": { "type": "string", "format": "date-time" },
+    "not_before": { "type": "string", "format": "date-time" },
+    "expires_at": { "type": "string", "format": "date-time" },
+    "ticket_ref": { "type": "string", "minLength": 1 },
+    "rationale": { "type": "string", "minLength": 20 },
+    "compensating_control": { "type": "string", "minLength": 10 },
+    "policy_version": { "type": "string", "minLength": 1 }
+  }
+}
