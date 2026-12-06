@@ -328,3 +328,12 @@ The new tests cover a revocation inserted between the two evaluations, refusal t
 **Concurrency boundary:** the final recheck narrows the time-of-check/time-of-use window; it does not make an external deployment API transactionally atomic with SQLite. A production orchestrator must serialize approval revocation and artifact promotion through one protected control plane, or use an explicit promotion lease/transaction with a well-defined revocation ordering. Until that control exists, the external promotion service must not treat a prior `PASS` as a durable authorization token.
 
 **Still outstanding:** multi-process stress/race tests on the target database, Linux and Windows/WSL2 workstation pilots, externally anchored audit checkpoints, backup/restore drills, production IAM and ticketing integration, and instructor/learner validation. VEX-T6 is therefore an implementation increment, not a claim of operational readiness.
+
+The registry's revocation write path now acquires a SQLite `BEGIN IMMEDIATE`
+transaction before checking prior revocation state. This serializes competing
+revocation writers; the partial unique index remains a second integrity guard.
+A concurrent test asserts exactly one revocation event wins and the resulting
+audit chain remains valid. The CI matrix also runs the Module 04 Python tests
+on Linux and Windows and invokes both nested CLIs from outside the checkout.
+The Windows runner is a native Windows compatibility check, not a substitute
+for the outstanding WSL2 workstation pilot.
