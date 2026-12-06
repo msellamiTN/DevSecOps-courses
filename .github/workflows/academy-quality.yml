@@ -367,3 +367,159 @@ jobs:
           path: reports/
           if-no-files-found: ignore
           retention-days: 14
+
+  supply-chain-verification:
+    name: Verify Module 04 signing and provenance chain
+    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout trusted source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Install checksum-pinned Cosign, Trivy and GitHub CLI
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$HOME/.local/bin" /tmp/module04-tools
+          curl --fail --silent --show-error --location https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign-linux-amd64 --output /tmp/module04-tools/cosign
+          echo "318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6  /tmp/module04-tools/cosign" | sha256sum --check -
+          install -m 0755 /tmp/module04-tools/cosign "$HOME/.local/bin/cosign"
+          curl --fail --silent --show-error --location https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz --output /tmp/module04-tools/trivy.tar.gz
+          curl --fail --silent --show-error --location https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_checksums.txt --output /tmp/module04-tools/trivy-checksums.txt
+          echo "8bae635124385ea8e63dfbf5308ea30df8de6326a01be38368360b67de65977a  /tmp/module04-tools/trivy-checksums.txt" | sha256sum --check -
+          grep "  trivy_0.77.0_Linux-64bit.tar.gz$" /tmp/module04-tools/trivy-checksums.txt > /tmp/module04-tools/trivy-selected-checksum.txt
+          test -s /tmp/module04-tools/trivy-selected-checksum.txt
+          (cd /tmp/module04-tools && sha256sum --check trivy-selected-checksum.txt)
+          tar -xzf /tmp/module04-tools/trivy.tar.gz -C "$HOME/.local/bin" trivy
+          curl --fail --silent --show-error --location https://github.com/cli/cli/releases/download/v2.106.1/gh_2.106.1_linux_amd64.tar.gz --output /tmp/module04-tools/gh.tar.gz
+          echo "1bbab1a7006c882dcfb729ea48dd592958b0a681b38da26692018f941955266d  /tmp/module04-tools/gh.tar.gz" | sha256sum --check -
+          tar -xzf /tmp/module04-tools/gh.tar.gz -C /tmp/module04-tools
+          install -m 0755 /tmp/module04-tools/gh_2.106.1_linux_amd64/bin/gh "$HOME/.local/bin/gh"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/cosign" version
+          "$HOME/.local/bin/trivy" --version
+          "$HOME/.local/bin/gh" --version
+
+      - name: Build and export the exact SecureBank release payload
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p reports
+          docker build --pull -t securebank-api:module04-ci -f labs/L02-02-container-hardening/solution/Dockerfile labs/L02-02-container-hardening/starter
+          docker save securebank-api:module04-ci -o reports/securebank-image.tar
+          test -s reports/securebank-image.tar
+          sha256sum reports/securebank-image.tar | tee reports/securebank-image.tar.sha256
+          trivy image --input reports/securebank-image.tar --format cyclonedx --output reports/securebank-image.cdx.json
+          trivy image --input reports/securebank-image.tar --format spdx-json --output reports/securebank-image.spdx.json
+          (cd reports && sha256sum securebank-image.cdx.json securebank-image.spdx.json > sbom.sha256)
+          python scripts/module-04/sbom_validate.py --cyclonedx reports/securebank-image.cdx.json --spdx reports/securebank-image.spdx.json --hashes reports/sbom.sha256
+
+      - name: Keyless-sign the release payload with Cosign
+        shell: bash
+        env:
+          COSIGN_YES: "true"
+        run: |
+          set -Eeuo pipefail
+          cosign sign-blob --yes --bundle reports/securebank-image.sigstore.json reports/securebank-image.tar
+          expected_identity="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/.github/workflows/academy-quality.yml@${GITHUB_REF}"
+          cosign verify-blob reports/securebank-image.tar \
+            --bundle reports/securebank-image.sigstore.json \
+            --certificate-identity "$expected_identity" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com
+          cp reports/securebank-image.tar /tmp/securebank-image-tampered.tar
+          printf 'tamper' >> /tmp/securebank-image-tampered.tar
+          if cosign verify-blob /tmp/securebank-image-tampered.tar \
+            --bundle reports/securebank-image.sigstore.json \
+            --certificate-identity "$expected_identity" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com >/tmp/cosign-negative.log 2>&1; then
+            echo "FAIL: Cosign accepted a tampered payload." >&2
+            exit 1
+          fi
+          echo "PASS: exact workflow identity verified; tampered payload rejected."
+
+      - name: Generate GitHub SLSA build provenance attestation
+        uses: actions/attest@4d101475d8b20a2381f78447822ac1eab6504dd8
+        with:
+          subject-path: reports/securebank-image.tar
+
+      - name: Verify provenance identity, source and subject digest
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          gh attestation verify reports/securebank-image.tar \
+            --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/academy-quality.yml" \
+            --source-ref "$GITHUB_REF" \
+            --format json > reports/provenance-verification.json
+          gh --version | tee reports/gh-version.txt
+          python scripts/module-04/attestation_evidence.py \
+            --report reports/provenance-verification.json \
+            --artifact reports/securebank-image.tar \
+            --repository "$GITHUB_REPOSITORY" \
+            --revision "$GITHUB_SHA" \
+            --ref "$GITHUB_REF" \
+            --workflow-path ".github/workflows/academy-quality.yml" \
+            --output reports/provenance-evidence.json
+
+      - name: Evaluate complete release evidence policy
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          export RELEASE_SIGNER_IDENTITY="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/.github/workflows/academy-quality.yml@${GITHUB_REF}"
+          export RELEASE_BUILDER_IDENTITY="${GITHUB_REPOSITORY}/.github/workflows/academy-quality.yml"
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          reports = Path("reports")
+          artifact = reports / "securebank-image.tar"
+          digest = "sha256:" + hashlib.sha256(artifact.read_bytes()).hexdigest()
+          provenance = json.loads((reports / "provenance-evidence.json").read_text())
+          sbom = {
+              "subject_digest": digest,
+              "cyclonedx_sha256": hashlib.sha256((reports / "securebank-image.cdx.json").read_bytes()).hexdigest(),
+              "spdx_sha256": hashlib.sha256((reports / "securebank-image.spdx.json").read_bytes()).hexdigest(),
+          }
+          evidence = {
+              "artifact": {"digest": digest},
+              "source": {"repository": os.environ["GITHUB_REPOSITORY"], "revision": os.environ["GITHUB_SHA"]},
+              "sboms": sbom,
+              "signature": {
+                  "verified": True,
+                  "subject_digest": digest,
+                  "signer_identity": os.environ["RELEASE_SIGNER_IDENTITY"],
+                  "issuer": "https://token.actions.githubusercontent.com",
+                  "verifier": "cosign verify-blob",
+                  "verifier_version": "3.1.6",
+              },
+              "provenance": provenance,
+          }
+          policy = {"expected": {
+              "artifact_digest": digest,
+              "source_repository": os.environ["GITHUB_REPOSITORY"],
+              "source_revision": os.environ["GITHUB_SHA"],
+              "signer_identity": os.environ["RELEASE_SIGNER_IDENTITY"],
+              "builder_identity": os.environ["RELEASE_BUILDER_IDENTITY"],
+              "issuer": "https://token.actions.githubusercontent.com",
+          }}
+          (reports / "release-evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
+          (reports / "release-policy.json").write_text(json.dumps(policy, indent=2) + "\n")
+          PY
+          python scripts/module-04/release_policy.py --evidence reports/release-evidence.json --policy reports/release-policy.json
+
+      - name: Archive Module 04 cryptographic evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: module-04-cryptographic-evidence
+          path: reports/
+          if-no-files-found: ignore
+          retention-days: 14
