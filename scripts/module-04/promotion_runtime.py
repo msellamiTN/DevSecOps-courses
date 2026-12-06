@@ -92,9 +92,11 @@ class PromotionControllerRuntime:
                     break
                 obj = event.get("object") or {}
                 rv = (obj.get("metadata") or {}).get("resourceVersion")
+                self.process_event(event)
+                # Advance the watch cursor only after successful reconciliation.
+                # If a conflict exhausts retries, the event is replayed on restart.
                 if rv:
                     self.resource_version = rv
-                self.process_event(event)
                 processed += 1
         finally:
             stop = getattr(watcher, "stop", None)
@@ -106,7 +108,9 @@ class PromotionControllerRuntime:
         backoff = self.base_backoff_seconds
         while not stop_event.is_set():
             try:
-                self.run_once(stop_event)
+                processed = self.run_once(stop_event)
+                if processed == 0 and not stop_event.is_set():
+                    self.sleep(backoff)
                 backoff = self.base_backoff_seconds
             except ResourceVersionConflict:
                 # The watch remains valid; retry after a bounded delay.
