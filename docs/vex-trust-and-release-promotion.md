@@ -523,3 +523,44 @@ timeouts with unknown outcomes, gateway database restart, and reconciliation
 against the actual cluster state. The course reference implementation remains
 **BUILDING** pending this adapter and an isolated Kubernetes fault-injection
 pilot.
+
+
+## VEX-T12 — Kubernetes PromotionRequest API contract
+
+The first Kubernetes-facing contract is defined under `k8s/module-04/`:
+
+- `promotionrequest-crd.yaml`: namespaced `PromotionRequest` CRD with a
+  status subresource, immutable artifact/request digest fields by contract,
+  monotonic fencing token, environment constraints and observed conditions.
+- `promotion-controller-rbac.yaml`: dedicated ServiceAccount and namespace
+  Role/RoleBinding limited to PromotionRequest reads/status writes, Deployment
+  reconciliation and event publication.
+- `promotionrequest-example.yaml`: SecureBank staging request pinned to an
+  OCI image digest.
+
+The CRD is an API contract, not a running controller. A production controller
+must enforce immutability of `spec` after admission (for example, CEL
+validation or a validating admission webhook), compare fencing tokens against
+the latest accepted token for the target resource, and use Kubernetes
+`resourceVersion` optimistic concurrency when updating status and workload
+objects. A stale controller must re-read and re-evaluate after a conflict; it
+must never overwrite a higher accepted token.
+
+The Deployment should carry the PromotionRequest UID, idempotency key,
+request digest and accepted fencing token as annotations. Reconciliation must
+be idempotent: a retry inspects the live Deployment and converges it to the
+same pinned image and replica target rather than issuing a second logical
+promotion. The controller must report `Applied` only after observing the
+desired Deployment generation and rollout readiness, not merely after
+submitting a patch.
+
+**Important consistency boundary:** Kubernetes does not provide a single
+transaction spanning a PromotionRequest CR, a Deployment object and an
+external notification system. The CR is the durable intent; the controller
+is an at-least-once reconciler. Status and events are projections of observed
+state. The controller must recover by re-reading CR and Deployment state after
+restart, and consumers must deduplicate events by PromotionRequest UID plus
+generation. These manifests do not constitute an exactly-once guarantee or a
+validated production controller. Admission enforcement, controller code,
+service account isolation, network policy, rollout fault injection and a
+Kubernetes integration pilot remain outstanding.
