@@ -626,3 +626,37 @@ VEX-T13 is a tested reconciliation core, not production deployment readiness.
 A concrete controller runtime, admission policy, NetworkPolicy, least-privilege
 cluster integration, multi-controller race tests, crash/timeout fault
 injection and isolated Kubernetes pilot remain release gates.
+
+
+## VEX-T14 — durable fencing-token persistence
+
+A reference `FencingStore` now persists the resource-scoped high-water mark
+and the PromotionRequest UID bound to that token in SQLite. Every claim uses
+`BEGIN IMMEDIATE`, so competing writers serialize at the database transaction
+boundary. A strictly higher token advances the high-water mark; an equal token
+is idempotent only for the same request UID; lower tokens and equal-token
+replays from another UID are rejected. Each operation opens and closes its own
+connection, and the database must be a durable file (in-memory mode is refused).
+
+The tests cover persistence after reopening the store, monotonic advancement,
+same-UID replay, cross-UID replay rejection, invalid input and concurrent
+equal-token claims from eight threads. The PromotionRequest reconciler's
+client contract can delegate `highest_fencing_token` and
+`accept_fencing_token` to this store.
+
+**Deployment boundary:** this SQLite implementation is a single-host /
+single-shared-writer reference, not a distributed consensus service. Do not
+place it on an arbitrary network filesystem and assume safe multi-host
+coordination. Multi-replica production controllers require a strongly
+consistent transactional database or a single-writer control plane with
+fenced ownership, backups, monitoring and tested recovery.
+
+T14 also aligns status output with the CRD: condition transition timestamps
+are populated and absent/invalid optional digest or fencing fields are omitted
+instead of being serialized as empty strings or JSON nulls. This prevents
+rejection paths from producing status objects that violate the CRD schema.
+
+T14 is a durable local fencing primitive plus schema-conformance hardening.
+It does not yet provide the Kubernetes API adapter, manager lifecycle,
+leader election, admission policy, production trust callback or a real-cluster
+pilot. Those remain release gates.
