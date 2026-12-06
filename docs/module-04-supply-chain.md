@@ -115,6 +115,10 @@ Promotion requires all of the following:
 
 Missing, malformed, mismatched or unverifiable evidence is **REJECTED**, not silently downgraded to a warning.
 
+### Keyless transparency-log privacy
+
+The keyless Cosign exercise uses Sigstore transparency services. Signing creates a public, append-only transparency-log record that cannot be removed later. Only synthetic training artifacts and non-sensitive metadata may be signed. Never include secrets, personal data, confidential source contents or internal-only identifiers in signed payloads or annotations.
+
 ## Safety and lab isolation
 
 - Use only synthetic training images and disposable local keys.
