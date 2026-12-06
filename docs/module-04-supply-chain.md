@@ -130,11 +130,11 @@ Missing, malformed, mismatched or unverifiable evidence is **REJECTED**, not sil
 - [ ] Structural validation rejects malformed documents and empty package inventories.
 - [ ] SHA-256 manifest detects a modified SBOM.
 - [ ] Learner explains why digest, SBOM, signature and provenance provide different assurances.
-- [ ] Cosign verification accepts the correct artifact and rejects tampered content or wrong identity (CI integration added; latest run must pass).
-- [ ] Provenance subject digest and source/builder claims are checked against release policy (CI integration added; latest run must pass).
+- [x] Cosign verification accepts the correct artifact and rejects tampered content or wrong identity (dedicated cryptographic CI job passed in Run #174).
+- [x] Provenance subject digest and source/builder claims are checked against release policy (dedicated cryptographic CI job passed in Run #174).
 - [ ] Promotion policy rejects missing or mismatched evidence (8 deterministic policy tests cover positive and negative cases).
 - [ ] Keys, temporary credentials, containers and reports are cleaned up.
 
 ## Status and limitations
 
-Module 04 remains **BUILDING** until the new cryptographic workflow has a successful run. The Academy workflow now contains real Cosign keyless signing/verification, tamper rejection, GitHub SLSA provenance generation/verification and verifier-to-policy integration. **READY** additionally requires instructor review, clean Windows/WSL2 and Linux workstation pilots, learner challenge execution, cohort feedback and verified cleanup.
+Module 04 remains **BUILDING** until the new cryptographic workflow has a successful run. The dedicated cryptographic CI job passed on GitHub-hosted Linux in [Run #174](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47694557874): keyless Cosign signing, exact identity/issuer verification, tamper rejection, GitHub SLSA provenance generation/verification, provenance subject/source/workflow checks and release-policy evaluation all passed. The separate full Academy quality job in the same run is still executing; this job-level result does not mark the entire course pipeline green. **READY** additionally requires the full Academy workflow, instructor review, clean Windows/WSL2 and Linux workstation pilots, learner challenge execution, cohort feedback and verified cleanup.
