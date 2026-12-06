@@ -1,0 +1,20 @@
+{
+  "vex_trust": {
+    "schema_version": "data2ai.vex-trust-policy/v1",
+    "cosign_binary": "cosign",
+    "expected_signer_identity": "https://approval.example.invalid/identities/vex-approval-service",
+    "expected_oidc_issuer": "https://issuer.example.invalid",
+    "allowed_approver_roles": [
+      "product-security-approver"
+    ],
+    "accepted_justifications": [
+      "component_not_present",
+      "vulnerable_code_not_present",
+      "vulnerable_code_not_in_execute_path",
+      "inline_mitigations_already_exist"
+    ],
+    "maximum_approval_lifetime_seconds": 2592000,
+    "require_distinct_requester_and_approver": true,
+    "require_transparency_bundle": true
+  }
+}
