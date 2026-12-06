@@ -94,12 +94,13 @@ class PromotionReconciler:
 
     def reconcile(self, namespace: str, name: str) -> dict[str, Any]:
         request = self.client.get_request(namespace, name)
-        metadata, spec = validate_request(request)
-        uid = metadata["uid"]
-        generation = metadata.get("generation", 1)
-        resource = spec["resource"]
-        token = spec["fencingToken"]
+        metadata = request.get("metadata") or {}
         try:
+            metadata, spec = validate_request(request)
+            uid = metadata["uid"]
+            generation = metadata.get("generation", 1)
+            resource = spec["resource"]
+            token = spec["fencingToken"]
             self.verify_request(request)
             highest = self.client.highest_fencing_token(resource)
             if token < highest:
