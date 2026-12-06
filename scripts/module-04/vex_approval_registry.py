@@ -177,6 +177,8 @@ class ApprovalRegistry:
             raise ValueError("revocation requires approval_id, authenticated actor, reason and reference")
         try:
             with self._connect() as db:
+                # Serialize revocation writers before the existence/replay check.
+                db.execute("BEGIN IMMEDIATE")
                 exists = db.execute(
                     "SELECT approval_id FROM approvals WHERE approval_id = ?", (approval_id,)
                 ).fetchone()
