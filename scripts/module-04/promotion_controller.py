@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from datetime import datetime, timezone
 from typing import Any, Callable, Protocol
 
 _DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
@@ -204,11 +205,22 @@ class PromotionReconciler:
     def _status(request: dict[str, Any], phase: str, reason: str,
                 message: str) -> dict[str, Any]:
         spec = request.get("spec") or {}
-        return {"phase": phase, "observedRequestSha256": spec.get("requestSha256", ""),
-                "acceptedFencingToken": spec.get("fencingToken") if phase != "Rejected" else None,
-                "conditions": [{"type": "Ready", "status": "True" if phase == "Applied" else "False",
-                                "reason": reason, "message": message,
-                                "observedGeneration": (request.get("metadata") or {}).get("generation", 1)}]}
+        status = {"phase": phase}
+        digest = spec.get("requestSha256")
+        if isinstance(digest, str) and _DIGEST.fullmatch(digest):
+            status["observedRequestSha256"] = digest
+        token = spec.get("fencingToken")
+        if phase != "Rejected" and isinstance(token, int) and not isinstance(token, bool) and token > 0:
+            status["acceptedFencingToken"] = token
+        status["conditions"] = [{
+            "type": "Ready",
+            "status": "True" if phase == "Applied" else "False",
+            "reason": reason,
+            "message": message,
+            "lastTransitionTime": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            "observedGeneration": (request.get("metadata") or {}).get("generation", 1),
+        }]
+        return status
 
     def _write_status(self, namespace: str, name: str,
                       metadata: dict[str, Any], status: dict[str, Any]) -> None:
