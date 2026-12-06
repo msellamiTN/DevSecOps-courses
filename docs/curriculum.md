@@ -24,7 +24,7 @@ The course is build-first, scenario-driven and evidence-based. Learners progress
 | 01 — Secrets Management | Vault architecture, auth methods, policies, KV, dynamic secrets, rotation, Kubernetes integration | Application retrieves secrets without embedding credentials |
 | 02 — Container & IaC Security | Trivy image/filesystem/config/secret scanning, image hardening, Terraform and Kubernetes misconfiguration | Hardened non-root image, remediated IaC and actionable scan report |
 | 03 — Application Security | OWASP ASVS/WSTG context, Semgrep SAST, SCA, OWASP ZAP DAST, triage and retesting | Findings register with remediation and retest evidence |
-| 04 — Supply Chain Security | SBOM, CycloneDX, SPDX, Cosign, signatures, attestations, SLSA and in-toto | SBOM and signed, verified artifact |
+| 04 — Supply Chain Security | SBOM, CycloneDX, SPDX, Trivy vulnerability/license policy, Cosign, signatures, attestations and SLSA | Risk-evaluated SBOM and signed, provenance-verified artifact |
 | 05 — Secure CI/CD | Workflow identity, permissions, security gates, artifact promotion, evidence, capstone | End-to-end secure pipeline and technical defense |
 
 ## Learning contract
@@ -42,6 +42,6 @@ Every major lab follows:
 - Module 01: **VALIDATED (CI Linux reference profile)** with three executable labs and a digest-pinned Vault Compose environment. Not READY pending Windows/WSL2 and Linux workstation pilots, instructor review and cohort feedback.
 - Module 02: **VALIDATED (CI Linux reference profile)** — strict documentation build, 11 policy tests, positive/negative IaC scans, custom synthetic-secret detection, and hardened-container runtime checks passed in GitHub Actions run [#129](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47571809443). Not READY pending Windows/WSL2 and Linux learner-workstation pilots, instructor review and cohort feedback.
 - Module 03: **VALIDATED (GitHub-hosted Linux CI reference profile)** — Run [#152](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47577619122) passed strict docs, Vault E2E, Semgrep/SCA positive-negative fixtures and common gate, ZAP passive baseline, Module 02 checks, hardened container, CycloneDX/SPDX SBOM validation and evidence archive. Not READY pending instructor review, Windows/WSL2 and Linux workstation pilots, cohort feedback and verified learner cleanup.
-- Module 04: **BUILDING** — SBOM validator, tamper-detection tests, Cosign and provenance lab specifications added; CI signing/attestation integration remains pending.
+- Module 04: **BUILDING** — SBOM structural/hash validation, Trivy vulnerability and CycloneDX license risk policy, Cosign keyless signing, exact identity checks and SLSA provenance verification implemented. Full Academy + cryptographic reference profile passed in [Run #178](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47695125777); the subsequent risk-gate extension is under CI validation in [Run #184](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47695641134). Not READY pending workstation/instructor/learner release gates.
 - Modules 00 and 05: **SCAFFOLD**.
 - Overall course: **BUILDING**. No module is READY based on documentation alone.
