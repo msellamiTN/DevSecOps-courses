@@ -84,11 +84,11 @@ class PromotionCoordinator:
                 "SELECT * FROM promotion_operations WHERE idempotency_key = ?",
                 (idempotency_key,),
             ).fetchone()
-            if prior:
-                if (prior["resource"] != resource or prior["request_sha256"] != request_hash):
-                    raise ValueError("idempotency key reused with different request scope")
+            if prior and (prior["resource"] != resource or prior["request_sha256"] != request_hash):
+                raise ValueError("idempotency key reused with different request scope")
+            if prior and prior["state"] == "SUCCEEDED":
                 return {**dict(prior), "replayed": True,
-                        "result": json.loads(prior["result_json"]) if prior["result_json"] else None}
+                        "result": json.loads(prior["result_json"])}
 
             lease = db.execute(
                 "SELECT * FROM promotion_leases WHERE resource = ?", (resource,)
@@ -111,11 +111,20 @@ class PromotionCoordinator:
                 "owner=excluded.owner,fencing_token=excluded.fencing_token,expires_at=excluded.expires_at",
                 (resource, owner, token, _iso(expires)),
             )
-            db.execute(
-                "INSERT INTO promotion_operations VALUES(?,?,?,?,?,'IN_PROGRESS',NULL,?,?)",
-                (idempotency_key, resource, request_hash, owner, token,
-                 _iso(current), _iso(current)),
-            )
+            if prior:
+                # Recover the same logical operation after lease expiry. The
+                # request hash remains fixed while the fencing token advances.
+                db.execute(
+                    "UPDATE promotion_operations SET owner=?,fencing_token=?,updated_at=? "
+                    "WHERE idempotency_key=? AND state='IN_PROGRESS'",
+                    (owner, token, _iso(current), idempotency_key),
+                )
+            else:
+                db.execute(
+                    "INSERT INTO promotion_operations VALUES(?,?,?,?,?,'IN_PROGRESS',NULL,?,?)",
+                    (idempotency_key, resource, request_hash, owner, token,
+                     _iso(current), _iso(current)),
+                )
             return {"resource": resource, "owner": owner, "idempotency_key": idempotency_key,
                     "request_sha256": request_hash, "fencing_token": token,
                     "state": "IN_PROGRESS", "expires_at": _iso(expires), "replayed": False}
