@@ -337,3 +337,24 @@ audit chain remains valid. The CI matrix also runs the Module 04 Python tests
 on Linux and Windows and invokes both nested CLIs from outside the checkout.
 The Windows runner is a native Windows compatibility check, not a substitute
 for the outstanding WSL2 workstation pilot.
+
+
+## VEX-T7 — External audit checkpoint and truncation detection
+
+The reference registry now supports one-time audit checkpoints:
+
+```bash
+python scripts/module-04/vex_approval_registry.py create-checkpoint \
+  --database reports/vex-approvals.sqlite \
+  --output reports/vex-audit-checkpoint.json
+
+python scripts/module-04/vex_approval_registry.py verify-checkpoint \
+  --database reports/vex-approvals.sqlite \
+  --checkpoint /secure-external-store/vex-audit-checkpoint.json
+```
+
+A checkpoint captures the audit event count and chain head hash. Verification compares both values against the live registry. This detects a valid-prefix truncation or rollback that the local hash chain alone cannot detect. Checkpoint creation uses exclusive file creation and refuses to overwrite an existing anchor.
+
+**Trust boundary:** the checkpoint must be copied to authenticated, immutable/WORM storage outside the SQLite registry's administrative and failure domain. A checkpoint stored beside the writable database, or accepted from the same untrusted caller, is not an independent anchor. The reference JSON checkpoint is not itself signed; production must authenticate its origin and integrity using the external storage control plane or a separately managed signing key. Checkpoint cadence defines the maximum unanchored audit window: events after the latest checkpoint are not protected against privileged truncation until the next successful external anchor.
+
+The tests cover a matching checkpoint, tampered checkpoint schema, overwrite refusal, and a privileged deletion of the audit tail where the remaining local chain is still internally valid. The external checkpoint detects that truncation. These are reference tests, not evidence of a production WORM deployment or disaster-recovery exercise.
