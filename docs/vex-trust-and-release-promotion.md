@@ -421,3 +421,57 @@ atomic transaction with an external deployment API. A production deployment
 gateway must enforce a serialized promotion protocol and idempotency/fencing
 at the effect boundary; a local preflight check alone cannot eliminate a
 revocation race.
+
+
+## VEX-T10 — Fenced promotion claims and idempotent recovery (reference implementation)
+
+The repository now includes `scripts/module-04/promotion_coordinator.py` and
+`tests/test_module04_promotion_coordinator.py`. The coordinator adds a
+transactional local protocol around a promotion *claim*:
+
+- A resource-scoped lease excludes a second live claimant.
+- Each new claim or recovery receives a monotonically increasing fencing token.
+- An idempotency key is permanently bound to one resource and canonical request
+  digest; reusing it with a different request scope is rejected.
+- An expired `IN_PROGRESS` operation can be recovered under the same
+  idempotency key, but only with a higher fencing token and updated owner.
+- Completion checks the current lease, owner, token and expiry in one
+  `BEGIN IMMEDIATE` transaction, records the result and releases the lease.
+- A completed operation replays its recorded result instead of creating a
+  second logical operation.
+
+### Required effect-boundary contract
+
+This SQLite coordinator is **not** a distributed lock service and cannot
+atomically commit a remote deployment API call. The deployment gateway must
+implement all of the following in its own transactional boundary:
+
+1. Persist the idempotency key and request digest with the deployment result.
+2. Reject a request whose fencing token is lower than the highest token already
+   accepted for that resource.
+3. Return the original result for an exact idempotency replay; reject reuse of
+   the key with a different request digest.
+4. Commit the idempotency record, accepted fencing token and deployment state
+   in the same transaction as the deployment state transition (or use an
+   equivalent durable transactional outbox/inbox protocol).
+5. Expose a queryable operation status so a restarted orchestrator can resolve
+   an ambiguous timeout before retrying.
+
+A coordinator crash after the remote side effect but before local
+`complete()` is an ambiguous outcome. The recovery worker must query the
+gateway by idempotency key; it must not blindly repeat an unkeyed side effect.
+The local fencing token only protects the remote resource if the gateway
+actually validates it. A token carried in a log or HTTP header but ignored by
+the receiver provides no fencing guarantee.
+
+### Acceptance tests and limits
+
+The tests cover live-lease exclusion, expiry, monotonic fencing, stale-worker
+rejection, same-request idempotency replay, conflicting-request rejection,
+recovery of an expired operation, completion and result replay. These tests
+exercise the local SQLite coordinator only. They do not prove remote gateway
+atomicity, exactly-once network delivery, multi-host coordination, or a
+production transactional outbox. The current module therefore remains
+**BUILDING** until a real gateway adapter demonstrates the effect-boundary
+contract under crash, timeout, duplicate-delivery and concurrent-revocation
+fault injection, with independent evidence and operator review.
