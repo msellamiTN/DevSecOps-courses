@@ -35,6 +35,13 @@ def _status(exc: Exception) -> int | None:
     return getattr(exc, "status", None)
 
 
+def _get(obj: Any, camel: str, snake: str | None = None, default: Any = None) -> Any:
+    snake = snake or camel
+    if isinstance(obj, dict):
+        return obj.get(camel, obj.get(snake, default))
+    return getattr(obj, snake, getattr(obj, camel, default))
+
+
 @dataclass(frozen=True)
 class LeaseLeadership:
     is_leader: bool
@@ -75,7 +82,7 @@ class KubernetesLeaseCoordinator:
         return self._leadership
 
     def _expired(self, spec: dict[str, Any], now: datetime) -> bool:
-        renewed = _parse_time(spec.get("renewTime") or spec.get("acquireTime"))
+        renewed = _parse_time(spec.get("renewTime") or _get(spec, "acquireTime", "acquire_time"))
         duration = int(spec.get("leaseDurationSeconds") or self.duration)
         return renewed is None or now >= renewed + timedelta(seconds=duration)
 
@@ -107,22 +114,18 @@ class KubernetesLeaseCoordinator:
                     return False
                 self._leadership = LeaseLeadership(False, None, 0, None)
                 raise
-            meta = getattr(created, "metadata", {}) or {}
-            rv = meta.get("resourceVersion") if isinstance(meta, dict) else getattr(meta, "resource_version", None)
+            meta = _get(created, "metadata", default={}) or {}
+            rv = _get(meta, "resourceVersion", "resource_version")
             self._leadership = LeaseLeadership(True, self.identity, 0, rv)
             return True
 
-        spec = getattr(lease, "spec", {}) or {}
-        meta = getattr(lease, "metadata", {}) or {}
-        if not isinstance(spec, dict):
-            spec = vars(spec)
-        if not isinstance(meta, dict):
-            meta = vars(meta)
-        holder = spec.get("holderIdentity")
-        transitions = int(spec.get("leaseTransitions") or 0)
+        spec = _get(lease, "spec", default={}) or {}
+        meta = _get(lease, "metadata", default={}) or {}
+        holder = _get(spec, "holderIdentity", "holder_identity")
+        transitions = int(_get(spec, "leaseTransitions", "lease_transitions", 0) or 0)
         if holder not in (None, "", self.identity) and not self._expired(spec, now):
             self._leadership = LeaseLeadership(False, holder, transitions,
-                                               meta.get("resourceVersion"))
+                                               _get(meta, "resourceVersion", "resource_version"))
             return False
 
         taking_over = holder not in (None, "", self.identity)
@@ -131,8 +134,8 @@ class KubernetesLeaseCoordinator:
             "holderIdentity": self.identity,
             "leaseDurationSeconds": self.duration,
             "renewTime": _rfc3339(now),
-            "acquireTime": _rfc3339(now) if taking_over or not spec.get("acquireTime")
-                           else spec.get("acquireTime"),
+            "acquireTime": _rfc3339(now) if taking_over or not _get(spec, "acquireTime", "acquire_time")
+                           else _get(spec, "acquireTime", "acquire_time"),
             "leaseTransitions": transitions + (1 if taking_over else 0),
         })
         body = {
@@ -156,12 +159,10 @@ class KubernetesLeaseCoordinator:
                 return False
             self._leadership = LeaseLeadership(False, None, transitions, None)
             raise
-        saved_meta = getattr(saved, "metadata", {}) or {}
-        if not isinstance(saved_meta, dict):
-            saved_meta = vars(saved_meta)
+        saved_meta = _get(saved, "metadata", default={}) or {}
         self._leadership = LeaseLeadership(
             True, self.identity, updated_spec["leaseTransitions"],
-            saved_meta.get("resourceVersion")
+            _get(saved_meta, "resourceVersion", "resource_version")
         )
         return True
 
@@ -174,15 +175,11 @@ class KubernetesLeaseCoordinator:
             if _status(exc) == 404:
                 return False
             raise
-        spec = getattr(lease, "spec", {}) or {}
-        meta = getattr(lease, "metadata", {}) or {}
-        if not isinstance(spec, dict):
-            spec = vars(spec)
-        if not isinstance(meta, dict):
-            meta = vars(meta)
-        if spec.get("holderIdentity") != self.identity:
-            self._leadership = LeaseLeadership(False, spec.get("holderIdentity"),
-                                               int(spec.get("leaseTransitions") or 0),
+        spec = _get(lease, "spec", default={}) or {}
+        meta = _get(lease, "metadata", default={}) or {}
+        if _get(spec, "holderIdentity", "holder_identity") != self.identity:
+            self._leadership = LeaseLeadership(False, _get(spec, "holderIdentity", "holder_identity"),
+                                               int(_get(spec, "leaseTransitions", "lease_transitions", 0) or 0),
                                                meta.get("resourceVersion"))
             return False
         body = {
