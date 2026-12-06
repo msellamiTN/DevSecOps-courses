@@ -120,7 +120,7 @@ jobs:
           python -m json.tool schemas/openvex-governance.schema.json >/dev/null
           python -m json.tool schemas/vex-approval.schema.json >/dev/null
           python -m json.tool policy/vex-trust-policy.example.json >/dev/null
-          python -m py_compile scripts/module-04/promotion_controller.py scripts/module_04_promotion_controller.py scripts/module-04/fencing_store.py scripts/module_04_fencing_store.py scripts/module-04/kubernetes_adapter.py scripts/module_04_kubernetes_adapter.py
+          python -m py_compile scripts/module-04/promotion_controller.py scripts/module_04_promotion_controller.py scripts/module-04/fencing_store.py scripts/module_04_fencing_store.py scripts/module-04/kubernetes_adapter.py scripts/module_04_kubernetes_adapter.py scripts/module-04/promotion_runtime.py scripts/module_04_promotion_runtime.py
           python -m py_compile scripts/module-04/vex_signature_verify.py scripts/module_04_vex_signature_verify.py scripts/module-04/vex_approval_registry.py scripts/module_04_vex_approval_registry.py scripts/module-04/release_promotion.py scripts/module_04_release_promotion.py scripts/module-04/sbom_validate.py scripts/module_04_sbom_validate.py scripts/module-04/sbom_risk_gate.py scripts/module_04_sbom_risk_gate.py scripts/module-04/release_policy.py scripts/module_04_release_policy.py scripts/module-04/attestation_evidence.py scripts/module_04_attestation_evidence.py
           python -m unittest discover -s tests -p 'test_module04*.py' -v
           python -m unittest discover -s tests -p 'test_module03*.py' -v
