@@ -19,6 +19,7 @@ spec:
           - UPDATE
         resources:
           - deployments
+          - deployments/scale
         scope: Namespaced
   validations:
     - expression: request.userInfo.username == "system:serviceaccount:supply-chain-system:promotion-effect-receiver"
