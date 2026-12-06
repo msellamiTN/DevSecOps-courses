@@ -82,8 +82,8 @@ class KubernetesLeaseCoordinator:
         return self._leadership
 
     def _expired(self, spec: dict[str, Any], now: datetime) -> bool:
-        renewed = _parse_time(spec.get("renewTime") or _get(spec, "acquireTime", "acquire_time"))
-        duration = int(spec.get("leaseDurationSeconds") or self.duration)
+        renewed = _parse_time(_get(spec, "renewTime", "renew_time") or _get(spec, "acquireTime", "acquire_time"))
+        duration = int(_get(spec, "leaseDurationSeconds", "lease_duration_seconds") or self.duration)
         return renewed is None or now >= renewed + timedelta(seconds=duration)
 
     def acquire_or_renew(self) -> bool:
@@ -129,7 +129,13 @@ class KubernetesLeaseCoordinator:
             return False
 
         taking_over = holder not in (None, "", self.identity)
-        updated_spec = dict(spec)
+        updated_spec = {
+            "holderIdentity": holder,
+            "leaseDurationSeconds": _get(spec, "leaseDurationSeconds", "lease_duration_seconds", self.duration),
+            "acquireTime": _get(spec, "acquireTime", "acquire_time"),
+            "renewTime": _get(spec, "renewTime", "renew_time"),
+            "leaseTransitions": transitions,
+        }
         updated_spec.update({
             "holderIdentity": self.identity,
             "leaseDurationSeconds": self.duration,
@@ -144,7 +150,7 @@ class KubernetesLeaseCoordinator:
             "metadata": {
                 "name": self.lease_name,
                 "namespace": self.namespace,
-                "resourceVersion": meta.get("resourceVersion"),
+                "resourceVersion": _get(meta, "resourceVersion", "resource_version"),
             },
             "spec": updated_spec,
         }
@@ -155,7 +161,7 @@ class KubernetesLeaseCoordinator:
         except Exception as exc:
             if _status(exc) == 409:
                 self._leadership = LeaseLeadership(False, holder, transitions,
-                                                   meta.get("resourceVersion"))
+                                                   _get(meta, "resourceVersion", "resource_version"))
                 return False
             self._leadership = LeaseLeadership(False, None, transitions, None)
             raise
@@ -180,15 +186,20 @@ class KubernetesLeaseCoordinator:
         if _get(spec, "holderIdentity", "holder_identity") != self.identity:
             self._leadership = LeaseLeadership(False, _get(spec, "holderIdentity", "holder_identity"),
                                                int(_get(spec, "leaseTransitions", "lease_transitions", 0) or 0),
-                                               meta.get("resourceVersion"))
+                                               _get(meta, "resourceVersion", "resource_version"))
             return False
         body = {
             "apiVersion": "coordination.k8s.io/v1",
             "kind": "Lease",
             "metadata": {"name": self.lease_name, "namespace": self.namespace,
                          "resourceVersion": meta.get("resourceVersion")},
-            "spec": {**spec, "holderIdentity": None,
-                     "renewTime": _rfc3339(_utc(self.clock()))},
+            "spec": {
+                "holderIdentity": None,
+                "leaseDurationSeconds": _get(spec, "leaseDurationSeconds", "lease_duration_seconds", self.duration),
+                "acquireTime": _get(spec, "acquireTime", "acquire_time"),
+                "renewTime": _rfc3339(_utc(self.clock())),
+                "leaseTransitions": int(_get(spec, "leaseTransitions", "lease_transitions", 0) or 0),
+            },
         }
         try:
             self.api.replace_namespaced_lease(self.lease_name, self.namespace, body)
@@ -198,6 +209,6 @@ class KubernetesLeaseCoordinator:
                 return False
             raise
         self._leadership = LeaseLeadership(False, None,
-                                           int(spec.get("leaseTransitions") or 0),
+                                           int(_get(spec, "leaseTransitions", "lease_transitions", 0) or 0),
                                            meta.get("resourceVersion"))
         return True
