@@ -75,18 +75,26 @@ class DeploymentGatewayTests(unittest.TestCase):
         self.assertEqual(len(self.gateway.pending_outbox()), 2)
 
     def test_effect_operation_and_outbox_roll_back_atomically(self):
-        with sqlite3.connect(self.database) as db:
+        db = sqlite3.connect(self.database)
+        try:
             db.execute("""
                 CREATE TRIGGER reject_outbox BEFORE INSERT ON deployment_outbox
                 BEGIN SELECT RAISE(ABORT, 'injected outbox failure'); END;
             """)
+            db.commit()
+        finally:
+            db.close()
         with self.assertRaisesRegex(sqlite3.IntegrityError, "injected outbox failure"):
             self.apply()
         self.assertEqual(self.gateway.get_deployment(RESOURCE)["state"], "UNKNOWN")
         self.assertEqual(self.gateway.get_operation("deploy-001")["state"], "UNKNOWN")
         self.assertEqual(self.gateway.pending_outbox(), [])
-        with sqlite3.connect(self.database) as db:
+        db = sqlite3.connect(self.database)
+        try:
             db.execute("DROP TRIGGER reject_outbox")
+            db.commit()
+        finally:
+            db.close()
         self.assertEqual(self.apply()["state"], "SUCCEEDED")
 
     def test_concurrent_same_token_claims_have_exactly_one_effect(self):
