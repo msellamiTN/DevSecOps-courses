@@ -478,3 +478,48 @@ fault injection, with independent evidence and operator review.
 
 
 **Implementation note:** the Python import shim `scripts/module_04_promotion_coordinator.py` exposes the hyphenated source directory to the cross-platform unittest suite; CI validates this import on both Linux and Windows.
+
+
+## VEX-T11 — Transactional deployment gateway reference
+
+The repository now contains `scripts/module-04/deployment_gateway.py`
+(with import shim `scripts/module_04_deployment_gateway.py`) and
+`tests/test_module04_deployment_gateway.py`. This component moves the
+fencing decision to the simulated effect boundary rather than trusting the
+orchestrator's local lease.
+
+Within one `BEGIN IMMEDIATE` transaction, the gateway:
+
+1. Resolves an existing idempotency key and verifies its resource and canonical
+   request digest. Exact replays return the original committed response.
+2. Rejects a new operation unless its fencing token is strictly greater than
+   the resource's last accepted token.
+3. Persists the accepted token and deployment state.
+4. Persists the idempotency response and a uniquely keyed
+   `deployment.applied` outbox event.
+
+The tests include concurrent submissions with the same fencing token (one
+effect wins), stale-token rejection, idempotency-key scope substitution,
+ambiguous-timeout status lookup, and an injected outbox insert failure proving
+that deployment state, operation record and outbox event all roll back
+together. The outbox delivery marker is idempotent; a production consumer must
+also deduplicate at its own receiver and tolerate at-least-once delivery.
+
+### Production integration boundary
+
+This is a SQLite reference gateway, not a Kubernetes deployment controller.
+The atomicity proof applies only to the state represented in this database.
+A real adapter must make the actual deployment control-plane transition
+transactional with the idempotency record and accepted fencing token, or use
+a durable inbox/outbox protocol whose receiver enforces deduplication and
+fencing. Merely persisting a desired-state record and then calling Kubernetes
+does not make the Kubernetes side effect atomic. The adapter must reconcile
+ambiguous outcomes by querying the deployment system using the operation key,
+and must not retry an unkeyed side effect blindly.
+
+Acceptance for a production adapter remains: concurrent stale/new workers,
+duplicate delivery, process termination before and after the external effect,
+timeouts with unknown outcomes, gateway database restart, and reconciliation
+against the actual cluster state. The course reference implementation remains
+**BUILDING** pending this adapter and an isolated Kubernetes fault-injection
+pilot.
