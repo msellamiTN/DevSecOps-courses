@@ -17,6 +17,10 @@ from scripts.module_04_kubernetes_adapter import KubernetesPromotionClient
 LOGGER = logging.getLogger("data2ai.promotion-controller")
 
 
+class LeadershipLost(RuntimeError):
+    """Raised when the controller cannot prove current Lease leadership."""
+
+
 class PromotionControllerRuntime:
     def __init__(self, reconciler: Any, custom_objects_api: Any,
                  namespace: str = "supply-chain-system",
@@ -24,7 +28,7 @@ class PromotionControllerRuntime:
                  sleep: Callable[[float], None] = time.sleep,
                  max_conflict_retries: int = 4,
                  base_backoff_seconds: float = 0.2,
-                 watch_timeout_seconds: int = 30):
+                 watch_timeout_seconds: int = 30,\n                 leadership_check: Callable[[], bool] | None = None):
         if max_conflict_retries < 1:
             raise ValueError("RUNTIME_RETRIES_MUST_BE_POSITIVE")
         if base_backoff_seconds < 0:
