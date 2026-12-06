@@ -94,6 +94,12 @@ class PromotionCoordinator:
                 "SELECT * FROM promotion_leases WHERE resource = ?", (resource,)
             ).fetchone()
             if lease and datetime.fromisoformat(lease["expires_at"]) > current:
+                if (prior and prior["state"] == "IN_PROGRESS"
+                        and lease["owner"] == owner
+                        and prior["owner"] == owner
+                        and lease["fencing_token"] == prior["fencing_token"]):
+                    return {**dict(prior), "replayed": True, "expires_at": lease["expires_at"],
+                            "result": None}
                 raise RuntimeError("PROMOTION_LEASE_HELD")
 
             counter = db.execute(
