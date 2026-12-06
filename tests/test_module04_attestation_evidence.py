@@ -24,6 +24,7 @@ class AttestationEvidenceTests(unittest.TestCase):
                     "predicateType": "https://slsa.dev/provenance/v1",
                     "predicate": {
                         "buildDefinition": {
+                            "buildType": "https://actions.github.io/buildtypes/workflow/v1",
                             "externalParameters": {"workflow": {
                                 "repository": "https://github.com/example/academy",
                                 "ref": self.ref,
@@ -33,6 +34,11 @@ class AttestationEvidenceTests(unittest.TestCase):
                                 "uri": "git+https://github.com/example/academy@refs/heads/main",
                                 "digest": {"gitCommit": self.revision},
                             }],
+                        },
+                        "runDetails": {
+                            "builder": {
+                                "id": "https://github.com/example/academy/.github/workflows/academy-quality.yml@refs/heads/main"
+                            }
                         }
                     },
                 }
@@ -47,6 +53,10 @@ class AttestationEvidenceTests(unittest.TestCase):
         self.assertTrue(evidence["verified"])
         self.assertEqual(evidence["subject_digest"], f"sha256:{self.digest}")
         self.assertEqual(evidence["source_revision"], self.revision)
+        self.assertEqual(
+            evidence["builder_identity"],
+            "https://github.com/example/academy/.github/workflows/academy-quality.yml@refs/heads/main",
+        )
 
     def test_rejects_different_artifact_digest(self):
         self.artifact.write_bytes(b"tampered")
@@ -64,6 +74,12 @@ class AttestationEvidenceTests(unittest.TestCase):
     def test_rejects_wrong_source_repository(self):
         with self.assertRaisesRegex(ValueError, "matched=0"):
             extract(self.report, self.artifact, "other/repo", self.revision, self.ref, self.workflow)
+
+    def test_rejects_wrong_builder_identity(self):
+        statement = self.report[0]["verificationResult"]["statement"]
+        statement["predicate"]["runDetails"]["builder"]["id"] = "https://attacker.example/builder"
+        with self.assertRaisesRegex(ValueError, "matched=0"):
+            extract(self.report, self.artifact, self.repository, self.revision, self.ref, self.workflow)
 
 
 if __name__ == "__main__":
