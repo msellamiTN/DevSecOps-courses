@@ -126,7 +126,7 @@ class PromotionReconciler:
             self.client.publish_event_once(
                 f"{uid}:{generation}:promotion.accepted",
                 {"type": "Normal", "reason": "PromotionAccepted",
-                 "requestUID": uid, "generation": generation, "resource": resource})
+                 "requestUID": uid, "requestName": name, "namespace": namespace, "generation": generation, "resource": resource})
             if self._rollout_ready(observed, desired):
                 status = self._status(request, "Applied", "RolloutReady",
                                       "Desired generation is observed and all replicas are ready.")
