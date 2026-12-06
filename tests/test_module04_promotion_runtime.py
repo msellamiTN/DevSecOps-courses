@@ -96,5 +96,35 @@ class PromotionRuntimeTests(unittest.TestCase):
                                        max_conflict_retries=0)
 
 
+    def test_failed_reconcile_does_not_advance_watch_cursor(self):
+        watcher = FakeWatcher([{
+            "type": "MODIFIED",
+            "object": {"metadata": {"name": "pr-1", "resourceVersion": "rv-10"}}
+        }])
+        runtime = PromotionControllerRuntime(
+            FakeReconciler(conflicts=3), FakeCustomObjects(),
+            watch_factory=lambda: watcher, sleep=lambda delay: None,
+            max_conflict_retries=1
+        )
+        runtime.resource_version = "rv-9"
+        with self.assertRaises(ResourceVersionConflict):
+            runtime.run_once(Event())
+        self.assertEqual(runtime.resource_version, "rv-9")
+
+    def test_empty_watch_stream_uses_backoff_instead_of_busy_loop(self):
+        stop = Event()
+        watcher = FakeWatcher([])
+        def stop_after_wait(delay):
+            self.assertGreaterEqual(delay, 0)
+            stop.set()
+        runtime = PromotionControllerRuntime(
+            FakeReconciler(), FakeCustomObjects(),
+            watch_factory=lambda: watcher, sleep=stop_after_wait,
+            base_backoff_seconds=0.1
+        )
+        runtime.run(stop)
+        self.assertTrue(stop.is_set())
+
+
 if __name__ == "__main__":
     unittest.main()
