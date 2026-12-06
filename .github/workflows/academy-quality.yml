@@ -73,6 +73,11 @@ jobs:
           test -f tests/test_module04_release_promotion.py
           test -f infra/postgres/module-04-promotion-gateway/001_schema.sql
           test -f tests/test_module04_postgres_gateway.py
+          test -f infra/postgres/module-04-promotion-gateway/002_effect_receipts.sql
+          test -f tests/test_module04_postgres_effect_receiver.py
+          test -f scripts/module-04/kubernetes_deployment_applier.py
+          test -f tests/test_module04_kubernetes_deployment_applier.py
+          test -f k8s/module-04/deployment-fencing-admission.yaml
           test -f tests/test_module04_sbom_risk_gate.py
           test -f schemas/release-evidence.schema.json
           test -f schemas/release-policy.schema.json
@@ -122,9 +127,29 @@ jobs:
           python -m json.tool schemas/openvex-governance.schema.json >/dev/null
           python -m json.tool schemas/vex-approval.schema.json >/dev/null
           python -m json.tool policy/vex-trust-policy.example.json >/dev/null
-          python -m py_compile scripts/module-04/promotion_controller.py scripts/module_04_promotion_controller.py scripts/module-04/fencing_store.py scripts/module_04_fencing_store.py scripts/module-04/kubernetes_adapter.py scripts/module_04_kubernetes_adapter.py scripts/module-04/promotion_runtime.py scripts/module_04_promotion_runtime.py scripts/module-04/leader_election.py scripts/module_04_leader_election.py scripts/module-04/postgres_gateway.py scripts/module_04_postgres_gateway.py scripts/module-04/postgres_effect_receiver.py scripts/module_04_postgres_effect_receiver.py
+          python -m py_compile scripts/module-04/promotion_controller.py scripts/module_04_promotion_controller.py scripts/module-04/fencing_store.py scripts/module_04_fencing_store.py scripts/module-04/kubernetes_adapter.py scripts/module_04_kubernetes_adapter.py scripts/module-04/promotion_runtime.py scripts/module_04_promotion_runtime.py scripts/module-04/leader_election.py scripts/module_04_leader_election.py scripts/module-04/postgres_gateway.py scripts/module_04_postgres_gateway.py scripts/module-04/postgres_effect_receiver.py scripts/module_04_postgres_effect_receiver.py scripts/module-04/kubernetes_deployment_applier.py scripts/module_04_kubernetes_deployment_applier.py
           python -m py_compile scripts/module-04/vex_signature_verify.py scripts/module_04_vex_signature_verify.py scripts/module-04/vex_approval_registry.py scripts/module_04_vex_approval_registry.py scripts/module-04/release_promotion.py scripts/module_04_release_promotion.py scripts/module-04/sbom_validate.py scripts/module_04_sbom_validate.py scripts/module-04/sbom_risk_gate.py scripts/module_04_sbom_risk_gate.py scripts/module-04/release_policy.py scripts/module_04_release_policy.py scripts/module-04/attestation_evidence.py scripts/module_04_attestation_evidence.py
           python -m unittest discover -s tests -p 'test_module04*.py' -v
+          python - <<'PY'
+          import yaml
+          from pathlib import Path
+          paths = [
+              Path("k8s/module-04/namespace.yaml"),
+              Path("k8s/module-04/promotionrequest-crd.yaml"),
+              Path("k8s/module-04/promotion-controller-rbac.yaml"),
+              Path("k8s/module-04/deployment-fencing-admission.yaml"),
+          ]
+          docs = {p.name: list(yaml.safe_load_all(p.read_text())) for p in paths}
+          assert len(docs["promotionrequest-crd.yaml"]) == 1
+          assert len(docs["deployment-fencing-admission.yaml"]) == 2
+          rbac = docs["promotion-controller-rbac.yaml"]
+          controller = next(x for x in rbac if x.get("kind") == "Role" and x["metadata"]["name"] == "promotion-controller")
+          assert not any(set(rule.get("verbs", [])) & {"create", "patch", "update", "delete"} for rule in controller["rules"] if "deployments" in rule.get("resources", []))
+          receiver = next(x for x in rbac if x.get("kind") == "Role" and x["metadata"]["name"] == "promotion-effect-receiver")
+          assert set(receiver["rules"][0]["verbs"]) == {"get", "create", "patch"}
+          assert "deployments/scale" in docs["deployment-fencing-admission.yaml"][0]["spec"]["matchConstraints"]["resourceRules"][0]["resources"]
+          print("PASS: Kubernetes manifests parse; Deployment mutation is isolated to effect receiver")
+          PY
           python -m unittest discover -s tests -p 'test_module03*.py' -v
           if git ls-files | grep -E '(^|/)(\.env$|\.app-credentials/|.*\.pem$|.*\.key$)'; then
             echo "Potential secret-bearing file is tracked." >&2
