@@ -175,23 +175,28 @@ class ApprovalRegistry:
         if not all(isinstance(x, str) and x.strip()
                    for x in (approval_id, actor_subject, reason, revocation_ref)):
             raise ValueError("revocation requires approval_id, authenticated actor, reason and reference")
-        with self._connect() as db:
-            exists = db.execute(
-                "SELECT approval_id FROM approvals WHERE approval_id = ?", (approval_id,)
-            ).fetchone()
-            if not exists:
-                raise ValueError("cannot revoke an unknown approval_id")
-            prior = db.execute(
-                "SELECT 1 FROM audit_events WHERE approval_id = ? AND event_type = 'REVOKE'",
-                (approval_id,),
-            ).fetchone()
-            if prior:
-                raise ValueError("approval is already revoked")
-            self._append_event(db, "REVOKE", approval_id, {
-                "actor_subject": actor_subject,
-                "reason": reason,
-                "revocation_ref": revocation_ref,
-            })
+        try:
+            with self._connect() as db:
+                exists = db.execute(
+                    "SELECT approval_id FROM approvals WHERE approval_id = ?", (approval_id,)
+                ).fetchone()
+                if not exists:
+                    raise ValueError("cannot revoke an unknown approval_id")
+                prior = db.execute(
+                    "SELECT 1 FROM audit_events WHERE approval_id = ? AND event_type = 'REVOKE'",
+                    (approval_id,),
+                ).fetchone()
+                if prior:
+                    raise ValueError("approval is already revoked")
+                self._append_event(db, "REVOKE", approval_id, {
+                    "actor_subject": actor_subject,
+                    "reason": reason,
+                    "revocation_ref": revocation_ref,
+                })
+        except sqlite3.IntegrityError as exc:
+            # The partial unique index is the concurrency-safe arbiter when
+            # multiple revokers race after observing no prior REVOKE event.
+            raise ValueError("approval is already revoked") from exc
         return self.lookup(approval_id)
 
     def lookup(self, approval_id: str, now: datetime | None = None) -> dict:
