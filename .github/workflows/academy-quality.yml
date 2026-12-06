@@ -52,6 +52,10 @@ jobs:
           test -f scripts/module-04/sbom_risk_gate.py
           test -f scripts/module_04_sbom_risk_gate.py
           test -f policy/sbom-risk-policy.example.json
+          test -f policy/openvex-governance.example.json
+          test -f policy/vex-policy.example.json
+          test -f schemas/openvex-governance.schema.json
+          test -f tests/test_module04_vex_governance.py
           test -f tests/test_module04_sbom_risk_gate.py
           test -f schemas/release-evidence.schema.json
           test -f schemas/release-policy.schema.json
@@ -96,6 +100,9 @@ jobs:
           python -m json.tool schemas/release-evidence.schema.json >/dev/null
           python -m json.tool schemas/release-policy.schema.json >/dev/null
           python -m json.tool policy/sbom-risk-policy.example.json >/dev/null
+          python -m json.tool policy/openvex-governance.example.json >/dev/null
+          python -m json.tool policy/vex-policy.example.json >/dev/null
+          python -m json.tool schemas/openvex-governance.schema.json >/dev/null
           python -m py_compile scripts/module-04/sbom_validate.py scripts/module_04_sbom_validate.py scripts/module-04/sbom_risk_gate.py scripts/module_04_sbom_risk_gate.py scripts/module-04/release_policy.py scripts/module_04_release_policy.py scripts/module-04/attestation_evidence.py scripts/module_04_attestation_evidence.py
           python -m unittest discover -s tests -p 'test_module04*.py' -v
           python -m unittest discover -s tests -p 'test_module03*.py' -v
