@@ -150,6 +150,7 @@ class PromotionReconciler:
                     uid: str) -> dict[str, Any]:
         annotations = {
             "supplychain.data2ai.io/promotion-request-uid": uid,
+            "supplychain.data2ai.io/resource": spec["resource"],
             "supplychain.data2ai.io/idempotency-key": spec["idempotencyKey"],
             "supplychain.data2ai.io/request-sha256": spec["requestSha256"],
             "supplychain.data2ai.io/fencing-token": str(spec["fencingToken"]),
