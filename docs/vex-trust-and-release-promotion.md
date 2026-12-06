@@ -314,3 +314,17 @@ The repository now contains:
 The registry is a local reference implementation, not a production-grade identity provider or distributed ledger. The registration CLI invokes the Cosign verifier, but the in-process `register_verified()` method is a trusted-service API and must not be exposed directly to untrusted clients. The revocation CLI's actor field is descriptive; production must authenticate the actor and authorize revocation through a protected service. A local hash chain detects event modification when the chain is intact, but does not by itself prevent privileged truncation or database replacement. Production must externally anchor chain heads and retain signed audit checkpoints in protected/WORM storage.
 
 The state machine is fail-closed: missing/expired/unknown approvals produce `HOLD`; invalid scope or base evidence produces `REJECT`; a revoked approval produces `REVOKE`. None of these states permits promotion. The registry does not yet integrate with a ticketing system, enterprise IAM/SCIM, a high-availability database, or a production revocation distribution mechanism.
+
+
+## VEX-T6 — Fail-closed operational controls (reference implementation)
+
+The release-promotion evaluator now exposes two additional controls:
+
+- `evaluate_promotion_from_database()` opens the SQLite registry, validates its audit chain and evaluates exact scopes. Database corruption, access failures, SQLite errors and invalid audit history return `HOLD`; they cannot become a release pass.
+- `final_recheck_before_promotion()` requires the initial decision to be `PASS`, revalidates the audit chain and re-evaluates every required approval immediately before the irreversible promotion call. A revocation between the initial evaluation and this final check returns `REVOKE`.
+
+The new tests cover a revocation inserted between the two evaluations, refusal to proceed after a non-PASS initial decision, a corrupt SQLite file and an unavailable database path.
+
+**Concurrency boundary:** the final recheck narrows the time-of-check/time-of-use window; it does not make an external deployment API transactionally atomic with SQLite. A production orchestrator must serialize approval revocation and artifact promotion through one protected control plane, or use an explicit promotion lease/transaction with a well-defined revocation ordering. Until that control exists, the external promotion service must not treat a prior `PASS` as a durable authorization token.
+
+**Still outstanding:** multi-process stress/race tests on the target database, Linux and Windows/WSL2 workstation pilots, externally anchored audit checkpoints, backup/restore drills, production IAM and ticketing integration, and instructor/learner validation. VEX-T6 is therefore an implementation increment, not a claim of operational readiness.
