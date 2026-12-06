@@ -22,9 +22,11 @@ Learners must distinguish inventory, integrity, identity and provenance. Do not 
 2. Ask learners what a digest proves, then identify what it cannot prove.
 3. Compare CycloneDX and SPDX inventories and discuss scope, dependency relationships and blind spots.
 4. Demonstrate SBOM tampering and distinguish a hash manifest from an authenticated signature.
-5. Sign the exported image archive with keyless Cosign and verify exact identity/issuer; verify tamper rejection. Clarify that this is blob signing, not an OCI registry signature.
-6. Generate and inspect the GitHub SLSA v1 provenance attestation; verify subject digest, source commit, repository, ref and workflow identity.
-7. Apply the promotion policy and require a defensible accept/reject decision.
+5. Generate a Trivy vulnerability report and run the SBOM risk gate. Ask learners to explain HIGH/CRITICAL rejection, UNKNOWN severity handling, denied license identifiers and unknown-license metadata policy.
+6. Run synthetic Break/Fix cases: inject HIGH and UNKNOWN vulnerabilities, add a denied license, then compare unknown-license warn versus reject behavior.
+7. Sign the exported image archive with keyless Cosign and verify exact identity/issuer; verify tamper rejection. Clarify that this is blob signing, not an OCI registry signature.
+8. Generate and inspect the GitHub SLSA v1 provenance attestation; verify subject digest, source commit, repository, ref and workflow identity.
+9. Apply the promotion policy and require a defensible accept/reject decision.
 
 ## Critical failure conditions
 
@@ -34,6 +36,7 @@ Learners must distinguish inventory, integrity, identity and provenance. Do not 
 - Learner promotes a different digest from the one covered by the SBOM/signature/attestation.
 - Missing or malformed evidence is treated as a warning and bypassed.
 - Learner claims an SBOM proves absence of vulnerabilities or complete runtime inventory.
+- Learner interprets the example license deny-list as legal advice or treats missing license metadata as proof of compatibility.
 
 ## Assessment rubric
 
@@ -50,4 +53,4 @@ Pass threshold: 70%, with no critical key-handling or identity-verification fail
 
 ## Status
 
-BUILDING. The CI workflow now implements keyless Cosign signing/verification, tamper rejection, GitHub SLSA provenance generation/verification and a fail-closed promotion gate. Do not call this validated until the complete cryptographic job passes. Workstation compatibility, instructor rehearsal and learner cleanup remain open release gates.
+BUILDING. The CI workflow has passed the complete Academy and cryptographic reference profile in Run #178. A new CycloneDX/Trivy vulnerability-and-license policy gate and deterministic tests have since been added; the latest run #184 is validating that extension. Workstation compatibility, instructor rehearsal, learner challenge execution and cleanup remain open release gates.
