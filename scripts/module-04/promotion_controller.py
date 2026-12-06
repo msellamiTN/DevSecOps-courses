@@ -45,7 +45,7 @@ def request_sha256(spec: dict[str, Any]) -> str:
     payload = json.dumps(canonical_request(spec), sort_keys=True,
                          separators=(",", ":"), ensure_ascii=False,
                          allow_nan=False).encode("utf-8")
-    return hashlib.sha256(payload).hexdigest()
+    return "sha256:" + hashlib.sha256(payload).hexdigest()
 
 
 def validate_request(request: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -64,7 +64,7 @@ def validate_request(request: dict[str, Any]) -> tuple[dict[str, Any], dict[str,
         raise ValueError("PROMOTION_ARTIFACT_DIGEST_INVALID")
     if not _DIGEST.fullmatch(str(spec["requestSha256"])):
         raise ValueError("PROMOTION_REQUEST_DIGEST_INVALID")
-    if not isinstance(spec["image"], str) or "@sha256:" + spec["artifactDigest"].split(":", 1)[1] not in spec["image"]:
+    if (not isinstance(spec["image"], str)\n            or not re.search(r"@sha256:[0-9a-f]{64}$", spec["image"])\n            or spec["image"].rsplit("@", 1)[-1] != spec["artifactDigest"]):
         raise ValueError("PROMOTION_IMAGE_NOT_PINNED_TO_ARTIFACT")
     if not isinstance(spec["idempotencyKey"], str) or not spec["idempotencyKey"].strip():
         raise ValueError("PROMOTION_IDEMPOTENCY_KEY_INVALID")
