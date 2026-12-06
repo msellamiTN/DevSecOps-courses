@@ -855,3 +855,59 @@ network partitions and the selected managed-service configuration, test
 isolation/locking under the deployed PostgreSQL version, and implement the
 Kubernetes admission/effect receiver so the same
 resource-scoped high-water mark is checked at the actual side-effect boundary.
+
+
+## VEX-T17 — PostgreSQL-fenced Kubernetes effect receiver
+
+T17 adds `PostgresEffectReceiver` at
+`scripts/module-04/postgres_effect_receiver.py`, its import shim, and the
+`002_effect_receipts.sql` migration. The receiver is the reference boundary
+between the transactional promotion outbox and the Kubernetes Deployment API.
+
+For each effect, it opens a PostgreSQL transaction and locks the same
+resource-scoped `promotion_fencing` row used by the acceptance gateway with
+`SELECT ... FOR UPDATE`. While holding that lock it:
+
+1. Requires the effect token to equal the current high-water mark (not merely
+   be greater than or equal to it).
+2. Verifies that the idempotency key exists and is bound to the same resource,
+   canonical request hash and fencing token in `promotion_operations`.
+3. Returns the durable `promotion_effects` receipt on an exact retry.
+4. Otherwise invokes an injected Deployment applier and records its result as
+   an effect receipt in the same PostgreSQL transaction.
+
+This serializes a newer promotion acceptance against an in-flight effect for
+the same resource: the newer acceptance must wait for the receiver's row lock.
+Once a newer token commits, an older outbox event is rejected before the
+Deployment callback is invoked. Different resources remain independently
+lockable.
+
+### Kubernetes applier contract and limits
+
+The callback is an integration seam, not a Kubernetes implementation. The
+production applier must use a narrowly scoped service identity, immutable
+image digests, Deployment resourceVersion preconditions, and deterministic
+annotations for resource, PromotionRequest UID, idempotency key, request hash,
+artifact digest and fencing token. It must read live state after ambiguous
+timeouts and converge idempotently. Direct Deployment writes by other
+identities must be denied through RBAC and admission controls; a CEL policy
+can validate required annotation shape, while a validating webhook or this
+receiver must enforce the authoritative PostgreSQL fence.
+
+The receiver deliberately holds a database row lock while the external
+Kubernetes call runs. Configure strict connection, statement, lock and API
+timeouts, bound callback work, and monitor lock duration. This reduces the
+stale-effect race but is not a distributed transaction: if Kubernetes accepts
+the write and the process or database fails before the effect receipt commits,
+a retry may call the applier again. Therefore the applier must be idempotent
+and recover by reading actual cluster state. The design provides serialized
+fence acceptance/effect execution plus durable retry receipts, not exactly-once
+cross-system execution.
+
+The PostgreSQL integration suite exercises stale-effect rejection, durable
+effect replay and same-resource serialization using the CI PostgreSQL 16
+service. It does not exercise a live Kubernetes API server, admission webhook,
+RBAC bypass resistance, managed PostgreSQL failover, or network partition
+recovery. T17 is a tested reference receiver, not production deployment
+readiness. A real-cluster integration and fault-injection pilot remains a
+release gate.
