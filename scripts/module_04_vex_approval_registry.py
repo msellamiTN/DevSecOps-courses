@@ -6,3 +6,5 @@ _namespace = runpy.run_path(str(Path(__file__).resolve().parent / "module-04" / 
 ApprovalRegistry = _namespace["ApprovalRegistry"]
 create_audit_checkpoint = _namespace["create_audit_checkpoint"]
 verify_audit_checkpoint = _namespace["verify_audit_checkpoint"]
+backup_registry = _namespace["backup_registry"]
+restore_registry_backup = _namespace["restore_registry_backup"]
