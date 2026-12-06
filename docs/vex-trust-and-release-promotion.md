@@ -723,3 +723,17 @@ fencing backend and a basic watch runtime. It still does not include a
 production trust callback, signed human approval authentication, admission
 controls, NetworkPolicy, leader election, multi-host durable fencing backend,
 container image/build pipeline, or live cluster integration and chaos tests.
+
+
+#### Reconciliation event-loop safety
+
+The reconciler now avoids patching PromotionRequest status when its owned
+status fields and Ready condition are already current. It preserves
+`lastTransitionTime` while the condition's status, reason, message and
+observed generation remain unchanged. This is necessary because status
+patches themselves produce Kubernetes watch MODIFIED events; without
+no-op suppression, an otherwise healthy request can trigger an endless
+status-update/reconcile loop. A ready Deployment is evaluated before writing
+status, so the controller does not oscillate between Applying and Applied.
+The controller tests assert that a stable Applied request produces no
+additional status writes or duplicate logical events.
