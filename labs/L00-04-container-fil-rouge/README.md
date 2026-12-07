@@ -142,5 +142,7 @@ docker rm -f d2-app 2>/dev/null; docker rmi d2-app:local d2-app:bad 2>/dev/null 
 ## 18. GitHub-Hosted VM Validation
 **Recorded run — 2026-12-08 (authoring):** grader verified locally — empty `practice/` fails (0/5), `solution/` passes 5/5, `starter/` fails (1/5). VM run: **NOT RUN** — requires Docker (available per L00-01).
 
+**Recorded run — 2026-12-07 (WS-WIN11-HYPERV-VAGRANT): PASS — grader 5/5 PASS on commit `47f652b`.** M2i formateur host, guest `devsec` (Ubuntu 24.04, docker.io Engine 29.1.3). Full learner path in-guest: Dockerfile build (`python:3.12-slim`, `USER 10001`, HEALTHCHECK), non-root runtime evidence, `/health` endpoint, `(set -x; docker rm -f)` cleanup capture. First-run defects found+fixed: Task-4 evidence needed the literal `docker rm` command text (`set -x` pattern added); cwd-anchored paths. Substitutes for WSL2 profile per `docs/real-environment-validation.md` G3.
+
 ## Definition of Done
 Container runs as non-root, health endpoint verified, cleanup captured, grader 5/5.
