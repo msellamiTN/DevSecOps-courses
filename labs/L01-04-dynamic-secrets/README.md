@@ -1,6 +1,6 @@
 # L01-04 — Dynamic Database Secrets with TTL
 
-> **Status:** BUILDING (GitHub-hosted G2 runtime pending; G3 clean workstation matrix not run) · Practitioner · 2 hours
+> **Version française :** [README-fr.md](README-fr.md)\n>\n> **Status:** BUILDING (GitHub-hosted G2 runtime pending; G3 clean workstation matrix not run) · Practitioner · 2 hours
 
 ## 1. Business Scenario
 
