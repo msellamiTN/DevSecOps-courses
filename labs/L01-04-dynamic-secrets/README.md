@@ -1,6 +1,8 @@
 # L01-04 — Dynamic Database Secrets with TTL
 
-> **Version française :** [README-fr.md](README-fr.md)\n>\n> **Status:** BUILDING (GitHub-hosted G2 runtime pending; G3 clean workstation matrix not run) · Practitioner · 2 hours
+> **Version française :** [README-fr.md](README-fr.md)
+>
+> **Status:** BUILDING (GitHub-hosted G2 runtime pending; G3 clean workstation matrix not run) · Practitioner · 2 hours
 
 ## 1. Business Scenario
 
@@ -181,7 +183,7 @@ summary={
   "password_persisted": False
 }
 Path("labs/L01-04-dynamic-secrets/practice/dynamic-creds-summary.json").write_text(
-    json.dumps(summary, indent=2) + "\\n"
+    json.dumps(summary, indent=2) + "\n"
 )
 PY
 ```
