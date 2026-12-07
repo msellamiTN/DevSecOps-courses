@@ -37,6 +37,11 @@ class WorkflowPolicyTests(unittest.TestCase):
         doc["jobs"]["validate"]["permissions"] = {"contents": "write"}
         self.assertIn("PERM-003", {x["code"] for x in validate_workflow(doc, POLICY)})
 
+    def test_top_level_write_permission_is_rejected(self):
+        doc = self.load_fixture("secure-pipeline.yml")
+        doc["permissions"] = {"contents": "write"}
+        self.assertIn("PERM-003", {x["code"] for x in validate_workflow(doc, POLICY)})
+
     def test_secret_interpolation_in_run_is_rejected(self):
         doc = self.load_fixture("secure-pipeline.yml")
         doc["jobs"]["validate"]["steps"][1]["run"] = 'echo "${{ secrets.TOKEN }}"'
