@@ -1,55 +1,94 @@
 # L03-03 — Dynamic Application Security Testing with OWASP ZAP
 
-**Status: BUILDING** · Suggested duration: 120 minutes.
+> **Status:** BUILDING (CI passed; clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop VM validation not run) · Practitioner · 120 minutes
 
-## Objective
+## 1. Business Scenario
+SecureBank needs runtime security feedback against its transaction API before release. Testing must be isolated, authorized and repeatable.
 
-Run a passive baseline assessment against a deliberately vulnerable local API, interpret findings, fix a security header and verify the change.
+## 2. Mission
+Start the intentionally vulnerable local API, run a passive ZAP baseline, interpret and remediate findings, then prove the retest and cleanup.
 
-## Safety contract — mandatory
+## 3. Learning Objectives
+- Explain DAST coverage and passive-scan limitations.
+- Isolate a vulnerable target to loopback.
+- Run a pinned ZAP baseline and interpret alerts.
+- Remediate a response-header issue and verify the change safely.
 
-The only permitted target is the local SecureBank training API started by this lab. Bind the application to `127.0.0.1`. ZAP must run in the same isolated local network or use the documented host gateway. Do not substitute a public URL, client endpoint or production host. Do not run active attack scans unless the instructor explicitly authorizes the isolated disposable target.
+## 4. Architecture and Trust Boundaries
+```mermaid
+flowchart LR
+  App[SecureBank vulnerable API :8088] -->|loopback only| ZAP[OWASP ZAP passive baseline]
+  ZAP --> Report[JSON / HTML report]
+  Report --> Gate[Finding policy]
+  Gate -->|block / investigate| Dev[Remediation]
+  Dev --> App
+```
+The only target is the disposable local SecureBank application. ZAP and the application must share a controlled network path; no public, client or production endpoint is permitted.
 
-## Start the target
+## 5. Prerequisites
+Python 3.12+, Docker Engine or Docker Desktop, pinned ZAP stable image digest documented below, curl, and permission to bind localhost port 8088. Active scanning is out of scope.
 
+## 6. Starter Environment
+- `app/vulnerable_server.py`: intentionally vulnerable API bound to `127.0.0.1:8088`.
+- Create a local `reports/` directory.
+- The app is a synthetic training fixture, never a production template.
+
+## 7. LEARN — Context
+DAST observes a running application from the outside. A passive baseline identifies selected issues but cannot prove absence of vulnerabilities or replace code review, SAST, SCA or manual validation.
+
+## 8. BUILD — Implementation
+Start the app:
 ```bash
 python labs/L03-03-dast-zap/app/vulnerable_server.py
-```
-
-The server binds to loopback on port 8088. Confirm locally:
-
-```bash
 curl -i http://127.0.0.1:8088/health
 ```
-
-The app is intentionally unsafe and is not a production template. It exposes a reflected input route and omits security headers.
-
-## Run ZAP baseline
-
-The GitHub-hosted Linux reference workflow pins the official ZAP stable image to the Linux AMD64 manifest digest:
-
+The CI reference pins ZAP stable to Linux AMD64 manifest digest `sha256:5ca82326d46caeb263d64ace43af453219ba1c86375017d079b315680e24e2d7`. On Linux:
 ```bash
 docker pull zaproxy/zap-stable@sha256:5ca82326d46caeb263d64ace43af453219ba1c86375017d079b315680e24e2d7
-docker run --rm --network host -v "$PWD/reports:/zap/wrk:rw" \
-  zaproxy/zap-stable@sha256:5ca82326d46caeb263d64ace43af453219ba1c86375017d079b315680e24e2d7 \
-  zap-baseline.py -t http://127.0.0.1:8088 -J zap-report.json -I
+docker run --rm --network host -v "$PWD/reports:/zap/wrk:rw" zaproxy/zap-stable@sha256:5ca82326d46caeb263d64ace43af453219ba1c86375017d079b315680e24e2d7 zap-baseline.py -t http://127.0.0.1:8088 -J zap-report.json -I
 ```
+For Docker Desktop, do not assume Linux `--network host` semantics. Use an isolated Docker network or documented host gateway, verify connectivity, and retain the loopback-only target restriction.
 
-The CI run uses the same immutable image, starts the supplied API on loopback, performs the passive baseline scan, validates the JSON report and sends it through the common fail-closed finding gate. The `-I` option ignores warning-only results; the policy gate still blocks Critical, High and unknown/missing risk levels. The workflow does not run active scans.
+## 9. VALIDATE — Evidence
+Capture ZAP image digest/version, target URL, UTC time, report, policy decision and SHA-256. Confirm that only the local fixture was contacted. Review alert risk, confidence, evidence and affected route. The common gate blocks Critical, High and unknown/missing severity.
 
-For Docker Desktop, do not assume `--network host` provides the same host-loopback behavior as Linux. Use a documented host gateway or a dedicated isolated Docker network, validate connectivity first, and retain the loopback-only target restriction.
+## 10. BREAK — Controlled Failure
+Remove the intended response header or reintroduce an unsafe response behavior. The passive baseline should surface the configured observable issue. Do not run active scans or change the target boundary.
 
-## Verify and remediate
+## 11. FIX — Diagnosis and Remediation
+Inspect the exact response and alert evidence, identify the missing control, update the fixture, rerun the passive baseline and compare before/after results. Confirm the target still binds only to loopback.
 
-- Inspect alert name, risk, confidence, evidence and affected URL.
-- Confirm whether the alert maps to a stated security requirement.
-- Add appropriate response headers and contextual output encoding.
-- Rerun the baseline scan and compare reports; document alerts that remain and why.
+## 12. EXPLAIN — Engineering Reasoning
+Explain why passive scanning is not exhaustive, why an alert needs validation, why a clean report is not proof of security, and why network isolation differs between Linux Docker Engine and Docker Desktop.
 
-## Challenge
+## 13. CHALLENGE — Independent Engineering
+Produce a retest report with scanner image digest, target, date, findings before/after, remediation commit, report hashes, residual findings and explicit proof that no external target was scanned.
 
-Create a short retest report with scanner version/image digest, target URL, date, findings before/after, remediation commit and evidence hash.
+## 14. SOLUTION — Reference Implementation
+The reference application is `app/vulnerable_server.py`; the instructor remediation adds appropriate security headers and contextual output encoding. Learners must complete the independent challenge before consulting the fix.
 
-## Cleanup
+## 15. CLEANUP
+Stop the API with Ctrl+C, remove the ZAP container and temporary reports after sanitizing evidence, and confirm port 8088 is no longer listening.
 
-Stop the Python server with Ctrl+C. Remove the temporary report after extracting sanitized evidence. Confirm port 8088 is no longer listening.
+## 16. Evidence Checklist
+- [ ] Exact commit, OS/build and Docker/ZAP versions recorded.
+- [ ] Application bind address verified as 127.0.0.1.
+- [ ] ZAP image digest and target URL recorded.
+- [ ] Passive scan report and policy decision captured.
+- [ ] Controlled failure, remediation and retest documented.
+- [ ] No external target was scanned.
+- [ ] Port/container cleanup verified and evidence hashed.
+
+## 17. Troubleshooting
+| Symptom | Evidence | Likely cause | Fix / prevention |
+|---|---|---|---|
+| ZAP cannot reach target | Container logs and curl output | Docker Desktop host-loopback mismatch | Use isolated network/host gateway and test reachability |
+| Port 8088 occupied | Listener/process output | Stale server process | Stop the prior process; do not bind publicly |
+| Empty report | ZAP log and target health | Wrong target path or app not ready | Check /health before scanning |
+| Unexpected high-risk finding | Alert evidence and policy JSON | Real fixture behavior or scanner change | Validate manually; do not weaken policy blindly |
+
+## 18. Real VM Validation
+**Current gate: NOT RUN on clean Ubuntu 24.04 VM and Windows 11 + WSL2 + Docker Desktop snapshot.** Run the complete learner path on both snapshots, prove loopback-only binding, Docker Desktop network reachability, passive scan, positive/negative finding gate, remediation, retest, port/container cleanup and hashed evidence. Do not claim Windows/WSL2 coverage from a Windows runner that did not execute WSL2 and Docker Desktop.
+
+## Definition of Done
+The passive scan is safely scoped, findings are interpreted and remediated, the retest is reproducible, external targets remain untouched and cleanup is verified.
