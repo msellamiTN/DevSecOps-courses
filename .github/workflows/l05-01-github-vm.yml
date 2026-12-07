@@ -80,7 +80,7 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          python3 -m unittest tests.test_module05_workflow_policy -v
+          python3 -m unittest discover -s tests -p 'test_module05*.py' -v
           {
             echo "lab_id=L05-01"
             echo "commit=$GITHUB_SHA"
