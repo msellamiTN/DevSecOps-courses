@@ -167,6 +167,12 @@ jobs:
           python -m unittest discover -s tests -p 'test_module03*.py' -v
           python -m py_compile scripts/module-05/workflow_policy.py scripts/module_05/workflow_policy.py
           python -m unittest discover -s tests -p 'test_module05*.py' -v
+          for workflow in .github/workflows/*.yml; do
+            python scripts/module-05/workflow_policy.py \
+              --workflow "$workflow" \
+              --policy labs/L05-01-secure-pipeline/policy/workflow-security-policy.json
+          done
+
           if git ls-files | grep -E '(^|/)(\.env$|\.app-credentials/|.*\.pem$|.*\.key$)'; then
             echo "Potential secret-bearing file is tracked." >&2
             exit 1
