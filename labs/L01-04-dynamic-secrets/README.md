@@ -202,7 +202,7 @@ DB_ROOT_PASSWORD="$(cat labs/L01-04-dynamic-secrets/.postgres-root-password)"
 ```bash
 cd labs/module-01-vault
 set -a; . ./.env; set +a
-docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault lease revoke "$LEASE_ID"
+docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault lease revoke -sync "$LEASE_ID"
 cd ../..
 
 # Expected: authentication fails because PostgreSQL no longer has the role.
