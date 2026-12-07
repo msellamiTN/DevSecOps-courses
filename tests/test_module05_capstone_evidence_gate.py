@@ -80,6 +80,21 @@ class CapstoneEvidenceGateTests(unittest.TestCase):
         codes = {item["code"] for item in validate_manifest(self.manifest, self.root)}
         self.assertIn("SOURCE-003", codes)
 
+    def test_signature_identity_is_required(self):
+        self.manifest["controls"]["signature"].pop("signer_identity")
+        codes = {item["code"] for item in validate_manifest(self.manifest, self.root)}
+        self.assertIn("SIGNATURE-001", codes)
+
+    def test_deployment_must_bind_exact_image_digest(self):
+        self.manifest["controls"]["deployment"]["image_digest"] = "sha256:" + "c" * 64
+        codes = {item["code"] for item in validate_manifest(self.manifest, self.root)}
+        self.assertIn("DEPLOYMENT-001", codes)
+
+    def test_dast_must_test_promoted_digest(self):
+        self.manifest["controls"]["dast"]["tested_artifact_digest"] = "sha256:" + "c" * 64
+        codes = {item["code"] for item in validate_manifest(self.manifest, self.root)}
+        self.assertIn("DAST-001", codes)
+
     def test_expired_exception_is_rejected(self):
         self.manifest["controls"]["dast"]["status"] = "EXCEPTION"
         self.manifest["controls"]["dast"]["exception"] = {
