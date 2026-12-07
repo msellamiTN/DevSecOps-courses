@@ -2,7 +2,7 @@
 
 ## Required structure
 
-```text
+~~~text
 lab-XX/
 ├── README.md
 ├── starter/
@@ -11,7 +11,7 @@ lab-XX/
 ├── validation/
 ├── challenge/
 └── solution/
-```
+~~~
 
 ## Required learner-facing sections
 
@@ -32,6 +32,7 @@ lab-XX/
 15. CLEANUP
 16. Evidence Checklist
 17. Troubleshooting
+18. Real VM Validation — platform, exact commit, VM profile, execution evidence and cleanup result
 
 ## Troubleshooting contract
 
@@ -48,10 +49,15 @@ lab-XX/
 - Security findings must be explained with severity, exploitability, applicability, remediation and residual risk.
 - Dynamic vulnerability feeds must not be used as the sole basis for deterministic expected CVE counts.
 - Every lab must declare its status: SCAFFOLD, BUILDING, VALIDATED or READY.
+- CI and VM results must be reported separately. A CI pass is not a VM pass.
+- VALIDATED requires the declared clean-VM and operational gates with retained, sanitized evidence.
+- If a VM is unavailable, record BLOCKED/NOT RUN and continue independent work; never fabricate evidence.
 
 ## Lab status
 
 - **SCAFFOLD:** specification exists; execution incomplete.
 - **BUILDING:** implementation and tests are in progress.
-- **VALIDATED:** executable implementation and automated checks pass in the documented environment.
-- **READY:** learner, instructor, security, Break/Fix, Challenge, cleanup and release gates pass.
+- **VALIDATED:** executable implementation, automated checks, documented clean-VM execution and operational checks pass in the declared environment.
+- **READY:** learner, instructor, security, Break/Fix, Challenge, cleanup, VM platform matrix and release gates pass.
+
+See [Real Environment and VM Validation Protocol](real-environment-validation.md) for mandatory execution gates and evidence requirements.
