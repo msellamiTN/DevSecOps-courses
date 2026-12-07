@@ -2,3 +2,6 @@
 practice/dynamic-creds.json
 practice/.env
 practice/*.secret
+
+# Local PostgreSQL bootstrap credential.
+.postgres-root-password
