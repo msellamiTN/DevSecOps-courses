@@ -54,7 +54,37 @@ jobs:
           namespace=supply-chain-system
           receiver=system:serviceaccount:${namespace}:promotion-effect-receiver
           tmp="$(mktemp -d)"
-          trap 'kubectl delete deployment promotion-admission-probe -n "$namespace" --ignore-not-found=true --wait=false >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
+          trap 'kubectl delete deployment promotion-admission-probe -n "$namespace" --ignore-not-found=true --wait=false >/dev/null 2>&1 || true; kubectl delete rolebinding promotion-test-direct-writer -n "$namespace" --ignore-not-found=true >/dev/null 2>&1 || true; kubectl delete role promotion-test-direct-writer -n "$namespace" --ignore-not-found=true >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
+
+          # Give a non-receiver identity enough RBAC to reach admission, without granting it promotion identity.
+          cat > "$tmp/direct-writer-rbac.yaml" <<'YAML'
+          apiVersion: rbac.authorization.k8s.io/v1
+          kind: Role
+          metadata:
+            name: promotion-test-direct-writer
+            namespace: supply-chain-system
+          rules:
+            - apiGroups: ["apps"]
+              resources: ["deployments"]
+              verbs: ["create", "patch"]
+            - apiGroups: ["apps"]
+              resources: ["deployments/scale"]
+              verbs: ["patch"]
+          ---
+          apiVersion: rbac.authorization.k8s.io/v1
+          kind: RoleBinding
+          metadata:
+            name: promotion-test-direct-writer
+            namespace: supply-chain-system
+          subjects:
+            - kind: User
+              name: direct-writer
+          roleRef:
+            apiGroup: rbac.authorization.k8s.io
+            kind: Role
+            name: promotion-test-direct-writer
+          YAML
+          kubectl apply -f "$tmp/direct-writer-rbac.yaml"
 
           cat > "$tmp/valid.yaml" <<'YAML'
           apiVersion: apps/v1
@@ -101,23 +131,23 @@ jobs:
 
           # An ordinary authenticated caller must not mutate a protected Deployment.
           expect_reject "Only the dedicated promotion effect receiver" \
-            kubectl create --dry-run=server -f "$tmp/valid.yaml"
+            kubectl --as=direct-writer create -f "$tmp/valid.yaml"
 
           # Missing identity metadata is rejected even for the authorized receiver.
           grep -v 'idempotency-key:' "$tmp/valid.yaml" > "$tmp/missing-identity.yaml"
           expect_reject "complete Data2AI promotion identity" \
-            kubectl --as="$receiver" create --dry-run=server -f "$tmp/missing-identity.yaml"
+            kubectl --as="$receiver" create -f "$tmp/missing-identity.yaml"
 
           # Mutable image tags and artifact-digest mismatches are both rejected.
           sed 's#registry.example.invalid/securebank-api@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#registry.example.invalid/securebank-api:latest#' \
             "$tmp/valid.yaml" > "$tmp/tagged-image.yaml"
           expect_reject "pinned by SHA-256 digest" \
-            kubectl --as="$receiver" create --dry-run=server -f "$tmp/tagged-image.yaml"
+            kubectl --as="$receiver" create -f "$tmp/tagged-image.yaml"
 
           sed 's#@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#@sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc#' \
             "$tmp/valid.yaml" > "$tmp/mismatched-digest.yaml"
           expect_reject "match the promoted artifact digest" \
-            kubectl --as="$receiver" create --dry-run=server -f "$tmp/mismatched-digest.yaml"
+            kubectl --as="$receiver" create -f "$tmp/mismatched-digest.yaml"
 
           # A fully bound receiver request must be admitted and persisted.
           kubectl --as="$receiver" create -f "$tmp/valid.yaml"
@@ -130,7 +160,7 @@ jobs:
 
           # RBAC permits the parent patch verb; the dedicated scale admission policy denies the effect.
           expect_reject "Scaling Deployments is disabled" \
-            kubectl scale deployment promotion-admission-probe -n "$namespace" --replicas=1
+            kubectl --as=direct-writer scale deployment promotion-admission-probe -n "$namespace" --replicas=1
 
           echo "RESULT: KIND REAL API ADMISSION ALLOW/DENY SCENARIOS PASS"
 
