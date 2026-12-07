@@ -10,6 +10,10 @@ SecureBank is preparing a transaction API release. Engineering must demonstrate 
 
 Integrate Modules 01–04 and the Module 05 policy/evidence controls into one fail-closed release decision. Produce a verifiable evidence pack from protected source revision to deployed image digest. Reject any missing, stale, revoked, replayed, mismatched or unauthenticated evidence.
 
+> **You will produce:** `practice/evidence/` (13 control-evidence files), `practice/capstone-manifest.json` (bound to one artifact digest), `practice/validation-evidence.txt` (gate output).
+
+> **Depends on:** every prior lab — this is the integration gate. Source revision, image digest, SBOM hashes, signature and provenance must all resolve to *one* immutable artifact.
+
 ## 3. Learning Objectives
 
 By the end of the capstone, learners can:
@@ -78,40 +82,102 @@ The release gate must fail closed when any required identity, digest, expiry, re
 
 ## 8. BUILD — Integrated Implementation
 
-Execute the release path in this order:
-
-1. Start from a protected source commit and record its full SHA.
-2. Run unit tests and SAST; prove the vulnerable fixture is detected and the fixed fixture passes.
-3. Run dependency SCA; prove the vulnerable dependency fixture fails and the patched baseline passes.
-4. Build a minimal non-root container and verify its runtime identity.
-5. Scan image and IaC; classify findings and document approved exceptions.
-6. Generate CycloneDX and SPDX SBOMs for the same immutable image digest.
-7. Apply vulnerability/license policy and validate the exact VEX approval scope.
-8. Sign the exact artifact and produce provenance bound to the source revision and trusted build workflow.
-9. Independently verify signer identity, issuer, provenance subject digest, source revision, workflow identity and SBOM policy.
-10. Submit the promotion request through the PostgreSQL fencing gateway and effect receiver.
-11. Verify Kubernetes admission accepts the receiver's valid digest-pinned Deployment and rejects unauthorized, mutable-image, digest-mismatch, lower-fence and scale requests.
-12. Run DAST only against the ephemeral capstone target, remediate and retest.
-13. Archive sanitized evidence and issue the release decision.
-
 Do not bypass a gate to make the pipeline green. If a dependency or external service is unavailable, record BLOCKED with evidence.
 
-## 9. VALIDATE — Automated Self-Check & Evidence Pack
+### Task 1 — Initialize `practice/` and record the protected source identity
 
-Initialize your practice workspace and copy the template:
+- **Working directory:** repository root
+- **Target files:** `practice/capstone-manifest.json`, `practice/evidence/source.txt` (create)
 
-~~~bash
+```bash
 git checkout -b practice/L05-02
 mkdir -p labs/L05-02-securebank-capstone/practice/evidence
 cp labs/L05-02-securebank-capstone/starter/capstone-manifest.template.json \
   labs/L05-02-securebank-capstone/practice/capstone-manifest.json
-~~~
+git rev-parse HEAD | tee labs/L05-02-securebank-capstone/practice/evidence/source.txt
+```
 
-Replace every placeholder with observed values and run the local grader:
+Record the full 40-char commit SHA — the manifest `source.revision` must match it exactly.
 
-~~~bash
-python3 labs/L05-02-securebank-capstone/validation/verify.py --target practice
-~~~
+### Task 2 — Pre-build controls: unit, SAST, SCA
+
+- **Target files:** `practice/evidence/unit-tests.txt`, `sast.txt`, `sca.txt`
+
+Run the course test suite on a pristine checkout (your filled `practice/` dirs break the grader-lifecycle invariant by design), plus the L03-01 SAST and L03-02 SCA gates:
+
+```bash
+git clone -q ~/DevSecOps-courses /tmp/pristine-repo && cd /tmp/pristine-repo
+python3 -m unittest discover -s tests 2>&1 | tail -4 | tee ~/DevSecOps-courses/labs/L05-02-securebank-capstone/practice/evidence/unit-tests.txt
+cd ~/DevSecOps-courses
+# SAST (L03-01): fixture triggers rule, practice/app.py is clean
+# SCA (L03-02): urllib3 1.25.8 -> ~20 advisories; 2.8.0 -> clean
+```
+
+Summarize each result (tool, version, before/after counts) into the three evidence files.
+
+### Task 3 — Artifact controls: container, IaC, SBOM
+
+- **Target files:** `practice/evidence/container.txt`, `iac.txt`, `sbom-risk-decision.json`
+
+Verify the hardened image's runtime identity, rescan the L02-03 remediated IaC, and rerun the L04-01 SBOM gate — all bound to one image:
+
+```bash
+docker run --rm --read-only --cap-drop ALL securebank-api:hardened-ci id 2>/dev/null || true
+cp labs/L04-01-sbom-engineering/practice/sbom-risk-decision.json \
+  labs/L05-02-securebank-capstone/practice/evidence/
+```
+
+### Task 4 — Trust controls: signature, provenance
+
+- **Target files:** `practice/evidence/signature-verify.txt`, `provenance-evidence.json`
+
+Reuse the verified outputs — never fabricate a verification that did not run:
+
+```bash
+cp labs/L04-02-cosign-signing/practice/verification-evidence.txt \
+  labs/L05-02-securebank-capstone/practice/evidence/signature-verify.txt
+cp labs/L04-03-provenance-attestations/practice/provenance-evidence.json \
+  labs/L05-02-securebank-capstone/practice/evidence/
+```
+
+### Task 5 — Promotion & runtime controls: promotion, deployment, admission, DAST
+
+- **Target files:** `practice/evidence/promotion.txt`, `deployment.txt`, `admission.txt`, `dast-zap.json`
+
+Record the L04-04 fenced request (uid + idempotency + monotonic token), the admission allow/deny matrix, and a real ZAP baseline against the running image:
+
+```bash
+docker run -d --name capstone-target --read-only --cap-drop ALL -p 8080:8080 securebank-api:hardened-ci
+docker run --rm --network host -v "$PWD/labs/L05-02-securebank-capstone/practice/evidence:/zap/wrk:rw" \
+  ghcr.io/zaproxy/zaproxy:stable \
+  zap-baseline.py -t http://localhost:8080/health -J dast-zap.json 2>&1 | tail -4
+```
+
+DAST is restricted to this ephemeral loopback target — never scan a public endpoint.
+
+### Task 6 — Cleanup, manifest, release decision
+
+- **Target files:** `practice/evidence/cleanup.txt`, `practice/capstone-manifest.json`
+
+Remove all capstone resources, write the cleanup record, then fill `capstone-manifest.json`: every `evidence_sha256` = `sha256sum` of the corresponding file; every artifact-bound control binds to `artifact.digest`; `source.repository`/`revision`, `signer_identity`, `builder_identity` and `issuer` must be internally consistent:
+
+```bash
+kind delete cluster --name l04-04 2>/dev/null; docker rm -f capstone-target
+cd labs/L05-02-securebank-capstone/practice/evidence && sha256sum * && cd -
+```
+
+## 9. VALIDATE — Automated Self-Check & Evidence Pack
+
+**Knowledge check** — answer before grading:
+1. Why does changing *one byte* of an evidence file fail the gate even when the control genuinely passed?
+2. Which two manifest fields must the `provenance` and `deployment` controls agree on for the chain to bind?
+
+Run the local grader:
+
+```bash
+python3 labs/L05-02-securebank-capstone/validation/verify.py --target practice \
+  | tee labs/L05-02-securebank-capstone/practice/validation-evidence.txt
+```
 
 Expected output:
 

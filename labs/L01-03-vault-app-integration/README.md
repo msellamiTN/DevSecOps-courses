@@ -10,6 +10,8 @@ SecureBank's transaction API needs a database credential at runtime. The platfor
 
 Run a minimal containerized application that authenticates to Vault using AppRole, retrieves a KV v2 database record at runtime, and proves that the password is not displayed in application output.
 
+> **You will produce:** `practice/app.py` (working AppRole client), `practice/app-output.txt` (run evidence with redacted secret), `practice/validation-evidence.txt` (grader output).
+
 ## 3. Learning Objectives
 
 - Explain the difference between build-time and runtime secrets.
@@ -104,10 +106,15 @@ AppRole is used here to teach machine authentication. In production, prefer an i
 
 ## 9. VALIDATE — Automated Self-Check
 
+**Knowledge check** — answer before grading:
+1. Why is a *runtime* Vault read safer than baking the secret into the image at build time?
+2. What proves in `app-output.txt` that the password was retrieved but not leaked?
+
 Run the local grader from the repository root:
 
 ```bash
-python3 labs/L01-03-vault-app-integration/validation/verify.py --target practice
+python3 labs/L01-03-vault-app-integration/validation/verify.py --target practice \
+  | tee labs/L01-03-vault-app-integration/practice/validation-evidence.txt
 ```
 
 Expected output:
@@ -121,17 +128,29 @@ LAB SCORE: 3/3 PASS
 
 ## 10. BREAK — Controlled Failure
 
-Temporarily rename the local `secret_id` file or provide an invalid SecretID in an isolated copy of the credential directory. Run the application and capture the authentication failure.
+Hide the SecretID file (do not delete it — rename so you can restore if needed):
 
-Do not print or paste the real SecretID into the terminal transcript or evidence.
+```bash
+cd labs/module-01-vault
+mv .app-credentials/secret_id .app-credentials/secret_id.bak
+docker compose --profile application run --rm \
+  -v "$PWD/../L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" app 2>&1 | tail -5; echo "exit=$?"
+```
+
+Expected: the app fails at `APPROLE_LOGIN` (missing/invalid credentials, HTTP 400/403). Do not print or paste the real SecretID into the terminal transcript or evidence.
+
+Alternative break — consume the one-use SecretID once, then run again without regenerating: the second run is rejected because the SecretID was already consumed.
 
 ## 11. FIX — Diagnosis and Remediation
 
-Restore credentials by rerunning:
+Restore credentials by rerunning (regenerates a fresh one-use SecretID):
 
 ```bash
+cd labs/module-01-vault
+mv .app-credentials/secret_id.bak .app-credentials/secret_id 2>/dev/null || true
 bash ./scripts/configure-approle.sh
-docker compose --profile application run --rm app
+docker compose --profile application run --rm \
+  -v "$PWD/../L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" app | tail -5   # expect APPROLE_LOGIN/KV_V2_READ/TOKEN_REVOKE: PASS
 ```
 
 Use the troubleshooting chain and explain whether the failure occurred before authentication, during authentication or during secret authorization.

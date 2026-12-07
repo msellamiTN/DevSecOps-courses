@@ -10,6 +10,8 @@ SecureBank has placed database and payment integration secrets in a central secr
 
 Enable KV v2, create synthetic SecureBank secrets, define a narrowly scoped ACL policy, configure an AppRole with a short-lived single-use SecretID, and prove both permitted and denied access.
 
+> **You will produce:** `practice/policy-check.txt` (least-privilege proof), `practice/approle-check.txt` (positive + negative access evidence), `practice/validation-evidence.txt` (grader output).
+
 ## 3. Learning Objectives
 
 - Explain KV v1 versus KV v2 API path differences.
@@ -103,10 +105,15 @@ A one-use SecretID is appropriate for this controlled demonstration, but its del
 
 ## 9. VALIDATE — Automated Self-Check
 
+**Knowledge check** — answer before grading:
+1. Which KV v2 path component (`data/`) must appear in the ACL policy and why?
+2. What is the difference between a *denied read* (policy) and a *missing secret* (path)?
+
 Run the local grader from the repository root:
 
 ```bash
-python3 labs/L01-02-vault-approle-policy/validation/verify.py --target practice
+python3 labs/L01-02-vault-approle-policy/validation/verify.py --target practice \
+  | tee labs/L01-02-vault-approle-policy/practice/validation-evidence.txt
 ```
 
 Expected output:
@@ -129,9 +136,16 @@ path "secret/data/securebank/db" {
 }
 ```
 
-to a deliberately incorrect path such as `secret/data/securebank/database`.
+to a deliberately incorrect path such as `secret/data/securebank/database`. Reload the policy and run the validator:
 
-Run the validator and capture the denial. Do not broaden the policy to `secret/*` as a shortcut.
+```bash
+cd labs/module-01-vault
+docker compose exec -T -e "VAULT_TOKEN=$(sed -n 's/^VAULT_DEV_ROOT_TOKEN_ID=//p' .env)" vault \
+  vault policy write app-read /vault/policies/app-read.hcl
+bash ./scripts/validate-approle.sh; echo "exit=$?"
+```
+
+Expected: the KV read step reports `permission denied` — a *policy denial*, not a missing secret. Do not broaden the policy to `secret/*` as a shortcut.
 
 ## 11. FIX — Diagnosis and Remediation
 

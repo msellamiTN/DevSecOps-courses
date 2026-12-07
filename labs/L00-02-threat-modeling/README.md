@@ -10,6 +10,8 @@ SecureBank is delivering a transaction API through source control, CI, an artifa
 
 Create a structured STRIDE threat model, connect every threat to assets and trust boundaries, calculate risk consistently, assign control owners and explain residual risk.
 
+> **You will produce:** `practice/threat-model.json` (validated STRIDE model), plus recorded gate and grader output showing accept and reject paths.
+
 ## 3. Learning Objectives
 
 - Identify assets, classifications, data flows and trust boundaries.
@@ -90,13 +92,18 @@ Risk score is `impact × likelihood`, each scored 1–5. Ratings are Low (1–4)
 
 ## 9. VALIDATE — Automated Self-Check
 
+**Knowledge check** — answer before grading:
+1. What is the difference between a *threat* and a *vulnerability* in this model?
+2. Why must every `asset_refs`/`boundary_refs` value resolve to a declared ID rather than free text?
+
 Run both the repository gate and the local lab grader against `practice/threat-model.json`:
 
 ```bash
 python3 scripts/module-00/threat_model_gate.py \
   --model labs/L00-02-threat-modeling/practice/threat-model.json
 
-python3 labs/L00-02-threat-modeling/validation/verify.py --target practice
+python3 labs/L00-02-threat-modeling/validation/verify.py --target practice \
+  | tee labs/L00-02-threat-modeling/practice/validation-evidence.txt
 ```
 
 Expected output:
@@ -118,13 +125,35 @@ python3 scripts/module-00/threat_model_gate.py \
 
 ## 10. BREAK — Controlled Failure
 
-Change a threat's asset reference to an unknown ID, change the STRIDE category to an invalid value, remove its mitigation or make the risk score inconsistent. The validator must reject the model.
+Work on a **copy** so your real model stays intact:
+
+```bash
+cp labs/L00-02-threat-modeling/practice/threat-model.json /tmp/broken-model.json
+```
+
+Then introduce exactly one defect in `/tmp/broken-model.json` and re-run the gate:
+
+```bash
+# Option 1 — change a threat's asset_refs entry to "A999" (unknown asset)
+# Option 2 — change a stride_category value to "Malware" (outside STRIDE)
+# Option 3 — set risk_score so it no longer equals impact * likelihood
+
+python3 scripts/module-00/threat_model_gate.py --model /tmp/broken-model.json; echo "exit=$?"
+```
+
+Expected: the gate prints the specific rejection reason and `exit=1`. Try each defect independently — one break at a time teaches more than three at once.
 
 ## 11. FIX — Diagnosis
 
 **SYMPTOM → EVIDENCE → DIAGNOSIS → ROOT CAUSE → FIX → VALIDATION → PREVENTION**
 
-Correct the asset/boundary references, use a valid STRIDE category, add an actionable mitigation and recalculate the score/rating. Rerun the validator.
+Correct the defect in `/tmp/broken-model.json` (restore the real asset ID, valid STRIDE category, or consistent `impact * likelihood = risk_score`), then re-run:
+
+```bash
+python3 scripts/module-00/threat_model_gate.py --model /tmp/broken-model.json   # expect: PASS
+python3 scripts/module-00/threat_model_gate.py \
+  --model labs/L00-02-threat-modeling/practice/threat-model.json             # your real model still passes
+```
 
 ## 12. EXPLAIN — Engineering Reasoning
 

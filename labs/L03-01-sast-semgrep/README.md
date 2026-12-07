@@ -8,6 +8,10 @@ SecureBank's transaction API is reviewed before release. The team needs repeatab
 ## 2. Mission
 Detect unsafe source patterns, explain the data flow, remediate them and prove that the fixed implementation no longer triggers the training rules.
 
+> **You will produce:** `practice/app.py` (remediated, escaped output), `practice/python-security.yml` (>= 2 rules), `practice/validation-evidence.txt` (grader output).
+
+> **Depends on:** none (first lab). Feeds: the same SAST gate runs in CI and in the L05-01 pipeline policy.
+
 ## 3. Learning Objectives
 - Explain SAST scope, source/sink and rule confidence.
 - Run Semgrep against positive and negative fixtures.
@@ -91,10 +95,15 @@ semgrep scan --config labs/L03-01-sast-semgrep/practice/python-security.yml labs
 
 ## 9. VALIDATE — Automated Self-Check
 
+**Knowledge check** — answer before grading:
+1. Why does `html.escape(...)` inside the f-string satisfy the rule while a bare `{name}` does not?
+2. What distinguishes a *finding* from an *exploitable vulnerability* in SAST?
+
 Run the local grader against `practice/`:
 
 ```bash
-python3 labs/L03-01-sast-semgrep/validation/verify.py --target practice
+python3 labs/L03-01-sast-semgrep/validation/verify.py --target practice \
+  | tee labs/L03-01-sast-semgrep/practice/validation-evidence.txt
 ```
 
 Expected output:
@@ -108,10 +117,27 @@ LAB SCORE: 2/2 PASS
 Also verify the baseline CI fixtures: `fixtures/vulnerable_app.py` triggers `d2ai.python.unsafe-html-interpolation` and `fixtures/fixed_app.py` returns zero findings.
 
 ## 10. BREAK — Controlled Failure
-Temporarily weaken or disable the rule, or introduce a second unsafe sink. Demonstrate that the expected detection changes. Do not alter the baseline evidence.
+
+Introduce a second unsafe sink in a copy of your remediated file, then rescan — the finding must reappear:
+
+```bash
+cp labs/L03-01-sast-semgrep/practice/app.py /tmp/app-broken.py
+# reintroduce a raw interpolation, e.g. change escape(...) output back to {name}
+sed -i 's/{html\.escape(/{/g' /tmp/app-broken.py 2>/dev/null || true
+~/venvs/semgrep-lab/bin/semgrep --config labs/L03-01-sast-semgrep/rules /tmp/app-broken.py 2>/dev/null || \
+  python3 -m semgrep --config labs/L03-01-sast-semgrep/rules /tmp/app-broken.py
+```
+
+Expected: `python.unsafe-html-interpolation` fires again on the unescaped path. Do not alter the baseline evidence — work on the `/tmp` copy.
 
 ## 11. FIX — Diagnosis and Remediation
-Use **SYMPTOM → EVIDENCE → DIAGNOSIS → ROOT CAUSE → FIX → VALIDATION → PREVENTION**. Correct the unsafe data flow (for example, contextual output encoding or parameterized data access), then rerun both fixtures.
+
+Use **SYMPTOM → EVIDENCE → DIAGNOSIS → ROOT CAUSE → FIX → VALIDATION → PREVENTION**. Correct the unsafe data flow (contextual output encoding via `html.escape`, or parameterized access), then rerun both fixtures and your practice scan:
+
+```bash
+python3 -m semgrep --config labs/L03-01-sast-semgrep/rules /tmp/app-broken.py   # fixed copy: 0 findings
+python3 labs/L03-01-sast-semgrep/validation/verify.py --target practice        # your practice/ still passes
+```
 
 ## 12. EXPLAIN — Engineering Reasoning
 Explain what the rule detects, what it misses, how attacker-controlled input reaches a sink, why a finding may be false-positive, and why a clean scan is not proof of security.

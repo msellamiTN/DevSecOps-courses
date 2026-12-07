@@ -10,6 +10,10 @@ SecureBank promotes a signed container artifact into Kubernetes. A controller mu
 
 Deploy the Data2AI PromotionRequest CRD, controller/receiver RBAC and ValidatingAdmissionPolicies to a disposable Kind cluster. Prove that only the dedicated effect receiver can apply a correctly bound, digest-pinned Deployment and that invalid or unauthorized writes are rejected.
 
+> **You will produce:** `practice/deployment-probe.yaml` (fenced, digest-pinned Deployment), `practice/validation-evidence.txt`, plus live allow/deny output (receiver vs direct-writer vs scale).
+
+> **Depends on:** L04-01→L04-03 (artifact digest, signature, provenance). Feeds: the admission + fencing model is the enforcement half of the L05-02 capstone promotion path.
+
 ## 3. Learning Objectives
 
 - Explain the boundary between promotion orchestration and effect execution.
@@ -101,7 +105,8 @@ Wait for Kubernetes 1.30 CEL type-check completion through `status.typeChecking`
 ### Task 3 — Verify `practice/deployment-probe.yaml` locally before cluster apply
 
 ```bash
-python3 labs/L04-04-kubernetes-promotion-admission/validation/verify.py --target practice
+python3 labs/L04-04-kubernetes-promotion-admission/validation/verify.py --target practice \
+  | tee labs/L04-04-kubernetes-promotion-admission/practice/validation-evidence.txt
 ```
 
 Expected output:
@@ -151,6 +156,9 @@ kubectl auth can-i create deployments --as=direct-writer -n $ns          # must 
 kubectl apply -f labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml --as=$rcv   # ALLOWED
 ```
 
+??? tip "Hint — `apply` returning `unchanged` sends no admission request"
+    If the second `apply` of an identical object prints `unchanged`, no UPDATE reached the API server — it proves nothing. Change a field (e.g. bump `fencing-token`) to force a real request before interpreting a result.
+
 Then prove the denials (a no-op `apply` sends no request — change a field to force a real UPDATE):
 
 ```bash
@@ -175,6 +183,10 @@ kubectl delete rolebinding promotion-test-direct-writer -n $ns
 kubectl delete role promotion-test-direct-writer -n $ns
 kind delete cluster --name l04-04
 ```
+
+**Knowledge check** — answer before grading:
+1. Why does the *receiver* get `deployments` create/patch but not `deployments/scale`, and which layer (RBAC vs VAP) stops each?
+2. What makes the fencing token "monotonic" and why must it never decrease?
 
 ## 9. VALIDATE — GitHub-hosted VM evidence
 
@@ -205,7 +217,24 @@ This closes an important integration gap: separate PostgreSQL unit/integration t
 
 ## 11. BREAK — Controlled Failure
 
-Use the workflow's negative fixtures as controlled failures. Do not weaken the policy to make a request pass. Modify only the temporary Kind environment and verify the expected rejection reason.
+In a **disposable copy** of the probe manifest, break one invariant at a time and send it as the *receiver* — each must be denied by VAP even though the identity is correct:
+
+```bash
+ns=supply-chain-system; rcv=system:serviceaccount:${ns}:promotion-effect-receiver
+cp labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml /tmp/probe.yaml
+
+# Break A — mutable image tag (no digest pin):
+sed 's#@sha256:[a-f0-9]*#:latest#' /tmp/probe.yaml | kubectl apply -f - --as=$rcv   # DENY: image must be pinned
+# Break B — missing annotation block:
+grep -v "supplychain.data2ai.io" /tmp/probe.yaml | kubectl apply -f - --as=$rcv  # DENY: missing fencing annotations
+# Break C — artifact-digest mismatch (annotation != image digest):
+sed 's/928e3b6b[0-9a-f]*/ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff/' /tmp/probe.yaml \
+  | kubectl apply -f - --as=$rcv                                                 # DENY: digest must match
+# Break D — direct writer identity (already shown in Task 4): RBAC-allowed but VAP-denied
+kubectl apply -f /tmp/probe.yaml --as=direct-writer                              # DENY: not the receiver
+```
+
+Do not weaken the policy to make a request pass — modify only the request, and record the exact `message:` the VAP returns.
 
 ## 12. FIX — Diagnosis
 

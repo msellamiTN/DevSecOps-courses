@@ -8,6 +8,10 @@ SecureBank needs an inventory of the exact container artifact being released and
 ## 2. Mission
 Generate CycloneDX and SPDX SBOMs for one immutable image, validate structure and hashes, run the vulnerability/license gate, and exercise the narrowly scoped VEX governance example.
 
+> **You will produce:** `practice/securebank.cdx.json`, `practice/securebank.spdx.json`, `practice/sbom.sha256`, `practice/trivy-vulns.json`, `practice/sbom-risk-decision.json`, `practice/validation-evidence.txt`.
+
+> **Depends on:** L02-02 (`securebank-api:hardened-ci` image). Feeds: these SBOMs are the artifact evidence L04-02 signs, L04-03 attests, and L05-02 binds in the capstone manifest.
+
 ## 3. Learning Objectives
 - Explain SBOM purpose, scope and limitations.
 - Generate CycloneDX and SPDX for the same artifact.
@@ -78,6 +82,7 @@ python3 scripts/module-04/sbom_validate.py \
   --hashes labs/L04-01-sbom-engineering/practice/sbom.sha256
 
 trivy image --scanners vuln --format json --output labs/L04-01-sbom-engineering/practice/trivy-vulns.json securebank-api:hardened-ci
+
 python3 scripts/module-04/sbom_risk_gate.py \
   --cyclonedx labs/L04-01-sbom-engineering/practice/securebank.cdx.json \
   --vulnerabilities labs/L04-01-sbom-engineering/practice/trivy-vulns.json \
@@ -85,10 +90,18 @@ python3 scripts/module-04/sbom_risk_gate.py \
   --output labs/L04-01-sbom-engineering/practice/sbom-risk-decision.json || true
 ```
 
+??? tip "Hint — `sbom_risk_gate.py` REJECTs on a clean build"
+    A fresh Debian base legitimately carries HIGH CVEs plus GPL-3.0 license flags — REJECT is the *correct* fail-closed outcome, not a bug in your SBOM. The grader only requires the decision file to exist and record the evaluation.
+
 ## 9. VALIDATE — Automated Self-Check
 
+**Knowledge check** — answer before grading:
+1. Why must the CycloneDX and SPDX documents describe the *same immutable digest*, not just the same tag?
+2. The risk gate returned `REJECT` on a clean build — what policy inputs drive that outcome besides CVEs?
+
 ```bash
-python3 labs/L04-01-sbom-engineering/validation/verify.py --target practice
+python3 labs/L04-01-sbom-engineering/validation/verify.py --target practice \
+  | tee labs/L04-01-sbom-engineering/practice/validation-evidence.txt
 ```
 
 Expected output:
@@ -102,10 +115,39 @@ LAB SCORE: 2/2 PASS
 Record image ID/digest, Trivy version/database timestamp, SBOM document identity, package/component counts, hashes and validator result. HIGH/CRITICAL and UNKNOWN/missing severity reject; configured denied licenses reject; unknown license metadata follows the explicit example policy.
 
 ## 10. BREAK — Controlled Failure
-Modify one SBOM package record without updating its hash manifest; validation must fail. Separately inject a synthetic HIGH/UNKNOWN finding or denied license into a test fixture; the risk gate must reject it.
+
+**Break A — stale hash sidecar.** Modify one SBOM record without regenerating `sbom.sha256`:
+
+```bash
+cp labs/L04-01-sbom-engineering/practice/securebank.cdx.json /tmp/cdx-tampered.json
+python3 - <<'PYEOF'
+import json
+d=json.load(open("/tmp/cdx-tampered.json"))
+d["components"][0]["name"]="tampered-name"
+json.dump(d,open("/tmp/cdx-tampered.json","w"))
+PYEOF
+python3 scripts/module-04/sbom_validate.py --cyclonedx /tmp/cdx-tampered.json \
+  --spdx labs/L04-01-sbom-engineering/practice/securebank.spdx.json \
+  --hashes labs/L04-01-sbom-engineering/practice/sbom.sha256; echo "exit=$?"
+```
+
+Expected: `FAIL` — hash mismatch proves the sidecar is bound to exact bytes.
+
+**Break B — policy rejection.** Inject a synthetic HIGH finding or denied license into a copy of `trivy-vulns.json` and rerun `sbom_risk_gate.py` — the gate must still `REJECT`. Do not edit the real scanner output and present it as authentic.
 
 ## 11. FIX — Diagnosis and Remediation
-Regenerate the SBOM from the exact image, regenerate hashes and rerun validation. For vulnerability findings, update/rebuild the artifact or document a policy-approved exception; never edit scanner output to pretend a vulnerability was fixed.
+
+Regenerate the SBOM from the exact image, regenerate hashes and rerun validation:
+
+```bash
+trivy image --format cyclonedx --output labs/L04-01-sbom-engineering/practice/securebank.cdx.json securebank-api:hardened-ci
+(cd labs/L04-01-sbom-engineering/practice && sha256sum securebank.cdx.json securebank.spdx.json > sbom.sha256)
+python3 scripts/module-04/sbom_validate.py --cyclonedx labs/L04-01-sbom-engineering/practice/securebank.cdx.json \
+  --spdx labs/L04-01-sbom-engineering/practice/securebank.spdx.json \
+  --hashes labs/L04-01-sbom-engineering/practice/sbom.sha256   # expect PASS
+```
+
+For vulnerability findings, update/rebuild the artifact or document a policy-approved exception; never edit scanner output to pretend a vulnerability was fixed.
 
 ## 12. EXPLAIN — Engineering Reasoning
 Explain the difference between hash consistency and authenticity, inventory and completeness, vulnerability detection and exploitability, and policy warning versus rejection. Explain why the example license list is not legal advice.

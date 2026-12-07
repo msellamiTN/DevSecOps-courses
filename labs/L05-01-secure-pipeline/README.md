@@ -10,6 +10,10 @@ SecureBank has a GitHub Actions pipeline that builds and tests a transaction API
 
 Review the starter workflow, run the policy validator, remediate every violation and demonstrate that the validator rejects deliberately weakened variants.
 
+> **You will produce:** `practice/secure-pipeline.yml` (compliant workflow), `practice/validation-evidence.txt`, plus before/after `workflow_policy.py` JSON reports.
+
+> **Depends on:** none directly; the policy it enforces wraps every module's checks. Feeds: this workflow is the CI contract the L05-02 capstone references.
+
 ## 3. Learning Objectives
 
 - Scope GitHub Actions token permissions to the minimum required.
@@ -80,10 +84,15 @@ python3 scripts/module-05/workflow_policy.py \
 
 ## 9. VALIDATE — Automated Self-Check
 
+**Knowledge check** — answer before grading:
+1. Why is `pull_request_target` dangerous even when the job has no secrets — what identity does it grant the fork's code?
+2. `actions/checkout@<SHA>` is pinned — why does `persist-credentials: false` still matter?
+
 Run the local grader against `practice/secure-pipeline.yml` (do not copy `fixtures/secure-pipeline.yml` until you pass):
 
 ```bash
-python3 labs/L05-01-secure-pipeline/validation/verify.py --target practice
+python3 labs/L05-01-secure-pipeline/validation/verify.py --target practice \
+  | tee labs/L05-01-secure-pipeline/practice/validation-evidence.txt
 ```
 
 Expected output:
@@ -97,7 +106,23 @@ Academy Quality also runs this policy over every workflow under `.github/workflo
 
 ## 10. BREAK — Controlled Failure
 
-Independently introduce one violation: `permissions: write-all`, a mutable action tag, `pull_request_target`, or a secret reference inside a shell command. The validator must reject it.
+Introduce one violation in a copy and prove the validator catches each independently:
+
+```bash
+cp labs/L05-01-secure-pipeline/practice/secure-pipeline.yml /tmp/weakened.yml
+
+# Option 1 — mutable tag:
+sed -i 's#actions/checkout@[0-9a-f]\{40\}#actions/checkout@v4#' /tmp/weakened.yml
+# Option 2 — write-all token:
+sed -i 's/^permissions:/permissions: write-all\n# disabled:/' /tmp/weakened.yml
+# Option 3 — privileged PR trigger:
+sed -i 's/^  pull_request:/  pull_request_target:/' /tmp/weakened.yml
+
+python3 scripts/module-05/workflow_policy.py --workflow /tmp/weakened.yml \
+  --policy labs/L05-01-secure-pipeline/policy/workflow-security-policy.json; echo "exit=$?"
+```
+
+Expected: `status: FAIL` with a specific `code` (ACTION-001, PERM-002, TRIGGER-001, or SECRET-001). Revert and try the next option — one break at a time.
 
 ## 11. FIX — Diagnosis
 

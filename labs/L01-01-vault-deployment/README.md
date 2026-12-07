@@ -10,6 +10,8 @@ SecureBank's engineering team needs a central secrets service for local developm
 
 Launch a disposable Vault development server with Docker Compose, inspect its health and runtime properties, and document why this environment must never be used as a production deployment.
 
+> **You will produce:** `practice/compose-check.txt` (loopback binding proof), `practice/vault-status.txt` (service health, no token), `practice/validation-evidence.txt` (grader output).
+
 ## 3. Learning Objectives
 
 By the end, the learner can:
@@ -119,10 +121,15 @@ This lab deliberately uses development mode to minimize setup friction. It is no
 
 ## 9. VALIDATE — Automated Self-Check
 
+**Knowledge check** — answer before grading:
+1. Why does binding Vault to `127.0.0.1` matter on a shared or remote VM?
+2. Which evidence proves the dev root token did *not* leak into your report?
+
 Run the local grader from the repository root:
 
 ```bash
-python3 labs/L01-01-vault-deployment/validation/verify.py --target practice
+python3 labs/L01-01-vault-deployment/validation/verify.py --target practice \
+  | tee labs/L01-01-vault-deployment/practice/validation-evidence.txt
 ```
 
 Expected output:
@@ -141,9 +148,11 @@ Stop the Vault service:
 
 ```bash
 docker compose stop vault
+docker compose exec -T vault vault status; echo "exit=$?"
+curl -s -o /dev/null -w "health -> %{http_code}\n" http://127.0.0.1:8200/v1/sys/health || true
 ```
 
-Repeat the status check and host health request. Record the symptoms and distinguish a stopped service from an authentication or policy failure.
+Expected: `curl` reports `000`/connection refused and the exec fails — a stopped *service*, not an authentication or policy failure. Record the symptom difference.
 
 ## 11. FIX — Diagnosis and Remediation
 

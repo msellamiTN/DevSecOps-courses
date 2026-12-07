@@ -8,6 +8,10 @@ SecureBank must prove that the exact release artifact has a signature from an id
 ## 2. Mission
 Sign the exact exported training artifact, verify payload integrity and signer identity, reject tampering and explain transparency-log privacy.
 
+> **You will produce:** `practice/signing-policy.json` (exact digest+identity policy), `practice/securebank-image.sigstore.json` (bundle), `practice/verification-evidence.txt` (`Verified OK` proof), `practice/validation-evidence.txt`.
+
+> **Depends on:** L04-01 (`reports/securebank-image.tar` + image). Feeds: the verified signature becomes `signature.*` evidence in the L04-03 release bundle and L05-02 manifest.
+
 ## 3. Learning Objectives
 - Distinguish digest, signature, certificate identity and issuer.
 - Use Cosign keyless signing with a constrained workflow identity.
@@ -115,8 +119,13 @@ The signed subject is an exported archive, not an OCI registry manifest digest.
 
 ## 9. VALIDATE — Automated Self-Check
 
+**Knowledge check** — answer before grading:
+1. A signature verifies `Verified OK` — what does that prove, and what does it *not* prove about the artifact's safety?
+2. Why must `certificate_identity` be exact (no `*`) rather than a broad wildcard?
+
 ```bash
-python3 labs/L04-02-cosign-signing/validation/verify.py --target practice
+python3 labs/L04-02-cosign-signing/validation/verify.py --target practice \
+  | tee labs/L04-02-cosign-signing/practice/validation-evidence.txt
 ```
 
 Expected output:
@@ -131,10 +140,34 @@ LAB SCORE: 3/3 PASS
 Record artifact SHA-256, Cosign version/checksum, expected identity, OIDC issuer, verification result and bundle hash. Verify the exact original payload succeeds and that a different identity or modified payload fails.
 
 ## 10. BREAK — Controlled Failure
-Copy the archive, append a harmless tamper marker and verify against the original bundle. The verification must fail. Separately change the expected identity to a non-matching identity; verification must fail.
+
+**Break A — tampered payload.** Copy the archive, append a marker, verify against the original bundle:
+
+```bash
+cp reports/securebank-image.tar /tmp/tampered.tar
+echo "TAMPERED" >> /tmp/tampered.tar
+cosign verify-blob --key labs/L04-02-cosign-signing/practice/cosign.pub \
+  --bundle labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json \
+  /tmp/tampered.tar; echo "exit=$?"
+```
+
+Expected: `failed to verify signature: invalid signature` — the digest no longer matches the signed bytes.
+
+**Break B — wrong identity.** Re-run `verify-blob` with `--certificate-identity` set to a different repo/workflow — it must fail with an identity mismatch even though the signature is cryptographically valid.
 
 ## 11. FIX — Diagnosis and Remediation
-Restore the exact artifact from the trusted build, regenerate the signature bundle only through the authorized signing workflow, and rerun identity-constrained verification. Never reuse an untrusted or stale bundle.
+
+Restore the exact artifact from the trusted build, regenerate the signature bundle only through the authorized signing workflow, and rerun identity-constrained verification:
+
+```bash
+sha256sum reports/securebank-image.tar   # must equal signing-policy.json artifact_sha256
+cosign verify-blob --key labs/L04-02-cosign-signing/practice/cosign.pub \
+  --bundle labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json \
+  reports/securebank-image.tar   # expect: Verified OK
+rm -f /tmp/tampered.tar
+```
+
+Never reuse an untrusted or stale bundle — if the artifact bytes change, the bundle is invalid.
 
 ## 12. EXPLAIN — Engineering Reasoning
 Explain what the signature proves, what it does not prove, why issuer and identity constraints matter, and why keyless transparency metadata is public and append-only.

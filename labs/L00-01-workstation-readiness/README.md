@@ -10,6 +10,8 @@ A learner joins a DevSecOps engineering team. Before running security tooling, t
 
 Inspect the local workstation, prove that the required command-line tools are available, verify that the Docker daemon is reachable, and produce a readiness report.
 
+> **You will produce:** `practice/readiness-report.txt` (sanitized preflight evidence), `practice/preflight-custom.sh` (your own tool check), `practice/validation-evidence.txt` (recorded grader output).
+
 ## 3. Learning Objectives
 
 By the end of this lab, you can:
@@ -181,6 +183,10 @@ A successful `docker --version` proves only that a CLI binary can be invoked. It
 
 ## 9. VALIDATE — Automated Self-Check
 
+**Knowledge check** — answer before grading:
+1. What does `docker --version` prove, and what does it *not* prove?
+2. Which line in your `readiness-report.txt` distinguishes a working CLI from a reachable daemon?
+
 Run the local grader against your `practice/` directory:
 
 ```bash
@@ -202,7 +208,21 @@ A successful run must also show in `readiness-report.txt`:
 
 ## 10. BREAK — Controlled Failure
 
-In an isolated terminal session, make the Docker CLI unavailable by temporarily changing PATH, or stop Docker Desktop / Docker Engine. Rerun the preflight.
+**Break A — missing CLI (PATH-only, fully safe).** Run the preflight with an empty-directory PATH for that one invocation only:
+
+```bash
+PATH="/usr/local/sbin" bash labs/L00-01-workstation-readiness/validation/preflight.sh; echo "exit=$?"
+```
+
+Expected: the script reports `docker`/`git`/`curl` as missing and exits non-zero. Your own shell is unaffected — PATH changed only for that command.
+
+**Break B — CLI present, daemon unreachable.** Point the client at a nonexistent socket (does not touch the real engine):
+
+```bash
+DOCKER_HOST=unix:///nonexistent.sock docker info 2>&1 | tail -3; echo "exit=$?"
+```
+
+Expected: `Cannot connect to the Docker daemon at unix:///nonexistent.sock. Is the docker daemon running?` — this is the *client exists / engine unreachable* failure mode, distinct from Break A.
 
 Do not uninstall Docker, modify system services or change host permissions for this exercise.
 
@@ -217,7 +237,13 @@ Examples:
 - A daemon connection error indicates the client exists but the engine is unavailable or inaccessible.
 - A missing Compose subcommand indicates the Compose v2 plugin is absent or not discoverable.
 
-Restore the normal PATH or restart the local Docker service, then rerun the validation.
+Both breaks above are invocation-scoped — nothing persists to restore. Prove recovery by rerunning in your normal shell:
+
+```bash
+unset DOCKER_HOST   # if it leaked into your session
+docker info --format 'Server {{.ServerVersion}}'
+bash labs/L00-01-workstation-readiness/validation/preflight.sh | tail -3   # expect PREFLIGHT: PASS
+```
 
 ## 12. EXPLAIN — Engineering Reasoning
 

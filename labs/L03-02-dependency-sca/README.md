@@ -8,6 +8,10 @@ SecureBank must understand which third-party packages are shipped, which advisor
 ## 2. Mission
 Produce a reproducible dependency assessment, triage advisories in context, remediate a vulnerable dependency and preserve evidence of the retest.
 
+> **You will produce:** `practice/requirements.txt` (exact, patched pins), `practice/triage-record.md` (advisory analysis), `practice/validation-evidence.txt` (grader output).
+
+> **Depends on:** L02-01 (Trivy). Feeds: the SBOM/risk policy you touch here is exercised end-to-end in L04-01.
+
 ## 3. Learning Objectives
 - Distinguish direct/transitive dependencies and installed/shipped components.
 - Run pip-audit against intentionally vulnerable and patched fixtures.
@@ -74,10 +78,15 @@ On PowerShell activate with `.venv\Scripts\Activate.ps1`. Never install vulnerab
 
 ## 9. VALIDATE — Automated Self-Check
 
+**Knowledge check** — answer before grading:
+1. Why is an exact `==` pin required for a reproducible SCA gate, and what does `>=` permit instead?
+2. A CVE is fixed in a newer release — what else must you confirm before bumping the pin?
+
 Run the local grader against `practice/`:
 
 ```bash
-python3 labs/L03-02-dependency-sca/validation/verify.py --target practice
+python3 labs/L03-02-dependency-sca/validation/verify.py --target practice \
+  | tee labs/L03-02-dependency-sca/practice/validation-evidence.txt
 ```
 
 Expected output:
@@ -89,10 +98,29 @@ LAB SCORE: 2/2 PASS
 ```
 
 ## 10. BREAK — Controlled Failure
-Pin the vulnerable version again after remediation or remove the lock constraint. The scanner should detect the regression. Keep this exercise inside the disposable environment.
+
+Re-pin the vulnerable version in a throwaway copy and rescan — the advisories must reappear:
+
+```bash
+cp labs/L03-02-dependency-sca/practice/requirements.txt /tmp/req-broken.txt
+sed -i 's/^urllib3==.*/urllib3==1.25.8/' /tmp/req-broken.txt
+python3 -m pip install -q -r /tmp/req-broken.txt --target /tmp/sca-broken-lib 2>/dev/null
+python3 -m pip_audit -r /tmp/req-broken.txt 2>&1 | tail -6; echo "exit=$?"
+```
+
+Expected: ~20 advisories reappear for `urllib3 1.25.8` and the audit exits non-zero. Keep this exercise inside the disposable `/tmp` files — never regress `practice/requirements.txt`.
 
 ## 11. FIX — Diagnosis and Remediation
-Identify the affected range and supported fixed release, update the manifest/lock, recreate the environment and rerun SCA. Explain compatibility and deployment impact; do not suppress a finding solely because reachability is uncertain.
+
+Identify the affected range and supported fixed release, restore the patched pin, recreate the environment and rerun SCA:
+
+```bash
+sed -i 's/^urllib3==.*/urllib3==2.8.0/' /tmp/req-broken.txt
+python3 -m pip_audit -r /tmp/req-broken.txt   # expect: no known vulnerabilities
+python3 labs/L03-02-dependency-sca/validation/verify.py --target practice
+```
+
+Explain compatibility and deployment impact; do not suppress a finding solely because reachability is uncertain.
 
 ## 12. EXPLAIN — Engineering Reasoning
 Explain why dependency presence, reachability, exploitability and business risk are different questions. Explain why advisory feeds and expected CVE counts are not deterministic test oracles.

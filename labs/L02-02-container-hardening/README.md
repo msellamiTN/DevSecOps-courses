@@ -2,11 +2,19 @@
 
 > **Status:** BUILDING (CI passed; VM not run) · **Practitioner** · **150 minutes**
 
-## Business Scenario and Mission
+## 1. Business Scenario
 
-The SecureBank API image uses a broad base, elevated identity and unnecessary build tools. Inspect and harden the starter Dockerfile. Build a non-root runtime image, reduce attack surface and validate operation under restricted runtime settings.
+The SecureBank API image uses a broad base, elevated identity and unnecessary build tools. A container that runs as root with a writable filesystem expands the blast radius of any application vulnerability.
 
-## Learning Objectives
+## 2. Mission
+
+Inspect and harden the starter Dockerfile. Build a non-root runtime image, reduce attack surface and validate operation under restricted runtime settings.
+
+> **You will produce:** `practice/Dockerfile` (hardened, digest-pinned), `practice/app.py`, `practice/validation-evidence.txt` (grader output), plus runtime proof (`uid=10001`, read-only rootfs, `/health` OK).
+
+> **Depends on:** L02-01 (image scanning). Feeds: this image becomes `securebank-api:hardened-ci` used by L04-01 SBOM, L04-02 signing, L04-04 admission and L05-02 capstone.
+
+## 3. Learning Objectives
 
 - Identify Dockerfile and image-layer risks.
 - Apply multi-stage builds where useful.
@@ -14,7 +22,7 @@ The SecureBank API image uses a broad base, elevated identity and unnecessary bu
 - Minimize packages and writable paths.
 - Validate runtime behavior, not only Dockerfile syntax.
 
-## Architecture
+## 4. Architecture and Trust Boundaries
 
 ```mermaid
 flowchart LR
@@ -27,15 +35,26 @@ flowchart LR
   Run --> Test[Health and identity tests]
 ```
 
-## Prerequisites
+The runtime flags (`--read-only`, `--cap-drop`, non-root `USER`) are the enforcement boundary — the Dockerfile alone only *requests* least privilege; the runtime *proves* it.
 
-Docker Engine, Trivy pinned by the course toolchain, Python 3.12 and L02-01.
+## 5. Prerequisites
 
-## LEARN
+Docker Engine, Trivy pinned by the course toolchain (see L02-01), Python 3.12 and L02-01 completed.
+
+## 6. Starter Environment
+
+- `starter/Dockerfile` — intentionally broad image (root, slim base with extras).
+- `starter/app.py` — minimal `/health` HTTP server.
+- `broken/Dockerfile.root` — root-user regression fixture for BREAK.
+- `solution/Dockerfile` — instructor reference (do not inspect until the grader passes).
+- `practice/` — your working directory.
+- `validation/verify.py` — local self-grader.
+
+## 7. LEARN — Context
 
 Use supported minimal bases, digest pinning, multi-stage builds, non-root users, explicit writable paths and health checks. Keep secrets out of build args, environment variables and image layers. Non-root alone is not sufficient: consider capabilities, seccomp/AppArmor, network exposure, writable mounts and kernel attack surface.
 
-## BUILD — Step-by-Step Tasks
+## 8. BUILD — Step-by-Step Tasks
 
 ### Task 1 — Copy starter files to `practice/` and pin the base image by digest
 
@@ -81,12 +100,17 @@ Use supported minimal bases, digest pinning, multi-stage builds, non-root users,
 ??? tip "Hint — Running `practice/` vs `broken/`"
     To test the root regression in `BREAK`, build `labs/L02-02-container-hardening/broken/Dockerfile.root` and check `docker image inspect ... --format '{{.Config.User}}'`.
 
-## VALIDATE — Automated Self-Check
+## 9. VALIDATE — Automated Self-Check
+
+**Knowledge check** — answer before grading:
+1. Why is `USER 10001` alone insufficient without `--read-only`/`--cap-drop` at runtime?
+2. What does `@sha256:` pinning prevent that a `3.12-slim` tag does not?
 
 Run the local grader against your `practice/Dockerfile` (do not inspect `solution/Dockerfile` until this passes):
 
 ```bash
-python3 labs/L02-02-container-hardening/validation/verify.py --target practice
+python3 labs/L02-02-container-hardening/validation/verify.py --target practice \
+  | tee labs/L02-02-container-hardening/practice/validation-evidence.txt
 ```
 
 Expected output:
@@ -100,31 +124,58 @@ Expected output:
 LAB SCORE: 5/5 PASS
 ```
 
-## BREAK
+## 10. BREAK — Controlled Failure
 
-Reintroduce one weakness at a time: remove non-root user, require root filesystem writes, add an unnecessary package or add a broad capability. Capture which validation detects each regression.
+Build the intentionally weakened variant and prove the regression is observable:
 
-## FIX
+```bash
+docker build -t securebank-api:root-regression \
+  -f labs/L02-02-container-hardening/broken/Dockerfile.root \
+  labs/L02-02-container-hardening/broken 2>/dev/null || \
+  docker build -t securebank-api:root-regression \
+  -f labs/L02-02-container-hardening/broken/Dockerfile.root \
+  labs/L02-02-container-hardening/starter
+docker image inspect securebank-api:root-regression --format 'User={{.Config.User}}'
+```
 
-Restore hardened settings, explain the property each change restores and prove functional behavior remains correct.
+Expected: `User=` empty (defaults to root). Reintroduce one weakness at a time in your `practice/Dockerfile` — remove `USER`, add a broad capability, or an unnecessary package — and capture which grader check detects each regression.
 
-## EXPLAIN
+## 11. FIX — Diagnosis and Remediation
+
+**SYMPTOM → EVIDENCE → DIAGNOSIS → ROOT CAUSE → FIX → VALIDATION → PREVENTION**
+
+Restore hardened settings, explain the property each change restores, and prove functional behavior remains correct:
+
+```bash
+# restore USER/chown/digest pin in practice/Dockerfile, then:
+docker build -t securebank-api:practice -f labs/L02-02-container-hardening/practice/Dockerfile labs/L02-02-container-hardening/practice
+docker image inspect securebank-api:practice --format 'User={{.Config.User}}'   # expect 10001:10001
+docker run --rm --read-only --cap-drop ALL securebank-api:practice id 2>/dev/null || \
+  docker run --rm --read-only --cap-drop ALL --entrypoint /bin/sh securebank-api:practice -c id
+python3 labs/L02-02-container-hardening/validation/verify.py --target practice
+```
+
+## 12. EXPLAIN — Engineering Reasoning
 
 Discuss digest pinning vs tags, base-image update cadence, multi-stage trade-offs, non-root identity, read-only filesystem vs persistent data, and why static and runtime checks are both needed.
 
-## CHALLENGE
+## 13. CHALLENGE — Independent Engineering
 
 Harden a second local service: non-root, no embedded secrets, read-only root filesystem, dropped capabilities unless justified, health check, reproducible image identity and documented update policy. Submit Dockerfile, digest, scan report and runtime evidence.
 
-## SOLUTION
+## 14. SOLUTION — Reference Implementation
 
 Instructor reference Dockerfile and rationale are maintained separately.
 
-## CLEANUP
+## 15. CLEANUP
 
-Stop the container with Ctrl+C, then run `docker image rm securebank-api:starter securebank-api:hardened`.
+Stop the container (`docker stop sb-practice`), then:
 
-## Evidence Checklist
+```bash
+docker image rm securebank-api:practice securebank-api:root-regression securebank-api:starter 2>/dev/null || true
+```
+
+## 16. Evidence Checklist
 
 - [ ] Starter risk review and hardened Dockerfile.
 - [ ] Non-root runtime identity.
@@ -132,7 +183,7 @@ Stop the container with Ctrl+C, then run `docker image rm securebank-api:starter
 - [ ] Image digest and Trivy report.
 - [ ] Break/Fix evidence and cleanup.
 
-## Troubleshooting
+## 17. Troubleshooting
 
 | Symptom | Likely cause | Response |
 |---|---|---|

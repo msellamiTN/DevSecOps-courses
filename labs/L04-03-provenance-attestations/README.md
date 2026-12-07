@@ -8,6 +8,10 @@ SecureBank needs evidence of how a release artifact was built, which source revi
 ## 2. Mission
 Generate and independently verify a GitHub SLSA provenance attestation for the exact exported artifact, then enforce subject digest, source revision and workflow identity.
 
+> **You will produce:** `practice/provenance-verification.json` (verifier report), `practice/provenance-evidence.json` (parser output), `practice/release-evidence.json` + `practice/release-policy.json`, `practice/validation-evidence.txt`.
+
+> **Depends on:** L04-01 (SBOM hashes) + L04-02 (signature evidence). Feeds: `release-evidence.json` is the promotion gate consumed by L05-02's capstone manifest.
+
 ## 3. Learning Objectives
 - Explain provenance subject, predicate, builder and source dependencies.
 - Generate an attestation with least-privilege workflow permissions.
@@ -101,12 +105,20 @@ On a clean VM `gh attestation verify` cannot run — keyless verification is a C
 3. Record in your evidence that this is a mechanics rehearsal, not a verified attestation.
 4. Exercise BREAK below: mutate subject digest or revision and confirm the parser rejects with `matched=0`.
 
+??? tip "Hint — keep the synthetic marker inside the JSON"
+    Add `"_synthetic": "LAB VM REHEARSAL — no cryptographic verification performed"` as a field of the report object. `attestation_evidence.py` walks the tree looking for `statement` keys, so extra top-level fields are safe and keep the file honest.
+
 ## 9. VALIDATE — Automated Self-Check
+
+**Knowledge check** — answer before grading:
+1. `attestation_evidence.py` passed — why does the README still say it is *not* a cryptographic verifier?
+2. Which single field ties the provenance statement to *your* exact build (not just any build in the repo)?
 
 Evaluate `practice/release-evidence.json` against `practice/release-policy.json` using the local grader:
 
 ```bash
-python3 labs/L04-03-provenance-attestations/validation/verify.py --target practice
+python3 labs/L04-03-provenance-attestations/validation/verify.py --target practice \
+  | tee labs/L04-03-provenance-attestations/practice/validation-evidence.txt
 ```
 
 Expected output:
@@ -119,10 +131,41 @@ LAB SCORE: 1/1 PASS
 Require one expected SLSA v1 statement, matching subject SHA-256, source repository/commit, workflow repository/ref/path and builder identity. Preserve verifier output, parser output, artifact hash, tool versions and exact commit.
 
 ## 10. BREAK — Controlled Failure
-Use a synthetic negative report with a different subject digest, source commit, repository or workflow path. Each mismatch must be rejected by the parser/policy. Do not edit signed attestations and present them as authentic.
+
+Mutate a copy of your report — one claim at a time — and prove each is rejected:
+
+```bash
+cp labs/L04-03-provenance-attestations/practice/provenance-verification.json /tmp/bad.json
+
+# Break A — different subject digest:
+python3 - <<'PYEOF'
+import json
+r=json.load(open("/tmp/bad.json"))
+r[0]["verificationResult"]["statement"]["subject"][0]["digest"]["sha256"]="0"*64
+json.dump(r,open("/tmp/bad.json","w"))
+PYEOF
+python3 scripts/module-04/attestation_evidence.py --report /tmp/bad.json \
+  --artifact reports/securebank-image.tar \
+  --repository OWNER/REPOSITORY --revision <commit> --ref refs/heads/main \
+  --workflow-path .github/workflows/academy-quality.yml --output /tmp/x.json; echo "exit=$?"
+```
+
+Expected: `REJECT ... matched=0`. Repeat for a mismatched `gitCommit`, wrong `workflow.path`, and a foreign `builder.id` — each must independently fail closed. Do not edit signed attestations and present them as authentic.
 
 ## 11. FIX — Diagnosis and Remediation
-Identify which claim is mismatched, rebuild from the intended protected source revision, regenerate provenance through the trusted workflow and rerun constrained verification. Re-evaluate the full evidence bundle after any artifact change.
+
+Identify which claim is mismatched, rebuild from the intended protected source revision, regenerate provenance through the trusted workflow and rerun constrained verification:
+
+```bash
+python3 scripts/module-04/attestation_evidence.py \
+  --report labs/L04-03-provenance-attestations/practice/provenance-verification.json \
+  --artifact reports/securebank-image.tar \
+  --repository OWNER/REPOSITORY --revision <commit> --ref refs/heads/main \
+  --workflow-path .github/workflows/academy-quality.yml \
+  --output labs/L04-03-provenance-attestations/practice/provenance-evidence.json   # expect PASS
+```
+
+Re-evaluate the full evidence bundle after any artifact change — a new digest invalidates every downstream claim.
 
 ## 12. EXPLAIN — Engineering Reasoning
 Explain why provenance is a claim rather than proof of a safe build, why builder identity matters, why the parser is not a cryptographic verifier, and why evidence must bind to one immutable artifact digest.

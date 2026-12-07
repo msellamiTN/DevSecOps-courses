@@ -2,11 +2,19 @@
 
 > **Status:** BUILDING (CI passed; VM not run) · **Practitioner** · **120 minutes**
 
-## Business Scenario and Mission
+## 1. Business Scenario
 
-SecureBank must review its transaction API image before promotion. Use Trivy against a local image and synthetic repository fixtures. Produce machine-readable evidence and distinguish scanner signals from risk decisions.
+SecureBank must review its transaction API image before promotion. A scanner report alone is not a release decision — the team needs machine-readable evidence and a reasoned triage that separates scanner signals from risk decisions.
 
-## Learning Objectives
+## 2. Mission
+
+Use Trivy against a local image and synthetic repository fixtures, produce machine-readable evidence, and document severity, fix availability, applicability and runtime exposure.
+
+> **You will produce:** `practice/image-vulnerabilities.json`, `practice/filesystem.json`, `practice/secret-fixture.json` (scan evidence), `practice/triage-summary.md` (your analysis), `practice/validation-evidence.txt` (grader output).
+
+> **Depends on:** L00-01 (Docker). Feeds: the image you scan here is re-hardened in L02-02 and SBOM'd in L04-01.
+
+## 3. Learning Objectives
 
 - Run image, filesystem and secret scans.
 - Record Trivy version, DB metadata, scan time and image digest.
@@ -14,7 +22,7 @@ SecureBank must review its transaction API image before promotion. Use Trivy aga
 - Assess severity, fix availability, applicability and runtime exposure.
 - Configure a gate without hiding findings.
 
-## Architecture
+## 4. Architecture and Trust Boundaries
 
 ```mermaid
 flowchart TD
@@ -29,7 +37,9 @@ flowchart TD
   Evidence --> Triage[Human triage and gate]
 ```
 
-## Prerequisites
+The scanner is a reporting tool, not an enforcement point: triage and the gate are the trust boundary where findings become decisions.
+
+## 5. Prerequisites
 
 - Docker Engine (see L00-01 Task 0 if absent), Git, Python 3.
 - **Trivy v0.76.0** (pinned for this course). Install on Linux/macOS from the official channel:
@@ -42,11 +52,22 @@ flowchart TD
 
 - Initial DB download requires approved registry access or a preloaded approved cache. Record exact versions; never infer a certified version from an unpinned package-manager install.
 
-## LEARN
+??? tip "Hint — Windows/WSL2"
+    Inside WSL2, the same install.sh works if you have `sudo`. Prefer installing Trivy inside WSL2 rather than using the Windows binary, so paths and the local Docker socket behave identically to the Linux lab.
+
+## 6. Starter Environment
+
+- `labs/L02-01-container-scanning/fixtures/secret-fixture.conf` — synthetic fake credential for the secret scan (never a real secret).
+- `labs/L02-01-container-scanning/fixtures/trivy-secret.yaml` — scanner config for the fixture.
+- `labs/L02-02-container-hardening/starter/Dockerfile` — the image under test (built locally in Task 1).
+- `practice/` — your working directory.
+- `validation/verify.py` — local self-grader.
+
+## 7. LEARN — Context
 
 Trivy can inspect image packages, filesystem dependencies, secrets and configuration. These scanners have different coverage. A successful scan proves only that the scan completed. Vulnerability results depend on the DB snapshot; do not promise a fixed CVE count.
 
-## BUILD — Step-by-Step Tasks
+## 8. BUILD — Step-by-Step Tasks
 
 ### Task 1 — Initialize `practice/` and scan the training image and filesystem
 
@@ -87,10 +108,15 @@ Trivy can inspect image packages, filesystem dependencies, secrets and configura
 ??? tip "Hint — Inspect JSON findings quickly with Python"
     Use `python3 -c "import json, pathlib; d=json.loads(pathlib.Path('labs/L02-01-container-scanning/practice/image-vulnerabilities.json').read_text()); print(sorted(d))"` to inspect report keys before writing your summary.
 
-## VALIDATE — Automated Self-Check
+## 9. VALIDATE — Automated Self-Check
+
+**Knowledge check** — answer before grading:
+1. Why must you record the Trivy DB metadata/timestamp rather than only the scan result?
+2. A scan exits 0 with zero findings — what could that mean besides "no vulnerabilities"?
 
 ```bash
-python3 labs/L02-01-container-scanning/validation/verify.py --target practice
+python3 labs/L02-01-container-scanning/validation/verify.py --target practice \
+  | tee labs/L02-01-container-scanning/practice/validation-evidence.txt
 ```
 
 Expected output:
@@ -102,6 +128,53 @@ Expected output:
 LAB SCORE: 3/3 PASS
 ```
 
+## 10. BREAK — Controlled Failure
+
+Scan the synthetic fake-token fixture — it is not a valid credential, but the scanner must still report it:
+
+```bash
+trivy fs --secret-config labs/L02-01-container-scanning/fixtures/trivy-secret.yaml \
+  --scanners secret --format table labs/L02-01-container-scanning/fixtures/secret-fixture.conf
+```
+
+Expected: a `secret` finding naming the fixture file. Capture the finding without copying its value into evidence. A second controlled break: point `--format json` at a nonexistent path and note the difference between *scanner error* and *clean scan*.
+
+## 11. FIX — Diagnosis and Remediation
+
+**SYMPTOM → EVIDENCE → DIAGNOSIS → ROOT CAUSE → FIX → VALIDATION → PREVENTION**
+
+Remove the synthetic secret (or scan a clean copy) and rescan — the finding must disappear:
+
+```bash
+cp labs/L02-01-container-scanning/fixtures/secret-fixture.conf /tmp/clean.conf
+sed -i 's/=.*/=<removed>/' /tmp/clean.conf
+trivy fs --secret-config labs/L02-01-container-scanning/fixtures/trivy-secret.yaml \
+  --scanners secret --format table /tmp/clean.conf   # expect: no secret findings
+```
+
+If a real credential is ever found, revoke/rotate it first; deleting a line alone is insufficient. Preserve unrelated findings and avoid broad exclusions.
+
+## 12. EXPLAIN — Engineering Reasoning
+
+Explain why scanner exit code is not a complete risk assessment, why CVE output changes over time, how reachability and exposure affect triage, and why reports must be published even when a gate fails.
+
+## 13. CHALLENGE — Independent Engineering
+
+Scan a second instructor-selected local image. Submit a triage table with artifact digest, DB metadata, severity, package, fix, applicability, business impact and remediation. If no findings are returned, explain the coverage and evidence; do not invent a minimum count.
+
+## 14. SOLUTION — Reference Implementation
+
+Instructor reference material is separate. Complete the challenge first.
+
+## 15. CLEANUP
+
+```bash
+docker image rm securebank-api:training
+rm -rf reports /tmp/clean.conf
+```
+
+## 16. Evidence Checklist
+
 - [ ] Image and filesystem scans complete.
 - [ ] JSON reports parse.
 - [ ] Tool version, DB metadata, scan timestamp and image digest recorded.
@@ -109,34 +182,7 @@ LAB SCORE: 3/3 PASS
 - [ ] Applicability and fix availability reviewed.
 - [ ] Scanner failure is not reported as a clean scan.
 
-## BREAK
-
-Scan the synthetic fake-token fixture at `fixtures/secret-fixture.conf`. It is not a valid credential. Capture the finding without copying its value into evidence.
-
-## FIX
-
-Remove the synthetic secret and rescan. If a real credential is ever found, revoke/rotate it first; deleting a line alone is insufficient. Preserve unrelated findings and avoid broad exclusions.
-
-## EXPLAIN
-
-Explain why scanner exit code is not a complete risk assessment, why CVE output changes over time, how reachability and exposure affect triage, and why reports must be published even when a gate fails.
-
-## CHALLENGE
-
-Scan a second instructor-selected local image. Submit a triage table with artifact digest, DB metadata, severity, package, fix, applicability, business impact and remediation. If no findings are returned, explain the coverage and evidence; do not invent a minimum count.
-
-## SOLUTION
-
-Instructor reference material is separate. Complete the challenge first.
-
-## CLEANUP
-
-```bash
-docker image rm securebank-api:training
-rm -rf reports
-```
-
-## Troubleshooting
+## 17. Troubleshooting
 
 | Symptom | Evidence | Likely cause | Response |
 |---|---|---|---|
