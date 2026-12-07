@@ -1,5 +1,7 @@
 # L01-01 — Deploy Vault in an Isolated Lab
 
+> 🌐 Language: **English** · [Lire la version française](README-fr.md)
+
 > **Status:** BUILDING (CI passed; VM not run) · **Level:** Foundation · **Target duration:** 75 minutes
 
 ## 1. Business Scenario
