@@ -60,6 +60,7 @@ nav:
       - Platform Decision: adr/0001-learning-platform.md
       - Publishing: publishing.md
   - Learning Path:
+      - Scenario-Based Labs — The SecureBank Release Project: scenario-based-labs.md
       - 00 — Foundations: module-00-foundations.md
       - 01 — Vault Secrets: module-01-vault-secrets.md
       - 02 — Container & IaC Security: module-02-container-iac-security.md
