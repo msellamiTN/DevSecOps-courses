@@ -117,9 +117,28 @@ def validate_manifest(manifest: dict[str, Any], evidence_root: Path, now: dateti
             if bound != digest:
                 add("ARTIFACT-002", "Control must bind to the exact promoted artifact digest", location + ".artifact_digest")
 
+        if name == "signature":
+            if control.get("verified") is not True or not control.get("signer_identity") or not control.get("issuer"):
+                add("SIGNATURE-001", "Signature evidence requires verified=true, signer_identity and issuer", location)
+
         if name == "provenance":
             if control.get("source_revision") != revision:
                 add("PROVENANCE-001", "Provenance source revision differs from the manifest source revision", location + ".source_revision")
+            if control.get("verified") is not True or not control.get("builder_identity") or control.get("source_repository") != source.get("repository"):
+                add("PROVENANCE-002", "Provenance must be verified and bind the expected builder and source repository", location)
+
+        if name == "promotion":
+            token = control.get("fencing_token")
+            if not control.get("promotion_request_uid") or not control.get("idempotency_key") or not isinstance(token, int) or isinstance(token, bool) or token <= 0:
+                add("PROMOTION-001", "Promotion evidence requires request UID, idempotency key and positive integer fencing token", location)
+
+        if name == "deployment":
+            if not control.get("namespace") or not control.get("deployment_name") or control.get("image_digest") != digest:
+                add("DEPLOYMENT-001", "Deployment evidence must identify namespace/deployment and the exact artifact image digest", location)
+
+        if name == "dast":
+            if not control.get("target") or control.get("tested_artifact_digest") != digest or control.get("result") != "PASS":
+                add("DAST-001", "DAST evidence must identify target, exact tested artifact digest and PASS result", location)
 
     return findings
 
