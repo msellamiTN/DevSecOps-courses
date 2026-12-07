@@ -1,4 +1,4 @@
-# L00-01 — Workstation Readiness and Docker Preflight
+> **Status:** BUILDING (CI passed; VM not run) · **Level:** Foundation · **Duration:** 30–45 minutes (to be measured)
 
 > **Status:** BUILDING · **Level:** Foundation · **Duration:** 30–45 minutes (to be measured)
 
@@ -143,34 +143,32 @@ This lab creates no cloud resources, containers, images or credentials. Remove a
 | Compose missing | `docker compose version` fails | Compose v2 plugin unavailable | Install/enable Compose v2 |
 | Permission denied | Daemon socket access error | User/session lacks access | Follow platform-specific Docker access guidance; do not use broad permission changes |
 
-## 18. GitHub-hosted VM execution and evidence
+## 18. Real VM Validation — GitHub-hosted and clean workstation profiles
 
-Latest successful execution: [Run #47828759642](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759642). The workflow uses an ephemeral Ubuntu 24.04 VM, exercises the real Docker Engine, executes the controlled failure/recovery checks and uploads sanitized evidence.
+**G2 — GitHub-hosted runtime:** [Run #47828759642](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759642) executed the preflight against the runner Docker Engine, exercised controlled failure/recovery and uploaded sanitized evidence. This proves the recorded GitHub-hosted profile only.
 
+**G3 — clean workstation matrix: NOT RUN.** Execute on both clean snapshots:
 
-Run this lab on the disposable GitHub-hosted VM workflow L00-01 GitHub VM validation. The workflow uses ubuntu-24.04, executes the actual preflight against the runner's Docker daemon, runs the controlled failure tests, captures runtime state and uploads a sanitized evidence artifact. Record the workflow run URL and full repository commit SHA. No learner-owned VM or self-hosted runner is required.
+| Profile | Required execution |
+|---|---|
+| WS-LINUX-2404 | Run `bash labs/L00-01-workstation-readiness/validation/preflight.sh`, controlled failure/recovery tests, then `capture-vm-evidence.sh` |
+| WS-WIN11-WSL2 | Run `capture-vm-evidence.ps1` from PowerShell; open the WSL2 distro and run the Bash preflight and controlled failure/recovery tests against the Docker Desktop engine |
 
-From the repository root, capture a sanitized evidence bundle outside the repository:
+Linux evidence command:
 
 ~~~bash
-bash labs/L00-01-workstation-readiness/validation/capture-vm-evidence.sh \
-  /tmp/data2ai-evidence/L00-01/linux-vm/<run-id>
+bash labs/L00-01-workstation-readiness/validation/capture-vm-evidence.sh /tmp/data2ai-evidence/L00-01/WS-LINUX-2404
 ~~~
 
-The script records OS/build, kernel, architecture, CPU count, memory, repository commit, Git/Docker/Compose versions, Docker daemon summary, disk information, preflight output, exit code and SHA-256 hashes. It deliberately does not collect hostnames, IP addresses, environment variables, credentials or shell history.
+Windows evidence command (from repository root in PowerShell):
 
-Windows-specific checks are reported separately by workflows that execute on windows-2022. Do not describe a Linux runner result as Windows or WSL2 validation.
+~~~powershell
+.\labs\L00-01-workstation-readiness\validation\capture-vm-evidence.ps1 -OutputDirectory "$env:TEMP\data2ai-evidence\L00-01\WS-WIN11-WSL2"
+~~~
 
-Acceptance:
-- [ ] The capture script runs on a clean VM and records the exact commit SHA.
-- [ ] Git, Docker CLI, Docker daemon and Compose v2 checks pass.
-- [ ] A controlled failure (Docker daemon stopped or CLI removed from a temporary PATH) is rejected.
-- [ ] The environment is restored and preflight passes again.
-- [ ] Evidence hashes verify and sensitive values are absent.
-- [ ] Cleanup is confirmed; this lab must not leave containers or images behind.
+The Windows helper checks Windows 11, Git, Docker CLI, Compose v2, Docker daemon reachability and at least one WSL2 distribution. Run the Bash preflight inside that WSL2 distribution as well. Preserve the exact commit, snapshot ID, commands, results, cleanup proof and SHA-256 manifest. Review host metadata before sharing.
 
-The capture script is a reporting aid; the workflow's actual Docker daemon checks, controlled failure test, recovery and uploaded evidence establish the runtime result. The GitHub-hosted VM profile is the authoritative automated environment for this course.
-
+**Acceptance:** both profiles must pass positive preflight, controlled failure, recovery and cleanup. A GitHub Actions runner does not substitute for either clean workstation snapshot. Record PASS/FAIL/BLOCKED/NOT RUN honestly; until both snapshots pass, this lab remains BUILDING.
 ## Definition of Done
 
 The learner proves workstation readiness, safely reproduces and diagnoses one controlled failure, restores the environment, completes the challenge and submits a redacted evidence report.
