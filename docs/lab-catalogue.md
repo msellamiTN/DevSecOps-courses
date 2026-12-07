@@ -1,6 +1,6 @@
 # Lab Catalogue
 
-The authoritative lab specifications and executable assets live in the repository under [`labs/`](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs).
+The authoritative lab specifications and executable assets live in the repository under [`labs/`](../labs/).
 
 ## Current learner entry point
 
@@ -9,7 +9,7 @@ The authoritative lab specifications and executable assets live in the repositor
 - [L00-01 — Workstation Readiness and Docker Preflight](../labs/L00-01-workstation-readiness)
 - [L00-02 — SecureBank Software Delivery Threat Modeling](../labs/L00-02-threat-modeling)
 - **L00-02 GitHub VM:** [Run #47828759681](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759681) — PASS, STRIDE positive/negative fixtures, five tests and evidence artifact.
-- [Module 01 — Vault Secrets Management](https://github.com/msellamiTN/DevSecOps-courses/blob/main/docs/module-01-vault-secrets.md)
+- [Module 01 — Vault Secrets Management](module-01-vault-secrets.md)
 - [L01-01 — Vault Deployment](../labs/L01-01-vault-deployment)
 - [L01-02 — AppRole and Policies](../labs/L01-02-vault-approle-policy)
 - [L01-03 — Application Integration](../labs/L01-03-vault-app-integration)
