@@ -14,7 +14,7 @@ The authoritative lab specifications and executable assets live in the repositor
 - [L01-02 — AppRole and Policies](../labs/L01-02-vault-approle-policy)
 - [L01-03 — Application Integration](../labs/L01-03-vault-app-integration)
 
-## Module 02 — VALIDATED on GitHub-hosted Ubuntu 24.04 runtime profile
+## Module 02 — BUILDING (CI passed; clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop VM validation not run)
 
 - [Module 02 specification](module-02-container-iac-security.md)
 - [L02-01 — Container Scanning](../labs/L02-01-container-scanning)
