@@ -35,6 +35,10 @@ ALL_LABS = [
     "L05-02-securebank-capstone",
     "L05-03-evidence-pack",
     "L05-04-policies-as-code",
+    "L06-01-agent-code-gates",
+    "L06-02-agent-identity",
+    "L06-03-tool-gateway",
+    "L06-04-ai-supply-chain",
 ]
 
 

@@ -1,0 +1,8 @@
+$ vault write auth/approle/role/agent-reviewer \
+    token_policies="agent-reviewer" \
+    token_ttl=15m token_max_ttl=30m
+Success! Data written to: auth/approle/role/agent-reviewer
+$ vault read auth/approle/role/agent-reviewer
+token_policies    agent-reviewer
+token_ttl         15m
+token_max_ttl     30m

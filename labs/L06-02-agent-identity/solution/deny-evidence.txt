@@ -1,0 +1,8 @@
+$ vault kv get secret/d2-app/prod
+Error reading secret/data/d2-app/prod: Error making API request.
+
+URL: GET http://127.0.0.1:8200/v1/secret/data/d2-app/prod
+Code: 403. Errors:
+
+* 1 error occurred:
+	* permission denied

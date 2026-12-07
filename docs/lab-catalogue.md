@@ -88,6 +88,16 @@ The instructor deck (`deck/DevSecOps Security Engineering.pdf`, FR, ~52 h) defin
 | 05.2 | Politiques as code — OPA/Conftest (2,5 h) | L05-04 | Aligned |
 | 05.3 | Dossier de preuves (1,5 h) | L05-03 | Aligned |
 | 05.4 | Projet final — d2-notes (5 h) | L05-02 (SecureBank capstone) | Aligned — different app name, same gate |
-| 06.1–06.4 | AI-agent labs | — | Deferred (deck-only for now) |
+| 06.1 | Code généré par un agent (2 h) | L06-01 | Aligned |
+| 06.2 | Identité et secrets d'agent (2 h) | L06-02 | Aligned |
+| 06.3 | Passerelle d'outils (2,5 h) | L06-03 | Aligned |
+| 06.4 | Supply chain IA — ASI04 (1,5 h) | L06-04 | Aligned |
 
 **PLANNED** labs are tracked here, not yet scaffolded under `labs/`. When created they must follow `docs/lab-standard.md` (18 sections, fail-closed grader, evidence checklist, deck cross-reference).
+
+## Module 06 — AI Agent Security (deck-only module, now on GitHub)
+
+- [L06-01 — Gates for Agent-Generated Code](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L06-01-agent-code-gates)
+- [L06-02 — Agent Identity and Short-Lived Secrets](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L06-02-agent-identity)
+- [L06-03 — Agent Tool Gateway (Default Deny)](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L06-03-tool-gateway)
+- [L06-04 — AI Supply Chain: the Signed AI-BOM](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L06-04-ai-supply-chain)

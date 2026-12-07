@@ -1,0 +1,7 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "components": [
+    {"type": "application", "name": "d2-notes-api", "version": "0.4"}
+  ]
+}

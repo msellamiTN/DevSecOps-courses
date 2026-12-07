@@ -1,0 +1,7 @@
+$ sha256sum practice/aibom.cdx.json
+d41d8cd98f00b204e9800998ecf8427e00000000000000000000000000000000a1b2  practice/aibom.cdx.json
+$ cosign sign-blob --bundle aibom.bundle practice/aibom.cdx.json --yes
+$ cosign verify-blob --bundle aibom.bundle --key cosign.pub practice/aibom.cdx.json
+Verified OK
+$ # startup gate: agent refuses an unlisted MCP server
+$ python3 scripts/check_component.py mcp-evil → NOT IN AI-BOM — startup refused

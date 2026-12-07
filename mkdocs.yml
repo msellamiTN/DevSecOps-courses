@@ -92,6 +92,10 @@ nav:
       - L05-02 SecureBank Capstone: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L05-02-securebank-capstone
       - L05-03 Evidence Pack: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L05-03-evidence-pack
       - L05-04 Policies as Code: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L05-04-policies-as-code
+      - L06-01 Agent Code Gates: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L06-01-agent-code-gates
+      - L06-02 Agent Identity: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L06-02-agent-identity
+      - L06-03 Tool Gateway: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L06-03-tool-gateway
+      - L06-04 AI Supply Chain: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L06-04-ai-supply-chain
   - Learner:
       - Prerequisites: prerequisites.md
       - Lab Standard: lab-standard.md

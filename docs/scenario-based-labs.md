@@ -57,7 +57,13 @@ flowchart LR
     L504["L05-04 OPA/Conftest policies"]
     L502["L05-02 Capstone: one evidence pack"]
   end
-  P0 --> P1 --> P2 --> P3 --> P4 --> P5
+  subgraph P6["Module 06 — AI agent security"]
+    L601["L06-01 Agent PR gates"]
+    L602["L06-02 Agent identity"]
+    L603["L06-03 Tool gateway"]
+    L604["L06-04 Signed AI-BOM"]
+  end
+  P0 --> P1 --> P2 --> P3 --> P4 --> P5 -.-> P6
 ```
 
 ## Phase map
@@ -69,7 +75,8 @@ flowchart LR
 | 2 — Build & harden | "Is the artifact and its infrastructure safe to ship?" | L02-01→L02-04 | `securebank-api:hardened-ci` image + remediated IaC + governed exceptions |
 | 3 — AppSec testing | "Do the code, deps and running app have exploitable flaws?" | L03-01→L03-04 | SAST/SCA/DAST findings + ASVS-mapped triage register |
 | 4 — Supply-chain trust | "Are these the *exact* bytes that passed checks?" | L04-01→L04-04 | image.tar + SBOM + signature + provenance + admission policy |
-| 5 — Release | "Can one gate decide go/no-go?" | L05-01, L05-02 | `capstone-manifest.json` — the auditable release decision |
+| 5 — Release | "Can one gate decide go/no-go?" | L05-01→L05-04, L05-02 | `capstone-manifest.json` — the auditable release decision |
+| 6 — AI agents | "What can the agent actually do?" | L06-01→L06-04 | Agent gates, identity, tool gateway, signed AI-BOM |
 
 ---
 

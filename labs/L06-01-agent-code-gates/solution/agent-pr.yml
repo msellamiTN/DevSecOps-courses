@@ -1,0 +1,17 @@
+name: agent-pr
+on:
+  pull_request:
+    types: [opened, synchronize, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  agent-gates:
+    runs-on: ubuntu-latest
+    if: contains(github.event.pull_request.labels.*.name, 'agent-generated')
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: semgrep --config rules/ --error
+      - run: gitleaks git --exit-code 1
+      - run: pip-audit --requirement requirements.txt --fail-level high

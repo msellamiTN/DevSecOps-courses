@@ -1,0 +1,145 @@
+# L06-04 — AI Supply Chain: the Signed AI-BOM
+
+> **Status:** BUILDING (grader verified locally; VM not run) · Advanced · 90 minutes
+
+## 1. Business Scenario
+The agent is itself a dependency: its model version, MCP tool servers, and system prompt all change its behavior — and all can be swapped maliciously. SecureBank inventories them in an **AI-BOM**, pins each by digest/hash, signs it like an SBOM, and the agent refuses any component not on the list. OWASP ASI04.
+
+> **Release project — AI security.** Phase 4 proved the *image's* bytes; now prove the agent's *composition*. **In:** the agent's model + MCP servers + system prompt. **Out:** `aibom.cdx.json` (pinned AI-BOM) + `verify-evidence.txt` (signed + verified) — L04-01/02's controls applied to AI components. See the [full project story](../../docs/scenario-based-labs.md).
+
+## 2. Mission
+Author a CycloneDX AI-BOM covering the model, each MCP server (digest-pinned) and the system prompt (hash-pinned), then sign and verify it with cosign.
+
+> **You will produce:** `practice/aibom.cdx.json` (≥3 typed, pinned components), `practice/verify-evidence.txt` (`Verified OK`).
+
+> **Depends on:** L04-01 (SBOM) + L04-02 (signing). Feeds: the startup-check control — agent refuses unlisted components.
+
+## 3. Learning Objectives
+- Extend the SBOM discipline to AI components: model, MCP servers, prompt.
+- Pin non-image artifacts: servers by `sha256:` version, prompt by `hashes` entry.
+- Sign and verify the AI-BOM exactly like an image SBOM.
+- Enforce "not on the list → refuse" at agent startup.
+
+## 4. Architecture and Trust Boundaries
+```mermaid
+flowchart LR
+  subgraph AI-BOM
+    M[machine-learning-model:<br/>d2-reviewer-model]
+    S1[application: mcp-git<br/>sha256:...]
+    S2[application: mcp-vault<br/>sha256:...]
+    P[data: system-prompt<br/>SHA-256 hash]
+  end
+  M & S1 & S2 & P --> Bom[aibom.cdx.json]
+  Bom --> Sig[cosign sign-blob]
+  Sig --> Ver[cosign verify-blob<br/>Verified OK]
+  Ver --> Gate[Agent startup:<br/>unlisted component = REFUSE]
+```
+AI is a dependency like any other — inventoried, pinned, signed. An MCP server swapped for a hostile twin fails the startup check exactly like a swapped image digest fails promotion.
+
+## 5. Prerequisites
+Cosign (L04-02 toolchain), Python 3.12+. No cluster or model endpoint needed — the BOM is metadata.
+
+## 6. Starter Environment
+- `starter/aibom.cdx.json`: lists only the app — no model, no MCP servers, no prompt.
+- `solution/`: complete pinned AI-BOM + verify evidence.
+
+## 7. LEARN — Context
+CycloneDX 1.6 types these components natively: `machine-learning-model`, `application` (your MCP servers), `data`/`file` (the prompt). Version pinning differs by component: an MCP server is an image-like artifact → `sha256:` version; a prompt is content → `hashes` entry. Signing transfers M04's whole argument: *what's not signed and traced doesn't run.*
+
+> **Deck variant (lab 06.4):** the deck's AI-BOM with `machine-learning-model`, `mcp-*` servers at `sha256:`, `system-prompt` hash, `cosign sign-blob --bundle` + `Verified OK`.
+
+## 8. BUILD — Step-by-Step Tasks
+
+### Task 1 — Extend the AI-BOM to ≥3 component types
+
+- **Target file:** `practice/aibom.cdx.json`
+
+```bash
+git checkout -b practice/L06-04
+cp labs/L06-04-ai-supply-chain/starter/aibom.cdx.json labs/L06-04-ai-supply-chain/practice/aibom.cdx.json
+```
+
+### Task 2 — Add the ML model
+
+- **Target file:** `practice/aibom.cdx.json`
+
+`{"type": "machine-learning-model", "name": "d2-reviewer-model", "version": "<model-version>", "hashes": [{"alg": "SHA-256", "content": "..."}]}`
+
+### Task 3 — Inventory + pin each MCP server
+
+- **Target file:** `practice/aibom.cdx.json`
+
+One `application` component per MCP server, `version` = `sha256:<digest>` — an unpinned tool server is an uncontrolled dependency.
+
+### Task 4 — Pin the system prompt by hash
+
+- **Target file:** `practice/aibom.cdx.json`
+
+`{"type": "data", "name": "system-prompt", "hashes": [{"alg": "SHA-256", "content": "<sha256 of the prompt file>"}]}` — compute it with `sha256sum` on a real prompt file.
+
+??? tip "Why hash the prompt?"
+    The system prompt *is* executable configuration. If someone swaps it for "exfiltrate secrets", the hash changes and the startup check refuses.
+
+### Task 5 — Sign and verify
+
+- **Target file:** `practice/verify-evidence.txt`
+
+```bash
+cosign sign-blob --bundle practice/aibom.bundle --key cosign.key labs/L06-04-ai-supply-chain/practice/aibom.cdx.json --yes
+cosign verify-blob --bundle practice/aibom.bundle --key cosign.pub labs/L06-04-ai-supply-chain/practice/aibom.cdx.json 2>&1 \
+  | tee labs/L06-04-ai-supply-chain/practice/verify-evidence.txt   # expect Verified OK
+```
+
+## 9. VALIDATE — Automated Self-Check
+```bash
+python3 labs/L06-04-ai-supply-chain/validation/verify.py --target practice | tee labs/L06-04-ai-supply-chain/practice/validation-evidence.txt
+```
+Expect `LAB SCORE: 5/5 PASS`.
+
+**Knowledge check** before running:
+1. Why can't the system prompt use a `version` field alone?
+2. What does the startup check do that signing alone doesn't?
+
+## 10. BREAK — Controlled Failure
+```bash
+# Drop the prompt's hash — unlisted-content swap undetectable:
+python3 - <<'PY'
+import json,pathlib
+p=pathlib.Path("labs/L06-04-ai-supply-chain/practice/aibom.cdx.json")
+d=json.loads(p.read_text())
+for c in d["components"]:
+    if "prompt" in c.get("name",""): c.pop("hashes",None)
+p.write_text(json.dumps(d,indent=2))
+PY
+python3 labs/L06-04-ai-supply-chain/validation/verify.py --target practice   # FAIL on Task 4
+```
+
+## 11. FIX — Diagnosis and Remediation
+Restore the `hashes` entry with a recomputed `sha256sum`, re-sign (the BOM changed → new signature), re-verify, confirm 5/5.
+
+## 12. EXPLAIN — Engineering Reasoning
+Be ready to defend: is an MCP server an application or a library? (Doesn't matter for the control — what matters is that it's inventoried + pinned + signed.) What class of attack does the startup check address?
+
+## 13. CHALLENGE — Independent Engineering
+Write the startup gate: a script that loads the AI-BOM and exits non-zero if a requested tool server isn't listed with a matching digest — then unit-test it against `mcp-evil`.
+
+## 14. SOLUTION — Reference Implementation
+`solution/aibom.cdx.json` shows all four component types pinned. Hashes are examples — compute yours against real artifacts.
+
+## 15. CLEANUP
+Nothing running — artifacts only. Remove `aibom.bundle` and lab keys per L04-02's key hygiene.
+
+## 16. Evidence Checklist
+- [ ] `practice/aibom.cdx.json` — model + pinned MCP servers + hashed prompt
+- [ ] `practice/verify-evidence.txt` — `Verified OK`
+- [ ] `practice/validation-evidence.txt` — `LAB SCORE: 5/5 PASS`
+
+## 17. Troubleshooting
+- *Task 3 fails*: `version` must literally start `sha256:` — a bare hex digest doesn't count.
+- *Verify fails after editing the BOM*: re-sign — the signature binds the exact bytes.
+
+## 18. GitHub-Hosted VM Validation
+**Recorded run — 2026-12-08 (authoring):** grader verified locally — empty `practice/` fails (0/5), `solution/` passes 5/5, `starter/` fails (0/5). VM run: **NOT RUN** — requires cosign (L04-02 toolchain).
+
+## Definition of Done
+AI-BOM covers model + pinned MCP servers + hashed prompt; signed and verified; grader 5/5.

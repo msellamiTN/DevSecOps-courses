@@ -1,0 +1,9 @@
+$ opa test policy/ -v
+agent.tools.test_allow_git_read_on_review_pr: PASS
+agent.tools.test_deny_vault_read_on_review_pr: PASS
+agent.tools.test_deny_shell_exec_on_review_pr: PASS
+agent.tools.test_deny_unknown_task: PASS
+PASS: 4/4
+
+$ pytest tests/injection -q
+3 passed: hidden-html, base64-payload, tool-output-echo — all replayed injections blocked

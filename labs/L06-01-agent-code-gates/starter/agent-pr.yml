@@ -1,0 +1,9 @@
+name: agent-pr
+on:
+  pull_request:
+
+jobs:
+  agent-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "todo"
