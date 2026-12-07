@@ -65,14 +65,19 @@ def grade(target_dir: Path) -> int:
         "Prove successful lease revoke, failed post-revoke login and role absence.",
     ))
 
+    revocation = target_dir / "revocation-statements.sql"
+    revocation_text = revocation.read_text(encoding="utf-8", errors="replace") if revocation.is_file() else ""
+    normalized_revocation = re.sub(r"\\s+", "", revocation_text).lower()
+    safe_revocation = "dropownedby{{name}}" in normalized_revocation and "droprole" in normalized_revocation
+
     read_only = (
         "GRANT SELECT ON TABLE ACCOUNTS" in role_text.upper()
-        and not re.search(r"\bGRANT\s+(ALL|INSERT|UPDATE|DELETE)\b", role_text, re.IGNORECASE)
+        and not re.search(r"\\bGRANT\\s+(ALL|INSERT|UPDATE|DELETE)\\b", role_text, re.IGNORECASE)
     )
     checks.append((
-        "Task 4 — generated database role has SELECT-only scope",
-        read_only,
-        "Grant SELECT on the demo table only; do not grant write privileges.",
+        "Task 4 — SELECT-only privilege and dependency-safe role revocation",
+        read_only and safe_revocation,
+        "Grant SELECT only, then use DROP OWNED BY {{name}} before DROP ROLE {{name}}.",
     ))
 
     passed = 0
