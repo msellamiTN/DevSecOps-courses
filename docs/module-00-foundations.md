@@ -19,6 +19,10 @@ Learners can explain secure SDLC, identify software delivery assets and trust bo
 - [L00-01 — Workstation readiness and Docker preflight](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L00-01-workstation-readiness).
 - [L00-02 — Map software delivery trust boundaries](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L00-02-threat-modeling) — STRIDE model, risk scoring and traceable mitigations.
 
+## GitHub-hosted VM evidence
+
+- [L00-02 STRIDE threat model validation — Run #47824326101](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47824326101): five tests passed, valid model accepted, incomplete model rejected, evidence hashes verified and artifact uploaded.
+
 ## Evidence
 A workstation readiness report and a threat model containing assets, trust boundaries, threat scenarios, controls and residual risks.
 
