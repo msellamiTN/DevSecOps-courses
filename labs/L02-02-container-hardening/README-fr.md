@@ -1,0 +1,261 @@
+# L02-02 — Durcir le conteneur SecureBank
+
+> 🌐 Langue : **Français** · [Read the English version](README.md)
+
+> **Statut :** BUILDING (CI réussie ; validation VM à compléter) · **Niveau :** Praticien · **Durée cible :** 150 minutes
+
+## 1. Scénario métier
+
+L'image de l'API SecureBank utilise une image de base trop large, une identité privilégiée et des outils de build inutiles. Un conteneur exécuté en root avec un système de fichiers modifiable augmente le rayon d'impact de toute vulnérabilité applicative.
+
+> 🚀 **Projet de release — Phase 2/5 — Build et durcissement.** Le scan a révélé une image volumineuse qui s'exécute en root. Reconstruisez-la selon le principe du moindre privilège : cet exercice produit l'artefact de release lui-même. **Entrée :** scan Trivy L02-01. **Livrable :** `securebank-api:hardened-ci` (UID 10001, lecture seule, image de base épinglée par digest), exportée vers `reports/securebank-image.tar` pour toute la phase 4. Consultez le [scénario complet du projet](../../docs/scenario-based-labs.md).
+
+## 2. Mission
+
+Inspecter et durcir le Dockerfile de départ. Construire une image d'exécution non-root, réduire la surface d'attaque et valider le fonctionnement avec des paramètres d'exécution restreints.
+
+> 📦 **Livrables attendus :** `practice/Dockerfile` (durci, base épinglée par digest), `practice/app.py`, `practice/validation-evidence.txt` (correcteur), ainsi que les preuves runtime : `uid=10001`, rootfs en lecture seule et endpoint `/health` opérationnel.
+
+> 🔗 **Dépendance :** L02-01 (scan d'image). **Suite :** cette image devient `securebank-api:hardened-ci`, utilisée par L04-01 SBOM, L04-02 signature, L04-04 admission et L05-02 capstone.
+
+## 3. Objectifs pédagogiques
+
+- Identifier les risques du Dockerfile et des couches d'image.
+- Appliquer les builds multi-stage lorsqu'ils sont utiles.
+- Définir un UID/GID dédié non-root.
+- Minimiser les paquets et les chemins modifiables.
+- Valider le comportement à l'exécution, et pas uniquement la syntaxe du Dockerfile.
+
+## 4. Architecture et frontières de confiance
+
+```mermaid
+flowchart LR
+  Source[Code source applicatif] --> Builder[Étape de build]
+  Builder --> Artifact[Artefact applicatif]
+  Runtime[Image de base runtime minimale] --> Final[Image finale]
+  Artifact --> Final
+  Final --> Scan[Scan Trivy]
+  Final --> Run[Exécution restreinte]
+  Run --> Test[Tests santé et identité]
+```
+
+Les options runtime (`--read-only`, `--cap-drop`, utilisateur non-root) constituent la frontière d'application des contrôles. Le Dockerfile exprime une intention de moindre privilège ; l'exécution réelle en apporte la preuve.
+
+## 5. Prérequis
+
+Docker Engine, Trivy épinglé selon la chaîne d'outils du cours (voir L02-01), Python 3.12 et L02-01 terminé.
+
+## 6. Environnement de départ
+
+- `starter/Dockerfile` — image volontairement trop large (root, base slim avec extras).
+- `starter/app.py` — serveur HTTP minimal exposant `/health`.
+- `broken/Dockerfile.root` — fixture de régression avec utilisateur root pour BREAK.
+- `solution/Dockerfile` — référence formateur (ne pas inspecter avant réussite du correcteur).
+- `practice/` — votre répertoire de travail.
+- `validation/verify.py` — correcteur local.
+
+## 7. LEARN — Comprendre le contexte
+
+Utilisez des images de base minimales et maintenues, l'épinglage par digest, les builds multi-stage, les utilisateurs non-root, les chemins modifiables explicitement déclarés et les health checks. Gardez les secrets hors des arguments de build, variables d'environnement et couches d'image.
+
+Le mode non-root ne suffit pas à lui seul : examinez aussi les capacités Linux, seccomp/AppArmor, l'exposition réseau, les montages modifiables et la surface d'attaque du noyau.
+
+## 8. BUILD — Travaux étape par étape
+
+### Tâche 1 — Copier les fichiers de départ dans `practice/` et épingler l'image de base par digest
+
+- **Répertoire de travail :** racine du dépôt.
+- **Fichier cible :** `labs/L02-02-container-hardening/practice/Dockerfile` (à créer et modifier).
+
+1. **Créer votre branche et copier les fichiers de départ.**
+
+   ```bash
+   git checkout -b practice/L02-02
+   mkdir -p labs/L02-02-container-hardening/practice
+   cp labs/L02-02-container-hardening/starter/Dockerfile labs/L02-02-container-hardening/practice/Dockerfile
+   cp labs/L02-02-container-hardening/starter/app.py labs/L02-02-container-hardening/practice/app.py
+   ```
+
+   **Explication :** la branche isole vos changements ; `mkdir -p` crée le répertoire de travail ; les deux commandes `cp` copient le Dockerfile et l'application sans modifier les fichiers de départ.
+
+2. **Télécharger `python:3.12-slim`, inspecter son digest immuable et modifier la première ligne de `practice/Dockerfile`.**
+
+   ```bash
+   docker pull python:3.12-slim
+   docker inspect --format='{{index .RepoDigests 0}}' python:3.12-slim
+   ```
+
+   Remplacez ensuite la première ligne par `FROM python:3.12-slim@sha256:<digest>`, avec la valeur réellement retournée.
+
+   **Explication :**
+   - `docker pull` récupère l'image de base.
+   - `docker inspect` lit ses métadonnées locales.
+   - `RepoDigests[0]` extrait la référence immuable du registre.
+   - Un tag peut être déplacé vers un autre contenu ; le digest identifie le contenu exact.
+
+### Tâche 2 — Configurer l'UID/GID non-root (`10001:10001`) et la propriété explicite
+
+- **Fichier cible :** `labs/L02-02-container-hardening/practice/Dockerfile` (à modifier).
+- **Objectif :** ajouter `ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1`, `COPY --chown=10001:10001 app.py /app/app.py` et `USER 10001:10001`.
+
+**Rôle des instructions :**
+- `PYTHONDONTWRITEBYTECODE=1` évite la création de fichiers bytecode Python.
+- `PYTHONUNBUFFERED=1` transmet immédiatement la sortie standard/erreur, utile pour les journaux de conteneur.
+- `COPY --chown=10001:10001` attribue explicitement le fichier à l'identité runtime.
+- `USER 10001:10001` exécute le processus avec cet UID/GID au lieu de root.
+
+### Tâche 3 — Ajouter `HEALTHCHECK`, `ENTRYPOINT`, construire et exécuter avec des restrictions runtime
+
+- **Fichier cible :** `labs/L02-02-container-hardening/practice/Dockerfile` (à modifier).
+
+1. Ajoutez un `HEALTHCHECK` qui teste `http://127.0.0.1:8080/health` et remplacez `CMD` par :
+
+   ```dockerfile
+   ENTRYPOINT ["python", "/app/app.py"]
+   ```
+
+   Le health check doit signaler l'état de l'application ; l'ENTRYPOINT définit le processus principal du conteneur.
+
+2. **Construire et tester le Dockerfile `practice/` avec des options runtime restrictives.**
+
+   ```bash
+   docker build -t securebank-api:practice -f labs/L02-02-container-hardening/practice/Dockerfile labs/L02-02-container-hardening/practice
+   docker image inspect securebank-api:practice --format '{{.Config.User}}'
+   docker run --rm -d --name sb-practice --read-only --tmpfs /tmp:rw,noexec,nosuid,size=16m --cap-drop ALL --security-opt no-new-privileges:true -p 127.0.0.1:8080:8080 securebank-api:practice
+   curl --fail http://127.0.0.1:8080/health
+   docker stop sb-practice
+   ```
+
+   **Explication :**
+   - `docker build` construit l'image locale à partir du Dockerfile et du contexte indiqués.
+   - `docker image inspect` vérifie l'identité configurée dans l'image.
+   - `docker run -d` démarre en arrière-plan ; `--rm` supprime le conteneur après son arrêt.
+   - `--read-only` rend le système de fichiers racine non modifiable.
+   - `--tmpfs /tmp:rw,noexec,nosuid,size=16m` fournit un espace temporaire limité, modifiable mais non exécutable et sans bit setuid.
+   - `--cap-drop ALL` retire toutes les capacités Linux supplémentaires.
+   - `no-new-privileges:true` empêche l'acquisition de privilèges supplémentaires.
+   - `-p 127.0.0.1:8080:8080` publie le port uniquement sur loopback.
+   - `curl --fail` vérifie que l'endpoint répond avec un code HTTP de succès.
+   - `docker stop` arrête le conteneur de test.
+
+??? tip "💡 Astuce — tester la régression dans `broken/`"
+    Pour tester la régression root dans BREAK, construisez `labs/L02-02-container-hardening/broken/Dockerfile.root`, puis vérifiez `docker image inspect ... --format '{{.Config.User}}'`.
+
+## 9. VALIDATE — Auto-évaluation automatisée
+
+**Questions de compréhension — répondez avant la correction :**
+
+1. Pourquoi `USER 10001` ne suffit-il pas sans `--read-only` et `--cap-drop` à l'exécution ?
+2. Qu'empêche l'épinglage `@sha256:` que le tag `3.12-slim` ne garantit pas ?
+
+Lancez le correcteur sur votre `practice/Dockerfile`. N'inspectez pas `solution/Dockerfile` avant la réussite :
+
+```bash
+python3 labs/L02-02-container-hardening/validation/verify.py --target practice \
+  | tee labs/L02-02-container-hardening/practice/validation-evidence.txt
+```
+
+Sortie attendue :
+
+```text
+[PASS] Task 1 — Base image pinned by @sha256 digest
+[PASS] Task 2 — Non-root USER configured
+[PASS] Task 2 — COPY sets explicit non-root ownership (--chown)
+[PASS] Task 3 — HEALTHCHECK instruction defined
+[PASS] Task 3 — No embedded secret ENV/ARG values
+LAB SCORE: 5/5 PASS
+```
+
+## 10. BREAK — Panne contrôlée
+
+Construisez la variante volontairement affaiblie et prouvez que la régression est observable :
+
+```bash
+docker build -t securebank-api:root-regression \
+  -f labs/L02-02-container-hardening/broken/Dockerfile.root \
+  labs/L02-02-container-hardening/broken 2>/dev/null || \
+  docker build -t securebank-api:root-regression \
+  -f labs/L02-02-container-hardening/broken/Dockerfile.root \
+  labs/L02-02-container-hardening/starter
+docker image inspect securebank-api:root-regression --format 'User={{.Config.User}}'
+```
+
+**Résultat attendu :** `User=` vide (valeur par défaut : root). Réintroduisez ensuite une faiblesse à la fois dans votre `practice/Dockerfile` : supprimer `USER`, ajouter une capacité large ou un paquet inutile. Capturez le contrôle du correcteur qui détecte chaque régression.
+
+## 11. FIX — Diagnostic et remédiation
+
+**SYMPTÔME → PREUVE → DIAGNOSTIC → CAUSE RACINE → CORRECTION → VALIDATION → PRÉVENTION**
+
+Restaurez les paramètres durcis, expliquez la propriété restaurée par chaque changement et prouvez que le comportement fonctionnel reste correct :
+
+```bash
+# Restaurer USER/chown/digest pin dans practice/Dockerfile, puis :
+docker build -t securebank-api:practice -f labs/L02-02-container-hardening/practice/Dockerfile labs/L02-02-container-hardening/practice
+docker image inspect securebank-api:practice --format 'User={{.Config.User}}'   # attendu : 10001:10001
+docker run --rm --read-only --cap-drop ALL securebank-api:practice id 2>/dev/null || \
+  docker run --rm --read-only --cap-drop ALL --entrypoint /bin/sh securebank-api:practice -c id
+python3 labs/L02-02-container-hardening/validation/verify.py --target practice
+```
+
+Le résultat `id` permet de contrôler l'identité du processus ; le correcteur vérifie les propriétés attendues du Dockerfile.
+
+## 12. EXPLAIN — Raisonnement d'ingénierie
+
+Discutez l'épinglage par digest par rapport aux tags, la cadence de mise à jour des images de base, les compromis des builds multi-stage, l'identité non-root, le système de fichiers en lecture seule par rapport aux données persistantes, et la nécessité de contrôles statiques et runtime.
+
+## 13. CHALLENGE — Ingénierie autonome
+
+Durcissez un deuxième service local : non-root, aucun secret intégré, système de fichiers racine en lecture seule, capacités supprimées sauf justification, health check, identité d'image reproductible et politique de mise à jour documentée.
+
+Remettez le Dockerfile, le digest, le rapport de scan et les preuves runtime.
+
+## 14. SOLUTION — Implémentation de référence
+
+Le Dockerfile de référence et sa justification sont maintenus séparément par le formateur.
+
+## 15. CLEANUP — Nettoyage
+
+Arrêtez le conteneur (`docker stop sb-practice`), puis exécutez :
+
+```bash
+docker image rm securebank-api:practice securebank-api:root-regression securebank-api:starter 2>/dev/null || true
+```
+
+La commande supprime les images locales de l'exercice. `|| true` permet de poursuivre si l'une d'elles n'existe déjà plus.
+
+## 16. Liste de contrôle des preuves
+
+- [ ] Analyse des risques du starter et Dockerfile durci.
+- [ ] Identité runtime non-root.
+- [ ] Exécution en lecture seule et validation santé.
+- [ ] Digest de l'image et rapport Trivy.
+- [ ] Preuves BREAK/FIX et nettoyage.
+
+## 17. Dépannage
+
+| Symptôme | Cause probable | Réponse |
+|---|---|---|
+| Permission refusée | L'application écrit dans un chemin appartenant à root | Identifier le chemin exact et utiliser un montage modifiable dédié |
+| Health check en échec | Mauvais port/chemin ou application pas encore prête | Inspecter le processus et les journaux sans exposer de secrets |
+| Erreur read-only | L'application écrit hors tmpfs/volume | Déclarer explicitement et limiter les chemins d'écriture |
+| Build non reproductible | Tag mutable ou dépendance non épinglée | Épingler les entrées et enregistrer la provenance |
+
+## 18. Validation sur VM réelle — GitHub-hosted et profils de postes propres
+
+**G2 — Environnement hébergé GitHub :** utilisez le workflow Academy Quality ou le workflow d'intégration du module pertinent, référencé depuis `docs/lab-catalogue.md`. Enregistrez l'exécution exacte, le SHA du commit, l'image du runner, les versions des outils, les exécutions positives/négatives, l'état opérationnel et les preuves de nettoyage. Ce résultat constitue uniquement une preuve d'exécution GitHub-hosted.
+
+**G3 — Matrice de postes propres : NON EXÉCUTÉE.** Exécutez le parcours apprenant complet depuis un snapshot Ubuntu 24.04 propre et un snapshot Windows 11 + WSL2 + Docker Desktop propre. Restaurez la base entre les profils. Lancez les services et commandes réels de l'atelier, exécutez la panne contrôlée et la récupération, vérifiez le réseau hôte/conteneur et les permissions, puis confirmez que tous les conteneurs, volumes, processus, identifiants et ressources cloud créés par l'atelier ont été supprimés.
+
+Collectez le système/build, l'architecture, l'identifiant du snapshot, le commit exact, les versions des outils, les résultats des commandes et les preuves SHA-256 avec les utilitaires L00-01 lorsque cela s'applique.
+
+Un runner GitHub-hosted ne remplace aucun des deux snapshots propres. Documentez toute limitation spécifique à une plateforme sans la généraliser ; ne déclarez pas la validation multiplateforme PASS sans preuve ou exception approuvée. Tant que les deux profils et le nettoyage opérationnel ne sont pas validés, conservez le statut **BUILDING**.
+
+### Exécution enregistrée — 07/12/2026 (profil VM de laboratoire)
+
+**WS-LINUX-2604 (VM OVH `devsecops`, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB) : PASS — correcteur 5/5 PASS sur le commit `9320386`.** Le parcours apprenant complet a été exécuté : installation/configuration, build, exécution, tests, correcteur et récupération après panne contrôlée lorsque définie. Les preuves de commandes et sorties sont disponibles dans `~/evidence/L02-02/run-log.txt` sur l'hôte de laboratoire. Attention : il s'agit d'une VM persistante, pas d'un snapshot propre restauré. Cette exécution valide la répétition mécanique du profil Linux, mais pas le critère strict du snapshot propre.
+
+**WS-WIN11-WSL2 : NON EXÉCUTÉ.** L'atelier reste **BUILDING** jusqu'à l'exécution du profil Windows 11 + WSL2 + Docker Desktop.
+
+## Définition de terminé (Definition of Done)
+
+L'image finale s'exécute en non-root avec des paramètres runtime restrictifs, réussit la validation fonctionnelle de santé et possède une justification de durcissement appuyée par des preuves.

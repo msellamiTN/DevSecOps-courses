@@ -1,5 +1,7 @@
 # L04-04 — Kubernetes Promotion Admission and Least-Privilege Enforcement
 
+> 🌐 Language: **English** · [Lire la version française](README-fr.md)
+
 > **Status:** BUILDING — Kind admission/RBAC and PostgreSQL-to-Kubernetes effect passed on recorded GitHub-hosted VM runs; consolidated-head rerun pending · **Level:** Advanced · **Duration:** 90–120 minutes (to be measured)
 
 ## 1. Business Scenario

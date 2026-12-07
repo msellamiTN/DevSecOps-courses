@@ -1,5 +1,7 @@
 # L05-02 — SecureBank End-to-End Delivery Capstone
 
+> 🌐 Language: **English** · [Lire la version française](README-fr.md)
+
 > **Status:** BUILDING (CI passed; VM not run) · **Level:** Advanced · **Duration:** 3–4 hours (to be measured)
 
 ## 1. Business Scenario

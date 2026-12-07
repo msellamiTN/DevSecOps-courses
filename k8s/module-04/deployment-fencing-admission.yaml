@@ -6,6 +6,9 @@ spec:
   failurePolicy: Fail
   matchConstraints:
     matchPolicy: Equivalent
+    namespaceSelector:
+      matchLabels:
+        supplychain.data2ai.io/enforce-promotion-fencing: "true"
     resourceRules:
       - apiGroups:
           - apps
@@ -41,10 +44,6 @@ metadata:
   name: data2ai-promotion-deployment-fence
 spec:
   policyName: data2ai-promotion-deployment-fence
-  matchResources:
-    namespaceSelector:
-      matchLabels:
-        supplychain.data2ai.io/enforce-promotion-fencing: "true"
   validationActions:
     - Deny
 ---

@@ -19,18 +19,42 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Configure kind API server admission plugin
+        shell: bash
+        run: |
+          cat > /tmp/kind-module04-config.yaml <<'KIND'
+          kind: Cluster
+          apiVersion: kind.x-k8s.io/v1alpha4
+          nodes:
+            - role: control-plane
+              kubeadmConfigPatches:
+                - |
+                  kind: ClusterConfiguration
+                  apiServer:
+                    extraArgs:
+                      enable-admission-plugins: "NodeRestriction,ValidatingAdmissionPolicy"
+          KIND
+
       - name: Create Kubernetes 1.30 cluster
         uses: helm/kind-action@a1b0e391336a6ee6713a0583f8c6240d70863de3
         with:
           version: v0.26.0
           node_image: kindest/node:v1.30.0
           cluster_name: data2ai-module04
+          config: /tmp/kind-module04-config.yaml
 
       - name: Validate manifests against the real Kubernetes API server
         shell: bash
         run: |
           set -Eeuo pipefail
           kubectl version
+          apiserver_args="$(kubectl -n kube-system get pod -l component=kube-apiserver -o jsonpath='{.items[0].spec.containers[0].command}')"
+          if [[ "$apiserver_args" != *"ValidatingAdmissionPolicy"* ]]; then
+            echo "FAIL: kube-apiserver was not started with ValidatingAdmissionPolicy enabled" >&2
+            printf '%s\n' "$apiserver_args" >&2
+            exit 1
+          fi
+          echo "PASS: kube-apiserver explicitly enables ValidatingAdmissionPolicy"
           # Server dry-run does not persist the Namespace; create it before
           # validating namespaced RBAC resources against the API server.
           kubectl apply -f k8s/module-04/namespace.yaml

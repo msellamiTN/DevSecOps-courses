@@ -1,5 +1,7 @@
 # L05-01 — Secure CI/CD Pipeline Baseline
 
+> 🌐 Language: **English** · [Lire la version française](README-fr.md)
+
 > **Status:** BUILDING (CI passed; VM not run) · **Level:** Practitioner · **Duration:** 90–120 minutes (to be measured)
 
 ## 1. Business Scenario

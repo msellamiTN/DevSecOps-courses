@@ -1,5 +1,7 @@
 # L02-01 — Scan and Triage a Container Image
 
+> 🌐 Language: **English** · [Lire la version française](README-fr.md)
+
 > **Status:** BUILDING (CI passed; VM not run) · **Practitioner** · **120 minutes**
 
 ## 1. Business Scenario

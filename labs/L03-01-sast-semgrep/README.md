@@ -1,5 +1,7 @@
 # L03-01 — Source Code Security Testing with Semgrep
 
+> 🌐 Language: **English** · [Lire la version française](README-fr.md)
+
 > **Status:** BUILDING (CI passed; VM not run) · Practitioner · 90 minutes
 
 ## 1. Business Scenario

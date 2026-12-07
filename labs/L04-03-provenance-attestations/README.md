@@ -1,5 +1,7 @@
 # L04-03 — Build Provenance and Attestation Verification
 
+> 🌐 Language: **English** · [Lire la version française](README-fr.md)
+
 > **Status:** BUILDING (CI passed; VM not run) · Practitioner · 90 minutes
 
 ## 1. Business Scenario
