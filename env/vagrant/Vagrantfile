@@ -1,0 +1,36 @@
+# DevSecOps course learner VM — Ubuntu 24.04
+#
+# Usage (from an elevated terminal on Windows):
+#   vagrant up --provider=hyperv     # Windows Pro/Enterprise/Server with Hyper-V
+#   vagrant up --provider=virtualbox # Windows Home / macOS / Linux fallback
+#   vagrant ssh                      # enter the lab environment
+#   vagrant snapshot save clean      # restore point before destructive labs
+#   vagrant snapshot restore clean
+#
+# The repo is NOT synced via SMB/NFS (Hyper-V sync needs credentials and is
+# slow). Clone it inside the guest instead — see provision.sh output.
+
+Vagrant.configure("2") do |config|
+  config.vm.box = "generic/ubuntu2404"
+  config.vm.hostname = "devsecops-lab"
+
+  # Folder sync disabled by default on purpose — clone the repo inside the guest.
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  config.vm.provider "hyperv" do |h|
+    h.vmname = "devsecops-lab"
+    h.cpus = 4
+    h.memory = 8192
+    h.enable_virtualization_extensions = false
+    # Needed for kind/Kubernetes-in-Docker inside the guest:
+    # h.enable_virtualization_extensions = true  # enable if your CPU/BIOS exposes nested virt
+  end
+
+  config.vm.provider "virtualbox" do |vb|
+    vb.name = "devsecops-lab"
+    vb.cpus = 4
+    vb.memory = 8192
+  end
+
+  config.vm.provision "shell", path: "provision.sh", privileged: true
+end

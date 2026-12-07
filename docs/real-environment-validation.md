@@ -21,6 +21,7 @@ A GitHub-hosted runner is a real VM for G2 when it executes the actual lab comma
 |---|---|---|
 | WS-LINUX-2404 | Clean Ubuntu 24.04 VM | OS release, kernel, CPU/RAM/disk, Git, Docker Engine, Compose, required lab tools and daemon readiness |
 | WS-WIN11-WSL2 | Clean Windows 11 VM with WSL2 and Docker Desktop | Windows build, WSL version/status, distro release, Docker Desktop/client/server, Compose, Git, PowerShell policy and host↔WSL↔container networking |
+| WS-WIN11-HYPERV-VAGRANT | Windows with Hyper-V + Vagrant guest (`env/vagrant/`, `generic/ubuntu2404`) | Vagrant/provider versions, box version, VM CPU/RAM, guest OS release, `~/toolchain-versions.txt` contents, snapshot/restore behavior. May substitute for WS-WIN11-WSL2 — inside the guest it is a full Linux env; record which profile ran |
 
 Start each lab from a clean snapshot or restore the documented baseline. Run learner instructions from the first command; do not reuse state from another lab unless explicitly declared as a prerequisite. Capture preflight, positive path, negative/Break path, remediation, retest and cleanup. If a tool is unsupported on one platform, document the limitation and do not mark the cross-platform gate PASS without an approved exception.
 

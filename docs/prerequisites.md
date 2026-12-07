@@ -35,8 +35,11 @@ Learners must demonstrate:
 
 ## Environment profiles
 
-- **Local Core:** Docker-based labs; recommended starting profile.
-- **Kubernetes Practitioner:** Kind or K3d for workload identity, admission and deployment extensions.
+- **Vagrant VM (recommended):** `WS-WIN11-HYPERV-VAGRANT` — disposable Ubuntu 24.04 guest on Windows Hyper-V (or VirtualBox fallback), provisioned by `env/vagrant/` with the pinned toolchain. Identical environment for every learner; snapshot restore points. See `env/vagrant/README.md`.
+- **WSL2:** `WS-WIN11-WSL2` — lighter-weight alternative: Ubuntu distro inside WSL2 with the same toolchain installed natively (no Docker Desktop required).
+- **Remote VM:** `WS-LINUX-2604` — a cloud/dedicated Ubuntu host (used for the course's reference validation runs).
+- **Local Core:** Docker-based labs on any of the above.
+- **Kubernetes Practitioner:** Kind or K3d for workload identity, admission and deployment extensions (L04-04).
 - **Enterprise Simulation:** optional ephemeral cluster and registry; requires cost, access and cleanup controls.
 
 ## Safe-use policy

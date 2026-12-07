@@ -38,7 +38,7 @@ No cloud account, external target or production identity is required.
 
 ## 5. Prerequisites
 
-- Windows with WSL2, Linux or macOS.
+- A supported lab environment — recommended: **`env/vagrant/` (Ubuntu 24.04 guest on Windows Hyper-V)**; alternatives: WSL2, Linux or macOS.
 - Bash 4+ or a compatible shell.
 - Git installed.
 - Docker Engine or Docker Desktop with Linux containers.
