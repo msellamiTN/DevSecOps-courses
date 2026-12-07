@@ -119,7 +119,9 @@ Track every lab and runner profile independently. Use workflow runs and uploaded
 | 04 | L04-01 | NOT RUN | NOT RUN | NOT RUN |
 | 04 | L04-02 | NOT RUN | NOT RUN | NOT RUN |
 | 04 | L04-03 | NOT RUN | NOT RUN | NOT RUN |
-| 05 | Integrated labs | NOT RUN | NOT RUN | NOT RUN |
+| 05 | L05-01 | PASS — GitHub ubuntu-24.04 | NOT RUN | PASS — policy positive/negative + regression suite |
+| 05 | L05-02 | NOT RUN | NOT RUN | NOT RUN |
+| 05 | Integrated capstone | NOT RUN | NOT RUN | NOT RUN |
 
 ## 7. Continuous progression
 
