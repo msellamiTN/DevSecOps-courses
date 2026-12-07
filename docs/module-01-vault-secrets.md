@@ -1,6 +1,6 @@
 # Module 01 — Secrets Management Engineering with HashiCorp Vault
 
-> **Status:** VALIDATED — CI Linux reference profile · **Target duration:** 6 hours · **Level:** Foundation / Practitioner
+> **Status:** BUILDING — CI Linux reference profile passed; clean-VM validation not run · **Target duration:** 6 hours · **Level:** Foundation / Practitioner
 
 ## 1. Mission
 
