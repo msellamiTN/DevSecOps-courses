@@ -56,7 +56,7 @@ jobs:
             local expected="$1"
             shift
             local actual
-            actual="$(kubectl auth can-i "$@" --as="$identity" -n "$namespace")"
+            actual="$(kubectl auth can-i "$@" --as="$identity" -n "$namespace" || true)"
             if [[ "$actual" != "$expected" ]]; then
               echo "Expected can-i=$expected for $identity: $*; got $actual" >&2
               exit 1
