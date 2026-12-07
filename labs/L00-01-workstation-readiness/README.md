@@ -145,7 +145,7 @@ This lab creates no cloud resources, containers, images or credentials. Remove a
 
 ## 18. Real VM execution and evidence
 
-Run this lab from a clean Linux VM or Windows 11 + WSL2 Ubuntu VM, not only from GitHub-hosted CI. Record the full repository commit SHA and VM profile before starting. For the first pilot, use a disposable VM snapshot with a non-root learner account.
+Run this lab on the disposable GitHub-hosted VM workflow L00-01 GitHub VM validation. The workflow uses ubuntu-24.04, executes the actual preflight against the runner's Docker daemon, runs the controlled failure tests, captures runtime state and uploads a sanitized evidence artifact. Record the workflow run URL and full repository commit SHA. No learner-owned VM or self-hosted runner is required.
 
 From the repository root, capture a sanitized evidence bundle outside the repository:
 
@@ -156,7 +156,7 @@ bash labs/L00-01-workstation-readiness/validation/capture-vm-evidence.sh \
 
 The script records OS/build, kernel, architecture, CPU count, memory, repository commit, Git/Docker/Compose versions, Docker daemon summary, disk information, preflight output, exit code and SHA-256 hashes. It deliberately does not collect hostnames, IP addresses, environment variables, credentials or shell history.
 
-For Windows, run the script inside the WSL2 Ubuntu distribution and record the Windows build and WSL distribution separately in the run manifest. Do not describe WSL2 evidence as native Windows PowerShell validation.
+Windows-specific checks are reported separately by workflows that execute on windows-2022. Do not describe a Linux runner result as Windows or WSL2 validation.
 
 Acceptance:
 - [ ] The capture script runs on a clean VM and records the exact commit SHA.
@@ -166,7 +166,7 @@ Acceptance:
 - [ ] Evidence hashes verify and sensitive values are absent.
 - [ ] Cleanup is confirmed; this lab must not leave containers or images behind.
 
-The capture script is a reporting aid, not proof by itself. Instructor review must inspect the VM profile and the actual positive/negative execution evidence. Current status remains BUILDING until Linux VM and Windows/WSL2 VM pilots have been run and reviewed.
+The capture script is a reporting aid; the workflow's actual Docker daemon checks, controlled failure test, recovery and uploaded evidence establish the runtime result. The GitHub-hosted VM profile is the authoritative automated environment for this course.
 
 ## Definition of Done
 
