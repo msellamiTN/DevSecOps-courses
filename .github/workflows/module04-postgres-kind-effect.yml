@@ -103,11 +103,16 @@ jobs:
         run: |
           set -Eeuo pipefail
           token="$(kubectl create token promotion-effect-receiver -n supply-chain-system --duration=30m)"
+          umask 077
+          printf '%s' "$token" > /tmp/receiver-token
+          unset token
           kubectl config view --raw --minify -o json > /tmp/kind-admin-config.json
-          python - "$token" <<'PY'
+          python - <<'PY'
           import json
-          import sys
           from pathlib import Path
+          token_path = Path("/tmp/receiver-token")
+          token = token_path.read_text(encoding="utf-8").strip()
+          token_path.unlink()
           admin = json.loads(Path("/tmp/kind-admin-config.json").read_text())
           context = admin["contexts"][0]["context"]
           cluster_name = context["cluster"]
@@ -116,7 +121,7 @@ jobs:
               "apiVersion": "v1",
               "kind": "Config",
               "clusters": [{"name": "kind", "cluster": cluster}],
-              "users": [{"name": "promotion-effect-receiver", "user": {"token": sys.argv[1]}}],
+              "users": [{"name": "promotion-effect-receiver", "user": {"token": token}}],
               "contexts": [{
                   "name": "promotion-effect-receiver",
                   "context": {
