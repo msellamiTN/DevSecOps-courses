@@ -52,17 +52,22 @@ Commit signing binds authorship to a private key — anyone can set `user.name`;
 - **Target file:** `labs/L00-03-secure-git/practice/pre-commit-config.yaml`
 
 ```bash
-git checkout -b practice/L00-03
-cp labs/L00-03-secure-git/starter/pre-commit-config.yaml labs/L00-03-secure-git/practice/pre-commit-config.yaml
+R="$(git rev-parse --show-toplevel)"   # anchor: works from any directory inside the repo
+git checkout -B practice/L00-03        # -B resets if the branch already exists
+cp "$R/labs/L00-03-secure-git/starter/pre-commit-config.yaml" \
+   "$R/labs/L00-03-secure-git/practice/pre-commit-config.yaml"
 # If you have pre-commit installed:  pre-commit install --config ... / run it.
 # Equivalent manual hook also acceptable: .git/hooks/pre-commit calling `gitleaks protect --staged`
 ```
+
+If `gitleaks` is not yet on your PATH (`command -v gitleaks`), install it first — inside the `devsec` Vagrant guest use `~/formation/scripts/installer.sh gitsec`; on plain Ubuntu `sudo apt install gitleaks` also works.
 
 ### Task 2 — Configure commit signing and verify one commit
 
 - **Target file:** `practice/signing-evidence.txt`
 
 ```bash
+# 1) Disposable lab keypair (no passphrase — lab only)
 gpg --batch --gen-key <<'EOF'
 Key-Type: EDDSA
 Key-Curve: ed25519
@@ -71,11 +76,24 @@ Name-Email: learner@example.com
 Expire-Date: 0
 %no-protection
 EOF
-git config user.signingkey <KEYID>; git config commit.gpgsign true
+
+# 2) Extract the key ID — do NOT paste a literal <KEYID>
+KEYID=$(gpg --list-secret-keys --keyid-format LONG | awk '/^sec/{split($2,a,"/"); print a[2]}')
+echo "KEYID=$KEYID"          # expect a 16-hex-char ID like 9FD238FA2F91ABDF
+
+# 3) Point Git at the key and enable signing
+git config user.name "Lab Learner"
+git config user.email "learner@example.com"
+git config user.signingkey "$KEYID"
+git config commit.gpgsign true
+
+# 4) Signed commit + evidence (must show "Good signature")
 git commit --allow-empty -m "test: signed commit"
 { git config --list | grep -i sign; git log --show-signature -1; } \
-  | tee labs/L00-03-secure-git/practice/signing-evidence.txt
+  | tee "$(git rev-parse --show-toplevel)/labs/L00-03-secure-git/practice/signing-evidence.txt"
 ```
+
+Expected: `git log --show-signature -1` prints `gpg: Signature made ...` + `gpg: Good signature from "Lab Learner <learner@example.com>"`. If it shows the commit with **no** `gpg:` lines, the commit is unsigned — the config wasn't set; fix step 3 then re-commit with `git commit --amend -S --no-edit`.
 
 ??? tip "SSH signing alternative"
     If GPG is awkward, Git 2.34+ signs with SSH keys: `git config gpg.format ssh`, `git config user.signingkey ~/.ssh/id_ed25519.pub`, `commit.gpgsign true`. `git log --show-signature` then shows "Good SSH signature".
@@ -85,10 +103,11 @@ git commit --allow-empty -m "test: signed commit"
 - **Target file:** `practice/gitleaks-report.txt`
 
 ```bash
-gitleaks detect --source labs/L00-03-secure-git/fixtures/planted-secret --no-git -v \
-  2>&1 | tee labs/L00-03-secure-git/practice/gitleaks-report.txt
+R="$(git rev-parse --show-toplevel)"
+gitleaks detect --source "$R/labs/L00-03-secure-git/fixtures/planted-secret" --no-git -v \
+  2>&1 | tee "$R/labs/L00-03-secure-git/practice/gitleaks-report.txt"
 # Docker alternative:
-# docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest detect --source /repo/labs/L00-03-secure-git/fixtures/planted-secret --no-git -v
+# docker run --rm -v "$R:/repo" zricethezav/gitleaks:latest detect --source /repo/labs/L00-03-secure-git/fixtures/planted-secret --no-git -v
 ```
 
 Expect the report to name `AKIAIOSFODNN7EXAMPLE` (or the `D2AI-TRAINING-SECRET` token) in `app.config`.
@@ -98,16 +117,23 @@ Expect the report to name `AKIAIOSFODNN7EXAMPLE` (or the `D2AI-TRAINING-SECRET` 
 - **Target file:** `practice/gitleaks-clean.txt`
 
 ```bash
-cp labs/L00-03-secure-git/fixtures/planted-secret/app.config /tmp/app.config
+R="$(git rev-parse --show-toplevel)"
+cp "$R/labs/L00-03-secure-git/fixtures/planted-secret/app.config" /tmp/app.config
 sed -i '/api_key/d; /aws_access_key_id/d' /tmp/app.config
-gitleaks dir /tmp -v 2>&1 | tee labs/L00-03-secure-git/practice/gitleaks-clean.txt
+gitleaks detect --source /tmp/app.config --no-git -v \
+  2>&1 | tee "$R/labs/L00-03-secure-git/practice/gitleaks-clean.txt"
 ```
+
+!!! note "`gitleaks dir` vs `detect`"
+    `gitleaks dir` only exists in gitleaks >= 8.18; the Ubuntu package (8.16) and older releases accept `detect --source <path> --no-git` for both files and directories — that form is used here so it works on every version.
 
 ## 9. VALIDATE — Automated Self-Check
 ```bash
-python3 labs/L00-03-secure-git/validation/verify.py --target practice | tee labs/L00-03-secure-git/practice/validation-evidence.txt
+R="$(git rev-parse --show-toplevel)"
+python3 "$R/labs/L00-03-secure-git/validation/verify.py" --target "$R/labs/L00-03-secure-git/practice" \
+  | tee "$R/labs/L00-03-secure-git/practice/validation-evidence.txt"
 ```
-Expect `LAB SCORE: 4/4 PASS`.
+Expect `LAB SCORE: 4/4 PASS` **once Tasks 1–4 are complete**. `[FAIL]` lines mid-lab mean an evidence file is missing or its content doesn't match — re-run the task whose file is named.
 
 **Knowledge check** before running:
 1. Why is deleting a leaked line and recommitting *not* remediation?
@@ -117,7 +143,7 @@ Expect `LAB SCORE: 4/4 PASS`.
 ```bash
 # Try committing the planted secret into a scratch repo with the hook active:
 mkdir -p /tmp/leaky && cd /tmp/leaky && git init -q && pre-commit install
-cp "$OLDPWD/labs/L00-03-secure-git/fixtures/planted-secret/app.config" .
+cp "$(git -C "$OLDPWD" rev-parse --show-toplevel)/labs/L00-03-secure-git/fixtures/planted-secret/app.config" .
 git add app.config && git commit -m "add config"   # expect: hook BLOCKS the commit
 cd "$OLDPWD"
 ```
@@ -136,7 +162,7 @@ Add the CI counterpart: a `gitleaks` step in `.github/workflows/` that fails on 
 
 ## 15. CLEANUP
 ```bash
-gpg --delete-secret-and-public-key <KEYID>   # disposable lab keypair
+gpg --delete-secret-and-public-key "$(gpg --list-secret-keys --keyid-format LONG | awk '/^sec/{split($2,a,"/"); print a[2]}')"   # disposable lab keypair
 rm -rf /tmp/leaky /tmp/app.config
 ```
 
