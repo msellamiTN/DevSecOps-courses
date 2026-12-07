@@ -191,7 +191,7 @@ PY
 ```bash
 cd labs/module-01-vault
 set -a; . ./.env; set +a
-docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault lease revoke "$LEASE_ID"
+docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault lease revoke -sync "$LEASE_ID"
 cd ../..
 
 # Attendu : l'authentification échoue, car PostgreSQL ne possède plus le rôle.
