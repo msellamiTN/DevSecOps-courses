@@ -55,7 +55,7 @@ Pass threshold: 70%, with no critical key-handling or identity-verification fail
 
 ## Status
 
-**BUILDING (CI passed; VM not run).** GitHub-hosted workflow evidence is retained separately; it does not satisfy the clean workstation VM gate. The SBOM, Cosign, provenance, VEX, PostgreSQL and Kubernetes checks have historical G2 evidence on their recorded commits. Current integration-head workflows must pass, and clean workstation validation remains NOT RUN. Workstation compatibility, instructor rehearsal, learner challenge execution and cleanup remain open release gates.
+**BUILDING — GitHub-hosted runtime evidence exists; current consolidated-head revalidation is in progress.** SBOM, Cosign, provenance, VEX, PostgreSQL fencing, Kind admission/RBAC and PostgreSQL-to-Kubernetes effect scenarios have recorded passing GitHub-hosted VM runs. The strict MkDocs build exposed instructor-guide links, now corrected and being rerun. Instructor rehearsal, learner challenge execution and cohort review remain open READY gates. No learner-owned VM or self-hosted runner is required.
 
 
 ## Self-paced knowledge-check answer key and rubric

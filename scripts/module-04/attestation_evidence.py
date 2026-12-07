@@ -45,7 +45,7 @@ def statements(report: Any) -> list[dict]:
     return unique
 
 
-def extract(report: Any, artifact: Path, repository: str, revision: str, ref: str, workflow_path: str, server_url: str = "https://github.com") -> dict:
+def extract(report: Any, artifact: Path, repository: str, revision: str, ref: str, workflow_path: str, server_url: str = "https://github.com", caller_workflow_path: str | None = None) -> dict:
     digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
     candidates = statements(report)
     if not candidates:
@@ -104,7 +104,10 @@ def extract(report: Any, artifact: Path, repository: str, revision: str, ref: st
 
         if not source_match:
             continue
-        if workflow_repo != f"{server_url}/{repository}" or workflow_ref != ref or workflow_file != workflow_path:
+        accepted_workflow_files = {workflow_path}
+        if caller_workflow_path:
+            accepted_workflow_files.add(caller_workflow_path)
+        if workflow_repo != f"{server_url}/{repository}" or workflow_ref != ref or workflow_file not in accepted_workflow_files:
             continue
         if builder_id != expected_builder:
             continue
@@ -125,6 +128,7 @@ def extract(report: Any, artifact: Path, repository: str, revision: str, ref: st
         "source_repository": repository,
         "source_revision": revision,
         "builder_identity": builder_identity,
+        "caller_workflow_path": caller_workflow_path or workflow_path,
         "issuer": "https://token.actions.githubusercontent.com",
         "verifier": "gh attestation verify",
         "verifier_version": "see gh --version in CI evidence",
@@ -138,13 +142,17 @@ def main() -> int:
     parser.add_argument("--repository", required=True)
     parser.add_argument("--revision", required=True)
     parser.add_argument("--ref", required=True)
-    parser.add_argument("--workflow-path", required=True)
+    parser.add_argument("--workflow-path", required=True, help="Reusable workflow path that is the attestation builder.")
+    parser.add_argument("--caller-workflow-path", help="Top-level workflow path recorded in SLSA externalParameters; defaults to --workflow-path.")
     parser.add_argument("--server-url", default="https://github.com")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
         report = json.loads(args.report.read_text(encoding="utf-8"))
-        evidence = extract(report, args.artifact, args.repository, args.revision, args.ref, args.workflow_path, args.server_url)
+        evidence = extract(
+            report, args.artifact, args.repository, args.revision, args.ref,
+            args.workflow_path, args.server_url, args.caller_workflow_path
+        )
         args.output.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     except (OSError, json.JSONDecodeError, ValueError, TypeError) as exc:
         parser.exit(1, f"REJECT: attestation evidence: {exc}\n")

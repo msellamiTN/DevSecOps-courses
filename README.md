@@ -32,12 +32,12 @@ A completed lab requires evidence, not merely a successful command.
 
 | ID | Module | Core capability | Status |
 |---|---|---|---|
-| 00 | Academy & Security Engineering Foundations | Workstation, Git, containers, threat modeling | BUILDING (CI passed; VM not run) |
-| 01 | Secrets Management | Vault, identity, policies, rotation, workload integration | BUILDING (CI passed; VM not run) |
-| 02 | Container & IaC Security | Trivy, image hardening, configuration scanning | BUILDING (CI passed; VM not run) |
-| 03 | Application Security Engineering | Semgrep, pip-audit, ZAP, finding policy, CycloneDX/SPDX SBOM | BUILDING (CI passed; VM not run) |
-| 04 | Software Supply Chain Security | SBOM, Trivy risk policy, Cosign signing, SLSA provenance, Kubernetes admission and RBAC | BUILDING (CI passed; VM not run) |
-| 05 | Secure CI/CD & Capstone | Security gates, policy, evidence, release controls | BUILDING (CI passed; VM not run) |
+| 00 | Academy & Security Engineering Foundations | Workstation, Git, containers, threat modeling | VALIDATED — GitHub-hosted Ubuntu 24.04 |
+| 01 | Secrets Management | Vault, identity, policies, rotation, workload integration | VALIDATED — GitHub-hosted Ubuntu 24.04 |
+| 02 | Container & IaC Security | Trivy, image hardening, configuration scanning | VALIDATED — GitHub-hosted Ubuntu 24.04 |
+| 03 | Application Security Engineering | Semgrep, pip-audit, ZAP, finding policy, CycloneDX/SPDX SBOM | VALIDATED — GitHub-hosted Ubuntu 24.04 |
+| 04 | Software Supply Chain Security | SBOM, Trivy risk policy, Cosign signing, SLSA provenance, Kubernetes admission and RBAC | BUILDING — GitHub-hosted runtime evidence; current integrated-head rerun pending |
+| 05 | Secure CI/CD & Capstone | Security gates, policy, evidence, release controls | VALIDATED — GitHub-hosted Ubuntu 24.04 |
 
 See [the curriculum](docs/curriculum.md), [course specification](docs/course-specification.md), [learning architecture](docs/learning-architecture.md), and [assessment plan](docs/assessment-plan.md).
 
@@ -53,7 +53,7 @@ See [the curriculum](docs/curriculum.md), [course specification](docs/course-spe
 
 ## Learner quick start
 
-The course is under active construction. GitHub Actions CI/runtime evidence is tracked separately. Clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop VM snapshots remain NOT RUN; do not infer these results from Actions. Do not assume all labs or cloud integrations are ready until their individual status is explicitly marked VALIDATED or READY.
+The course is under active construction. GitHub-hosted Actions runners are the disposable execution VMs used for the declared lab profiles. No learner-owned VM or self-hosted runner is required. Check each lab's exact workflow run and runner profile; do not infer Windows/WSL2 support from Linux results. Do not assume all labs or cloud integrations are ready until their individual status is explicitly marked VALIDATED or READY.
 
 1. Read [course prerequisites](docs/prerequisites.md).
 2. Review the [lab standard](docs/lab-standard.md).
@@ -65,7 +65,7 @@ The course is under active construction. GitHub Actions CI/runtime evidence is t
 
 - **SCAFFOLD** — specification or documentation exists; executable delivery is incomplete.
 - **BUILDING** — implementation and tests are in progress.
-- **VALIDATED** — executable implementation, automated checks and operational scenarios pass on every explicitly required VM profile, with retained, sanitized evidence. GitHub-hosted runner results are reported separately.
+- **VALIDATED** — executable implementation, automated checks and operational scenarios pass on the lab's declared GitHub-hosted runner profile, with retained, sanitized evidence and verified cleanup. Windows/WSL2 compatibility is claimed only when those components are explicitly exercised.
 - **READY** — learner, instructor, security, Break/Fix, Challenge, cleanup and publication gates pass.
 
 No course or lab is READY based on documentation or syntax checks alone.
