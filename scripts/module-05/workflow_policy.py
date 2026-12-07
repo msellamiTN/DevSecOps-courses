@@ -33,6 +33,10 @@ def validate_workflow(document: dict[str, Any], policy: dict[str, Any]) -> list[
         findings.append(finding("PERM-001", "Top-level permissions must be explicit", "permissions"))
     if isinstance(permissions, str) and permissions in policy.get("forbidden_permission_values", []):
         findings.append(finding("PERM-002", f"Forbidden permissions value: {permissions}", "permissions"))
+    if isinstance(permissions, dict):
+        for scope, value in permissions.items():
+            if value == "write" and f"{scope}:write" in policy.get("forbidden_permissions", []):
+                findings.append(finding("PERM-003", f"Forbidden permission scope: {scope}:write", f"permissions.{scope}"))
 
     jobs = document.get("jobs", {})
     if not isinstance(jobs, dict):
