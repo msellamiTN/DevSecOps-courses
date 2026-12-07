@@ -38,7 +38,8 @@ The authoritative lab specifications and executable assets live in the repositor
 
 ## Module 05 — BUILDING
 
-- **L05-01 GitHub VM:** [Run #47822956795](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47822956795) — PASS, six tests and evidence artifact.
+- **L05-01 GitHub VM:** [Run #47823528130](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47823528130) — PASS, secure/insecure workflow fixtures, injected regression, 16 tests and evidence artifact.
+- **L05-02 GitHub VM:** [Run #47823528159](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47823528159) — PASS, eight capstone evidence tests, fail-closed CLI and evidence artifact.
 
 - [Module 05 specification](module-05-secure-cicd.md)
 - [L05-01 — Secure CI/CD Pipeline Baseline](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L05-01-secure-pipeline)
