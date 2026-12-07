@@ -1,0 +1,2 @@
+# Minimal pinned baseline for the training application; verified clean by pip-audit in CI.
+urllib3==2.8.0

@@ -1,0 +1,32 @@
+{
+  "artifact_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "document": {
+    "@context": "https://openvex.dev/ns/v0.2.0",
+    "@id": "https://training.example.invalid/vex/securebank-1.0",
+    "author": "SecureBank Product Security",
+    "timestamp": "2026-12-01T10:00:00Z",
+    "version": "1.0.0",
+    "statements": [
+      {
+        "vulnerability": { "name": "CVE-TRAINING-0001" },
+        "products": [{ "@id": "pkg:npm/lodash@4.17.21" }],
+        "status": "not_affected",
+        "justification": "vulnerable_code_not_present",
+        "impact_statement": "The vulnerable code path is not included in this product build."
+      }
+    ]
+  },
+  "approvals": [
+    {
+      "vulnerability_id": "CVE-TRAINING-0001",
+      "product_purl": "pkg:npm/lodash@4.17.21",
+      "artifact_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expires_on": "2027-01-15",
+      "owner": "product-security-owner",
+      "reviewer": "independent-security-reviewer",
+      "ticket_ref": "SEC-TRAINING-001",
+      "rationale": "The vulnerable code path is not present in the shipped product.",
+      "compensating_control": "Regression test verifies the affected API is not packaged or invoked."
+    }
+  ]
+}

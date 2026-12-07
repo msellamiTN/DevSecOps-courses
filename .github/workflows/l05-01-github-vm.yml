@@ -1,0 +1,108 @@
+name: L05-01 GitHub VM policy validation
+
+on:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  policy-gate:
+    name: Secure workflow policy on GitHub-hosted Ubuntu VM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Install pinned validator dependency
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 --version
+          python3 -m pip install --disable-pip-version-check PyYAML==6.0.2
+
+      - name: Validate compliant workflow
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p evidence
+          python3 scripts/module-05/workflow_policy.py \
+            --workflow labs/L05-01-secure-pipeline/fixtures/secure-pipeline.yml \
+            --policy labs/L05-01-secure-pipeline/policy/workflow-security-policy.json \
+            --output evidence/secure-workflow-report.json
+          grep -q '"status": "PASS"' evidence/secure-workflow-report.json
+
+      - name: Reject insecure workflow and injected regression
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          set +e
+          python3 scripts/module-05/workflow_policy.py \
+            --workflow labs/L05-01-secure-pipeline/starter/insecure-pipeline.yml \
+            --policy labs/L05-01-secure-pipeline/policy/workflow-security-policy.json \
+            --output evidence/insecure-workflow-report.json
+          insecure_rc=$?
+          set -e
+          if [[ "$insecure_rc" -ne 1 ]]; then
+            echo "Expected policy exit 1 for insecure workflow; got $insecure_rc" >&2
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("evidence/insecure-workflow-report.json").read_text())
+          required = {"TRIGGER-001", "PERM-002", "ACTION-001", "CHECKOUT-001", "SECRET-001"}
+          actual = {item["code"] for item in report["findings"]}
+          missing = required - actual
+          if missing:
+              raise SystemExit(f"Missing expected security findings: {sorted(missing)}")
+          print(f"PASS: insecure workflow rejected with findings {sorted(actual)}")
+          PY
+
+          cp labs/L05-01-secure-pipeline/fixtures/secure-pipeline.yml evidence/injected-workflow.yml
+          sed -i 's#actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683#actions/checkout@v4#' evidence/injected-workflow.yml
+          set +e
+          python3 scripts/module-05/workflow_policy.py \
+            --workflow evidence/injected-workflow.yml \
+            --policy labs/L05-01-secure-pipeline/policy/workflow-security-policy.json \
+            --output evidence/injected-workflow-report.json
+          injected_rc=$?
+          set -e
+          test "$injected_rc" -eq 1
+          grep -q 'ACTION-001' evidence/injected-workflow-report.json
+          echo "PASS: injected mutable action reference rejected"
+
+      - name: Run policy regression suite and capture runner metadata
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 -m unittest discover -s tests -p 'test_module05*.py' -v
+          {
+            echo "lab_id=L05-01"
+            echo "commit=$GITHUB_SHA"
+            echo "run_id=$GITHUB_RUN_ID"
+            echo "run_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "runner_os=$RUNNER_OS"
+            echo "runner_arch=$RUNNER_ARCH"
+            echo "image_os=${ImageOS:-unknown}"
+            echo "image_version=${ImageVersion:-unknown}"
+            echo "python=$(python3 --version)"
+            echo "captured_at_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "result=PASS"
+          } > evidence/manifest.txt
+          find evidence -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > evidence/SHA256SUMS
+          sha256sum --check evidence/SHA256SUMS
+
+      - name: Upload sanitized evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: data2ai-evidence-L05-01-ubuntu-24.04-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 14

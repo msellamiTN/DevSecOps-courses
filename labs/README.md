@@ -1,26 +1,36 @@
 # Practical Labs
 
-The lab catalogue is the executable core of D2AI-SEC-101. Each lab must follow the [Data2AI Lab Standard](../docs/lab-standard.md) and the [Lab Template](../docs/lab-template.md).
+The lab catalogue is the executable core of D2AI-SEC-101. Each lab follows the [Data2AI Lab Standard](../docs/lab-standard.md) and [Lab Template](../docs/lab-template.md).
 
-## Planned lab catalogue
+## Lab catalogue
 
 | ID | Lab | Capability | Status |
 |---|---|---|---|
-| L00-01 | Workstation readiness and Docker preflight | Environment engineering | SCAFFOLD |
-| L00-02 | Map the software delivery trust boundaries | Threat modeling | SCAFFOLD |
-| L01-01 | Deploy Vault in an isolated lab | Vault operations | VALIDATED |
-| L01-02 | Configure authentication, policies and KV | Secrets access control | VALIDATED |
-| L01-03 | Integrate an application with Vault | Runtime secret retrieval | VALIDATED |
-| L02-01 | Scan and interpret a container image | Trivy image scanning | SCAFFOLD |
-| L02-02 | Scan IaC and Kubernetes manifests | Misconfiguration detection | SCAFFOLD |
-| L02-03 | Harden an image and enforce a vulnerability gate | Container hardening | SCAFFOLD |
-| L03-01 | Detect and remediate insecure source patterns | SAST | SCAFFOLD |
-| L03-02 | Analyze vulnerable dependencies | SCA | SCAFFOLD |
-| L03-03 | Run DAST against an isolated training application | DAST | SCAFFOLD |
-| L04-01 | Generate and inspect CycloneDX and SPDX SBOMs | SBOM | SCAFFOLD |
-| L04-02 | Sign and verify a container artifact | Artifact integrity | SCAFFOLD |
-| L04-03 | Inspect provenance and attestations | Supply chain assurance | SCAFFOLD |
-| L05-01 | Build a secure CI/CD pipeline with policy gates | Pipeline engineering | SCAFFOLD |
-| L05-02 | Capstone: SecureBank software delivery | Integrated engineering | SCAFFOLD |
+| L00-01 | Workstation readiness and Docker preflight | Environment engineering | BUILDING (CI passed; VM not run) |
+| L00-02 | Map software delivery trust boundaries | STRIDE threat modeling | BUILDING (CI passed; VM not run) |
+| L01-01 | Deploy Vault in an isolated lab | Vault operations | BUILDING (CI passed; VM not run) |
+| L01-02 | Configure authentication, policies and KV | Secrets access control | BUILDING (CI passed; VM not run) |
+| L01-03 | Integrate an application with Vault | Runtime secret retrieval | BUILDING (CI passed; VM not run) |
+| L02-01 | Scan and triage a container image | Trivy image/filesystem/secret scanning | BUILDING (CI passed; VM not run) |
+| L02-02 | Harden the SecureBank container | Dockerfile and runtime hardening | BUILDING (CI passed; VM not run) |
+| L02-03 | Scan Terraform and Kubernetes IaC | Misconfiguration detection | BUILDING (CI passed; VM not run) |
+| L03-01 | Detect and remediate insecure source patterns | SAST | BUILDING (CI passed; VM not run) |
+| L03-02 | Analyze vulnerable dependencies | SCA | BUILDING (CI passed; VM not run) |
+| L03-03 | Run DAST against an isolated training application | DAST | BUILDING (CI passed; VM not run) |
+| L04-01 | Generate and inspect CycloneDX and SPDX SBOMs | SBOM | BUILDING (CI passed; VM not run) |
+| L04-02 | Sign and verify a container artifact | Artifact integrity | BUILDING (CI passed; VM not run) |
+| L04-03 | Inspect provenance and attestations | Supply chain assurance | BUILDING (CI passed; VM not run) |
+| L04-04 | Kubernetes promotion admission and least privilege | Kubernetes API admission, fencing and RBAC | BUILDING (CI passed; VM not run) |
+| L05-01 | Build a secure CI/CD pipeline with policy gates | Workflow security policy | BUILDING (CI passed; VM not run) |
+| L05-02 | Capstone: SecureBank software delivery | Evidence integrity and artifact binding | BUILDING (CI passed; VM not run) |
 
-Module 01 labs are VALIDATED against the GitHub Actions Linux reference profile. Windows/WSL2 and learner-workstation compatibility, instructor delivery and cohort pilot remain release gates for READY.
+## Runtime validation baseline
+
+GitHub-hosted Actions runs are CI/runtime evidence, not substitutes for the required clean workstation VM matrix. Clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop snapshots remain NOT RUN.
+
+- Modules 01–03 passed the Academy Quality GitHub-hosted Ubuntu 24.04 runtime profile in [Run #47827375706](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47827375706).
+- Module 04 passed SBOM, signing, provenance and PostgreSQL integration in the same Academy Quality run, plus real Kubernetes 1.30 admission/RBAC in [Kind Run #47828241641](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828241641).
+- Module 05 L05-01 and L05-02 evidence gates passed on GitHub-hosted Ubuntu 24.04. The integrated cross-module release orchestration remains BUILDING.
+- Windows VEX registry tests run on GitHub-hosted Windows; this is not a claim that every lab has a Windows/WSL2 validation pass.
+
+Do not promote a lab to VALIDATED until the declared clean VM matrix, operational checks, retained evidence and cleanup are complete. Existing GitHub-hosted results remain separately recorded as CI/runtime evidence.

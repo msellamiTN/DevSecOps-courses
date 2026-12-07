@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "source": {
+    "repository": "Data2AI-SARL/securebank",
+    "revision": "<full-40-character-commit-sha>"
+  },
+  "artifact": {
+    "name": "securebank-api",
+    "digest": "sha256:<64-lowercase-hex>"
+  },
+  "controls": {
+    "unit": {
+      "status": "NOT_RUN",
+      "evidence_file": null,
+      "evidence_sha256": null
+    },
+    "sast": {
+      "status": "NOT_RUN",
+      "evidence_file": null,
+      "evidence_sha256": null
+    },
+    "sca": {
+      "status": "NOT_RUN",
+      "evidence_file": null,
+      "evidence_sha256": null
+    },
+    "container": {
+      "status": "NOT_RUN",
+      "evidence_file": null,
+      "evidence_sha256": null
+    },
+    "iac": {
+      "status": "NOT_RUN",
+      "evidence_file": null,
+      "evidence_sha256": null
+    },
+    "sbom": {
+      "status": "NOT_RUN",
+      "evidence_file": null,
+      "evidence_sha256": null,
+      "artifact_digest": "sha256:<same-artifact-digest>"
+    },
+    "signature": {
+      "status": "NOT_RUN",
+      "evidence_file": null,
+      "evidence_sha256": null,
+      "artifact_digest": "sha256:<same-artifact-digest>",
+      "verified": false,
+      "signer_identity": "",
+      "issuer": ""
+    },
+    "provenance": {
+      "status": "NOT_RUN",
+      "evidence_file": null,
+      "evidence_sha256": null,
+      "artifact_digest": "sha256:<same-artifact-digest>",
+      "source_revision": "<same-source-commit-sha>",
+      "verified": false,
+      "builder_identity": "",
+      "source_repository": "Data2AI-SARL/securebank"
+    },
+    "promotion": {
+      "status": "NOT_RUN",
+      "evidence_file": null,
+      "evidence_sha256": null,
+      "artifact_digest": "sha256:<same-artifact-digest>",
+      "promotion_request_uid": "",
+      "idempotency_key": "",
+      "fencing_token": 0
+    },
+    "deployment": {
+      "status": "NOT_RUN",
+      "evidence_file": null,
+      "evidence_sha256": null,
+      "artifact_digest": "sha256:<same-artifact-digest>",
+      "namespace": "",
+      "deployment_name": "",
+      "image_digest": "sha256:<same-artifact-digest>"
+    },
+    "admission": {
+      "status": "NOT_RUN",
+      "evidence_file": null,
+      "evidence_sha256": null,
+      "artifact_digest": "sha256:<same-artifact-digest>"
+    },
+    "dast": {
+      "status": "NOT_RUN",
+      "evidence_file": null,
+      "evidence_sha256": null,
+      "artifact_digest": "sha256:<same-artifact-digest>",
+      "target": "",
+      "tested_artifact_digest": "sha256:<same-artifact-digest>",
+      "result": "NOT_RUN"
+    },
+    "cleanup": {
+      "status": "NOT_RUN",
+      "evidence_file": null,
+      "evidence_sha256": null
+    }
+  }
+}

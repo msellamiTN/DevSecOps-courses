@@ -32,12 +32,12 @@ A completed lab requires evidence, not merely a successful command.
 
 | ID | Module | Core capability | Status |
 |---|---|---|---|
-| 00 | Academy & Security Engineering Foundations | Workstation, Git, containers, threat modeling | SCAFFOLD |
-| 01 | Secrets Management | Vault, identity, policies, rotation, workload integration | VALIDATED (CI) |
-| 02 | Container & IaC Security | Trivy, image hardening, configuration scanning | SCAFFOLD |
-| 03 | Application Security Testing | SAST, SCA, DAST, OWASP verification | SCAFFOLD |
-| 04 | Software Supply Chain Security | SBOM, signing, attestations, provenance | SCAFFOLD |
-| 05 | Secure CI/CD & Capstone | Security gates, policy, evidence, release controls | SCAFFOLD |
+| 00 | Academy & Security Engineering Foundations | Workstation, Git, containers, threat modeling | BUILDING (CI passed; VM not run) |
+| 01 | Secrets Management | Vault, identity, policies, rotation, workload integration | BUILDING (CI passed; VM not run) |
+| 02 | Container & IaC Security | Trivy, image hardening, configuration scanning | BUILDING (CI passed; VM not run) |
+| 03 | Application Security Engineering | Semgrep, pip-audit, ZAP, finding policy, CycloneDX/SPDX SBOM | BUILDING (CI passed; VM not run) |
+| 04 | Software Supply Chain Security | SBOM, Trivy risk policy, Cosign signing, SLSA provenance, Kubernetes admission and RBAC | BUILDING (CI passed; VM not run) |
+| 05 | Secure CI/CD & Capstone | Security gates, policy, evidence, release controls | BUILDING (CI passed; VM not run) |
 
 See [the curriculum](docs/curriculum.md), [course specification](docs/course-specification.md), [learning architecture](docs/learning-architecture.md), and [assessment plan](docs/assessment-plan.md).
 
@@ -53,19 +53,19 @@ See [the curriculum](docs/curriculum.md), [course specification](docs/course-spe
 
 ## Learner quick start
 
-The initial release is a **SCAFFOLD**. Do not assume all labs or cloud integrations are ready until their individual status is explicitly marked VALIDATED or READY.
+The course is under active construction. GitHub Actions CI/runtime evidence is tracked separately. Clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop VM snapshots remain NOT RUN; do not infer these results from Actions. Do not assume all labs or cloud integrations are ready until their individual status is explicitly marked VALIDATED or READY.
 
 1. Read [course prerequisites](docs/prerequisites.md).
 2. Review the [lab standard](docs/lab-standard.md).
-3. Prepare an isolated local Docker environment.
-4. Start with Module 00 when its labs are published.
+3. Start with [L00-01 Workstation Readiness](labs/L00-01-workstation-readiness/README.md) and [L00-02 Threat Modeling](labs/L00-02-threat-modeling/README.md).
+4. Inspect the GitHub Actions workflows and their uploaded evidence artifacts for the exact commit being reviewed.
 5. Never use production credentials, production data or public targets in training exercises.
 
 ## Quality and status vocabulary
 
 - **SCAFFOLD** — specification or documentation exists; executable delivery is incomplete.
 - **BUILDING** — implementation and tests are in progress.
-- **VALIDATED** — executable implementation and automated checks pass in the documented environment.
+- **VALIDATED** — executable implementation, automated checks and operational scenarios pass on every explicitly required VM profile, with retained, sanitized evidence. GitHub-hosted runner results are reported separately.
 - **READY** — learner, instructor, security, Break/Fix, Challenge, cleanup and publication gates pass.
 
 No course or lab is READY based on documentation or syntax checks alone.

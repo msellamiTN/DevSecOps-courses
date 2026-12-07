@@ -47,7 +47,8 @@ Each module combines concise conceptual instruction, instructor demonstration, g
 
 ## 5. Delivery assumptions
 
-- Learners use isolated local or ephemeral cloud environments.
+- Automated lab validation runs on disposable GitHub-hosted Actions VMs (Ubuntu/Windows as required); no learner-owned VM or self-hosted runner is required. Learners may also reproduce labs locally for practice.
+- Record exact GitHub runner label, image/OS build, architecture, tool versions, workflow URL and commit SHA for every runtime evidence bundle.
 - Tool versions are pinned in the release toolchain manifest after compatibility testing.
 - External vulnerability feeds can change; exercises requiring deterministic outcomes must use controlled fixtures.
 - Cloud accounts are optional for the core local-first pathway and must have explicit cost and cleanup controls.

@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Data2AI OpenVEX governance envelope (supported training subset)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["artifact_digest", "document", "approvals"],
+  "properties": {
+    "artifact_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "document": {
+      "type": "object",
+      "required": ["@context", "@id", "author", "timestamp", "version", "statements"],
+      "properties": {
+        "@context": { "const": "https://openvex.dev/ns/v0.2.0" },
+        "@id": { "type": "string", "minLength": 1 },
+        "author": { "type": "string", "minLength": 1 },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "version": { "type": "string", "minLength": 1 },
+        "statements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["vulnerability", "products", "status"],
+            "properties": {
+              "vulnerability": {
+                "type": "object",
+                "anyOf": [
+                  { "required": ["name"] },
+                  { "required": ["@id"] }
+                ]
+              },
+              "products": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": ["@id"],
+                  "properties": {
+                    "@id": { "type": "string", "pattern": "^pkg:" }
+                  }
+                }
+              },
+              "status": {
+                "enum": ["not_affected", "affected", "fixed", "under_investigation"]
+              },
+              "justification": {
+                "enum": [
+                  "component_not_present",
+                  "vulnerable_code_not_present",
+                  "vulnerable_code_not_in_execute_path",
+                  "inline_mitigations_already_exist"
+                ]
+              },
+              "impact_statement": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "approvals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "vulnerability_id", "product_purl", "artifact_digest", "expires_on",
+          "owner", "reviewer", "ticket_ref", "rationale", "compensating_control"
+        ],
+        "properties": {
+          "vulnerability_id": { "type": "string", "minLength": 1, "not": { "const": "*" } },
+          "product_purl": { "type": "string", "pattern": "^pkg:", "not": { "const": "*" } },
+          "artifact_digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+          "expires_on": { "type": "string", "format": "date" },
+          "owner": { "type": "string", "minLength": 1 },
+          "reviewer": { "type": "string", "minLength": 1 },
+          "ticket_ref": { "type": "string", "minLength": 1 },
+          "rationale": { "type": "string", "minLength": 1 },
+          "compensating_control": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

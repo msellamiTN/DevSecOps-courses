@@ -1,4 +1,4 @@
-# L00-01 — Workstation Readiness and Docker Preflight
+> **Status:** BUILDING (CI passed; VM not run) · **Level:** Foundation · **Duration:** 30–45 minutes (to be measured)
 
 > **Status:** BUILDING · **Level:** Foundation · **Duration:** 30–45 minutes (to be measured)
 
@@ -143,6 +143,32 @@ This lab creates no cloud resources, containers, images or credentials. Remove a
 | Compose missing | `docker compose version` fails | Compose v2 plugin unavailable | Install/enable Compose v2 |
 | Permission denied | Daemon socket access error | User/session lacks access | Follow platform-specific Docker access guidance; do not use broad permission changes |
 
+## 18. Real VM Validation — GitHub-hosted and clean workstation profiles
+
+**G2 — GitHub-hosted runtime:** [Run #47828759642](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759642) executed the preflight against the runner Docker Engine, exercised controlled failure/recovery and uploaded sanitized evidence. This proves the recorded GitHub-hosted profile only.
+
+**G3 — clean workstation matrix: NOT RUN.** Execute on both clean snapshots:
+
+| Profile | Required execution |
+|---|---|
+| WS-LINUX-2404 | Run `bash labs/L00-01-workstation-readiness/validation/preflight.sh`, controlled failure/recovery tests, then `capture-vm-evidence.sh` |
+| WS-WIN11-WSL2 | Run `capture-vm-evidence.ps1` from PowerShell; open the WSL2 distro and run the Bash preflight and controlled failure/recovery tests against the Docker Desktop engine |
+
+Linux evidence command:
+
+~~~bash
+bash labs/L00-01-workstation-readiness/validation/capture-vm-evidence.sh /tmp/data2ai-evidence/L00-01/WS-LINUX-2404
+~~~
+
+Windows evidence command (from repository root in PowerShell):
+
+~~~powershell
+.\labs\L00-01-workstation-readiness\validation\capture-vm-evidence.ps1 -OutputDirectory "$env:TEMP\data2ai-evidence\L00-01\WS-WIN11-WSL2"
+~~~
+
+The Windows helper checks Windows 11, Git, Docker CLI, Compose v2, Docker daemon reachability and at least one WSL2 distribution. Run the Bash preflight inside that WSL2 distribution as well. Preserve the exact commit, snapshot ID, commands, results, cleanup proof and SHA-256 manifest. Review host metadata before sharing.
+
+**Acceptance:** both profiles must pass positive preflight, controlled failure, recovery and cleanup. A GitHub Actions runner does not substitute for either clean workstation snapshot. Record PASS/FAIL/BLOCKED/NOT RUN honestly; until both snapshots pass, this lab remains BUILDING.
 ## Definition of Done
 
 The learner proves workstation readiness, safely reproduces and diagnoses one controlled failure, restores the environment, completes the challenge and submits a redacted evidence report.

@@ -1,0 +1,100 @@
+{
+  "system_name": "SecureBank transaction API",
+  "scope": "Internet-facing transaction API, GitHub Actions build pipeline, container registry and Kubernetes deployment namespace",
+  "assets": [
+    {
+      "id": "A1",
+      "name": "Transaction data",
+      "classification": "Confidential"
+    },
+    {
+      "id": "A2",
+      "name": "Signing identity and build provenance",
+      "classification": "Restricted"
+    },
+    {
+      "id": "A3",
+      "name": "Kubernetes Deployment and runtime image",
+      "classification": "Internal"
+    }
+  ],
+  "trust_boundaries": [
+    {
+      "id": "TB1",
+      "description": "Untrusted contributor to protected CI workflow",
+      "crossing": "Pull request event"
+    },
+    {
+      "id": "TB2",
+      "description": "Build system to artifact registry",
+      "crossing": "OIDC-authenticated publish and signature"
+    },
+    {
+      "id": "TB3",
+      "description": "Promotion receiver to Kubernetes API",
+      "crossing": "Authenticated API request"
+    }
+  ],
+  "data_flows": [
+    {
+      "source": "A1",
+      "destination": "A3",
+      "data": "Synthetic transaction request",
+      "protocol": "HTTPS"
+    },
+    {
+      "source": "A2",
+      "destination": "A3",
+      "data": "Signed artifact identity and provenance",
+      "protocol": "Kubernetes API"
+    }
+  ],
+  "threats": [
+    {
+      "id": "T1",
+      "stride": "Spoofing",
+      "scenario": "A pull-request workflow attempts to impersonate the trusted release identity.",
+      "asset_refs": [
+        "A2"
+      ],
+      "boundary_refs": [
+        "TB1",
+        "TB2"
+      ],
+      "impact": 5,
+      "likelihood": 3,
+      "risk_score": 15,
+      "risk_rating": "High",
+      "mitigations": [
+        "Use read-only permissions for pull_request jobs.",
+        "Restrict id-token:write to trusted protected-ref jobs.",
+        "Verify the signer identity and issuer before promotion."
+      ],
+      "owner": "Platform Security",
+      "residual_risk": "Compromised trusted maintainer or upstream action remains in scope; pin and review actions and require protected branch review."
+    },
+    {
+      "id": "T2",
+      "stride": "Tampering",
+      "scenario": "A mutable image tag changes after scanning but before deployment.",
+      "asset_refs": [
+        "A3"
+      ],
+      "boundary_refs": [
+        "TB2",
+        "TB3"
+      ],
+      "impact": 5,
+      "likelihood": 4,
+      "risk_score": 20,
+      "risk_rating": "Critical",
+      "mitigations": [
+        "Promote by immutable SHA-256 digest.",
+        "Verify signature and provenance against the exact digest.",
+        "Enforce digest-pinned images at Kubernetes admission."
+      ],
+      "owner": "Release Engineering",
+      "residual_risk": "Registry compromise and signing-key trust bootstrap require independent monitoring and keyless identity governance."
+    }
+  ]
+}

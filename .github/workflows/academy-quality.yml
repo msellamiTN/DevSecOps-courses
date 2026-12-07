@@ -6,6 +6,7 @@ on:
       - main
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -16,10 +17,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: "3.12"
 
@@ -41,20 +44,158 @@ jobs:
           test -f docs/assessment-plan.md
           test -f docs/lab-standard.md
           test -f docs/module-01-vault-secrets.md
+          test -f docs/module-02-container-iac-security.md
+          test -f docs/module-03-application-security.md
+          test -f docs/module-04-supply-chain.md
+          test -f docs/module-00-foundations.md
+          test -f labs/L00-01-workstation-readiness/validation/capture-vm-evidence.ps1
+          test -f docs/real-environment-validation.md
+          test -f docs/lab-standard.md
+          test -f labs/L00-02-threat-modeling/README.md
+          test -f labs/L00-02-threat-modeling/starter/threat-model.template.json
+          test -f labs/L00-02-threat-modeling/challenge/README.md
+          test -f scripts/module-00/threat_model_gate.py
+          test -f scripts/module_00/threat_model_gate.py
+          test -f tests/test_module00_threat_model.py
+          test -f docs/module-05-secure-cicd.md
+          test -f labs/L05-01-secure-pipeline/README.md
+          test -f labs/L05-02-securebank-capstone/README.md
+          test -f scripts/module-05/workflow_policy.py
+          test -f scripts/module_05/workflow_policy.py
+          test -f scripts/module-05/capstone_evidence_gate.py
+          test -f scripts/module_05/capstone_evidence_gate.py
+          test -f tests/test_module05_workflow_policy.py
+          test -f tests/test_module05_capstone_evidence_gate.py
+          grep -q 'VEX-T5' docs/vex-trust-and-release-promotion.md
+          grep -q 'REVOKE' docs/module-04-supply-chain.md
+          grep -q 'Production invocation' docs/module-04-supply-chain.md
+          test -f instructor/module-04-facilitator-guide.md
+          test -f labs/L04-01-sbom-engineering/README.md
+          test -f labs/L04-02-cosign-signing/README.md
+          test -f labs/L04-03-provenance-attestations/README.md
+          test -f scripts/module-04/sbom_validate.py
+          test -f scripts/module-04/sbom_risk_gate.py
+          test -f scripts/module_04_sbom_risk_gate.py
+          test -f policy/sbom-risk-policy.example.json
+          test -f policy/openvex-governance.example.json
+          test -f policy/vex-policy.example.json
+          test -f schemas/openvex-governance.schema.json
+          test -f tests/test_module04_vex_governance.py
+          test -f scripts/module-04/vex_signature_verify.py
+          test -f scripts/module_04_vex_signature_verify.py
+          test -f schemas/vex-approval.schema.json
+          test -f policy/vex-trust-policy.example.json
+          test -f tests/test_module04_vex_signature.py
+          test -f tests/test_module04_vex_authenticated_gate.py
+          test -f scripts/module-04/vex_approval_registry.py
+          test -f scripts/module_04_vex_approval_registry.py
+          test -f scripts/module-04/release_promotion.py
+          test -f scripts/module_04_release_promotion.py
+          test -f tests/test_module04_vex_approval_registry.py
+          test -f tests/test_module04_release_promotion.py
+          test -f infra/postgres/module-04-promotion-gateway/001_schema.sql
+          test -f tests/test_module04_postgres_gateway.py
+          test -f infra/postgres/module-04-promotion-gateway/002_effect_receipts.sql
+          test -f tests/test_module04_postgres_effect_receiver.py
+          test -f scripts/module-04/kubernetes_deployment_applier.py
+          test -f scripts/module-04/validate_postgres_kubernetes_effect.py
+          test -f tests/test_module04_kubernetes_deployment_applier.py
+          test -f k8s/module-04/deployment-fencing-admission.yaml
+          test -f tests/test_module04_sbom_risk_gate.py
+          test -f schemas/release-evidence.schema.json
+          test -f schemas/release-policy.schema.json
+          test -f scripts/module-04/release_policy.py
+          test -f scripts/module-04/attestation_evidence.py
+          test -f tests/test_module04_sbom_validate.py
+          test -f tests/test_module04_release_policy.py
+          test -f tests/test_module04_attestation_evidence.py
           test -f instructor/module-01-facilitator-guide.md
           test -f labs/L01-01-vault-deployment/README.md
           test -f labs/L01-02-vault-approle-policy/README.md
           test -f labs/L01-03-vault-app-integration/README.md
           test -f labs/module-01-vault/compose.yaml
+          test -f labs/L02-01-container-scanning/README.md
+          test -f labs/L02-01-container-scanning/fixtures/secret-fixture.conf
+          test -f labs/L02-02-container-hardening/README.md
+          test -f labs/L02-02-container-hardening/starter/Dockerfile
+          test -f labs/L02-02-container-hardening/starter/app.py
+          test -f labs/L02-03-iac-security/README.md
+          test -f labs/L02-03-iac-security/starter/terraform/main.tf
+          test -f labs/L02-03-iac-security/starter/kubernetes/deployment.yaml
+          test -f instructor/module-02-facilitator-guide.md
+          test -f instructor/module-03-facilitator-guide.md
+          test -f labs/L03-01-sast-semgrep/README.md
+          test -f labs/L03-01-sast-semgrep/rules/python-security.yml
+          test -f labs/L03-01-sast-semgrep/fixtures/vulnerable_app.py
+          test -f labs/L03-01-sast-semgrep/fixtures/fixed_app.py
+          test -f labs/L03-02-dependency-sca/README.md
+          test -f labs/L03-02-dependency-sca/fixtures/requirements.insecure.txt
+          test -f labs/L03-02-dependency-sca/fixtures/requirements.baseline.txt
+          test -f labs/L03-03-dast-zap/README.md
+          test -f labs/L03-03-dast-zap/app/vulnerable_server.py
           while IFS= read -r -d '' script; do
             bash -n "$script"
           done < <(find labs -type f -name '*.sh' -print0)
+          bash labs/L00-01-workstation-readiness/validation/test-preflight.sh
+          bash labs/L00-01-workstation-readiness/validation/test-capture-vm-evidence.sh
+          pwsh -NoLogo -NoProfile -Command '$tokens = $null; $errors = $null; [System.Management.Automation.Language.Parser]::ParseFile("labs/L00-01-workstation-readiness/validation/capture-vm-evidence.ps1", [ref]$tokens, [ref]$errors) | Out-Null; if ($errors.Count -gt 0) { $errors | Format-List | Out-String | Write-Error; exit 1 }'
           python -m py_compile labs/module-01-vault/app/app.py
+          python -m py_compile labs/L02-02-container-hardening/starter/app.py
+          python -m py_compile labs/L03-01-sast-semgrep/fixtures/vulnerable_app.py
+          python -m py_compile labs/L03-01-sast-semgrep/fixtures/fixed_app.py
+          python -m py_compile labs/L03-03-dast-zap/app/vulnerable_server.py
+          python -m py_compile scripts/module-03/finding_gate.py scripts/module-03/validate_fixture_gate.py scripts/module_03_finding_gate.py
+          python -m json.tool schemas/release-evidence.schema.json >/dev/null
+          python -m json.tool schemas/release-policy.schema.json >/dev/null
+          python -m json.tool policy/sbom-risk-policy.example.json >/dev/null
+          python -m json.tool policy/openvex-governance.example.json >/dev/null
+          python -m json.tool policy/vex-policy.example.json >/dev/null
+          python -m json.tool schemas/openvex-governance.schema.json >/dev/null
+          python -m json.tool schemas/vex-approval.schema.json >/dev/null
+          python -m json.tool policy/vex-trust-policy.example.json >/dev/null
+          python -m py_compile scripts/module-04/promotion_controller.py scripts/module_04_promotion_controller.py scripts/module-04/fencing_store.py scripts/module_04_fencing_store.py scripts/module-04/kubernetes_adapter.py scripts/module_04_kubernetes_adapter.py scripts/module-04/promotion_runtime.py scripts/module_04_promotion_runtime.py scripts/module-04/leader_election.py scripts/module_04_leader_election.py scripts/module-04/postgres_gateway.py scripts/module_04_postgres_gateway.py scripts/module-04/postgres_effect_receiver.py scripts/module_04_postgres_effect_receiver.py scripts/module-04/kubernetes_deployment_applier.py scripts/module_04_kubernetes_deployment_applier.py scripts/module-04/validate_postgres_kubernetes_effect.py
+          python -m py_compile scripts/module-04/vex_signature_verify.py scripts/module_04_vex_signature_verify.py scripts/module-04/vex_approval_registry.py scripts/module_04_vex_approval_registry.py scripts/module-04/release_promotion.py scripts/module_04_release_promotion.py scripts/module-04/sbom_validate.py scripts/module_04_sbom_validate.py scripts/module-04/sbom_risk_gate.py scripts/module_04_sbom_risk_gate.py scripts/module-04/release_policy.py scripts/module_04_release_policy.py scripts/module-04/attestation_evidence.py scripts/module_04_attestation_evidence.py
+          python -m unittest discover -s tests -p 'test_module04*.py' -v
+          python - <<'PY'
+          import yaml
+          from pathlib import Path
+          paths = [
+              Path("k8s/module-04/namespace.yaml"),
+              Path("k8s/module-04/promotionrequest-crd.yaml"),
+              Path("k8s/module-04/promotion-controller-rbac.yaml"),
+              Path("k8s/module-04/deployment-fencing-admission.yaml"),
+          ]
+          docs = {p.name: list(yaml.safe_load_all(p.read_text())) for p in paths}
+          assert len(docs["promotionrequest-crd.yaml"]) == 1
+          assert len(docs["deployment-fencing-admission.yaml"]) == 4
+          rbac = docs["promotion-controller-rbac.yaml"]
+          controller = next(x for x in rbac if x.get("kind") == "Role" and x["metadata"]["name"] == "promotion-controller")
+          assert not any(set(rule.get("verbs", [])) & {"create", "patch", "update", "delete"} for rule in controller["rules"] if "deployments" in rule.get("resources", []))
+          receiver = next(x for x in rbac if x.get("kind") == "Role" and x["metadata"]["name"] == "promotion-effect-receiver")
+          assert set(receiver["rules"][0]["verbs"]) == {"get", "create", "patch"}
+          deployment_policy = next(x for x in docs["deployment-fencing-admission.yaml"] if x.get("kind") == "ValidatingAdmissionPolicy" and x["metadata"]["name"] == "data2ai-promotion-deployment-fence")
+          scale_policy = next(x for x in docs["deployment-fencing-admission.yaml"] if x.get("kind") == "ValidatingAdmissionPolicy" and x["metadata"]["name"] == "data2ai-deny-deployment-scale")
+          assert "deployments" in deployment_policy["spec"]["matchConstraints"]["resourceRules"][0]["resources"]
+          assert "deployments/scale" in scale_policy["spec"]["matchConstraints"]["resourceRules"][0]["resources"]
+          assert any(v["expression"] == "false" for v in scale_policy["spec"]["validations"])
+          print("PASS: Kubernetes manifests parse; Deployment writes are receiver-only and scale is separately denied at admission")
+          PY
+          python -m unittest discover -s tests -p 'test_module03*.py' -v
+          python -m py_compile scripts/module-05/workflow_policy.py scripts/module_05/workflow_policy.py scripts/module-05/capstone_evidence_gate.py scripts/module_05/capstone_evidence_gate.py
+          python -m py_compile scripts/module-00/threat_model_gate.py scripts/module_00/threat_model_gate.py
+          python -m unittest discover -s tests -p 'test_module00*.py' -v
+          python -m unittest discover -s tests -p 'test_module05*.py' -v
+          for workflow in .github/workflows/*.yml; do
+            python scripts/module-05/workflow_policy.py \
+              --workflow "$workflow" \
+              --policy labs/L05-01-secure-pipeline/policy/workflow-security-policy.json
+          done
+
           if git ls-files | grep -E '(^|/)(\.env$|\.app-credentials/|.*\.pem$|.*\.key$)'; then
             echo "Potential secret-bearing file is tracked." >&2
             exit 1
           fi
-          echo "RESULT: ACADEMY SOURCE QUALITY PASS"
+          echo "RESULT: ACADEMY SOURCE QUALITY PASS (Module 04 SBOM, release-policy, attestation, PostgreSQL gateway validation and promotion tests included)"
 
       - name: Validate Vault Compose model
         shell: bash
@@ -83,8 +224,6 @@ jobs:
           docker compose version
           docker compose exec -T vault vault version
           docker image inspect hashicorp/vault:2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6 --format 'Vault image digest: {{index .RepoDigests 0}}'
-
-          # L01-01: controlled service outage and recovery.
           docker compose stop vault
           if curl -fsS http://127.0.0.1:8200/v1/sys/health >/dev/null 2>&1; then
             echo "FAIL: Vault API remained reachable after stop." >&2
@@ -92,12 +231,8 @@ jobs:
           fi
           docker compose start vault
           docker compose up -d --wait
-
-          # L01-02: baseline positive/negative authorization checks.
           bash ./scripts/configure-approle.sh
           bash ./scripts/validate-approle.sh
-
-          # L01-02: deliberately break the ACL path, prove denial, then restore.
           printf 'path "secret/data/securebank/database" { capabilities = ["read"] }\n' |
             docker compose exec -T vault sh -c 'export VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID"; exec vault policy write app-read -'
           if bash ./scripts/validate-approle.sh >/dev/null 2>&1; then
@@ -106,8 +241,6 @@ jobs:
           fi
           bash ./scripts/configure-approle.sh
           bash ./scripts/validate-approle.sh
-
-          # L01-03: reject an invalid SecretID without consuming the valid one.
           docker compose --profile application build app
           cp .app-credentials/secret_id .app-credentials/secret_id.backup
           printf 'not-a-valid-training-secret-id\n' > .app-credentials/secret_id
@@ -117,8 +250,6 @@ jobs:
             exit 1
           fi
           mv .app-credentials/secret_id.backup .app-credentials/secret_id
-
-          # L01-03: successful runtime retrieval and token self-revocation.
           app_output="$(docker compose --profile application run --rm app)"
           printf '%s\n' "$app_output"
           grep -q 'APPROLE_LOGIN: PASS' <<< "$app_output"
@@ -130,3 +261,457 @@ jobs:
             exit 1
           fi
           echo "RESULT: VAULT MODULE BREAK/FIX AND END-TO-END PASS"
+
+      - name: Install checksum-verified Trivy
+        shell: bash
+        env:
+          TRIVY_VERSION: "0.77.0"
+        run: |
+          set -Eeuo pipefail
+          archive="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+          curl --fail --silent --show-error --location "${base}/${archive}" --output "/tmp/${archive}"
+          curl --fail --silent --show-error --location "${base}/trivy_${TRIVY_VERSION}_checksums.txt" --output /tmp/trivy-checksums.txt
+          echo "8bae635124385ea8e63dfbf5308ea30df8de6326a01be38368360b67de65977a  /tmp/trivy-checksums.txt" | sha256sum --check -
+          grep "  ${archive}$" /tmp/trivy-checksums.txt > /tmp/trivy-selected-checksum.txt
+          test -s /tmp/trivy-selected-checksum.txt
+          (cd /tmp && sha256sum --check trivy-selected-checksum.txt)
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf "/tmp/${archive}" -C "$HOME/.local/bin" trivy
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/trivy" --version
+
+      - name: Run Module 03 Semgrep positive and negative scan
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python -m pip install "semgrep==1.188.0"
+          semgrep --version
+          mkdir -p reports
+          semgrep scan --config labs/L03-01-sast-semgrep/rules/python-security.yml --json --output reports/semgrep-vulnerable.json labs/L03-01-sast-semgrep/fixtures/vulnerable_app.py
+          semgrep scan --config labs/L03-01-sast-semgrep/rules/python-security.yml --json --output reports/semgrep-fixed.json labs/L03-01-sast-semgrep/fixtures/fixed_app.py
+          python scripts/module-03/validate_fixture_gate.py --source semgrep --positive reports/semgrep-vulnerable.json --negative reports/semgrep-fixed.json --positive-output reports/semgrep-vulnerable-normalized.json --negative-output reports/semgrep-fixed-normalized.json
+
+      - name: Run Module 03 pip-audit positive and negative dependency scans
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python -m pip install "pip-audit==2.10.1"
+          pip-audit --version
+          mkdir -p reports
+          set +e
+          pip-audit -r labs/L03-02-dependency-sca/fixtures/requirements.insecure.txt --format=json --output reports/sca-insecure.json
+          insecure_status=$?
+          set -e
+          if [ "$insecure_status" -ne 1 ]; then
+            echo "Expected pip-audit to return 1 for the deliberately vulnerable dependency fixture; got $insecure_status." >&2
+            exit 1
+          fi
+          pip-audit -r labs/L03-02-dependency-sca/fixtures/requirements.baseline.txt --format=json --output reports/sca-baseline.json
+          python scripts/module-03/validate_fixture_gate.py --source pip-audit --positive reports/sca-insecure.json --negative reports/sca-baseline.json --positive-output reports/sca-insecure-normalized.json --negative-output reports/sca-baseline-normalized.json
+
+      - name: Run Module 03 OWASP ZAP passive baseline scan
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p reports
+          chmod 777 reports
+          image="zaproxy/zap-stable@sha256:5ca82326d46caeb263d64ace43af453219ba1c86375017d079b315680e24e2d7"
+          docker pull "$image"
+          docker image inspect "$image" --format 'ZAP image: {{index .RepoDigests 0}}'
+          python labs/L03-03-dast-zap/app/vulnerable_server.py >/tmp/securebank-dast.log 2>&1 &
+          target_pid=$!
+          cleanup() {
+            kill "$target_pid" >/dev/null 2>&1 || true
+            wait "$target_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          ready=0
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8088/health >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat /tmp/securebank-dast.log
+            echo "Local DAST target did not become ready." >&2
+            exit 1
+          fi
+          docker run --rm --network host -v "$PWD/reports:/zap/wrk:rw" "$image" zap-baseline.py -t http://127.0.0.1:8088 -J zap-report.json -I -m 2 -T 5
+          test -s reports/zap-report.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("reports/zap-report.json").read_text())
+          sites = report.get("site")
+          if not isinstance(sites, list) or not sites:
+              raise SystemExit("ZAP report did not contain the expected site array.")
+          alerts = [alert for site in sites for alert in (site.get("alerts") or [])]
+          if not alerts:
+              raise SystemExit("ZAP baseline did not produce any passive alerts; verify target coverage and scanner configuration.")
+          print(f"PASS: ZAP passive baseline report schema valid; alerts recorded={len(alerts)}")
+          PY
+          python scripts/module-03/finding_gate.py --source zap --report reports/zap-report.json --output reports/zap-normalized.json
+
+      - name: Run Module 02 deterministic policy tests
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python -m unittest discover -s tests -p 'test_module02*.py' -v
+          python -m py_compile scripts/module-02/policy_gate.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          json.loads(Path("scripts/module-02/exceptions.example.json").read_text())
+          print("Module 02 exception policy JSON: valid")
+          PY
+
+      - name: Run Module 02 scanner and hardened-container integration
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p reports
+          trap 'docker rm -f securebank-api-ci >/dev/null 2>&1 || true; docker image rm securebank-api:hardened-ci >/dev/null 2>&1 || true' EXIT
+          echo "=== TRIVY VERSION AND DATABASE ==="
+          trivy --version
+          trivy image --download-db-only
+          echo "=== SCANNER AND DATABASE METADATA ==="
+          trivy --version
+          echo "=== POSITIVE IaC FIXTURE TEST ==="
+          trivy config --format json --output reports/iac-starter.json labs/L02-03-iac-security/starter
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("reports/iac-starter.json").read_text())
+          findings = [item for result in report.get("Results", []) for item in (result.get("Misconfigurations") or [])]
+          if not findings:
+              raise SystemExit("Expected the intentionally insecure IaC fixture to produce findings; inspect scanner rules/version.")
+          print(f"PASS: starter IaC produced {len(findings)} misconfiguration finding(s)")
+          PY
+          echo "=== REMEDIATED IaC POLICY GATE ==="
+          trivy config --format json --output reports/iac-remediated.json labs/L02-03-iac-security/solution
+          python scripts/module-02/policy_gate.py --report reports/iac-remediated.json --exceptions scripts/module-02/exceptions.example.json
+          echo "=== SYNTHETIC SECRET POSITIVE TEST ==="
+          mkdir -p "$RUNNER_TEMP/trivy-secret-fixture"
+          cp labs/L02-01-container-scanning/fixtures/secret-fixture.conf "$RUNNER_TEMP/trivy-secret-fixture/secret-fixture.conf"
+          trivy fs --secret-config labs/L02-01-container-scanning/fixtures/trivy-secret.yaml --scanners secret --format json --output reports/secret-fixture.json "$RUNNER_TEMP/trivy-secret-fixture"
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("reports/secret-fixture.json").read_text())
+          findings = [item for result in report.get("Results", []) for item in (result.get("Secrets") or [])]
+          if not findings:
+              raise SystemExit("Expected synthetic secret fixture to be detected; inspect Trivy debug output for file/rule selection.")
+          for result in report.get("Results", []):
+              for finding in result.get("Secrets") or []:
+                  for sensitive_field in ("Match", "Raw", "Code", "Value"):
+                      finding.pop(sensitive_field, None)
+          Path("reports/secret-fixture.json").write_text(json.dumps(report, indent=2))
+          print(f"PASS: synthetic fixture produced {len(findings)} secret finding(s); match material redacted")
+          PY
+          echo "=== HARDENED CONTAINER BUILD AND RUNTIME ==="
+          docker build --pull -t securebank-api:hardened-ci -f labs/L02-02-container-hardening/solution/Dockerfile labs/L02-02-container-hardening/starter
+          configured_user="$(docker image inspect securebank-api:hardened-ci --format '{{.Config.User}}')"
+          test "$configured_user" = "10001:10001"
+          docker run --detach --name securebank-api-ci --read-only --tmpfs /tmp:rw,noexec,nosuid,size=16m --cap-drop ALL --security-opt no-new-privileges:true -p 127.0.0.1:18080:8080 securebank-api:hardened-ci
+          for attempt in $(seq 1 30); do
+            health_status="$(docker inspect securebank-api-ci --format '{{.State.Health.Status}}')"
+            if [ "$health_status" = "healthy" ]; then break; fi
+            if [ "$health_status" = "unhealthy" ]; then docker logs securebank-api-ci; exit 1; fi
+            sleep 2
+          done
+          test "$(docker inspect securebank-api-ci --format '{{.State.Health.Status}}')" = "healthy"
+          curl --fail --silent http://127.0.0.1:18080/health
+          runtime_user="$(docker exec securebank-api-ci id -u)"
+          test "$runtime_user" = "10001"
+          docker inspect securebank-api-ci --format 'Container health: {{.State.Health.Status}}'
+          docker image inspect securebank-api:hardened-ci --format 'Image ID: {{.Id}}'
+          echo "=== VULNERABILITY REPORT (INFORMATIONAL, DATABASE-SNAPSHOT DEPENDENT) ==="
+          trivy image --scanners vuln --format json --output reports/image-vulnerabilities.json securebank-api:hardened-ci
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("reports/image-vulnerabilities.json").read_text())
+          count = sum(len(result.get("Vulnerabilities") or []) for result in report.get("Results", []))
+          print(f"Vulnerability findings in this DB snapshot: {count}; no fixed count is asserted.")
+          PY
+          echo "=== GENERATE CYCLONEDX AND SPDX SBOMS FROM THE BUILT IMAGE ==="
+          trivy image --format cyclonedx --output reports/securebank-image.cdx.json securebank-api:hardened-ci
+          trivy image --format spdx-json --output reports/securebank-image.spdx.json securebank-api:hardened-ci
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          cdx = json.loads(Path("reports/securebank-image.cdx.json").read_text())
+          spdx = json.loads(Path("reports/securebank-image.spdx.json").read_text())
+          if cdx.get("bomFormat") != "CycloneDX" or not cdx.get("specVersion"):
+              raise SystemExit("CycloneDX document metadata is missing or invalid.")
+          if not isinstance(cdx.get("components"), list) or not cdx["components"]:
+              raise SystemExit("CycloneDX SBOM contains no components.")
+          if not str(spdx.get("spdxVersion", "")).startswith("SPDX-2."):
+              raise SystemExit("SPDX version metadata is missing or invalid.")
+          if not spdx.get("documentNamespace") or not spdx.get("name"):
+              raise SystemExit("SPDX document identity metadata is missing.")
+          if not isinstance(spdx.get("packages"), list) or not spdx["packages"]:
+              raise SystemExit("SPDX SBOM contains no packages.")
+          print(f"PASS: CycloneDX components={len(cdx['components'])}; SPDX packages={len(spdx['packages'])}")
+          PY
+          sha256sum reports/securebank-image.cdx.json reports/securebank-image.spdx.json > reports/sbom.sha256
+          cat reports/sbom.sha256
+          echo "RESULT: MODULE 02 POLICY, IaC, SECRET, CONTAINER AND SBOM INTEGRATION PASS"
+
+      - name: Archive Module 02 validation evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: academy-security-validation
+          path: reports/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  supply-chain-verification:
+    name: Verify Module 04 signing and provenance chain
+    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout trusted source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Install checksum-pinned Cosign, Trivy and GitHub CLI
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$HOME/.local/bin" /tmp/module04-tools
+          curl --fail --silent --show-error --location https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign-linux-amd64 --output /tmp/module04-tools/cosign
+          echo "318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6  /tmp/module04-tools/cosign" | sha256sum --check -
+          install -m 0755 /tmp/module04-tools/cosign "$HOME/.local/bin/cosign"
+          curl --fail --silent --show-error --location https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz --output /tmp/module04-tools/trivy_0.77.0_Linux-64bit.tar.gz
+          curl --fail --silent --show-error --location https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_checksums.txt --output /tmp/module04-tools/trivy-checksums.txt
+          echo "8bae635124385ea8e63dfbf5308ea30df8de6326a01be38368360b67de65977a  /tmp/module04-tools/trivy-checksums.txt" | sha256sum --check -
+          grep "  trivy_0.77.0_Linux-64bit.tar.gz$" /tmp/module04-tools/trivy-checksums.txt > /tmp/module04-tools/trivy-selected-checksum.txt
+          test -s /tmp/module04-tools/trivy-selected-checksum.txt
+          (cd /tmp/module04-tools && sha256sum --check trivy-selected-checksum.txt)
+          tar -xzf /tmp/module04-tools/trivy_0.77.0_Linux-64bit.tar.gz -C "$HOME/.local/bin" trivy
+          curl --fail --silent --show-error --location https://github.com/cli/cli/releases/download/v2.106.1/gh_2.106.1_linux_amd64.tar.gz --output /tmp/module04-tools/gh.tar.gz
+          echo "1bbab1a7006c882dcfb729ea48dd592958b0a681b38da26692018f941955266d  /tmp/module04-tools/gh.tar.gz" | sha256sum --check -
+          tar -xzf /tmp/module04-tools/gh.tar.gz -C /tmp/module04-tools
+          install -m 0755 /tmp/module04-tools/gh_2.106.1_linux_amd64/bin/gh "$HOME/.local/bin/gh"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/cosign" version
+          "$HOME/.local/bin/trivy" --version
+          "$HOME/.local/bin/gh" --version
+
+      - name: Build and export the exact SecureBank release payload
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p reports
+          docker build --pull -t securebank-api:module04-ci -f labs/L02-02-container-hardening/solution/Dockerfile labs/L02-02-container-hardening/starter
+          docker save securebank-api:module04-ci -o reports/securebank-image.tar
+          test -s reports/securebank-image.tar
+          sha256sum reports/securebank-image.tar | tee reports/securebank-image.tar.sha256
+          trivy image --input reports/securebank-image.tar --format cyclonedx --output reports/securebank-image.cdx.json
+          trivy image --input reports/securebank-image.tar --format spdx-json --output reports/securebank-image.spdx.json
+          (cd reports && sha256sum securebank-image.cdx.json securebank-image.spdx.json > sbom.sha256)
+          python scripts/module-04/sbom_validate.py --cyclonedx reports/securebank-image.cdx.json --spdx reports/securebank-image.spdx.json --hashes reports/sbom.sha256
+
+      - name: Keyless-sign the release payload with Cosign
+        shell: bash
+        env:
+          COSIGN_YES: "true"
+        run: |
+          set -Eeuo pipefail
+          cosign sign-blob --yes --bundle reports/securebank-image.sigstore.json reports/securebank-image.tar
+          expected_identity="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/.github/workflows/academy-quality.yml@${GITHUB_REF}"
+          cosign verify-blob reports/securebank-image.tar \
+            --bundle reports/securebank-image.sigstore.json \
+            --certificate-identity "$expected_identity" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com
+          cp reports/securebank-image.tar /tmp/securebank-image-tampered.tar
+          printf 'tamper' >> /tmp/securebank-image-tampered.tar
+          if cosign verify-blob /tmp/securebank-image-tampered.tar \
+            --bundle reports/securebank-image.sigstore.json \
+            --certificate-identity "$expected_identity" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com >/tmp/cosign-negative.log 2>&1; then
+            echo "FAIL: Cosign accepted a tampered payload." >&2
+            exit 1
+          fi
+          echo "PASS: exact workflow identity verified; tampered payload rejected."
+
+      - name: Generate GitHub SLSA build provenance attestation
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: reports/securebank-image.tar
+
+      - name: Verify provenance identity, source and subject digest
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          # The signing and attestation steps execute in this reusable workflow file,
+          # even when a caller workflow invokes academy-quality.yml via workflow_call.
+          workflow_path=".github/workflows/academy-quality.yml"
+          signer_workflow="$GITHUB_REPOSITORY/$workflow_path"
+          gh attestation verify reports/securebank-image.tar \
+            --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$signer_workflow" \
+            --source-ref "$GITHUB_REF" \
+            --format json > reports/provenance-verification.json
+          gh --version | tee reports/gh-version.txt
+          python scripts/module-04/attestation_evidence.py \
+            --report reports/provenance-verification.json \
+            --artifact reports/securebank-image.tar \
+            --repository "$GITHUB_REPOSITORY" \
+            --revision "$GITHUB_SHA" \
+            --ref "$GITHUB_REF" \
+            --workflow-path "$workflow_path" \
+            --server-url "$GITHUB_SERVER_URL" \
+            --output reports/provenance-evidence.json
+
+      - name: Evaluate complete release evidence policy
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          export RELEASE_SIGNER_IDENTITY="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/.github/workflows/academy-quality.yml@${GITHUB_REF}"
+          export RELEASE_BUILDER_IDENTITY="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/.github/workflows/academy-quality.yml@${GITHUB_REF}"
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          reports = Path("reports")
+          artifact = reports / "securebank-image.tar"
+          digest = "sha256:" + hashlib.sha256(artifact.read_bytes()).hexdigest()
+          provenance = json.loads((reports / "provenance-evidence.json").read_text())
+          sbom = {
+              "subject_digest": digest,
+              "cyclonedx_sha256": hashlib.sha256((reports / "securebank-image.cdx.json").read_bytes()).hexdigest(),
+              "spdx_sha256": hashlib.sha256((reports / "securebank-image.spdx.json").read_bytes()).hexdigest(),
+          }
+          evidence = {
+              "artifact": {"digest": digest},
+              "source": {"repository": os.environ["GITHUB_REPOSITORY"], "revision": os.environ["GITHUB_SHA"]},
+              "sboms": sbom,
+              "signature": {
+                  "verified": True,
+                  "subject_digest": digest,
+                  "signer_identity": os.environ["RELEASE_SIGNER_IDENTITY"],
+                  "issuer": "https://token.actions.githubusercontent.com",
+                  "verifier": "cosign verify-blob",
+                  "verifier_version": "3.1.6",
+              },
+              "provenance": provenance,
+          }
+          policy = {"expected": {
+              "artifact_digest": digest,
+              "source_repository": os.environ["GITHUB_REPOSITORY"],
+              "source_revision": os.environ["GITHUB_SHA"],
+              "signer_identity": os.environ["RELEASE_SIGNER_IDENTITY"],
+              "builder_identity": os.environ["RELEASE_BUILDER_IDENTITY"],
+              "issuer": "https://token.actions.githubusercontent.com",
+          }}
+          (reports / "release-evidence.json").write_text(json.dumps(evidence, indent=2) + "\n")
+          (reports / "release-policy.json").write_text(json.dumps(policy, indent=2) + "\n")
+          PY
+          python scripts/module-04/release_policy.py --evidence reports/release-evidence.json --policy reports/release-policy.json
+
+      - name: Archive Module 04 cryptographic evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: module-04-cryptographic-evidence
+          path: reports/
+          if-no-files-found: ignore
+          retention-days: 14
+
+
+  vex-cross-platform:
+    name: VEX registry tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+
+      - name: Run VEX registry and promotion tests
+        shell: bash
+        run: |
+          python -m unittest discover -s tests -p 'test_module04*.py' -v
+
+      - name: Execute nested CLIs outside the repository (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          repo="$GITHUB_WORKSPACE"
+          outside="$(mktemp -d)"
+          cd "$outside"
+          python "$repo/scripts/module-04/vex_approval_registry.py" --help >/dev/null
+          python "$repo/scripts/module-04/release_promotion.py" --help >/dev/null
+          echo "PASS: both nested CLIs import and execute outside the checkout."
+
+      - name: Execute nested CLIs outside the repository (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $repo = $env:GITHUB_WORKSPACE
+          $outside = Join-Path $env:RUNNER_TEMP "vex-cli-outside-repo"
+          New-Item -ItemType Directory -Force -Path $outside | Out-Null
+          Set-Location $outside
+          python (Join-Path $repo "scripts/module-04/vex_approval_registry.py") --help
+          if ($LASTEXITCODE -ne 0) { throw "VEX registry CLI failed outside repository." }
+          python (Join-Path $repo "scripts/module-04/release_promotion.py") --help
+          if ($LASTEXITCODE -ne 0) { throw "Release promotion CLI failed outside repository." }
+          Write-Host "PASS: both nested CLIs import and execute outside the checkout."
+
+  postgres-fencing-integration:
+    name: PostgreSQL fencing concurrency integration
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: data2ai_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d data2ai_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATA2AI_POSTGRES_TEST_DSN: postgresql://postgres:postgres@localhost:5432/data2ai_test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+
+      - name: Run PostgreSQL fencing integration tests
+        run: python -m unittest discover -s tests -p 'test_module04_postgres_*.py' -v

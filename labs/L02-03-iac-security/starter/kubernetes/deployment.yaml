@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: securebank-training-api
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: securebank-training-api
+  template:
+    metadata:
+      labels:
+        app: securebank-training-api
+    spec:
+      containers:
+        - name: api
+          image: securebank-api:training
+          securityContext:
+            privileged: true
+            allowPrivilegeEscalation: true
+            runAsUser: 0
+          ports:
+            - name: http
+              containerPort: 8080

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Data2AI DevSecOps Release Policy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["expected"],
+  "properties": {
+    "expected": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["artifact_digest", "source_repository", "source_revision", "signer_identity", "builder_identity", "issuer"],
+      "properties": {
+        "artifact_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "source_repository": {"type": "string", "minLength": 1},
+        "source_revision": {"type": "string", "minLength": 7},
+        "signer_identity": {"type": "string", "minLength": 1},
+        "builder_identity": {"type": "string", "minLength": 1},
+        "issuer": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

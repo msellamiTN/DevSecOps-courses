@@ -1,0 +1,88 @@
+name: L00-01 GitHub VM validation
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux-hosted-vm:
+    name: L00-01 on GitHub-hosted Ubuntu VM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Record runner and resource profile
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p evidence
+          {
+            echo "lab_id=L00-01"
+            echo "repository=$GITHUB_REPOSITORY"
+            echo "ref=$GITHUB_REF"
+            echo "commit=$GITHUB_SHA"
+            echo "run_id=$GITHUB_RUN_ID"
+            echo "run_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "runner_os=$RUNNER_OS"
+            echo "runner_arch=$RUNNER_ARCH"
+            echo "image_os=${ImageOS:-unknown}"
+            echo "image_version=${ImageVersion:-unknown}"
+            echo "captured_at_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "cpu_count=$(nproc)"
+            echo "memory_total=$(awk '/^MemTotal:/ {print $2 " kB"}' /proc/meminfo)"
+            echo "disk_space=$(df -h "$GITHUB_WORKSPACE" | tail -1)"
+            echo "git_version=$(git --version)"
+            echo "docker_client=$(docker --version)"
+            echo "docker_compose=$(docker compose version)"
+            echo "docker_server=$(docker info --format 'version={{.ServerVersion}};os={{.OperatingSystem}};arch={{.Architecture}};cpus={{.NCPU}};memory_bytes={{.MemTotal}}')"
+          } | tee evidence/manifest.txt
+
+      - name: Execute learner preflight on real Docker Engine
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash labs/L00-01-workstation-readiness/validation/preflight.sh | tee evidence/preflight.txt
+          docker run --rm alpine:3.20 sh -c 'printf "DOCKER_RUNTIME: PASS\n"; id; uname -s'
+          docker compose version
+          echo "RESULT: L00-01 POSITIVE RUNTIME PATH PASS" | tee evidence/runtime-state.txt
+
+      - name: Exercise controlled failure and recovery
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          bash labs/L00-01-workstation-readiness/validation/test-preflight.sh | tee evidence/break-fix.txt
+          bash labs/L00-01-workstation-readiness/validation/test-capture-vm-evidence.sh
+          bash labs/L00-01-workstation-readiness/validation/preflight.sh
+          echo "RESULT: BREAK/FIX AND RECOVERY PASS" | tee -a evidence/break-fix.txt
+
+      - name: Verify cleanup and hash evidence
+        if: always()
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          docker ps -a --format '{{.ID}} {{.Names}}' | tee evidence/cleanup.txt
+          if [[ -s evidence/cleanup.txt ]]; then
+            echo "Runner containers present at cleanup; checking lab-specific container." >> evidence/cleanup.txt
+            if docker ps -aq --filter ancestor=alpine:3.20 | grep -q .; then
+              echo "FAIL: lab-created Alpine container remains" >&2
+              exit 1
+            fi
+          fi
+          find evidence -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > evidence/SHA256SUMS
+          sha256sum --check evidence/SHA256SUMS
+
+      - name: Upload sanitized runtime evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: data2ai-evidence-L00-01-ubuntu-24.04-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 14

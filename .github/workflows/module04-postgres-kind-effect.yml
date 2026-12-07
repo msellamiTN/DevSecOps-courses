@@ -1,0 +1,193 @@
+name: Module 04 PostgreSQL and Kubernetes effect integration
+
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-kind-effect:
+    name: PostgreSQL-fenced effect receiver against real Kind API
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: data2ai_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d data2ai_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATA2AI_POSTGRES_TEST_DSN: postgresql://postgres:postgres@localhost:5432/data2ai_test
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Create disposable Kubernetes 1.30 cluster
+        uses: helm/kind-action@a1b0e391336a6ee6713a0583f8c6240d70863de3
+        with:
+          version: v0.26.0
+          node_image: kindest/node:v1.30.0
+          cluster_name: data2ai-effect-integration
+
+      - name: Install pinned Python integration dependencies
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL and Kubernetes clients
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python -m pip install --disable-pip-version-check "psycopg[binary]==3.2.12" "kubernetes==32.0.1"
+          python --version
+          python -c 'import psycopg, kubernetes; print("psycopg", psycopg.__version__); print("kubernetes", kubernetes.__version__)'
+
+      - name: Install CRD, RBAC and fail-closed admission policies
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p evidence
+          kubectl version
+          kubectl apply -f k8s/module-04/namespace.yaml
+          kubectl apply -f k8s/module-04/promotionrequest-crd.yaml
+          kubectl apply -f k8s/module-04/promotion-controller-rbac.yaml
+          kubectl apply -f k8s/module-04/deployment-fencing-admission.yaml
+          kubectl wait --for=condition=Established --timeout=90s crd/promotionrequests.supplychain.data2ai.io
+          for policy in data2ai-promotion-deployment-fence data2ai-deny-deployment-scale; do
+            checked=0
+            for attempt in $(seq 1 30); do
+              kubectl get validatingadmissionpolicy "$policy" -o json > "evidence/$policy.json"
+              set +e
+              python - "$policy" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          policy = json.loads(Path(f"evidence/{sys.argv[1]}.json").read_text())
+          checking = policy.get("status", {}).get("typeChecking")
+          if checking is None:
+              raise SystemExit(1)
+          warnings = checking.get("expressionWarnings", [])
+          if warnings:
+              print(json.dumps(warnings, indent=2), file=sys.stderr)
+              raise SystemExit(2)
+          print(f"PASS: {sys.argv[1]} CEL type checking")
+          PY
+              rc=$?
+              set -e
+              if [[ "$rc" -eq 0 ]]; then checked=1; break; fi
+              if [[ "$rc" -ne 1 ]]; then exit "$rc"; fi
+              sleep 1
+            done
+            if [[ "$checked" -ne 1 ]]; then
+              echo "FAIL: CEL type checking did not complete for $policy" >&2
+              exit 1
+            fi
+          done
+          kubectl get namespace supply-chain-system -o yaml > evidence/namespace.yaml
+          kubectl get validatingadmissionpolicybinding -o yaml > evidence/admission-bindings.yaml
+
+      - name: Create short-lived receiver-only kubeconfig
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          token="$(kubectl create token promotion-effect-receiver -n supply-chain-system --duration=30m)"
+          umask 077
+          printf '%s' "$token" > /tmp/receiver-token
+          unset token
+          kubectl config view --raw --minify -o json > /tmp/kind-admin-config.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          token_path = Path("/tmp/receiver-token")
+          token = token_path.read_text(encoding="utf-8").strip()
+          token_path.unlink()
+          admin = json.loads(Path("/tmp/kind-admin-config.json").read_text())
+          context = admin["contexts"][0]["context"]
+          cluster_name = context["cluster"]
+          cluster = next(x["cluster"] for x in admin["clusters"] if x["name"] == cluster_name)
+          receiver = {
+              "apiVersion": "v1",
+              "kind": "Config",
+              "clusters": [{"name": "kind", "cluster": cluster}],
+              "users": [{"name": "promotion-effect-receiver", "user": {"token": token}}],
+              "contexts": [{
+                  "name": "promotion-effect-receiver",
+                  "context": {
+                      "cluster": "kind",
+                      "user": "promotion-effect-receiver",
+                      "namespace": "supply-chain-system",
+                  },
+              }],
+              "current-context": "promotion-effect-receiver",
+          }
+          Path("/tmp/receiver-kubeconfig").write_text(json.dumps(receiver), encoding="utf-8")
+          Path("/tmp/receiver-kubeconfig").chmod(0o600)
+          PY
+          echo "KUBECONFIG=/tmp/receiver-kubeconfig" >> "$GITHUB_ENV"
+          echo "PASS: short-lived receiver ServiceAccount kubeconfig created"
+
+      - name: Execute PostgreSQL fence, real Deployment effect and recovery scenarios
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          kubectl auth whoami
+          kubectl auth can-i create deployments -n supply-chain-system
+          test "$(kubectl auth can-i create deployments -n supply-chain-system)" = "yes"
+          python scripts/module-04/validate_postgres_kubernetes_effect.py | tee evidence/effect-integration.log
+          test -s evidence/postgres-kind-effect-report.json
+
+      - name: Cleanup real Kubernetes effect
+        if: always()
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          kubectl --kubeconfig /tmp/kind-admin-config.json delete deployment securebank-postgres-effect-probe -n supply-chain-system --ignore-not-found=true --wait=true || true
+          if kubectl --kubeconfig /tmp/kind-admin-config.json get deployment securebank-postgres-effect-probe -n supply-chain-system >/dev/null 2>&1; then
+            echo "FAIL: integration Deployment remains after cleanup" >&2
+            exit 1
+          fi
+          echo "PASS: integration Deployment cleanup verified" | tee evidence/cleanup.txt
+
+      - name: Record and hash sanitized evidence
+        if: always()
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p evidence
+          {
+            echo "lab=L04-04-postgres-kind-effect"
+            echo "commit=$GITHUB_SHA"
+            echo "run_id=$GITHUB_RUN_ID"
+            echo "run_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "runner_label=ubuntu-24.04"
+            echo "runner_os=$RUNNER_OS"
+            echo "runner_arch=$RUNNER_ARCH"
+            echo "image_os=${ImageOS:-unknown}"
+            echo "image_version=${ImageVersion:-unknown}"
+            echo "captured_at_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "kubernetes=$(kubectl version -o json | python -c 'import json,sys; print(json.load(sys.stdin)["serverVersion"]["gitVersion"])' 2>/dev/null || echo unavailable)"
+            echo "postgresql=16"
+          } > evidence/manifest.txt
+          find evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > evidence/SHA256SUMS
+          sha256sum --check evidence/SHA256SUMS
+
+      - name: Upload PostgreSQL and Kubernetes effect evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: evidence-L04-04-postgres-kind-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 14

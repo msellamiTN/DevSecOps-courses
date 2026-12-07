@@ -39,10 +39,23 @@ Weights are proposed and must be calibrated during the pilot.
 | Technical defense and residual-risk analysis | 5 |
 | **Total** | **100** |
 
-## 5. Evidence integrity
+## 5. Lab-specific observable criteria
+
+| Lab | Assessed behavior | Minimum evidence |
+|---|---|---|
+| L00-02 Threat Modeling | STRIDE classification, asset/boundary references, mitigation ownership and risk-score consistency | Valid model accepted; incomplete or inconsistent model rejected |
+| L04-04 Kubernetes Admission | CRD/CEL type checking, receiver-only Deployment writes, digest pinning, fencing monotonicity and scale denial | Real Kubernetes API allow/deny results and RBAC checks on GitHub-hosted Kind |
+| L05-01 Secure Pipeline | Least-privilege permissions, SHA-pinned actions, secret handling and trusted OIDC job boundary | Compliant workflow accepted; deliberately insecure workflow rejected |
+| L05-02 Capstone Evidence Gate | Evidence hashes, source/provenance binding, signature identity, promotion fencing and exact deployed/tested digest | Complete synthetic evidence pack accepted; tampered, incomplete or mismatched pack rejected |
+
+## 6. Runtime validation environment
+
+Automated practical evidence is collected on disposable GitHub-hosted Actions VMs. Each assessment record must include the runner label, OS image, architecture, full commit SHA, workflow URL, tool versions and sanitized artifact reference. A learner may reproduce the work locally, but no learner-owned VM or self-hosted runner is required for course validation.
+
+## 7. Evidence integrity
 
 Evidence must identify the lab, environment, tool version, command or workflow, timestamp where relevant, result and learner interpretation. Secrets, tokens, private keys and personal data must be redacted.
 
-## 6. Feedback and remediation
+## 8. Feedback and remediation
 
 Learners receive rubric-linked feedback. A failed criterion must include the missing evidence and a specific remediation task. Reassessment should test the competency in a changed context, not simply repeat the same command.

@@ -1,0 +1,488 @@
+name: Module 01-03 labs on GitHub-hosted VMs
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  l01-01-vault-runtime:
+    name: L01-01 Vault deployment lifecycle (Ubuntu VM)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Start and inspect isolated Vault
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p evidence
+          bash labs/module-01-vault/scripts/start.sh
+          trap 'bash ./scripts/cleanup.sh' EXIT
+          cd labs/module-01-vault
+          docker compose ps
+          docker compose exec -T vault vault status
+          curl --fail --silent --show-error http://127.0.0.1:8200/v1/sys/health | tee ../../evidence/vault-health.json
+          docker compose config --format json > ../../evidence/compose-config.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          cfg=json.loads(Path("../../evidence/compose-config.json").read_text())
+          ports=cfg["services"]["vault"]["ports"]
+          assert any(p.get("published") == "8200" and p.get("host_ip") == "127.0.0.1" for p in ports), ports
+          print("PASS: Vault host binding is loopback-only")
+          PY
+          docker compose stop vault
+          if curl --fail --silent http://127.0.0.1:8200/v1/sys/health >/dev/null 2>&1; then
+            echo "FAIL: Vault remained reachable after stop" >&2; exit 1
+          fi
+          docker compose start vault
+          docker compose up -d --wait
+          docker compose exec -T vault vault status
+          echo "RESULT: L01-01 runtime, loopback binding, failure and recovery PASS"
+      - name: Record and upload evidence
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p evidence
+          { echo "lab=L01-01"; echo "commit=$GITHUB_SHA"; echo "runner=$RUNNER_OS/$RUNNER_ARCH"; echo "image_os=${ImageOS:-unknown}"; echo "image_version=${ImageVersion:-unknown}"; echo "run_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; } > evidence/manifest.txt
+          find evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > evidence/SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: evidence-L01-01-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
+  l01-02-vault-approle:
+    name: L01-02 Vault KV v2, AppRole and least privilege (Ubuntu VM)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Execute AppRole positive, negative and policy repair paths
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p evidence
+          cd labs/module-01-vault
+          trap 'bash ./scripts/cleanup.sh' EXIT
+          bash ./scripts/start.sh
+          bash ./scripts/configure-approle.sh
+          bash ./scripts/validate-approle.sh | tee ../../evidence/approle-positive.txt
+          cp policies/app-read.hcl /tmp/app-read.hcl
+          sed -i 's#secret/data/securebank/db#secret/data/securebank/database#' policies/app-read.hcl
+          docker compose exec -T vault sh -c 'export VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID"; exec vault policy write app-read /vault/policies/app-read.hcl'
+          set +e
+          bash ./scripts/validate-approle.sh > ../../evidence/approle-broken-policy.txt 2>&1
+          broken_rc=$?
+          set -e
+          if [[ "$broken_rc" -eq 0 ]]; then echo "FAIL: broken ACL unexpectedly passed" >&2; exit 1; fi
+          mv /tmp/app-read.hcl policies/app-read.hcl
+          docker compose exec -T vault sh -c 'export VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID"; exec vault policy write app-read /vault/policies/app-read.hcl'
+          bash ./scripts/validate-approle.sh | tee ../../evidence/approle-recovery.txt
+          grep -q 'RESULT: APPROLE LEAST-PRIVILEGE VALIDATION PASS' ../../evidence/approle-recovery.txt
+          echo "RESULT: L01-02 allowed read, denied payment read, broken ACL and recovery PASS"
+      - name: Record and upload evidence
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p evidence
+          { echo "lab=L01-02"; echo "commit=$GITHUB_SHA"; echo "runner=$RUNNER_OS/$RUNNER_ARCH"; echo "run_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; } > evidence/manifest.txt
+          find evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > evidence/SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: evidence-L01-02-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
+  l01-03-vault-app:
+    name: L01-03 Containerized application and runtime secrets (Ubuntu VM)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Execute application authentication, redaction and recovery
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p evidence
+          cd labs/module-01-vault
+          trap 'bash ./scripts/cleanup.sh' EXIT
+          bash ./scripts/start.sh
+          bash ./scripts/configure-approle.sh
+          bash ./scripts/validate-approle.sh
+          docker compose --profile application build app
+          cp .app-credentials/secret_id /tmp/valid-secret-id
+          printf 'intentionally-invalid-secret-id\n' > .app-credentials/secret_id
+          chmod 600 .app-credentials/secret_id
+          set +e
+          docker compose --profile application run --rm app > ../../evidence/app-invalid-credential.txt 2>&1
+          invalid_rc=$?
+          set -e
+          if [[ "$invalid_rc" -eq 0 ]]; then echo "FAIL: invalid SecretID was accepted" >&2; exit 1; fi
+          bash ./scripts/configure-approle.sh
+          app_output="$(docker compose --profile application run --rm app)"
+          printf '%s\n' "$app_output" | tee ../../evidence/app-runtime.txt
+          grep -q 'APPROLE_LOGIN: PASS' ../../evidence/app-runtime.txt
+          grep -q 'KV_V2_READ: PASS' ../../evidence/app-runtime.txt
+          grep -q 'TOKEN_REVOKE: PASS' ../../evidence/app-runtime.txt
+          grep -q 'Database password: \[REDACTED\]' ../../evidence/app-runtime.txt
+          if grep -Eqi 'client_token|secret_id|password=[^[]' ../../evidence/app-runtime.txt; then
+            echo "FAIL: credential material leaked into app output" >&2; exit 1
+          fi
+          docker compose --profile application run --rm --entrypoint id app | tee ../../evidence/app-image-user.txt
+          grep -Eq '^uid=[1-9][0-9]* gid=[1-9][0-9]*' ../../evidence/app-image-user.txt
+          if grep -q '^uid=0 ' ../../evidence/app-image-user.txt; then echo 'FAIL: application ran as root' >&2; exit 1; fi
+          echo "RESULT: L01-03 invalid credential rejected, valid runtime retrieval and redaction PASS"
+      - name: Record and upload evidence
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p evidence
+          { echo "lab=L01-03"; echo "commit=$GITHUB_SHA"; echo "runner=$RUNNER_OS/$RUNNER_ARCH"; echo "run_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; } > evidence/manifest.txt
+          find evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > evidence/SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: evidence-L01-03-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
+  l02-01-trivy-scanning:
+    name: L02-01 Trivy image, filesystem and secret scanning (Ubuntu VM)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install checksum-verified Trivy and build training image
+        shell: bash
+        env:
+          TRIVY_VERSION: "0.77.0"
+        run: |
+          set -Eeuo pipefail
+          archive="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+          curl --fail --silent --show-error --location "${base}/${archive}" --output "/tmp/${archive}"
+          curl --fail --silent --show-error --location "${base}/trivy_${TRIVY_VERSION}_checksums.txt" --output /tmp/trivy-checksums.txt
+          echo "8bae635124385ea8e63dfbf5308ea30df8de6326a01be38368360b67de65977a  /tmp/trivy-checksums.txt" | sha256sum --check -
+          grep "  ${archive}$" /tmp/trivy-checksums.txt > /tmp/trivy-selected-checksum.txt
+          (cd /tmp && sha256sum --check trivy-selected-checksum.txt)
+          mkdir -p "$HOME/.local/bin" evidence reports
+          tar -xzf "/tmp/${archive}" -C "$HOME/.local/bin" trivy
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          docker build -t securebank-api:training -f labs/L02-02-container-hardening/starter/Dockerfile labs/L02-02-container-hardening/starter
+          docker image inspect securebank-api:training --format '{{.Id}}' | tee evidence/image-id.txt
+          docker image inspect securebank-api:training --format '{{index .RepoDigests 0}}' | tee evidence/image-digest.txt || true
+          "$HOME/.local/bin/trivy" --version | tee evidence/trivy-version.txt
+      - name: Run vulnerability and synthetic secret scans
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          trivy image --scanners vuln --format json --output reports/image-vulnerabilities.json securebank-api:training
+          trivy fs --scanners vuln,secret,misconfig --format json --output reports/filesystem.json .
+          trivy fs --secret-config labs/L02-01-container-scanning/fixtures/trivy-secret.yaml --scanners secret --format json --output reports/secret-fixture.json labs/L02-01-container-scanning/fixtures/secret-fixture.conf
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          for name in ("image-vulnerabilities.json","filesystem.json","secret-fixture.json"):
+              doc=json.loads((Path("reports")/name).read_text())
+              assert isinstance(doc,dict) and "Results" in doc, name
+          fixture=json.loads(Path("reports/secret-fixture.json").read_text())
+          secrets=[s for result in fixture["Results"] for s in (result.get("Secrets") or [])]
+          assert secrets, "synthetic secret fixture was not detected"
+          print(f"PASS: synthetic secret detected ({len(secrets)} finding(s)); secret values are not emitted")
+          PY
+          cp reports/image-vulnerabilities.json evidence/
+          cp reports/secret-fixture.json evidence/
+          echo "RESULT: L02-01 image, filesystem and synthetic-secret scan evidence PASS"
+      - name: Hash and upload scan evidence
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p evidence
+          { echo "lab=L02-01"; echo "commit=$GITHUB_SHA"; echo "runner=$RUNNER_OS/$RUNNER_ARCH"; echo "run_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; } > evidence/manifest.txt
+          find evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > evidence/SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: evidence-L02-01-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
+  l02-02-container-hardening:
+    name: L02-02 Hardened image runtime (Ubuntu VM)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Build hardened image and inspect security configuration
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p evidence
+          docker build --pull -t securebank-api:hardened -f labs/L02-02-container-hardening/solution/Dockerfile labs/L02-02-container-hardening/starter
+          docker image inspect securebank-api:hardened --format 'user={{.Config.User}}' | tee evidence/image-user.txt
+          grep -q 'user=10001:10001' evidence/image-user.txt
+          docker image inspect securebank-api:hardened --format 'healthcheck={{json .Config.Healthcheck}}' | tee evidence/image-healthcheck.txt
+      - name: Run with read-only rootfs, dropped capabilities and no-new-privileges
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          container_id="$(docker run -d --name securebank-hardened-probe --read-only --tmpfs /tmp:rw,noexec,nosuid,size=16m --cap-drop ALL --security-opt no-new-privileges:true -p 127.0.0.1:18080:8080 securebank-api:hardened)"
+          cleanup() { docker rm -f securebank-hardened-probe >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          ready=0
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:18080/health >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" -eq 1
+          docker exec securebank-hardened-probe id | tee evidence/runtime-identity.txt
+          docker inspect securebank-hardened-probe --format 'readonly={{.HostConfig.ReadonlyRootfs}} cap_drop={{json .HostConfig.CapDrop}} security_opts={{json .HostConfig.SecurityOpt}}' | tee evidence/runtime-controls.txt
+          grep -q 'readonly=true' evidence/runtime-controls.txt
+          grep -q 'ALL' evidence/runtime-controls.txt
+          grep -q 'no-new-privileges:true' evidence/runtime-controls.txt
+          echo "RESULT: L02-02 restricted container runtime and health endpoint PASS"
+      - name: Hash and upload runtime evidence
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p evidence
+          { echo "lab=L02-02"; echo "commit=$GITHUB_SHA"; echo "runner=$RUNNER_OS/$RUNNER_ARCH"; echo "run_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; } > evidence/manifest.txt
+          find evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > evidence/SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: evidence-L02-02-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
+  l02-03-iac-security:
+    name: L02-03 Terraform and Kubernetes IaC validation (Ubuntu VM)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+        with:
+          terraform_version: "1.14.5"
+      - name: Install checksum-verified Trivy
+        shell: bash
+        env:
+          TRIVY_VERSION: "0.77.0"
+        run: |
+          set -Eeuo pipefail
+          archive="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+          curl --fail --silent --show-error --location "${base}/${archive}" --output "/tmp/${archive}"
+          curl --fail --silent --show-error --location "${base}/trivy_${TRIVY_VERSION}_checksums.txt" --output /tmp/trivy-checksums.txt
+          echo "8bae635124385ea8e63dfbf5308ea30df8de6326a01be38368360b67de65977a  /tmp/trivy-checksums.txt" | sha256sum --check -
+          grep "  ${archive}$" /tmp/trivy-checksums.txt > /tmp/trivy-selected-checksum.txt
+          (cd /tmp && sha256sum --check trivy-selected-checksum.txt)
+          mkdir -p "$HOME/.local/bin" evidence reports
+          tar -xzf "/tmp/${archive}" -C "$HOME/.local/bin" trivy
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Scan starter and solution; validate Terraform and Kubernetes controls
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          terraform version | tee evidence/terraform-version.txt
+          trivy --version | tee evidence/trivy-version.txt
+          trivy config --format json --output reports/iac-starter.json labs/L02-03-iac-security/starter
+          trivy config --format json --output reports/iac-solution.json labs/L02-03-iac-security/solution
+          terraform -chdir=labs/L02-03-iac-security/solution/terraform fmt -check -recursive
+          terraform -chdir=labs/L02-03-iac-security/solution/terraform init -backend=false -input=false
+          terraform -chdir=labs/L02-03-iac-security/solution/terraform validate
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          import yaml
+          manifest=yaml.safe_load(Path("labs/L02-03-iac-security/solution/kubernetes/deployment.yaml").read_text())
+          pod=manifest["spec"]["template"]["spec"]
+          c=pod["containers"][0]
+          sc=c["securityContext"]
+          assert pod["automountServiceAccountToken"] is False
+          assert pod["securityContext"]["runAsNonRoot"] is True
+          assert pod["securityContext"]["seccompProfile"]["type"] == "RuntimeDefault"
+          assert sc["allowPrivilegeEscalation"] is False
+          assert sc["readOnlyRootFilesystem"] is True
+          assert sc["capabilities"]["drop"] == ["ALL"]
+          assert sc["privileged"] is False
+          print("PASS: Kubernetes workload security assertions")
+          for name in ("iac-starter.json","iac-solution.json"):
+              assert "Results" in json.loads((Path("reports")/name).read_text())
+          PY
+          cp reports/iac-starter.json reports/iac-solution.json evidence/
+          echo "RESULT: L02-03 Trivy IaC, Terraform validate and Kubernetes hardening PASS"
+      - name: Hash and upload IaC evidence
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p evidence
+          { echo "lab=L02-03"; echo "commit=$GITHUB_SHA"; echo "runner=$RUNNER_OS/$RUNNER_ARCH"; echo "run_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; } > evidence/manifest.txt
+          find evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > evidence/SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: evidence-L02-03-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
+  l03-01-semgrep:
+    name: L03-01 Semgrep SAST positive and negative fixtures (Ubuntu VM)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Install pinned Semgrep and execute SAST contract
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p evidence reports
+          python -m pip install --disable-pip-version-check "semgrep==1.188.0"
+          semgrep --version | tee evidence/semgrep-version.txt
+          semgrep scan --config labs/L03-01-sast-semgrep/rules/python-security.yml --json --output reports/vulnerable.json labs/L03-01-sast-semgrep/fixtures/vulnerable_app.py
+          semgrep scan --config labs/L03-01-sast-semgrep/rules/python-security.yml --json --output reports/fixed.json labs/L03-01-sast-semgrep/fixtures/fixed_app.py
+          python scripts/module-03/validate_fixture_gate.py --source semgrep --positive reports/vulnerable.json --negative reports/fixed.json --positive-output evidence/vulnerable-normalized.json --negative-output evidence/fixed-normalized.json
+          cp reports/vulnerable.json reports/fixed.json evidence/
+          python -m unittest discover -s tests -p 'test_module03*.py' -v
+          echo "RESULT: L03-01 vulnerable source detected and fixed source clean PASS"
+      - name: Hash and upload SAST evidence
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p evidence
+          { echo "lab=L03-01"; echo "commit=$GITHUB_SHA"; echo "runner=$RUNNER_OS/$RUNNER_ARCH"; echo "run_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; } > evidence/manifest.txt
+          find evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > evidence/SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: evidence-L03-01-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
+  l03-02-dependency-sca:
+    name: L03-02 pip-audit SCA positive and negative fixtures (Ubuntu VM)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Install pinned pip-audit and scan dependency fixtures
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p evidence reports
+          python -m pip install --disable-pip-version-check "pip-audit==2.10.1"
+          pip-audit --version | tee evidence/pip-audit-version.txt
+          set +e
+          pip-audit -r labs/L03-02-dependency-sca/fixtures/requirements.insecure.txt --format=json --output reports/insecure.json
+          insecure_rc=$?
+          set -e
+          test "$insecure_rc" -eq 1
+          pip-audit -r labs/L03-02-dependency-sca/fixtures/requirements.baseline.txt --format=json --output reports/baseline.json
+          python scripts/module-03/validate_fixture_gate.py --source pip-audit --positive reports/insecure.json --negative reports/baseline.json --positive-output evidence/insecure-normalized.json --negative-output evidence/baseline-normalized.json
+          cp reports/insecure.json reports/baseline.json evidence/
+          echo "RESULT: L03-02 vulnerable dependency detected and patched baseline clean PASS"
+      - name: Hash and upload SCA evidence
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p evidence
+          { echo "lab=L03-02"; echo "commit=$GITHUB_SHA"; echo "runner=$RUNNER_OS/$RUNNER_ARCH"; echo "run_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; } > evidence/manifest.txt
+          find evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > evidence/SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: evidence-L03-02-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 14
+
+  l03-03-zap-dast:
+    name: L03-03 OWASP ZAP passive DAST against local API (Ubuntu VM)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Start isolated training API and execute passive ZAP scan
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p evidence reports
+          chmod 777 reports
+          image="zaproxy/zap-stable@sha256:5ca82326d46caeb263d64ace43af453219ba1c86375017d079b315680e24e2d7"
+          docker pull "$image"
+          docker image inspect "$image" --format '{{index .RepoDigests 0}}' | tee evidence/zap-image-digest.txt
+          python labs/L03-03-dast-zap/app/vulnerable_server.py >/tmp/data2ai-zap-target.log 2>&1 &
+          target_pid=$!
+          cleanup() { kill "$target_pid" >/dev/null 2>&1 || true; wait "$target_pid" 2>/dev/null || true; }
+          trap cleanup EXIT
+          ready=0
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8088/health >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" -eq 1
+          docker run --rm --network host -v "$PWD/reports:/zap/wrk:rw" "$image" zap-baseline.py -t http://127.0.0.1:8088 -J zap-report.json -I
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("reports/zap-report.json").read_text())
+          assert isinstance(report,dict) and "site" in report
+          print("PASS: ZAP JSON report parsed and scoped to local training API")
+          PY
+          cp reports/zap-report.json evidence/
+          echo "RESULT: L03-03 passive DAST executed against loopback-only training API PASS"
+      - name: Verify target cleanup and upload evidence
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p evidence
+          if curl --fail --silent http://127.0.0.1:8088/health >/dev/null 2>&1; then
+            echo "FAIL: local DAST target remains reachable after scan cleanup" >&2
+            exit 1
+          fi
+          { echo "lab=L03-03"; echo "commit=$GITHUB_SHA"; echo "runner=$RUNNER_OS/$RUNNER_ARCH"; echo "run_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; } > evidence/manifest.txt
+          find evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > evidence/SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: evidence-L03-03-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 14
