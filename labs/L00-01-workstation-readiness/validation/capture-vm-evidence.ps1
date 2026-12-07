@@ -73,19 +73,47 @@ if ($wsl) {
   $wslVersion = (& wsl.exe --version 2>&1 | Out-String).Trim()
   $wslStatus = (& wsl.exe --status 2>&1 | Out-String).Trim()
   $distroList = (& wsl.exe --list --verbose 2>&1 | Out-String)
+  $wslListRc = $LASTEXITCODE
   $wsl2Count = ([regex]::Matches($distroList, '(?m)\s2\s*$')).Count
+  $distroRelease = (& wsl.exe --exec bash -lc "grep -E '^(PRETTY_NAME|VERSION_ID)=' /etc/os-release" 2>&1 | Out-String).Trim()
+  $distroReleaseRc = $LASTEXITCODE
+
   $lines.Add("[wsl_version]")
   $lines.Add($wslVersion)
   $lines.Add("[wsl_status]")
   $lines.Add($wslStatus)
   $lines.Add("wsl2_distribution_count=$wsl2Count")
-  Add-Check "WSL CLI" ($LASTEXITCODE -eq 0) "wsl.exe available"
+  $lines.Add("[wsl_distro_release]")
+  $lines.Add($distroRelease)
+
+  Add-Check "WSL CLI and status" ($wslListRc -eq 0) "wsl.exe available"
   Add-Check "At least one WSL2 distribution" ($wsl2Count -ge 1) "wsl2_distribution_count=$wsl2Count"
+  Add-Check "WSL Linux distribution metadata" ($distroReleaseRc -eq 0) $distroRelease
+
+  $windowsRepoPath = (Get-Location).Path
+  $wslRepoPath = (& wsl.exe --exec wslpath -a $windowsRepoPath 2>&1 | Out-String).Trim()
+  $wslPathRc = $LASTEXITCODE
+  if ($wslPathRc -eq 0 -and $wslRepoPath -and $wslRepoPath -notmatch "'") {
+    $wslCommand = "cd '$wslRepoPath' && bash labs/L00-01-workstation-readiness/validation/preflight.sh"
+    $wslPreflight = (& wsl.exe --exec bash -lc $wslCommand 2>&1 | Out-String).Trim()
+    $wslPreflightRc = $LASTEXITCODE
+    $lines.Add("[wsl_preflight]")
+    $lines.Add($wslPreflight)
+    Add-Check "WSL repository path conversion" $true $wslRepoPath
+    Add-Check "WSL2 Docker Desktop integration preflight" ($wslPreflightRc -eq 0) $wslPreflight
+  } else {
+    $lines.Add("wsl_preflight=not-run")
+    Add-Check "WSL repository path conversion" $false "Run the helper from repository root; paths containing a single quote are unsupported"
+    Add-Check "WSL2 Docker Desktop integration preflight" $false "WSL path conversion failed"
+  }
 } else {
   $lines.Add("wsl=unavailable")
   $lines.Add("wsl2_distribution_count=0")
   Add-Check "WSL CLI" $false "wsl.exe not found"
   Add-Check "At least one WSL2 distribution" $false "wsl.exe not found"
+  Add-Check "WSL Linux distribution metadata" $false "wsl.exe not found"
+  Add-Check "WSL repository path conversion" $false "wsl.exe not found"
+  Add-Check "WSL2 Docker Desktop integration preflight" $false "wsl.exe not found"
 }
 
 $lines | Set-Content -Encoding utf8 $manifest
