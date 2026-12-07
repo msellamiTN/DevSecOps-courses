@@ -24,7 +24,7 @@ require "etc"
 # Hyper-V is never picked automatically by Vagrant (VirtualBox wins) — force it.
 ENV["VAGRANT_DEFAULT_PROVIDER"] = "hyperv"
 
-LAB_MEMORY = Integer(ENV.fetch("LAB_MEMORY", "8192"))
+LAB_MEMORY = Integer(ENV.fetch("LAB_MEMORY", "16192"))
 LAB_CPUS   = Integer(ENV.fetch("LAB_CPUS",   [4, Etc.nprocessors].min.to_s))
 SWITCH     = ENV.fetch("MYLAB_SWITCH", "Default Switch")
 
