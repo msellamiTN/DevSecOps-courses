@@ -1,6 +1,6 @@
 # Module 03 — Application Security Engineering
 
-> **Status: VALIDATED (GitHub-hosted Linux CI reference profile)** — the complete automated quality workflow passed Run #152 (2026-12-05). This status covers CI integration only; learner workstation and cohort delivery gates remain open.
+> **Status: BUILDING — GitHub-hosted Linux CI reference profile passed; clean-VM validation not run** — the complete automated quality workflow passed Run #152 (2026-12-05). This status covers CI integration only; learner workstation and cohort delivery gates remain open.
 
 ## Business scenario: SecureBank API
 
@@ -95,4 +95,4 @@ The training policy blocks Critical, High and UNKNOWN-severity findings. Medium,
 
 ## Status and limitations
 
-Module 03 is **VALIDATED for the GitHub-hosted Linux CI reference profile**. Run #152 passed the strict documentation build, Vault E2E, Semgrep and pip-audit positive/negative fixtures with the common finding gate, ZAP passive baseline against the loopback-only target, Module 02 policy tests, Trivy/container checks, CycloneDX and SPDX SBOM generation and validation, and evidence archiving. This does not certify learner workstations or cohort delivery. The module is not READY: instructor review, clean Windows/WSL2 and Linux workstation pilots, cohort feedback, learner Break/Fix/Challenge execution and verified local cleanup remain required.
+Module 03 is **BUILDING** under the course-wide acceptance standard: Run #152 passed the GitHub-hosted Linux CI reference profile, but clean Linux VM, Windows/WSL2 VM and operational learner-workstation validation have not yet been executed. Run #152 passed the strict documentation build, Vault E2E, Semgrep and pip-audit positive/negative fixtures with the common finding gate, ZAP passive baseline against the loopback-only target, Module 02 policy tests, Trivy/container checks, CycloneDX and SPDX SBOM generation and validation, and evidence archiving. This does not certify learner workstations or cohort delivery. The module is not READY: instructor review, clean Windows/WSL2 and Linux workstation pilots, cohort feedback, learner Break/Fix/Challenge execution and verified local cleanup remain required.
