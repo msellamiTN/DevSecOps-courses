@@ -1,6 +1,6 @@
 # L01-04 — Dynamic Database Secrets with TTL
 
-> **Status:** BUILDING (grader verified locally; VM not run) · Practitioner · 2 hours
+> **Status:** BUILDING (runtime workflow added; G2 pending; G3 clean workstation matrix not run) · Practitioner · 2 hours
 
 ## 1. Business Scenario
 Static credentials leak and live forever. SecureBank's compliance rule: *no human-readable password may outlive its lease*. Vault's database secrets engine mints a unique `v-*` user per request, with an expiry baked into Postgres itself — revoke the lease and the account ceases to exist.
@@ -10,7 +10,7 @@ Static credentials leak and live forever. SecureBank's compliance rule: *no huma
 ## 2. Mission
 Stand up Postgres beside Vault, enable the `database` secrets engine, define a read-only role whose `creation_statements` template the username/password *and* set `VALID UNTIL`, read a dynamic credential, and prove revocation kills it.
 
-> **You will produce:** `practice/database-role.sql` (templated creation statements), `practice/dynamic-creds.json` (live lease), `practice/revoke-evidence.txt` (revoke + post-revoke denial).
+> **You will produce:** `practice/database-role.sql` (templated creation statements), `practice/dynamic-creds-summary.json` (sanitized lease metadata), `practice/revoke-evidence.txt` (revoke + post-revoke denial). The raw `practice/dynamic-creds.json` is local-only and ignored by Git.
 
 > **Depends on:** L01-01 (Vault), L01-02 (policies). Feeds: the lease/evidence pattern is what the capstone's secrets control cites.
 
@@ -37,7 +37,7 @@ Docker running; Vault dev server from L01-01 (`127.0.0.1:8200`, `VAULT_TOKEN` fr
 ## 6. Starter Environment
 - `fixtures/postgres-init.sql`: `accounts` demo table.
 - `starter/database-role.sql`: role template **missing `VALID UNTIL '{{expiration}}'`** — credentials without it don't expire in Postgres.
-- `solution/`: completed statements + example evidence.
+- `solution/`: completed statements + redacted example evidence. Never commit a live Vault response, lease ID, or generated password.
 
 ## 7. LEARN — Context
 A static `db_pass` in KV is shared, long-lived and manually rotated. A dynamic credential is per-request: Vault runs your `creation_statements` inside Postgres, returns the minted user under a `lease_id`, and Postgres's own `VALID UNTIL` guarantees expiry even if Vault forgets. `vault lease revoke` executes `revocation_statements` (default `DROP ROLE`) — the user stops existing, not just stops working.
@@ -107,7 +107,7 @@ LEASE=$(python3 -c "import json;print(json.load(open('labs/L01-04-dynamic-secret
 ```bash
 python3 labs/L01-04-dynamic-secrets/validation/verify.py --target practice | tee labs/L01-04-dynamic-secrets/practice/validation-evidence.txt
 ```
-Expect `LAB SCORE: 4/4 PASS`.
+Expect `LAB SCORE: 4/4 PASS`. The grader checks the sanitized lease summary and actual post-revoke denial evidence; it never needs the raw password or lease ID.
 
 **Knowledge check** before running:
 1. Who enforces expiry — Vault, Postgres, or both? Why both?
@@ -141,16 +141,16 @@ vault secrets disable database; docker rm -f lab-pg
 
 ## 16. Evidence Checklist
 - [ ] `practice/database-role.sql` — {{name}}/{{password}}/{{expiration}} + VALID UNTIL + SELECT-only
-- [ ] `practice/dynamic-creds.json` — v-* username, lease_id, lease_duration>0
+- [ ] `practice/dynamic-creds-summary.json` — v-* prefix, lease present, positive TTL, no password persisted\n- [ ] `practice/dynamic-creds.json` — local-only, ignored by Git, removed during cleanup
 - [ ] `practice/revoke-evidence.txt` — revoke success + role gone
 - [ ] `practice/validation-evidence.txt` — `LAB SCORE: 4/4 PASS`
 
 ## 17. Troubleshooting
-- *`connection refused` on creds read*: the engine tests `connection_url` on write — ensure `sslmode=disable` and Postgres is actually on 5432.
+- *`connection refused` on creds read*: Vault resolves PostgreSQL through Docker DNS name `lab-pg`; never use `127.0.0.1` in the Vault-side connection URL. Ensure both containers share the same network and PostgreSQL is healthy.
 - *Stale role errors*: `vault write database/config/appdb …` again or `vault write -force database/rotate-root/appdb`.
 
 ## 18. GitHub-Hosted VM Validation
-**Recorded run — 2026-12-08 (authoring):** grader verified locally — empty `practice/` fails (0/4), `solution/` passes 4/4, `starter/` fails (1/4). VM run: **NOT RUN** — requires Vault + Postgres containers (both available per L01-01).
+**GitHub-hosted runtime:** dedicated workflow `.github/workflows/l01-04-dynamic-secrets-github-vm.yml` added. G2 result: **PENDING** until the workflow completes. G3 clean Ubuntu/Windows workstation profiles: **NOT RUN**.
 
 ## Definition of Done
 Role templates expire via VALID UNTIL; dynamic credential minted and exercised; lease revoked with denial proven; grader 4/4.
