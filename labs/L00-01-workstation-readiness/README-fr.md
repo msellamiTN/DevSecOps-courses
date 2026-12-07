@@ -60,12 +60,13 @@ Aucun compte cloud, aucune cible externe et aucune identité de production ne so
 Créez une branche de travail dédiée et inspectez les fichiers de départ :
 
 ```bash
-git checkout -b practice/L00-01
-mkdir -p labs/L00-01-workstation-readiness/practice
+R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
+git checkout -B practice/L00-01
+mkdir -p "$R/labs/L00-01-workstation-readiness/practice"
 ```
 
 **Explication des commandes :**
-- `git checkout -b practice/L00-01` crée puis active une branche isolée pour votre travail ; elle évite de modifier directement la branche principale.
+- `git checkout -B practice/L00-01` crée puis active une branche isolée pour votre travail ; elle évite de modifier directement la branche principale.
 - `mkdir -p` crée le répertoire de travail et ses parents si nécessaire, sans échouer si le répertoire existe déjà.
 
 Fichiers importants :
@@ -160,8 +161,9 @@ Une commande `docker --version` réussie prouve uniquement qu'un binaire client 
 1. **Lancer le script de prévalidation et enregistrer sa sortie.**
 
    ```bash
-   bash labs/L00-01-workstation-readiness/validation/preflight.sh \
-     | tee labs/L00-01-workstation-readiness/practice/readiness-report.txt
+R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
+   bash "$R/labs/L00-01-workstation-readiness/validation/preflight.sh" \
+     | tee "$R/labs/L00-01-workstation-readiness/practice/readiness-report.txt"
    ```
 
    **Explication :**
@@ -173,7 +175,8 @@ Une commande `docker --version` réussie prouve uniquement qu'un binaire client 
 2. **Vérifier la Tâche 1.** Confirmez que `PREFLIGHT: PASS` apparaît à la fin du fichier :
 
    ```bash
-   tail -n 3 labs/L00-01-workstation-readiness/practice/readiness-report.txt
+R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
+   tail -n 3 "$R/labs/L00-01-workstation-readiness/practice/readiness-report.txt"
    ```
 
    **Explication :** `tail -n 3` affiche les trois dernières lignes pour vérifier rapidement le résultat final sans relire tout le rapport.
@@ -196,7 +199,8 @@ Une commande `docker --version` réussie prouve uniquement qu'un binaire client 
    Depuis la racine du dépôt, exécutez :
 
    ```bash
-   cat <<'EOF' > labs/L00-01-workstation-readiness/practice/preflight-custom.sh
+R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
+   cat <<'EOF' > "$R/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"
    #!/usr/bin/env bash
    set -Eeuo pipefail
 
@@ -210,7 +214,7 @@ Une commande `docker --version` réussie prouve uniquement qu'un binaire client 
    done
    printf 'CUSTOM PREFLIGHT: PASS\\n'
    EOF
-   chmod +x labs/L00-01-workstation-readiness/practice/preflight-custom.sh
+   chmod +x "$R/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"
    ```
 
    **Explication :**
@@ -226,7 +230,8 @@ Une commande `docker --version` réussie prouve uniquement qu'un binaire client 
 2. **Vérifier la Tâche 2.** Exécutez votre script :
 
    ```bash
-   bash labs/L00-01-workstation-readiness/practice/preflight-custom.sh
+R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
+   bash "$R/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"
    ```
 
    Sortie attendue (les versions dépendent du système) :
@@ -250,8 +255,9 @@ Une commande `docker --version` réussie prouve uniquement qu'un binaire client 
 Lancez le correcteur local sur votre répertoire `practice/` :
 
 ```bash
-python3 labs/L00-01-workstation-readiness/validation/verify.py --target practice \
-  | tee labs/L00-01-workstation-readiness/practice/validation-evidence.txt
+R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
+python3 "$R/labs/L00-01-workstation-readiness/validation/verify.py" --target practice \
+  | tee "$R/labs/L00-01-workstation-readiness/practice/validation-evidence.txt"
 ```
 
 **Explication :**
@@ -284,7 +290,8 @@ Une exécution réussie doit également laisser apparaître dans `readiness-repo
 Exécutez la prévalidation avec un `PATH` limité à un répertoire vide pour cette seule invocation :
 
 ```bash
-PATH="/usr/local/sbin" bash labs/L00-01-workstation-readiness/validation/preflight.sh; echo "exit=$?"
+R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
+PATH="/usr/local/sbin" bash "$R/labs/L00-01-workstation-readiness/validation/preflight.sh;" echo "exit=$?"
 ```
 
 **Résultat attendu :** le script signale que `docker`, `git` et/ou `curl` sont introuvables et retourne un code non nul. Votre shell habituel n'est pas modifié : le nouveau `PATH` ne s'applique qu'à cette commande.
@@ -322,9 +329,10 @@ Exemples :
 Les deux pannes précédentes sont limitées à l'invocation : aucune modification persistante n'est à annuler. Prouvez le retour à l'état normal en relançant les contrôles dans votre shell habituel :
 
 ```bash
+R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
 unset DOCKER_HOST   # si la variable a été définie dans votre session
 docker info --format 'Server {{.ServerVersion}}'
-bash labs/L00-01-workstation-readiness/validation/preflight.sh | tail -3   # résultat attendu : PREFLIGHT: PASS
+bash "$R/labs/L00-01-workstation-readiness/validation/preflight.sh" | tail -3   # résultat attendu : PREFLIGHT: PASS
 ```
 
 **Pourquoi ces commandes ?** `unset` retire une éventuelle variable persistante de la session ; la commande `docker info` vérifie le serveur réel ; le dernier pipeline confirme le résultat du contrôle complet.
@@ -392,7 +400,8 @@ Cet atelier ne crée aucune ressource cloud, aucun conteneur, aucune image et au
 **Commande de collecte Linux :**
 
 ```bash
-bash labs/L00-01-workstation-readiness/validation/capture-vm-evidence.sh /tmp/data2ai-evidence/L00-01/WS-LINUX-2404
+R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
+bash "$R/labs/L00-01-workstation-readiness/validation/capture-vm-evidence.sh" /tmp/data2ai-evidence/L00-01/WS-LINUX-2404
 ```
 
 **Commande de collecte Windows** (depuis la racine du dépôt, dans PowerShell) :

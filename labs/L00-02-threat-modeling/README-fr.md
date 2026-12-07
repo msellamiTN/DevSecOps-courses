@@ -50,10 +50,11 @@ Les frontières de confiance se situent notamment entre les contributions non fi
 Initialisez une branche de travail et inspectez les fichiers de départ :
 
 ```bash
-git checkout -b practice/L00-02
-mkdir -p labs/L00-02-threat-modeling/practice
-cp labs/L00-02-threat-modeling/starter/threat-model.template.json \
-  labs/L00-02-threat-modeling/practice/threat-model.json
+R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
+git checkout -B practice/L00-02
+mkdir -p "$R/labs/L00-02-threat-modeling/practice"
+cp "$R/labs/L00-02-threat-modeling/starter/threat-model.template.json" \
+  "$R/labs/L00-02-threat-modeling/practice/threat-model.json"
 ```
 
 **Explication des commandes :**
@@ -109,7 +110,8 @@ Ce score sert à prioriser les actions. Il ne représente pas une probabilité e
 2. **Vérifier la Tâche 1 :** confirmez que la syntaxe JSON est valide :
 
    ```bash
-   python3 -m json.tool labs/L00-02-threat-modeling/practice/threat-model.json >/dev/null && echo "JSON: VALID"
+R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
+   python3 -m json.tool "$R/labs/L00-02-threat-modeling/practice/threat-model.json" >/dev/null && echo "JSON: VALID"
    ```
 
    **Explication :** `python3 -m json.tool` analyse le fichier JSON. La redirection `>/dev/null` masque la sortie formatée ; `&&` n'affiche `JSON: VALID` que si l'analyse a réussi.
@@ -134,11 +136,12 @@ Ce score sert à prioriser les actions. Il ne représente pas une probabilité e
 Exécutez le contrôle du dépôt et le correcteur local sur `practice/threat-model.json` :
 
 ```bash
-python3 scripts/module-00/threat_model_gate.py \
-  --model labs/L00-02-threat-modeling/practice/threat-model.json
+R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
+python3 "$R/scripts/module-00/threat_model_gate.py" \
+  --model "$R/labs/L00-02-threat-modeling/practice/threat-model.json"
 
-python3 labs/L00-02-threat-modeling/validation/verify.py --target practice \
-  | tee labs/L00-02-threat-modeling/practice/validation-evidence.txt
+python3 "$R/labs/L00-02-threat-modeling/validation/verify.py" --target practice \
+  | tee "$R/labs/L00-02-threat-modeling/practice/validation-evidence.txt"
 ```
 
 **Explication :**
@@ -161,8 +164,9 @@ LAB SCORE: 4/4 PASS
 Validez ensuite l'exemple incomplet pour vérifier la détection négative. Il doit retourner le code de sortie 1 :
 
 ```bash
-python3 scripts/module-00/threat_model_gate.py \
-  --model labs/L00-02-threat-modeling/fixtures/incomplete-threat-model.json
+R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
+python3 "$R/scripts/module-00/threat_model_gate.py" \
+  --model "$R/labs/L00-02-threat-modeling/fixtures/incomplete-threat-model.json"
 ```
 
 Un rejet de ce modèle est le résultat attendu : le contrôle doit détecter les informations manquantes ou incohérentes.
@@ -172,7 +176,8 @@ Un rejet de ce modèle est le résultat attendu : le contrôle doit détecter le
 Travaillez sur une **copie** afin de préserver votre modèle réel :
 
 ```bash
-cp labs/L00-02-threat-modeling/practice/threat-model.json /tmp/broken-model.json
+R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
+cp "$R/labs/L00-02-threat-modeling/practice/threat-model.json" /tmp/broken-model.json
 ```
 
 **Explication :** `cp` crée une copie temporaire dans `/tmp`. Les défauts de l'exercice seront injectés dans cette copie, et non dans votre livrable.
@@ -180,11 +185,12 @@ cp labs/L00-02-threat-modeling/practice/threat-model.json /tmp/broken-model.json
 Introduisez ensuite exactement un défaut dans `/tmp/broken-model.json`, puis relancez le contrôle :
 
 ```bash
+R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
 # Option 1 — remplacer une référence asset_refs par "A999" (actif inconnu)
 # Option 2 — remplacer stride_category par "Malware" (catégorie hors STRIDE)
 # Option 3 — modifier risk_score pour qu'il ne soit plus égal à impact * likelihood
 
-python3 scripts/module-00/threat_model_gate.py --model /tmp/broken-model.json; echo "exit=$?"
+python3 "$R/scripts/module-00/threat_model_gate.py" --model /tmp/broken-model.json; echo "exit=$?"
 ```
 
 **Résultat attendu :** le contrôle affiche la raison précise du rejet et `exit=1`. Testez chaque défaut séparément : une panne à la fois permet de comprendre précisément la règle violée.
@@ -200,9 +206,10 @@ Corrigez le défaut dans `/tmp/broken-model.json` : restaurez l'identifiant rée
 Relancez les contrôles :
 
 ```bash
-python3 scripts/module-00/threat_model_gate.py --model /tmp/broken-model.json   # résultat attendu : PASS
-python3 scripts/module-00/threat_model_gate.py \
-  --model labs/L00-02-threat-modeling/practice/threat-model.json             # le modèle réel doit toujours passer
+R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
+python3 "$R/scripts/module-00/threat_model_gate.py" --model /tmp/broken-model.json   # résultat attendu : PASS
+python3 "$R/scripts/module-00/threat_model_gate.py" \
+  --model "$R/labs/L00-02-threat-modeling/practice/threat-model.json"             # le modèle réel doit toujours passer
 ```
 
 Le premier appel prouve que la copie corrigée est valide. Le second garantit que le modèle original n'a pas été endommagé pendant l'exercice.
