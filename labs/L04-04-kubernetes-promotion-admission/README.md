@@ -54,6 +54,8 @@ The controller has read-only Deployment permissions. The receiver can get/create
 
 ## 7. LEARN — Security invariants
 
+Reference: [Kubernetes Validating Admission Policy documentation](https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/) — VAP is stable in Kubernetes 1.30. The workflow waits for the v1.30 CEL type-check status field rather than relying on later-version condition fields.
+
 1. Only the dedicated promotion effect receiver may mutate protected Deployments.
 2. Every application and init-container image is pinned by SHA-256 digest.
 3. At least one application image digest equals the promoted artifact digest.
