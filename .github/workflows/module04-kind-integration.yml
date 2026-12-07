@@ -3,6 +3,7 @@ name: Module 04 Kubernetes API integration
 on:
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
