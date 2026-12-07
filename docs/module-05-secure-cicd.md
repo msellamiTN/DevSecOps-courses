@@ -32,8 +32,8 @@ Deliver a fictional banking transaction API through a pipeline that retrieves se
 
 ## GitHub-hosted execution
 
-- [L05-01 policy validation — GitHub VM run #47828241732](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828241732).
-- [L05-02 capstone evidence gate — GitHub VM run #47828241551](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828241551).
+- [L05-01 policy validation — GitHub VM run #47828759610](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759610).
+- [L05-02 capstone evidence gate — GitHub VM run #47828759617](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759617).
 - Academy Quality statically validates every workflow in `.github/workflows/` against the Module 05 policy.
 
 The course uses disposable GitHub-hosted Actions VMs as the real automated runtime environment. Linux runners execute Docker, Vault, scanners, PostgreSQL and Kind integration; Windows runners execute Windows-specific checks. No self-hosted runner or learner-owned VM is required. Record exact runner labels, OS images, commit SHAs, workflow URLs and sanitized artifacts.
