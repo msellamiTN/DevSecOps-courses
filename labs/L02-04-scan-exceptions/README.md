@@ -1,5 +1,7 @@
 # L02-04 — Scan Exception Governance
 
+> 🌐 Language: **English** · [Lire la version française](README-fr.md)
+
 > **Status:** BUILDING (grader verified locally; VM not run) · Practitioner · 90 minutes
 
 ## 1. Business Scenario
