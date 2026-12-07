@@ -95,6 +95,16 @@ Risk score is `impact × likelihood`, each scored 1–5. Ratings are Low (1–4)
 ??? tip "Hint — Risk rating thresholds"
     `1–4` = `Low`, `5–9` = `Medium`, `10–16` = `High`, `17–25` = `Critical`. Any mismatch causes `threat_model_gate.py` to fail.
 
+1. Edit `data_flows` and `threats` in `practice/threat-model.json` — duplicate the placeholder blocks to reach the required counts.
+2. **Verify Task 2:** Run the module gate — it prints each remaining finding:
+
+   ```bash
+   python3 "$(git rev-parse --show-toplevel)/scripts/module-00/threat_model_gate.py" \
+     --model "$(git rev-parse --show-toplevel)/labs/L00-02-threat-modeling/practice/threat-model.json"
+   ```
+
+   Expected: `"status": "PASS"`. Each finding's `location` tells you exactly which field to fix.
+
 ## 9. VALIDATE — Automated Self-Check
 
 **Knowledge check** — answer before grading:
