@@ -1,113 +1,102 @@
-# L04-01 — SBOM Generation, Validation and Comparison
+# L04-01 — SBOM Generation, Validation and Risk Evaluation
 
-**Status: BUILDING** · Suggested duration: 120 minutes.
+> **Status:** BUILDING (CI passed; clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop VM validation not run) · Practitioner · 120 minutes
 
-## Objective
+## 1. Business Scenario
+SecureBank needs an inventory of the exact container artifact being released and a repeatable way to evaluate vulnerability and license risk without confusing inventory with assurance.
 
-Generate CycloneDX and SPDX inventories for one immutable training image, validate their structure, bind them to the image digest, and detect tampering.
+## 2. Mission
+Generate CycloneDX and SPDX SBOMs for one immutable image, validate structure and hashes, run the vulnerability/license gate, and exercise the narrowly scoped VEX governance example.
 
-## Preconditions
+## 3. Learning Objectives
+- Explain SBOM purpose, scope and limitations.
+- Generate CycloneDX and SPDX for the same artifact.
+- Bind inventories to an immutable image identity and verify sidecar hashes.
+- Apply vulnerability/license policy and understand exact VEX scope.
 
-- Docker Engine/Desktop and Trivy 0.77.0 are installed.
-- Use the hardened SecureBank image produced by the preceding labs, or build it from the reviewed solution.
-- Work in a disposable directory. Never include credentials or production metadata.
+## 4. Architecture and Trust Boundaries
+```mermaid
+flowchart LR
+  Image[Immutable SecureBank image digest] --> Trivy[Trivy SBOM generator]
+  Trivy --> C[ CycloneDX ]
+  Trivy --> S[ SPDX ]
+  C --> Hash[SHA-256 sidecar + validator]
+  S --> Hash
+  Image --> Vuln[Trivy vulnerability scan]
+  Vuln --> Gate[Vulnerability/license risk gate]
+  Hash --> Gate
+  VEX[Scoped VEX + separate approval] --> Gate
+  Gate -->|pass / block| Decision[Release decision]
+```
+The image, scanner database, SBOM files and VEX approval are separate trust inputs. A locally generated hash sidecar is not an authenticated signature.
 
-## Step 1 — Identify the exact image
+## 5. Prerequisites
+Docker Engine/Desktop, Trivy 0.77.0, Python 3.12+, hardened SecureBank image `securebank-api:hardened-ci`, and the Module 04 scripts/policy/schema files. Use synthetic images and metadata only.
 
-~~~bash
-docker image inspect securebank-api:hardened-ci --format '{{index .RepoDigests 0}}'
+## 6. Starter Environment
+- `scripts/module-04/sbom_validate.py`
+- `scripts/module-04/sbom_risk_gate.py`
+- `policy/sbom-risk-policy.example.json`
+- `policy/openvex-governance.example.json`
+- `schemas/openvex-governance.schema.json`
+
+## 7. LEARN — Context
+An SBOM is an inventory, not a vulnerability verdict, signature or completeness guarantee. CycloneDX and SPDX may model relationships and metadata differently. Scanner output depends on tool version, database freshness and image visibility.
+
+## 8. BUILD — Implementation
+Inspect image identity and generate both formats:
+```bash
 docker image inspect securebank-api:hardened-ci --format '{{.Id}}'
-~~~
-
-Record the image ID/digest and tag separately. A mutable tag is not a release identity.
-
-## Step 2 — Generate both SBOM formats
-
-~~~bash
 mkdir -p reports
 trivy image --format cyclonedx --output reports/securebank.cdx.json securebank-api:hardened-ci
 trivy image --format spdx-json --output reports/securebank.spdx.json securebank-api:hardened-ci
 (cd reports && sha256sum securebank.cdx.json securebank.spdx.json > sbom.sha256)
-~~~
+```
+Validate:
+```bash
+python scripts/module-04/sbom_validate.py --cyclonedx reports/securebank.cdx.json --spdx reports/securebank.spdx.json --hashes reports/sbom.sha256
+```
 
-Inspect package names, versions, dependency relationships where available, metadata and creation timestamps. Explain any components that are absent or represented differently between formats.
+## 9. VALIDATE — Evidence
+Record image ID/digest, Trivy version/database timestamp, SBOM document identity, package/component counts, hashes and validator result. Run Trivy vulnerability scan and `sbom_risk_gate.py` using the example policy. HIGH/CRITICAL and UNKNOWN/missing severity reject; configured denied licenses reject; unknown license metadata follows the explicit example policy.
 
-## Step 3 — Validate
+## 10. BREAK — Controlled Failure
+Modify one SBOM package record without updating its hash manifest; validation must fail. Separately inject a synthetic HIGH/UNKNOWN finding or denied license into a test fixture; the risk gate must reject it.
 
-~~~bash
-python scripts/module-04/sbom_validate.py \
-  --cyclonedx reports/securebank.cdx.json \
-  --spdx reports/securebank.spdx.json \
-  --hashes reports/sbom.sha256
-~~~
+## 11. FIX — Diagnosis and Remediation
+Regenerate the SBOM from the exact image, regenerate hashes and rerun validation. For vulnerability findings, update/rebuild the artifact or document a policy-approved exception; never edit scanner output to pretend a vulnerability was fixed.
 
-The validator performs structural sanity checks and verifies the SHA-256 sidecar. It is not a substitute for full official CycloneDX/SPDX schema validation or a completeness guarantee.
+## 12. EXPLAIN — Engineering Reasoning
+Explain the difference between hash consistency and authenticity, inventory and completeness, vulnerability detection and exploitability, and policy warning versus rejection. Explain why the example license list is not legal advice.
 
-## Step 4 — Break/Fix
+## 13. CHALLENGE — Independent Engineering
+Compare CycloneDX and SPDX inventories. Produce an artifact record with immutable digest, tool/database versions, formats, component counts, hashes, risk decision and known omissions. Extend a positive/negative policy test without weakening fail-closed behavior.
 
-1. Copy one SBOM and alter a package version or name.
-2. Run validation using the original hash manifest; it must fail.
-3. Regenerate the manifest for the modified file. Explain why this only proves consistency with a newly generated hash, not authenticity.
-4. Regenerate the SBOM from the image and compare the package inventory.
+## 14. SOLUTION — Reference Implementation
+The validator and risk gate under `scripts/module-04/` are the reference. The example policy and VEX bundle are synthetic teaching artifacts. The VEX code supports a constrained OpenVEX-shaped subset, not full official schema or cryptographic approval verification.
 
-## Challenge
+## 15. CLEANUP
+Remove temporary image tags and reports after retaining sanitized evidence. Never commit sensitive SBOM metadata or credentials.
 
-Create a release inventory record containing the immutable image digest, tool/version, SBOM formats and hashes, package count per format, generation timestamp and known inventory limitations.
+## 16. Evidence Checklist
+- [ ] Exact commit, image digest, OS/build and tool/database versions recorded.
+- [ ] CycloneDX and SPDX generated from the same artifact.
+- [ ] Structure/inventory and SHA-256 checks passed.
+- [ ] Vulnerability/license positive and negative policy cases captured.
+- [ ] VEX exact vulnerability/PURL/digest scope and approval expiry tested.
+- [ ] Evidence sanitized, hashed and cleanup verified.
 
-## Cleanup
+## 17. Troubleshooting
+| Symptom | Evidence | Likely cause | Fix / prevention |
+|---|---|---|---|
+| Image not found | Docker inspect output | Wrong tag or build not loaded | Build/load the expected image; record its immutable ID |
+| Empty SBOM | Trivy log and component count | Unsupported target or wrong image | Verify image and scanner support |
+| Hash validation fails | SHA256SUMS and file hash | File changed after manifest generation | Regenerate from artifact and hash again |
+| VEX does not suppress | Gate decision details | PURL/digest/ID mismatch or expired approval | Correct exact scope; never broaden with wildcards |
+| Risk gate rejects UNKNOWN | Vulnerability JSON | Missing severity is fail-closed | Investigate metadata; do not downgrade automatically |
 
-Remove temporary image tags and reports after preserving sanitized evidence. Do not commit generated SBOMs containing internal metadata unless approved.
+## 18. Real VM Validation
+**Current gate: NOT RUN on clean Ubuntu 24.04 VM and Windows 11 + WSL2 + Docker Desktop snapshot.** Execute image build/load, both SBOM generators, structural/hash checks, vulnerability/license positive and negative tests, VEX expiry/scope cases and cleanup on both snapshots. Capture OS/build, Docker/Trivy/database versions, image digest and SHA-256 evidence. CI evidence is separate.
 
-## Step 5 — Evaluate vulnerability and license risk
-
-Generate a Trivy vulnerability report for the same image and run the policy gate:
-
-~~~bash
-trivy image --scanners vuln --format json \
-  --output reports/trivy-vulnerabilities.json securebank-api:hardened-ci
-
-python scripts/module-04/sbom_risk_gate.py \
-  --cyclonedx reports/securebank.cdx.json \
-  --vulnerabilities reports/trivy-vulnerabilities.json \
-  --policy policy/sbom-risk-policy.example.json \
-  --output reports/sbom-risk-decision.json
-~~~
-
-The example rejects HIGH/CRITICAL vulnerabilities, rejects UNKNOWN severity, and denies the configured license identifiers. Components without license metadata are reported; the example policy warns rather than rejecting them. Change this deliberately to `reject` and observe the impact. Do not interpret the example deny-list as legal advice or a universal compatibility rule.
-
-## Step 6 — Break/Fix and policy challenge
-
-1. Add a synthetic HIGH vulnerability to a copy of the Trivy JSON report; the gate must return exit code 1.
-2. Change its severity to UNKNOWN; the gate must still reject it.
-3. Add a configured denied license to a CycloneDX component; the gate must reject it.
-4. Remove license metadata and compare `warn` versus `reject` policy behavior.
-5. Explain why a clean policy result is not proof of SBOM completeness or legal compliance.
-
-Preserve sanitized decision JSON as evidence. Do not edit a real scanner report to claim a finding was fixed; use the synthetic fixture only for policy behavior.
-
-## Step 7 — Apply an exact, governed VEX statement
-
-Review `policy/openvex-governance.example.json` and `schemas/openvex-governance.schema.json`. The example contains one synthetic `not_affected` statement and a separate approval record. Run the risk gate with the immutable artifact digest:
-
-~~~bash
-python scripts/module-04/sbom_risk_gate.py \
-  --cyclonedx reports/securebank.cdx.json \
-  --vulnerabilities reports/trivy-vulnerabilities.json \
-  --policy policy/sbom-risk-policy.example.json \
-  --vex-bundle policy/openvex-governance.example.json \
-  --artifact-digest sha256:<64-lowercase-hex> \
-  --output reports/sbom-risk-decision.json
-~~~
-
-A finding is suppressible only when vulnerability ID, exact package PURL and artifact digest match, the VEX status is `not_affected`, the justification is supported, and the separate approval is current and reviewed by someone other than its owner. A VEX record does not rewrite the scanner result or assert that the vulnerability was fixed.
-
-### VEX Break/Fix challenge
-
-1. Change the approval expiry to yesterday: the finding must remain blocking.
-2. Change the artifact digest: evaluation must fail closed.
-3. Change the status to `affected` or `under_investigation`: the finding must remain blocking.
-4. Remove the package PURL from the scanner finding: the VEX statement must not match.
-5. Set owner and reviewer to the same identity: the governance document must be rejected.
-6. Add a wildcard vulnerability or package identifier: the document must be rejected.
-
-This lab implements a supported OpenVEX-shaped subset and governance envelope, not full official schema or signature validation. The approval JSON is a training artifact; production use requires authenticated approval from a trusted workflow or governance system.
+## Definition of Done
+Both inventories describe the same immutable image, integrity and policy checks behave correctly, VEX scope is exact, the learner explains limitations and cleanup is verified.
