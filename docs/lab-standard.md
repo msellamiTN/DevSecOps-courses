@@ -32,7 +32,20 @@ lab-XX/
 15. CLEANUP
 16. Evidence Checklist
 17. Troubleshooting
-18. GitHub-Hosted VM Validation — platform, exact commit, VM profile, execution evidence and cleanup result
+18. Real VM Validation — GitHub-hosted runtime profile, clean workstation profiles, exact commit, execution evidence, Break/Fix, recovery and cleanup result
+
+## Validation gates
+
+| Gate | Required evidence | Does not prove |
+|---|---|---|
+| G0 — Static | Documentation, schema, formatting and source checks | Runtime behavior |
+| G1 — CI | Unit tests, deterministic fixtures and security checks | Real service or host behavior |
+| G2 — GitHub-hosted runtime VM | Actual learner commands and ephemeral services executed on Actions VM | Clean learner workstation behavior |
+| G3 — Clean workstation VM matrix | Full lab path on clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop snapshots | Cohort readiness |
+| G4 — Operational | Break/Fix, recovery, idempotency where applicable, and verified cleanup | Pedagogical readiness |
+| G5 — Cohort | Instructor and learner pilot, timing, reproducibility and feedback | Not applicable |
+
+A GitHub-hosted runner is a real VM for G2 when it executes the lab's actual commands and services. It is **not** a substitute for G3. A mocked unit test is G1 only. A Windows Actions runner does not prove WSL2 or Docker Desktop behavior unless those exact components are installed and exercised, and still does not replace the clean Windows 11 workstation snapshot.
 
 ## Troubleshooting contract
 
@@ -49,15 +62,17 @@ lab-XX/
 - Security findings must be explained with severity, exploitability, applicability, remediation and residual risk.
 - Dynamic vulnerability feeds must not be used as the sole basis for deterministic expected CVE counts.
 - Every lab must declare its status: SCAFFOLD, BUILDING, VALIDATED or READY.
-- Static/unit CI and runtime VM results must be reported separately. A mocked unit test is not a runtime VM pass; an actual GitHub-hosted Actions VM executing the lab and its services is valid VM evidence.
-- VALIDATED requires the declared GitHub-hosted VM and operational gates with retained, sanitized evidence.
+- Static/unit CI, GitHub-hosted runtime VM results and clean workstation VM results must be reported separately.
+- **VALIDATED** requires G0, G1, G2, G3 and applicable G4 gates, with retained, sanitized evidence from both clean workstation snapshots.
+- **READY** additionally requires G5 cohort review and all learner/instructor/release gates.
 - If a VM is unavailable, record BLOCKED/NOT RUN and continue independent work; never fabricate evidence.
+- Do not infer Windows 11 + WSL2 + Docker Desktop success from a Windows Actions runner or Linux CI result.
 
 ## Lab status
 
 - **SCAFFOLD:** specification exists; execution incomplete.
-- **BUILDING:** implementation and tests are in progress.
-- **VALIDATED:** executable implementation, automated checks, documented GitHub-hosted VM execution and operational checks pass in the declared environment.
-- **READY:** learner, instructor, security, Break/Fix, Challenge, cleanup, VM platform matrix and release gates pass.
+- **BUILDING:** implementation and tests are in progress, or any required VM/operational gate is NOT RUN.
+- **VALIDATED:** executable implementation, automated checks, GitHub-hosted runtime execution, both clean workstation VM profiles and operational checks pass with retained, sanitized evidence.
+- **READY:** VALIDATED plus learner, instructor, security, Break/Fix, Challenge, cleanup, cohort and release gates pass.
 
-See [Real Environment and VM Validation Protocol](real-environment-validation.md) for mandatory execution gates and evidence requirements.
+See [Real Environment and VM Validation Protocol](real-environment-validation.md) for the mandatory execution sequence, evidence contract and status rules.
