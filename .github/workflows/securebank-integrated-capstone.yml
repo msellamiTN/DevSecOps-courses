@@ -1,0 +1,130 @@
+name: SecureBank integrated release validation
+
+on:
+  push:
+    branches:
+      - module-04-supply-chain-security
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: securebank-capstone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  academy-quality:
+    name: Reusable Academy Quality — Modules 01 to 04
+    uses: ./.github/workflows/academy-quality.yml
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+
+  kubernetes-admission:
+    name: Reusable Kubernetes 1.30 admission and RBAC
+    needs: academy-quality
+    uses: ./.github/workflows/module04-kind-integration.yml
+    permissions:
+      contents: read
+
+  workflow-policy:
+    name: Reusable L05-01 workflow security policy
+    needs: academy-quality
+    uses: ./.github/workflows/l05-01-github-vm.yml
+    permissions:
+      contents: read
+
+  evidence-integrity:
+    name: Reusable L05-02 capstone evidence integrity
+    needs: academy-quality
+    uses: ./.github/workflows/l05-02-github-vm.yml
+    permissions:
+      contents: read
+
+  release-validation-decision:
+    name: Aggregate cross-module release validation
+    if: always()
+    needs:
+      - academy-quality
+      - kubernetes-admission
+      - workflow-policy
+      - evidence-integrity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout exact source revision
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Produce aggregate validation decision
+        shell: bash
+        env:
+          ACADEMY_RESULT: ${{ needs.academy-quality.result }}
+          KUBERNETES_RESULT: ${{ needs.kubernetes-admission.result }}
+          WORKFLOW_POLICY_RESULT: ${{ needs.workflow-policy.result }}
+          EVIDENCE_INTEGRITY_RESULT: ${{ needs.evidence-integrity.result }}
+        run: |
+          set -Eeuo pipefail
+          mkdir -p capstone-evidence
+          python3 - <<'PY'
+          import json
+          import os
+          from datetime import datetime, timezone
+          results = {
+              "academy_quality": os.environ["ACADEMY_RESULT"],
+              "kubernetes_admission_rbac": os.environ["KUBERNETES_RESULT"],
+              "workflow_security_policy": os.environ["WORKFLOW_POLICY_RESULT"],
+              "capstone_evidence_integrity": os.environ["EVIDENCE_INTEGRITY_RESULT"],
+          }
+          passed = all(value == "success" for value in results.values())
+          report = {
+              "schema_version": 1,
+              "decision": "VALIDATION_PASS" if passed else "BLOCKED",
+              "source": {
+                  "repository": os.environ["GITHUB_REPOSITORY"],
+                  "revision": os.environ["GITHUB_SHA"],
+                  "ref": os.environ["GITHUB_REF"],
+              },
+              "workflow": {
+                  "run_id": os.environ["GITHUB_RUN_ID"],
+                  "run_url": f'{os.environ["GITHUB_SERVER_URL"]}/{os.environ["GITHUB_REPOSITORY"]}/actions/runs/{os.environ["GITHUB_RUN_ID"]}',
+                  "runner": os.environ.get("ImageOS", "ubuntu-24.04"),
+                  "captured_at_utc": datetime.now(timezone.utc).isoformat(),
+              },
+              "gates": results,
+              "limitations": [
+                  "This is an aggregate CI validation decision, not a production release authorization.",
+                  "Artifact digest, signer identity, provenance and deployment binding must still be present in the learner-supplied L05-02 evidence manifest.",
+              ],
+          }
+          with open("capstone-evidence/release-validation.json", "w", encoding="utf-8") as stream:
+              json.dump(report, stream, indent=2, sort_keys=True)
+              stream.write("\n")
+          print(json.dumps(report, indent=2, sort_keys=True))
+          if not passed:
+              raise SystemExit("Integrated release validation blocked: one or more required workflows did not succeed.")
+          PY
+
+      - name: Hash aggregate decision
+        if: always()
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          if [[ -d capstone-evidence ]]; then
+            find capstone-evidence -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > capstone-evidence/SHA256SUMS
+            sha256sum --check capstone-evidence/SHA256SUMS
+          fi
+
+      - name: Upload aggregate release validation evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: data2ai-securebank-release-validation-${{ github.sha }}
+          path: capstone-evidence/
+          if-no-files-found: error
+          retention-days: 14
