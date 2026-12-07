@@ -39,5 +39,5 @@ The authoritative lab specifications and executable assets live in the repositor
 ## Module 05 — BUILDING
 
 - [Module 05 specification](module-05-secure-cicd.md)
-- [L05-01 — Secure CI/CD Pipeline Baseline](../labs/L05-01-secure-pipeline/README.md)
-- [L05-02 — SecureBank End-to-End Delivery Capstone](../labs/L05-02-securebank-capstone/README.md)
+- [L05-01 — Secure CI/CD Pipeline Baseline](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L05-01-secure-pipeline)
+- [L05-02 — SecureBank End-to-End Delivery Capstone](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L05-02-securebank-capstone)
