@@ -1,6 +1,6 @@
 # Module 01 — Secrets Management Engineering with HashiCorp Vault
 
-> **Status:** BUILDING — CI Linux reference profile passed; clean-VM validation not run · **Target duration:** 6 hours · **Level:** Foundation / Practitioner
+> **Status:** VALIDATED — GitHub-hosted Ubuntu 24.04 runtime profile passed in Academy Quality Run #47825681155; instructor/cohort release review remains open · **Target duration:** 6 hours · **Level:** Foundation / Practitioner
 
 ## 1. Mission
 
