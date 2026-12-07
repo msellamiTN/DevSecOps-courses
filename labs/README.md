@@ -22,7 +22,7 @@ The lab catalogue is the executable core of D2AI-SEC-101. Each lab follows the [
 | L04-03 | Inspect provenance and attestations | Supply chain assurance | BUILDING (CI passed; VM not run) |
 | L04-04 | Kubernetes promotion admission and least privilege | Kubernetes API admission, fencing and RBAC | BUILDING (CI passed; VM not run) |
 | L05-01 | Build a secure CI/CD pipeline with policy gates | Workflow security policy | BUILDING (CI passed; VM not run) |
-| L05-02 | Capstone: SecureBank software delivery | Evidence integrity and artifact binding | VALIDATED — GitHub ubuntu-24.04 gate; full integrated capstone BUILDING |
+| L05-02 | Capstone: SecureBank software delivery | Evidence integrity and artifact binding | BUILDING (CI passed; VM not run) |
 
 ## Runtime validation baseline
 
