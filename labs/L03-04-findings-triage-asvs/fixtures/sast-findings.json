@@ -1,0 +1,7 @@
+{
+  "tool": "semgrep",
+  "findings": [
+    {"id": "SAST-001", "title": "Unescaped user input rendered into HTML (XSS)", "severity": "HIGH", "file": "app.py", "line": 42},
+    {"id": "SAST-002", "title": "SQL built by string concatenation", "severity": "CRITICAL", "file": "db.py", "line": 18}
+  ]
+}

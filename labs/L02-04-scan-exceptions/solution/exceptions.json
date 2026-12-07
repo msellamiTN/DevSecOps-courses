@@ -1,0 +1,17 @@
+{
+  "register": "securebank scan exceptions",
+  "exceptions": [
+    {
+      "id": "CVE-2026-10001",
+      "justification": "Not reachable: TLS terminates at the ingress and the service never parses client-supplied X.509 certificates. Re-assess if a mutual-TLS or cert-parsing code path is added.",
+      "expires": "2027-06-30",
+      "approver": "security-release-board"
+    },
+    {
+      "id": "CVE-2026-10003",
+      "justification": "Not reachable: the service exposes no PNG processing path. libpng is a transitive dependency of the base image only.",
+      "expires": "2027-06-30",
+      "approver": "security-release-board"
+    }
+  ]
+}

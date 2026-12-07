@@ -34,11 +34,13 @@ flowchart LR
     L201["L02-01 Image scan"]
     L202["L02-02 Harden image"]
     L203["L02-03 IaC scan"]
+    L204["L02-04 Exceptions"]
   end
   subgraph P3["Phase 3 — Application security testing"]
     L301["L03-01 SAST"]
     L302["L03-02 SCA"]
     L303["L03-03 DAST"]
+    L304["L03-04 Triage + ASVS"]
   end
   subgraph P4["Phase 4 — Supply-chain trust"]
     L401["L04-01 SBOM"]
@@ -59,8 +61,8 @@ flowchart LR
 |---|---|---|---|
 | 0 — Foundations | "Is the workstation even trustworthy to run tools?" | L00-01, L00-02 | Readiness report + threat model |
 | 1 — Secrets | "How does the app get its DB credential without embedding it?" | L01-01→L01-03 | Least-privilege AppRole + runtime retrieval |
-| 2 — Build & harden | "Is the artifact and its infrastructure safe to ship?" | L02-01→L02-03 | `securebank-api:hardened-ci` image + remediated IaC |
-| 3 — AppSec testing | "Do the code, deps and running app have exploitable flaws?" | L03-01→L03-03 | SAST/SCA/DAST findings + remediations |
+| 2 — Build & harden | "Is the artifact and its infrastructure safe to ship?" | L02-01→L02-04 | `securebank-api:hardened-ci` image + remediated IaC + governed exceptions |
+| 3 — AppSec testing | "Do the code, deps and running app have exploitable flaws?" | L03-01→L03-04 | SAST/SCA/DAST findings + ASVS-mapped triage register |
 | 4 — Supply-chain trust | "Are these the *exact* bytes that passed checks?" | L04-01→L04-04 | image.tar + SBOM + signature + provenance + admission policy |
 | 5 — Release | "Can one gate decide go/no-go?" | L05-01, L05-02 | `capstone-manifest.json` — the auditable release decision |
 
@@ -134,6 +136,7 @@ flowchart TD
 | **L02-01** | Trivy image/fs/secret scans, triage JSON reports into a summary | scan JSONs + `triage-summary.md` |
 | **L02-02** | Pin base by digest, non-root UID 10001, health check, run read-only+cap-drop | `securebank-api:hardened-ci` |
 | **L02-03** | Scan + remediate Terraform and K8s manifests | remediated `main.tf`, `deployment.yaml` |
+| **L02-04** | Govern the residual findings: justified + approved + expiring exceptions | `exceptions.json` + `triage-note.md` |
 
 **Hand-off:** `securebank-api:hardened-ci` and `reports/securebank-image.tar` — the exact artifact every later phase binds to.
 
@@ -160,6 +163,7 @@ flowchart LR
 | **L03-01** | Write a Semgrep rule, detect the unsafe sink, remediate, retest | `practice/app.py` + custom rule |
 | **L03-02** | Audit a vulnerable pin (21 advisories), bump to patched, document triage | `requirements.txt` + `triage-record.md` |
 | **L03-03** | ZAP passive baseline on the vulnerable server, add headers + escaping, retest | `practice/server.py` + before/after scans |
+| **L03-04** | Normalize all findings into one register, map each to an ASVS control | `findings-register.json` + `triage-summary.md` |
 
 **Hand-off:** proof the artifact's *contents* were tested — the qualitative complement to Phase 4's *identity* proof.
 

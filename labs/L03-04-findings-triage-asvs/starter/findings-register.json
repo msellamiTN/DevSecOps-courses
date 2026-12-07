@@ -1,0 +1,14 @@
+{
+  "register": "securebank findings triage",
+  "findings": [
+    {
+      "id": "SAST-001",
+      "source": "sast",
+      "severity": "HIGH",
+      "asvs": "",
+      "decision": "accept",
+      "justification": "",
+      "evidence": ""
+    }
+  ]
+}

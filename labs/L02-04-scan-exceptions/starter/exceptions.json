@@ -1,0 +1,11 @@
+{
+  "register": "securebank scan exceptions",
+  "exceptions": [
+    {
+      "id": "CVE-2026-10001",
+      "justification": "",
+      "expires": "2025-01-01",
+      "approver": ""
+    }
+  ]
+}

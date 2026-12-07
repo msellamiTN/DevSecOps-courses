@@ -1,0 +1,7 @@
+{
+  "tool": "owasp-zap",
+  "findings": [
+    {"id": "DAST-001", "title": "Missing Content-Security-Policy header", "severity": "MEDIUM", "endpoint": "/profile"},
+    {"id": "DAST-002", "title": "Reflected XSS in 'name' parameter (active scan)", "severity": "HIGH", "endpoint": "/profile?name="}
+  ]
+}

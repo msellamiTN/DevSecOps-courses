@@ -1,0 +1,7 @@
+{
+  "tool": "pip-audit",
+  "findings": [
+    {"id": "SCA-001", "title": "urllib3 1.25.8 — multiple advisories", "severity": "HIGH", "package": "urllib3", "fixed": "2.8.0"},
+    {"id": "SCA-002", "title": "requests 2.19.0 — session redirect leak", "severity": "MEDIUM", "package": "requests", "fixed": "2.32.4"}
+  ]
+}

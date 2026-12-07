@@ -1,0 +1,53 @@
+{
+  "register": "securebank findings triage",
+  "findings": [
+    {
+      "id": "SAST-001",
+      "source": "sast",
+      "severity": "HIGH",
+      "asvs": "V5.3.3",
+      "decision": "fix",
+      "evidence": "practice/app.py — html.escape applied; rescan 0 findings"
+    },
+    {
+      "id": "SAST-002",
+      "source": "sast",
+      "severity": "CRITICAL",
+      "asvs": "V5.3.4",
+      "decision": "fix",
+      "evidence": "db.py — parameterized query; rescan 0 findings"
+    },
+    {
+      "id": "SCA-001",
+      "source": "sca",
+      "severity": "HIGH",
+      "asvs": "V14.2.1",
+      "decision": "fix",
+      "evidence": "requirements.txt — urllib3 pinned 2.8.0; pip-audit 0 advisories"
+    },
+    {
+      "id": "SCA-002",
+      "source": "sca",
+      "severity": "MEDIUM",
+      "asvs": "V14.2.1",
+      "decision": "mitigate",
+      "evidence": "requests pinned 2.32.4 pending retest of session handling"
+    },
+    {
+      "id": "DAST-001",
+      "source": "dast",
+      "severity": "MEDIUM",
+      "asvs": "V14.4.3",
+      "decision": "fix",
+      "evidence": "server.py — CSP header added; ZAP retest WARN cleared"
+    },
+    {
+      "id": "DAST-002",
+      "source": "dast",
+      "severity": "HIGH",
+      "asvs": "V5.3.3",
+      "decision": "fix",
+      "evidence": "server.py — reflection escaped; active-scan retest clean"
+    }
+  ]
+}

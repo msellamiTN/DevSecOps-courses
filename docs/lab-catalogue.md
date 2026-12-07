@@ -20,6 +20,7 @@ The authoritative lab specifications and executable assets live in the repositor
 - [L02-01 — Container Scanning](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L02-01-container-scanning)
 - [L02-02 — Container Hardening](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L02-02-container-hardening)
 - [L02-03 — IaC Security](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L02-03-iac-security)
+- [L02-04 — Scan Exception Governance](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L02-04-scan-exceptions)
 - [Instructor guide](https://github.com/msellamiTN/DevSecOps-courses/blob/main/instructor/module-02-facilitator-guide.md)
 
 ## Module 03 — BUILDING (CI passed; VM not run)
@@ -28,6 +29,7 @@ The authoritative lab specifications and executable assets live in the repositor
 - [L03-01 — SAST with Semgrep](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L03-01-sast-semgrep)
 - [L03-02 — Dependency and SCA review](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L03-02-dependency-sca)
 - [L03-03 — DAST with OWASP ZAP](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L03-03-dast-zap)
+- [L03-04 — Findings Triage and OWASP ASVS Mapping](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L03-04-findings-triage-asvs)
 - [Instructor guide](https://github.com/msellamiTN/DevSecOps-courses/blob/main/instructor/module-03-facilitator-guide.md)
 
 ## Module 04 — BUILDING (CI passed; VM not run)
@@ -67,11 +69,11 @@ The instructor deck (`deck/DevSecOps Security Engineering.pdf`, FR, ~52 h) defin
 | 02.1 | Scanner une image (1,5 h) | L02-01 | Aligned |
 | 02.2 | Durcir le Dockerfile (2,5 h) | L02-02 | Aligned |
 | 02.3 | Scanner l'IaC (2,5 h) | L02-03 | Aligned |
-| 02.4 | Gérer les exceptions (1,5 h) | — (folded into triage steps) | **PLANNED** |
+| 02.4 | Gérer les exceptions (1,5 h) | L02-04 | Aligned |
 | 03.1 | SAST Semgrep (3 h) | L03-01 | Aligned |
 | 03.2 | SCA — `trivy fs` (2 h) | L03-02 (pip-audit) | Teach-both: deck variant noted in lab |
 | 03.3 | DAST ZAP — scan **actif** (3 h) | L03-03 (passive baseline) | Teach-both: deck variant noted in lab |
-| 03.4 | Triage + OWASP ASVS (2 h) | — | **PLANNED** |
+| 03.4 | Triage + OWASP ASVS (2 h) | L03-04 | Aligned |
 | 04.1 | Générer le SBOM — Syft (1,5 h) | L04-01 (Trivy) | Teach-both: deck variant noted in lab |
 | 04.2 | Scanner le SBOM — Grype (1,5 h) | L04-01 (risk gate covers) | Teach-both: deck variant noted in lab |
 | 04.3 | Signer l'image — Cosign keypair + registre `localhost:5000` (2,5 h) | L04-02 | Teach-both: deck variant noted in lab |
