@@ -83,6 +83,7 @@ Depuis la racine du dépôt :
 mkdir -p labs/L01-04-dynamic-secrets/practice
 cp labs/L01-04-dynamic-secrets/starter/database-role.sql \
   labs/L01-04-dynamic-secrets/practice/database-role.sql
+cp labs/L01-04-dynamic-secrets/starter/revocation-statements.sql labs/L01-04-dynamic-secrets/practice/revocation-statements.sql
 ```
 
 La commande CREATE ROLE doit utiliser les trois variables Vault et appliquer l'expiration PostgreSQL :
@@ -93,6 +94,15 @@ GRANT SELECT ON TABLE accounts TO "{{name}}";
 ```
 
 Ne pas accorder INSERT, UPDATE, DELETE, ALL, CREATEDB ou CREATEROLE.
+
+Compléter `practice/revocation-statements.sql` avec une séquence de suppression sûre :
+
+```sql
+DROP OWNED BY "{{name}}";
+DROP ROLE "{{name}}";
+```
+
+PostgreSQL refuse `DROP ROLE` tant que des privilèges ou objets dépendent encore du rôle. `DROP OWNED BY` supprime ces dépendances dans la base courante avant la suppression du rôle.
 
 ### Tâche 2 — Démarrer PostgreSQL sur le réseau privé de Vault
 
@@ -132,12 +142,12 @@ docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault wri
   connection_url='postgresql://{{username}}:{{password}}@lab-pg:5432/appdb?sslmode=disable' \
   username=postgres password="$DB_ROOT_PASSWORD"
 
-docker cp ../L01-04-dynamic-secrets/practice/database-role.sql \
-  "$(docker compose ps -q vault)":/tmp/database-role.sql
+docker cp ../L01-04-dynamic-secrets/practice/database-role.sql "$(docker compose ps -q vault)":/tmp/database-role.sql
+docker cp ../L01-04-dynamic-secrets/practice/revocation-statements.sql "$(docker compose ps -q vault)":/tmp/revocation-statements.sql
 docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault write database/roles/app-readonly \
   db_name=appdb \
   creation_statements=@/tmp/database-role.sql \
-  revocation_statements='DROP ROLE IF EXISTS "{{name}}";' \
+  revocation_statements=@/tmp/revocation-statements.sql \
   default_ttl=10m max_ttl=1h
 cd ../..
 ```
@@ -251,6 +261,7 @@ Ajouter une table d'audit PostgreSQL et une procédure de révocation testée. V
 ## 14. SOLUTION — Référence
 
 - `solution/database-role.sql` : template SELECT seul avec `VALID UNTIL`.
+- `solution/revocation-statements.sql` : supprime les dépendances avant le rôle.
 - `solution/dynamic-creds.json` : illustration expurgée uniquement.
 - `solution/dynamic-creds-summary.json` : métadonnées de lease sûres.
 - `solution/revoke-evidence.txt` : résultat expurgé de révocation.
@@ -273,6 +284,7 @@ rm -f labs/L01-04-dynamic-secrets/.postgres-root-password \
 ## 16. Liste des preuves
 
 - [ ] `practice/database-role.sql` — templates Vault, `VALID UNTIL`, SELECT seul.
+- [ ] `practice/revocation-statements.sql` — `DROP OWNED BY` puis `DROP ROLE`.
 - [ ] `practice/dynamic-creds-summary.json` — préfixe v-, lease présent, TTL positif, aucun mot de passe stocké.
 - [ ] `practice/dynamic-creds.json` — local uniquement, ignoré par Git et supprimé après le lab.
 - [ ] `practice/revoke-evidence.txt` — révocation réussie, authentification refusée, rôle supprimé.
@@ -283,7 +295,7 @@ rm -f labs/L01-04-dynamic-secrets/.postgres-root-password \
 - **Connection refused :** l'URL côté Vault doit utiliser `lab-pg:5432`, jamais `127.0.0.1`; vérifier le réseau Docker partagé.
 - **PostgreSQL indisponible :** contrôler `pg_isready`, le SQL d'initialisation et les logs.
 - **Lease expiré ou révoqué :** demander un nouvel identifiant ; ne jamais réutiliser un mot de passe révoqué.
-- **Rôle toujours présent :** vérifier le lease ID et les `revocation_statements`, puis interroger `pg_roles` avec le compte administrateur.
+- **Rôle toujours présent :** vérifier le lease ID et les `revocation_statements`; exécuter `DROP OWNED BY` avant `DROP ROLE`, puis interroger `pg_roles` avec le compte administrateur. PostgreSQL refuse de supprimer un rôle si des privilèges ou objets en dépendent.
 
 ## 18. Validation sur VM GitHub
 
