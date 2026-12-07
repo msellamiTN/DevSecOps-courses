@@ -106,7 +106,7 @@ Track every lab and runner profile independently. Use workflow runs and uploaded
 
 | Module | Lab | GitHub Linux VM | GitHub Windows VM | Operational services |
 |---|---|---|---|---|
-| 00 | L00-01 | NOT RUN | NOT RUN | NOT RUN |
+| 00 | L00-01 | PASS — GitHub ubuntu-24.04 | NOT RUN | PASS — Docker runtime + Break/Fix |
 | 01 | L01-01 | NOT RUN | NOT RUN | NOT RUN |
 | 01 | L01-02 | NOT RUN | NOT RUN | NOT RUN |
 | 01 | L01-03 | NOT RUN | NOT RUN | NOT RUN |
