@@ -20,6 +20,7 @@ The lab catalogue is the executable core of D2AI-SEC-101. Each lab follows the [
 | L04-01 | Generate and inspect CycloneDX and SPDX SBOMs | SBOM | VALIDATED — GitHub ubuntu-24.04 VM |
 | L04-02 | Sign and verify a container artifact | Artifact integrity | VALIDATED — GitHub ubuntu-24.04 VM |
 | L04-03 | Inspect provenance and attestations | Supply chain assurance | VALIDATED — GitHub ubuntu-24.04 VM |
+| L04-04 | Kubernetes promotion admission and least privilege | Kubernetes API admission, fencing and RBAC | VALIDATED — GitHub ubuntu-24.04 / Kind Kubernetes 1.30 |
 | L05-01 | Build a secure CI/CD pipeline with policy gates | Workflow security policy | VALIDATED — GitHub ubuntu-24.04 VM |
 | L05-02 | Capstone: SecureBank software delivery | Evidence integrity and artifact binding | VALIDATED — GitHub ubuntu-24.04 gate; full integrated capstone BUILDING |
 
