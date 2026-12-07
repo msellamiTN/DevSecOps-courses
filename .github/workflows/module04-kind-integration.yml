@@ -43,6 +43,96 @@ jobs:
             crd/promotionrequests.supplychain.data2ai.io
           kubectl get validatingadmissionpolicy data2ai-promotion-deployment-fence
           kubectl get validatingadmissionpolicybinding data2ai-promotion-deployment-fence
+          kubectl get validatingadmissionpolicy data2ai-deny-deployment-scale
+          kubectl get validatingadmissionpolicybinding data2ai-deny-deployment-scale
+
+
+      - name: Exercise real admission allow and deny behavior
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          namespace=supply-chain-system
+          receiver=system:serviceaccount:${namespace}:promotion-effect-receiver
+          tmp="$(mktemp -d)"
+          trap 'kubectl delete deployment promotion-admission-probe -n "$namespace" --ignore-not-found=true --wait=false >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
+
+          cat > "$tmp/valid.yaml" <<'YAML'
+          apiVersion: apps/v1
+          kind: Deployment
+          metadata:
+            name: promotion-admission-probe
+            namespace: supply-chain-system
+            annotations:
+              supplychain.data2ai.io/promotion-request-uid: "11111111-1111-4111-8111-111111111111"
+              supplychain.data2ai.io/resource: "securebank-api"
+              supplychain.data2ai.io/idempotency-key: "kind-probe-create-001"
+              supplychain.data2ai.io/request-sha256: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              supplychain.data2ai.io/fencing-token: "7"
+              supplychain.data2ai.io/artifact-digest: "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          spec:
+            replicas: 0
+            selector:
+              matchLabels:
+                app: promotion-admission-probe
+            template:
+              metadata:
+                labels:
+                  app: promotion-admission-probe
+              spec:
+                containers:
+                  - name: app
+                    image: registry.example.invalid/securebank-api@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+          YAML
+
+          expect_reject() {
+            local reason="$1"
+            shift
+            if "$@" >"$tmp/rejection.log" 2>&1; then
+              echo "FAIL: request unexpectedly accepted; expected: $reason" >&2
+              exit 1
+            fi
+            if ! grep -Fq "$reason" "$tmp/rejection.log"; then
+              cat "$tmp/rejection.log" >&2
+              echo "FAIL: request failed for an unexpected reason; expected: $reason" >&2
+              exit 1
+            fi
+            echo "PASS: admission rejected request for expected reason: $reason"
+          }
+
+          # An ordinary authenticated caller must not mutate a protected Deployment.
+          expect_reject "Only the dedicated promotion effect receiver" \
+            kubectl create --dry-run=server -f "$tmp/valid.yaml"
+
+          # Missing identity metadata is rejected even for the authorized receiver.
+          sed '/supplychain.data2ai.io/idempotency-key:/d' "$tmp/valid.yaml" > "$tmp/missing-identity.yaml"
+          expect_reject "complete Data2AI promotion identity" \
+            kubectl --as="$receiver" create --dry-run=server -f "$tmp/missing-identity.yaml"
+
+          # Mutable image tags and artifact-digest mismatches are both rejected.
+          sed 's#registry.example.invalid/securebank-api@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#registry.example.invalid/securebank-api:latest#' \
+            "$tmp/valid.yaml" > "$tmp/tagged-image.yaml"
+          expect_reject "pinned by SHA-256 digest" \
+            kubectl --as="$receiver" create --dry-run=server -f "$tmp/tagged-image.yaml"
+
+          sed 's#@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb#@sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc#' \
+            "$tmp/valid.yaml" > "$tmp/mismatched-digest.yaml"
+          expect_reject "match the promoted artifact digest" \
+            kubectl --as="$receiver" create --dry-run=server -f "$tmp/mismatched-digest.yaml"
+
+          # A fully bound receiver request must be admitted and persisted.
+          kubectl --as="$receiver" create -f "$tmp/valid.yaml"
+          kubectl get deployment promotion-admission-probe -n "$namespace"
+
+          # The monotonic fence must reject a lower token on update.
+          expect_reject "fencing token must never decrease" \
+            kubectl --as="$receiver" patch deployment promotion-admission-probe -n "$namespace" \
+              --type=merge -p '{"metadata":{"annotations":{"supplychain.data2ai.io/fencing-token":"6"}}}'
+
+          # RBAC permits the parent patch verb; the dedicated scale admission policy denies the effect.
+          expect_reject "Scaling Deployments is disabled" \
+            kubectl --as="$receiver" scale deployment promotion-admission-probe -n "$namespace" --replicas=1
+
+          echo "RESULT: KIND REAL API ADMISSION ALLOW/DENY SCENARIOS PASS"
 
       - name: Verify least-privilege service-account permissions
         shell: bash
@@ -79,7 +169,9 @@ jobs:
           expect yes patch deployments
           expect no update deployments
           expect no delete deployments
-          expect no patch deployments/scale
+          # The parent deployments patch grant also authorizes the scale subresource at RBAC.
+          # A dedicated ValidatingAdmissionPolicy must deny the actual scale request.
+          expect yes patch deployments/scale
           expect no get secrets
           expect no create pods
 
