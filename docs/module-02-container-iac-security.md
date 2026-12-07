@@ -1,6 +1,6 @@
 # Module 02 — Container & Infrastructure-as-Code Security Engineering
 
-> **Status:** VALIDATED (CI Linux reference profile) · **Target duration:** 7 hours · **Level:** Practitioner
+> **Status:** BUILDING — CI Linux reference profile passed; clean-VM validation not run · **Target duration:** 7 hours · **Level:** Practitioner
 
 ## Mission
 
