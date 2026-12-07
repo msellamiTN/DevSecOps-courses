@@ -1,6 +1,6 @@
 # Module 02 — Container & Infrastructure-as-Code Security Engineering
 
-> **Status:** VALIDATED — GitHub-hosted Ubuntu 24.04 runtime profile passed in Academy Quality Run #47825681155; instructor/cohort release review remains open · **Target duration:** 7 hours · **Level:** Practitioner
+> **Status:** VALIDATED — GitHub-hosted Ubuntu 24.04 runtime profile passed in Academy Quality Run #47827375706; instructor/cohort release review remains open · **Target duration:** 7 hours · **Level:** Practitioner
 
 ## Mission
 
