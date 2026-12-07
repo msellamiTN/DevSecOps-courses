@@ -48,10 +48,11 @@ Trust boundaries exist between untrusted contributor input and protected workflo
 Initialize a practice branch and inspect the starter files:
 
 ```bash
-git checkout -b practice/L00-02
-mkdir -p labs/L00-02-threat-modeling/practice
-cp labs/L00-02-threat-modeling/starter/threat-model.template.json \
-  labs/L00-02-threat-modeling/practice/threat-model.json
+R="$(git rev-parse --show-toplevel)"   # anchor: works from any directory inside the repo
+git checkout -B practice/L00-02        # -B resets if the branch already exists
+mkdir -p "$R/labs/L00-02-threat-modeling/practice"
+cp "$R/labs/L00-02-threat-modeling/starter/threat-model.template.json" \
+   "$R/labs/L00-02-threat-modeling/practice/threat-model.json"
 ```
 
 Files:
@@ -83,7 +84,7 @@ Risk score is `impact × likelihood`, each scored 1–5. Ratings are Low (1–4)
 2. **Verify Task 1:** Confirm valid JSON syntax:
 
    ```bash
-   python3 -m json.tool labs/L00-02-threat-modeling/practice/threat-model.json >/dev/null && echo "JSON: VALID"
+   python3 -m json.tool "$(git rev-parse --show-toplevel)/labs/L00-02-threat-modeling/practice/threat-model.json" >/dev/null && echo "JSON: VALID"
    ```
 
 ### Task 2 — Map data flows and STRIDE threats
@@ -103,11 +104,12 @@ Risk score is `impact × likelihood`, each scored 1–5. Ratings are Low (1–4)
 Run both the repository gate and the local lab grader against `practice/threat-model.json`:
 
 ```bash
-python3 scripts/module-00/threat_model_gate.py \
-  --model labs/L00-02-threat-modeling/practice/threat-model.json
+R="$(git rev-parse --show-toplevel)"
+python3 "$R/scripts/module-00/threat_model_gate.py" \
+  --model "$R/labs/L00-02-threat-modeling/practice/threat-model.json"
 
-python3 labs/L00-02-threat-modeling/validation/verify.py --target practice \
-  | tee labs/L00-02-threat-modeling/practice/validation-evidence.txt
+python3 "$R/labs/L00-02-threat-modeling/validation/verify.py" --target "$R/labs/L00-02-threat-modeling/practice" \
+  | tee "$R/labs/L00-02-threat-modeling/practice/validation-evidence.txt"
 ```
 
 Expected output:
@@ -123,8 +125,8 @@ LAB SCORE: 4/4 PASS
 Validate the incomplete example to verify negative detection (must exit 1):
 
 ```bash
-python3 scripts/module-00/threat_model_gate.py \
-  --model labs/L00-02-threat-modeling/fixtures/incomplete-threat-model.json
+python3 "$(git rev-parse --show-toplevel)/scripts/module-00/threat_model_gate.py" \
+  --model "$(git rev-parse --show-toplevel)/labs/L00-02-threat-modeling/fixtures/incomplete-threat-model.json"
 ```
 
 ## 10. BREAK — Controlled Failure
@@ -132,7 +134,7 @@ python3 scripts/module-00/threat_model_gate.py \
 Work on a **copy** so your real model stays intact:
 
 ```bash
-cp labs/L00-02-threat-modeling/practice/threat-model.json /tmp/broken-model.json
+cp "$(git rev-parse --show-toplevel)/labs/L00-02-threat-modeling/practice/threat-model.json" /tmp/broken-model.json
 ```
 
 Then introduce exactly one defect in `/tmp/broken-model.json` and re-run the gate:
@@ -142,7 +144,7 @@ Then introduce exactly one defect in `/tmp/broken-model.json` and re-run the gat
 # Option 2 — change a stride_category value to "Malware" (outside STRIDE)
 # Option 3 — set risk_score so it no longer equals impact * likelihood
 
-python3 scripts/module-00/threat_model_gate.py --model /tmp/broken-model.json; echo "exit=$?"
+python3 "$(git rev-parse --show-toplevel)/scripts/module-00/threat_model_gate.py" --model /tmp/broken-model.json; echo "exit=$?"
 ```
 
 Expected: the gate prints the specific rejection reason and `exit=1`. Try each defect independently — one break at a time teaches more than three at once.
@@ -154,9 +156,9 @@ Expected: the gate prints the specific rejection reason and `exit=1`. Try each d
 Correct the defect in `/tmp/broken-model.json` (restore the real asset ID, valid STRIDE category, or consistent `impact * likelihood = risk_score`), then re-run:
 
 ```bash
-python3 scripts/module-00/threat_model_gate.py --model /tmp/broken-model.json   # expect: PASS
-python3 scripts/module-00/threat_model_gate.py \
-  --model labs/L00-02-threat-modeling/practice/threat-model.json             # your real model still passes
+python3 "$(git rev-parse --show-toplevel)/scripts/module-00/threat_model_gate.py" --model /tmp/broken-model.json   # expect: PASS
+python3 "$(git rev-parse --show-toplevel)/scripts/module-00/threat_model_gate.py" \
+  --model "$(git rev-parse --show-toplevel)/labs/L00-02-threat-modeling/practice/threat-model.json"             # your real model still passes
 ```
 
 ## 12. EXPLAIN — Engineering Reasoning
