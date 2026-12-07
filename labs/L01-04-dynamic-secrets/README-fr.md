@@ -1,0 +1,298 @@
+# L01-04 — Secrets dynamiques PostgreSQL avec TTL
+
+> **English version:** [README.md](README.md)
+>
+> **Statut :** BUILDING — workflow G2 GitHub-hosted ajouté, résultat en attente ; profils G3 sur postes propres Ubuntu/Windows non exécutés · Praticien · 2 h
+
+## 1. Scénario métier
+
+Les identifiants statiques de bases de données sont partagés, difficiles à renouveler et restent parfois valides bien après leur usage. La règle SecureBank est la suivante : *chaque identité de base de données doit avoir une durée de vie limitée, des privilèges minimaux et un mécanisme de révocation vérifiable*.
+
+Le moteur Database Secrets de Vault crée un compte PostgreSQL unique pour chaque lease. PostgreSQL applique lui-même l'expiration via `VALID UNTIL`. Lors de la révocation, Vault exécute une instruction `DROP ROLE`.
+
+## 2. Mission et livrables
+
+Configurer le moteur Database Secrets de Vault avec PostgreSQL, générer un identifiant dynamique, démontrer que SELECT est autorisé et que les écritures sont refusées, puis révoquer le lease et prouver que le rôle PostgreSQL a disparu.
+
+Livrables :
+- `practice/database-role.sql` : instructions de création paramétrées par Vault.
+- `practice/dynamic-creds-summary.json` : métadonnées expurgées du lease.
+- `practice/revoke-evidence.txt` : preuve de révocation, de refus d'authentification et de suppression du rôle.
+- `practice/validation-evidence.txt` : résultat du validateur pédagogique.
+
+**Ne jamais committer ni téléverser** la réponse brute de Vault : elle contient un mot de passe et un lease ID. Le fichier local `practice/dynamic-creds.json` est ignoré par Git et doit être supprimé à la fin du laboratoire.
+
+## 3. Objectifs pédagogiques
+
+- Configurer le moteur Database Secrets de Vault avec un PostgreSQL accessible via un réseau Docker privé.
+- Utiliser les variables de template Vault `{{name}}`, `{{password}}` et `{{expiration}}`.
+- Lire les métadonnées d'un identifiant dynamique sans divulguer sa valeur.
+- Vérifier `rolvaliduntil` dans PostgreSQL et imposer une autorisation SELECT uniquement.
+- Révoquer le lease et vérifier que le rôle PostgreSQL est supprimé et ne peut plus s'authentifier.
+
+## 4. Architecture et frontières de confiance
+
+```mermaid
+flowchart LR
+  Learner[Opérateur / Vault CLI] -->|read database/creds/app-readonly| V[Vault Database Engine]
+  V -->|DNS Docker : lab-pg:5432| PG[(PostgreSQL 16)]
+  V -->|CREATE ROLE + VALID UNTIL| PG
+  V -->|identifiant + mot de passe + lease| Learner
+  Learner -->|SELECT autorisé / INSERT refusé| PG
+  Revoke[Vault lease revoke] -->|DROP ROLE| PG
+```
+
+**Invariant réseau :** Vault s'exécute dans un conteneur. Par conséquent, `127.0.0.1` depuis Vault désigne le conteneur Vault lui-même, et non PostgreSQL. L'URL de connexion doit utiliser l'alias DNS Docker `lab-pg`. Aucun port PostgreSQL n'est publié sur l'hôte.
+
+**Invariants de sécurité :**
+- Les mots de passe bootstrap sont générés localement et absents des artefacts.
+- Les mots de passe dynamiques et lease IDs restent dans un fichier local avec permissions restrictives, ignoré par Git.
+- PostgreSQL applique l'expiration via `VALID UNTIL`.
+- Le rôle généré ne reçoit que SELECT sur la table de démonstration.
+- La révocation doit supprimer réellement le rôle PostgreSQL.
+
+## 5. Prérequis
+
+- Docker Engine/Desktop et Docker Compose.
+- Environnement Vault partagé du Module 01 (L01-01).
+- `openssl`, `python3` et un shell.
+- Accès Internet uniquement pour télécharger les images pédagogiques épinglées lors du premier lancement.
+
+## 6. Environnement de départ
+
+- `fixtures/postgres-init.sql` : table synthétique `accounts`.
+- `starter/database-role.sql` : rôle volontairement incomplet, sans expiration côté PostgreSQL.
+- `solution/database-role.sql` : définition complète du rôle.
+- `solution/dynamic-creds.json` : illustration expurgée, pas un identifiant réel.
+- `solution/dynamic-creds-summary.json` : exemple de métadonnées sûres.
+- `validation/verify.py` : validateur positif/négatif des livrables.
+
+## 7. LEARN — Comprendre
+
+Un mot de passe statique stocké dans KV est durable et nécessite une rotation manuelle. Un identifiant dynamique est créé à la demande : Vault exécute les `creation_statements` dans PostgreSQL, retourne le compte généré et l'associe à un lease.
+
+Vault gère le TTL et l'état du lease. PostgreSQL fournit une seconde barrière via `VALID UNTIL` : même si Vault devient indisponible au moment de l'expiration, PostgreSQL refuse le compte expiré. Lors de la révocation, Vault exécute `revocation_statements` — ici `DROP ROLE` — et supprime l'identité.
+
+## 8. BUILD — Réalisation
+
+### Tâche 1 — Compléter les instructions de création
+
+Depuis la racine du dépôt :
+
+```bash
+mkdir -p labs/L01-04-dynamic-secrets/practice
+cp labs/L01-04-dynamic-secrets/starter/database-role.sql \
+  labs/L01-04-dynamic-secrets/practice/database-role.sql
+```
+
+La commande CREATE ROLE doit utiliser les trois variables Vault et appliquer l'expiration PostgreSQL :
+
+```sql
+CREATE ROLE "{{name}}" WITH LOGIN PASSWORD '{{password}}' VALID UNTIL '{{expiration}}';
+GRANT SELECT ON TABLE accounts TO "{{name}}";
+```
+
+Ne pas accorder INSERT, UPDATE, DELETE, ALL, CREATEDB ou CREATEROLE.
+
+### Tâche 2 — Démarrer PostgreSQL sur le réseau privé de Vault
+
+Démarrer l'environnement Vault partagé et récupérer son réseau Compose :
+
+```bash
+cd labs/module-01-vault
+bash scripts/start.sh
+set -a; . ./.env; set +a
+VAULT_CID="$(docker compose ps -q vault)"
+VAULT_NETWORK="$(docker inspect "$VAULT_CID" --format '{{range $name, $_ := .NetworkSettings.Networks}}{{println $name}}{{end}}' | head -n1)"
+cd ../..
+
+umask 077
+openssl rand -hex 32 > labs/L01-04-dynamic-secrets/.postgres-root-password
+DB_ROOT_PASSWORD="$(cat labs/L01-04-dynamic-secrets/.postgres-root-password)"
+
+docker run -d --name lab-pg --network "$VAULT_NETWORK" --network-alias lab-pg \
+  -e POSTGRES_PASSWORD="$DB_ROOT_PASSWORD" -e POSTGRES_DB=appdb \
+  -v "$PWD/labs/L01-04-dynamic-secrets/fixtures/postgres-init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro" \
+  postgres:16.4-alpine@sha256:5660c2cbfea50c7a9127d17dc4e48543eedd3d7a41a595a2dfa572471e37e64c
+
+until docker exec lab-pg pg_isready -U postgres -d appdb; do sleep 1; done
+```
+
+Configurer le moteur Database Secrets. L'alias `lab-pg` est résolu par Vault à travers le réseau Docker partagé :
+
+```bash
+cd labs/module-01-vault
+set -a; . ./.env; set +a
+DB_ROOT_PASSWORD="$(cat ../L01-04-dynamic-secrets/.postgres-root-password)"
+
+docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault secrets enable database
+docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault write database/config/appdb \
+  plugin_name=postgresql-database-plugin \
+  allowed_roles=app-readonly \
+  connection_url='postgresql://{{username}}:{{password}}@lab-pg:5432/appdb?sslmode=disable' \
+  username=postgres password="$DB_ROOT_PASSWORD"
+
+docker cp ../L01-04-dynamic-secrets/practice/database-role.sql \
+  "$(docker compose ps -q vault)":/tmp/database-role.sql
+docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault write database/roles/app-readonly \
+  db_name=appdb \
+  creation_statements=@/tmp/database-role.sql \
+  revocation_statements='DROP ROLE IF EXISTS "{{name}}";' \
+  default_ttl=10m max_ttl=1h
+cd ../..
+```
+
+### Tâche 3 — Lire un identifiant dynamique et vérifier SELECT seul
+
+La réponse brute de Vault est un secret. La stocker localement avec des permissions restrictives, sans l'afficher, la committer ou la téléverser :
+
+```bash
+cd labs/module-01-vault
+set -a; . ./.env; set +a
+umask 077
+docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault read -format=json database/creds/app-readonly \
+  > ../L01-04-dynamic-secrets/practice/dynamic-creds.json
+chmod 600 ../L01-04-dynamic-secrets/practice/dynamic-creds.json
+cd ../..
+
+DYNAMIC_USERNAME="$(python3 -c "import json;print(json.load(open('labs/L01-04-dynamic-secrets/practice/dynamic-creds.json'))['data']['username'])")"
+DYNAMIC_PASSWORD="$(python3 -c "import json;print(json.load(open('labs/L01-04-dynamic-secrets/practice/dynamic-creds.json'))['data']['password'])")"
+LEASE_ID="$(python3 -c "import json;print(json.load(open('labs/L01-04-dynamic-secrets/practice/dynamic-creds.json'))['lease_id'])")"
+DB_ROOT_PASSWORD="$(cat labs/L01-04-dynamic-secrets/.postgres-root-password)"
+
+docker exec -e PGPASSWORD="$DYNAMIC_PASSWORD" lab-pg \
+  psql -h 127.0.0.1 -U "$DYNAMIC_USERNAME" -d appdb -v ON_ERROR_STOP=1 \
+  -c 'SELECT * FROM accounts'
+```
+
+La lecture SELECT doit réussir. Une instruction INSERT doit échouer avec une erreur de permission PostgreSQL. Vérifier également que `rolvaliduntil` est dans le futur.
+
+Créer un résumé sûr, sans nom de compte, mot de passe ni lease ID :
+
+```bash
+python3 - <<'PY'
+import json
+from pathlib import Path
+raw=json.loads(Path("labs/L01-04-dynamic-secrets/practice/dynamic-creds.json").read_text())
+summary={
+  "username_prefix": "v-" if raw["data"]["username"].startswith("v-") else "invalid",
+  "lease_id_present": bool(raw.get("lease_id")),
+  "lease_duration": int(raw.get("lease_duration", 0)),
+  "password_persisted": False
+}
+Path("labs/L01-04-dynamic-secrets/practice/dynamic-creds-summary.json").write_text(
+    json.dumps(summary, indent=2) + "\n"
+)
+PY
+```
+
+### Tâche 4 — Révoquer le lease et prouver la suppression
+
+```bash
+cd labs/module-01-vault
+set -a; . ./.env; set +a
+docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault lease revoke "$LEASE_ID"
+cd ../..
+
+# Attendu : l'authentification échoue, car PostgreSQL ne possède plus le rôle.
+if docker exec -e PGPASSWORD="$DYNAMIC_PASSWORD" lab-pg \
+  psql -h 127.0.0.1 -U "$DYNAMIC_USERNAME" -d appdb -c 'SELECT 1'; then
+  echo "ERREUR : l'identifiant révoqué fonctionne encore"; exit 1
+fi
+
+ROLE_COUNT="$(docker exec -e PGPASSWORD="$DB_ROOT_PASSWORD" lab-pg \
+  psql -h 127.0.0.1 -U postgres -d appdb -Atqc \
+  "SELECT count(*) FROM pg_roles WHERE rolname = '$DYNAMIC_USERNAME'")"
+test "$ROLE_COUNT" = "0"
+
+cat > labs/L01-04-dynamic-secrets/practice/revoke-evidence.txt <<'EOF'
+LEASE_REVOKE=PASS
+POST_REVOKE_AUTH=DENIED
+POSTGRES_ERROR=FATAL: role [REDACTED] does not exist
+ROLE_REMOVED=PASS
+EOF
+```
+
+## 9. VALIDATE — Auto-évaluation
+
+```bash
+python3 labs/L01-04-dynamic-secrets/validation/verify.py --target practice \
+  | tee labs/L01-04-dynamic-secrets/practice/validation-evidence.txt
+```
+
+Résultat attendu : `LAB SCORE: 4/4 PASS`. Le validateur contrôle le template SQL, le résumé expurgé, le refus d'authentification après révocation et le périmètre SELECT seul. Il n'a pas besoin du mot de passe brut ni du lease ID.
+
+Questions :
+1. Quel composant applique l'expiration : Vault, PostgreSQL ou les deux ?
+2. Pourquoi `VALID UNTIL` constitue-t-il une défense en profondeur au-delà du TTL Vault ?
+3. Quelle opération la révocation exécute-t-elle dans PostgreSQL ?
+4. Pourquoi la réponse brute Vault doit-elle rester hors de Git et des artefacts CI ?
+
+## 10. BREAK — Défaillance contrôlée
+
+Utiliser le SQL starter sans `VALID UNTIL` pour reconfigurer le rôle Vault et générer un nouvel identifiant. Vérifier que `rolvaliduntil` n'est pas renseigné pour ce compte. Le validateur positif doit échouer à la tâche 1. Restaurer ensuite le SQL solution.
+
+## 11. FIX — Diagnostic et remédiation
+
+- **Connexion refusée :** l'URL côté Vault doit utiliser `lab-pg:5432`; les deux conteneurs doivent partager le même réseau Docker.
+- **PostgreSQL n'est pas prêt :** attendre `pg_isready` et consulter les logs du conteneur.
+- **Création du rôle en échec :** vérifier l'erreur du plugin Database et les privilèges du compte administrateur.
+- **Le rôle subsiste après révocation :** vérifier le lease ID, les `revocation_statements` et les logs du plugin.
+- **Un secret brut a été indexé par Git :** le retirer de l'index et révoquer/renouveler immédiatement le lease. Supprimer le fichier du répertoire de travail ne suffit pas à le retirer de l'historique Git.
+
+## 12. EXPLAIN — Raisonnement d'ingénierie
+
+Expliquer la séparation des responsabilités : Vault contrôle l'émission et l'état du lease ; PostgreSQL applique l'expiration et les autorisations ; l'instruction de révocation supprime l'identité. Expliquer le risque résiduel d'une indisponibilité Vault et l'intérêt de l'expiration côté base.
+
+## 13. CHALLENGE — Approfondissement
+
+Ajouter une table d'audit PostgreSQL et une procédure de révocation testée. Vérifier l'ordre des opérations et les cas d'échec : une erreur de DROP ROLE ne doit jamais être présentée comme une révocation réussie. Restreindre ensuite la policy Vault pour que l'identité applicative puisse lire uniquement `database/creds/app-readonly`.
+
+## 14. SOLUTION — Référence
+
+- `solution/database-role.sql` : template SELECT seul avec `VALID UNTIL`.
+- `solution/dynamic-creds.json` : illustration expurgée uniquement.
+- `solution/dynamic-creds-summary.json` : métadonnées de lease sûres.
+- `solution/revoke-evidence.txt` : résultat expurgé de révocation.
+
+Aucun identifiant réel n'est fourni dans la solution. Les lease IDs et mots de passe réels ne doivent jamais être committés.
+
+## 15. CLEANUP — Nettoyage
+
+```bash
+cd labs/module-01-vault
+set -a; . ./.env; set +a
+docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault secrets disable database || true
+cd ../..
+docker rm -f lab-pg
+rm -f labs/L01-04-dynamic-secrets/.postgres-root-password \
+  labs/L01-04-dynamic-secrets/practice/dynamic-creds.json
+# Arrêter Vault uniquement si aucun autre laboratoire du Module 01 ne l'utilise.
+```
+
+## 16. Liste des preuves
+
+- [ ] `practice/database-role.sql` — templates Vault, `VALID UNTIL`, SELECT seul.
+- [ ] `practice/dynamic-creds-summary.json` — préfixe v-, lease présent, TTL positif, aucun mot de passe stocké.
+- [ ] `practice/dynamic-creds.json` — local uniquement, ignoré par Git et supprimé après le lab.
+- [ ] `practice/revoke-evidence.txt` — révocation réussie, authentification refusée, rôle supprimé.
+- [ ] `practice/validation-evidence.txt` — `LAB SCORE: 4/4 PASS`.
+
+## 17. Dépannage
+
+- **Connection refused :** l'URL côté Vault doit utiliser `lab-pg:5432`, jamais `127.0.0.1`; vérifier le réseau Docker partagé.
+- **PostgreSQL indisponible :** contrôler `pg_isready`, le SQL d'initialisation et les logs.
+- **Lease expiré ou révoqué :** demander un nouvel identifiant ; ne jamais réutiliser un mot de passe révoqué.
+- **Rôle toujours présent :** vérifier le lease ID et les `revocation_statements`, puis interroger `pg_roles` avec le compte administrateur.
+
+## 18. Validation sur VM GitHub
+
+Workflow dédié : `.github/workflows/l01-04-dynamic-secrets-github-vm.yml`.
+
+La validation G2 est en attente d'exécution. Le workflow démarre Vault et PostgreSQL sur un réseau Docker privé avec images épinglées ; vérifie l'émission dynamique, l'expiration PostgreSQL, SELECT autorisé/INSERT refusé, la révocation et la suppression du rôle ; exécute les tests positifs/négatifs du validateur ; et ne publie que des preuves expurgées.
+
+Les profils G3 sur snapshots propres Ubuntu et Windows 11/WSL2 restent **NON EXÉCUTÉS**.
+
+## Definition of Done
+
+Un identifiant dynamique est émis et utilisé ; l'expiration PostgreSQL est vérifiée ; les écritures sont refusées ; la révocation supprime le rôle et bloque l'authentification ; les preuves expurgées passent le validateur 4/4 ; tous les secrets et conteneurs locaux sont supprimés.
