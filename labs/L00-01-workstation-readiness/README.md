@@ -1,82 +1,82 @@
-# L00-01-workstation-readiness
+# L00 01 WORKSTATION READINESS — Préparer et vérifier le poste de travail
 
 | Fiche | |
 |---|---|
 | Durée indicative | 30–45 min |
-| Difficulté | ★☆☆ Fondations |
-| Prérequis | Linux/macOS ou Windows + WSL2, Bash, Git, Docker installé ou droits d'installation |
+| Difficulté | ★☆☆ |
+| Prérequis | Linux/macOS ou Windows+WSL2 ; Bash ; Git ; Docker |
 | Outils et versions | Git ; Docker Engine/Desktop ; Compose v2 ; Python 3.12 |
 | Point de reprise | aucun |
 | Services à démarrer | Docker Engine/Desktop |
-| Corrigé | Document formateur séparé — ne pas consulter avant la remise |
+| Corrigé | Document formateur séparé — ne pas consulter avant remise |
 
 ## Objectifs
 
-Établir un environnement reproductible avant les contrôles SecureBank. La commande `docker --version` ne prouve pas que le daemon est joignable.
+Avant les outils de sécurité, SecureBank exige un poste reproductible. `docker --version` ne prouve pas que le daemon fonctionne.
 
 ## Contexte
 
-Phase 0 — Fondations. Distinguer client et daemon ; vérifier Git/Docker/Compose ; collecter des preuves assainies ; diagnostiquer deux pannes sans altération persistante.
+Phase 0 — Fondations. Vérifier Git, client Docker, daemon, Compose et espace disque ; produire un rapport assaini ; diagnostiquer deux pannes non persistantes.
 
 ## Étapes
 
-1. Vérifier `bash --version`, `git --version`, `python3 --version`, `docker --version`, `docker compose version`.
-2. Sur Ubuntu propre, installer Docker Engine depuis le dépôt officiel et ajouter l'utilisateur au groupe `docker` ; ouvrir une nouvelle session. Sous Windows, activer l'intégration WSL2 de Docker Desktop.
-3. Exécuter `bash labs/L00-01-workstation-readiness/validation/preflight.sh | tee labs/L00-01-workstation-readiness/practice/readiness-report.txt`.
-4. Créer `practice/preflight-custom.sh` : vérifier `curl` et `openssl`, afficher leurs versions et retourner un code non nul si l'un manque.
-5. Simuler le PATH incomplet : `PATH=/usr/local/sbin bash labs/L00-01-workstation-readiness/validation/preflight.sh; echo $?`.
-6. Simuler un daemon absent : `DOCKER_HOST=unix:///nonexistent.sock docker info`.
-7. Exécuter `python3 labs/L00-01-workstation-readiness/validation/verify.py --target practice` et restaurer le shell normal.
+1. Vérifier `git --version`, `docker --version`, `docker compose version`, `python3 --version`.
+2. Sur Ubuntu, installer Docker Engine depuis le dépôt officiel ; sous Windows, activer WSL2 et l'intégration Docker Desktop.
+3. Lancer `bash labs/L00-01-workstation-readiness/validation/preflight.sh | tee labs/L00-01-workstation-readiness/practice/readiness-report.txt`.
+4. Créer `practice/preflight-custom.sh` pour vérifier `curl` et `openssl` avec versions et codes de sortie.
+5. Simuler PATH incomplet : `PATH=/usr/local/sbin bash labs/L00-01-workstation-readiness/validation/preflight.sh`.
+6. Simuler daemon inaccessible : `DOCKER_HOST=unix:///nonexistent.sock docker info`.
+7. Exécuter `python3 labs/L00-01-workstation-readiness/validation/verify.py --target practice`.
 
 ## Critères de réussite
 
 - [ ] `PREFLIGHT: PASS` 
-- [ ] CLI et daemon prouvés séparément 
+- [ ] CLI/daemon distincts 
 - [ ] Compose disponible 
-- [ ] deux pannes comprises 
+- [ ] pannes comprises 
 - [ ] aucun secret dans les rapports.
 
 ## Erreurs fréquentes : pistes
 
-- Docker CLI absent : vérifier PATH.
-- Daemon inaccessible : démarrer Docker/activer WSL.
-- Compose absent : installer le plugin v2.
-- Permission socket : renouveler la session, ne pas ouvrir les permissions globalement..
+- CLI absent : PATH/installation.
+- Daemon inaccessible : service ou socket.
+- Compose absent : plugin v2.
+- Permission : renouveler la session, ne pas ouvrir globalement le socket..
 
 ## Challenge
 
-Ajoutez un contrôle OS non invasif (architecture, mémoire ou noyau) avec message clair et code de sortie fiable.
+Ajouter un contrôle OS non invasif avec message clair et code de sortie fiable.
 
 ## Questions
 
 1. Pourquoi `docker --version` ne suffit-il pas ?
-2. Quelles données d'environnement faut-il exclure ?
+2. Quelles données faut-il exclure du rapport ?
 3. Pourquoi limiter les pannes à une invocation ?
 
 ## Aller plus loin (optionnel)
 
-Comparer Docker natif et Docker Desktop/WSL2 ; analyser les différences de socket et de cycle de vie.
+Comparer Docker natif et Docker Desktop/WSL2.
 
 ## Validation et preuves
 
-Depuis la racine du dépôt, exécuter :
+Depuis la racine du dépôt :
 
 ```bash
-python3 labs/L00-0--workstation-readiness/validation/verify.py --target practice
+python3 labs/L00-01-workstation-readiness/validation/verify.py --target practice
 ```
 
-Consigner les commandes, versions, résultats positifs/négatifs et hashes des preuves assainies. Une CI verte ne prouve pas à elle seule la validation sur chaque poste cible.
+Consignez commandes, versions, résultats positifs/négatifs et hashes des preuves assainies. Une CI verte ne prouve pas à elle seule la validation de tous les postes.
 
-- **VM Linux Ubuntu 26.04 persistante :** exécution du parcours des 17 ateliers rapportée le 07/12/2026 ; ce n'est pas un snapshot propre.
-- **Ubuntu 24.04 propre :** ne pas déclarer PASS sans preuve dédiée.
-- **Windows 11 + WSL2 + Docker Desktop :** ne pas déclarer PASS sans preuve dédiée.
+- Ubuntu 26.04 sur VM persistante : exécution des 17 ateliers rapportée le 07/12/2026 ; ce n'est pas un snapshot propre.
+- Ubuntu 24.04 propre : ne pas déclarer PASS sans preuve dédiée.
+- Windows 11 + WSL2 + Docker Desktop : ne pas déclarer PASS sans preuve dédiée.
 
-Conserver le statut **BUILDING** jusqu'à satisfaction des profils exigés et archivage des preuves.
+Conserver le statut **BUILDING** jusqu'à satisfaction des profils requis et archivage des preuves.
 
 ## Nettoyage
 
-Supprimer les conteneurs de test et variables temporaires ; aucun cloud n'est créé.
+Nettoyer les conteneurs de test et variables temporaires.
 
 ## Définition de terminé
 
-Critères cochés, cas négatifs compris, correction retestée, preuves assainies, ressources temporaires supprimées et résultats reproductibles.
+Critères cochés, cas négatifs compris, correction retestée, preuves assainies et ressources temporaires supprimées.
