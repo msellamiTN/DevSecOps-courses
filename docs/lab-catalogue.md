@@ -20,7 +20,7 @@ The authoritative lab specifications and executable assets live in the repositor
 - [L02-01 — Container Scanning](../labs/L02-01-container-scanning)
 - [L02-02 — Container Hardening](../labs/L02-02-container-hardening)
 - [L02-03 — IaC Security](../labs/L02-03-iac-security)
-- [Instructor guide](https://github.com/msellamiTN/DevSecOps-courses/blob/main/instructor/module-02-facilitator-guide.md)
+- [Instructor guide](../instructor/module-02-facilitator-guide.md)
 
 ## Module 03 — BUILDING (CI passed; VM not run)
 
@@ -28,7 +28,7 @@ The authoritative lab specifications and executable assets live in the repositor
 - [L03-01 — SAST with Semgrep](../labs/L03-01-sast-semgrep)
 - [L03-02 — Dependency and SCA review](../labs/L03-02-dependency-sca)
 - [L03-03 — DAST with OWASP ZAP](../labs/L03-03-dast-zap)
-- [Instructor guide](https://github.com/msellamiTN/DevSecOps-courses/blob/main/instructor/module-03-facilitator-guide.md)
+- [Instructor guide](../instructor/module-03-facilitator-guide.md)
 
 ## Module 04 — BUILDING (CI passed; VM not run)
 
@@ -39,7 +39,7 @@ The authoritative lab specifications and executable assets live in the repositor
 - [L04-01 — SBOM generation and validation](../labs/L04-01-sbom-engineering)
 - [L04-02 — Cosign signing and verification](../labs/L04-02-cosign-signing)
 - [L04-03 — Provenance and attestations](../labs/L04-03-provenance-attestations)
-- [Instructor guide](https://github.com/msellamiTN/DevSecOps-courses/blob/main/instructor/module-04-facilitator-guide.md)
+- [Instructor guide](../instructor/module-04-facilitator-guide.md)
 
 ## Module 05 — BUILDING (CI passed; VM not run)
 
