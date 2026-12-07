@@ -1,5 +1,5 @@
 # Module 03 — Application Security Engineering
-
+> **Status:** BUILDING (CI passed; VM not run). Historical GitHub-hosted checks are G2 evidence only; the clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop workstation matrix remains NOT RUN.
 > **Status: VALIDATED — GitHub-hosted Ubuntu 24.04 runtime profile passed in Academy Quality Run #47827375706; instructor/cohort release review remains open** — the complete automated quality workflow passed Run #152 (2026-12-05). This status covers CI integration only; learner workstation and cohort delivery gates remain open.
 
 ## Business scenario: SecureBank API
