@@ -32,7 +32,7 @@ A completed lab requires evidence, not merely a successful command.
 
 | ID | Module | Core capability | Status |
 |---|---|---|---|
-| 00 | Academy & Security Engineering Foundations | Workstation, Git, containers, threat modeling | VALIDATED — GitHub-hosted Ubuntu 24.04 |
+| 00 | Academy & Security Engineering Foundations | Workstation, Git, containers, threat modeling | VALIDATED — GitHub-hosted Ubuntu 24.04 + WS-WIN11-HYPERV-VAGRANT (L00-01/03/04) |
 | 01 | Secrets Management | Vault, identity, policies, rotation, workload integration | VALIDATED — GitHub-hosted Ubuntu 24.04 |
 | 02 | Container & IaC Security | Trivy, image hardening, configuration scanning | VALIDATED — GitHub-hosted Ubuntu 24.04 |
 | 03 | Application Security Engineering | Semgrep, pip-audit, ZAP, finding policy, CycloneDX/SPDX SBOM | VALIDATED — GitHub-hosted Ubuntu 24.04 |

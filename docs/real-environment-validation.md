@@ -114,8 +114,11 @@ These results are tied to the cited workflow runs; the current integration-head 
 
 | Module | Lab | Runner | Recorded result | Operational evidence |
 |---|---|---|---|---|
+<<<<<<< HEAD
 | 00 | L00-01 | ubuntu-24.04 | PASS — [Run #47828759642](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759642) | Docker runtime, Break/Fix, recovery and evidence |
 | 00 | L00-02 | ubuntu-24.04 | PASS — [Run #47828759681](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759681) | STRIDE model and negative fixture |
+| 00 | L00-03 | ubuntu-24.04 | PASS — [Run #47934335396](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47934335396) | Custom Data2AI secret rule, clean rescan, pre-commit block, signed commit, grader 4/4 |
+| 00 | L00-04 | ubuntu-24.04 | PASS — [Run #47934924578](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47934924578) | Non-root UID 10001, healthy endpoint, restricted runtime, cleanup, grader 5/5 |
 | 01 | L01-01..03 | ubuntu-24.04 | PASS — [Run #47830555873](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47830555873) | Vault, AppRole and application secret retrieval |
 | 02 | L02-01..03 | ubuntu-24.04 | PASS — [Run #47830555873](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47830555873) | Trivy, hardened container, Terraform and Kubernetes IaC |
 | 03 | L03-01..03 | ubuntu-24.04 | PASS — [Run #47830555873](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47830555873) | Semgrep, pip-audit and ZAP passive scan |
@@ -125,6 +128,10 @@ These results are tied to the cited workflow runs; the current integration-head 
 | 05 | L05-01 | ubuntu-24.04 | PASS — [Run #47828759610](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759610) | Workflow policy positive/negative checks |
 | 05 | L05-02 | ubuntu-24.04 | PASS — [Run #47828759617](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759617) | Evidence integrity and fail-closed CLI |
 | 05 | Integrated capstone | ubuntu-24.04 | IN PROGRESS | Aggregate release decision and evidence artifact |
+| 05 | L05-01 | PASS — ubuntu-24.04 | NOT RUN | Workflow policy positive/negative checks |
+| 05 | L05-02 | PASS — ubuntu-24.04 | NOT RUN | Evidence integrity and fail-closed CLI |
+| 05 | Integrated capstone | NOT RUN | NOT RUN | NOT RUN |
+>>>>>>> origin/feat/l00-04-container-github-vm-validation
 
 VEX tests also have Windows runner coverage in the Academy workflow. This does not claim that Docker/Kubernetes labs have been executed on Windows.
 

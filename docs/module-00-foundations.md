@@ -18,10 +18,12 @@ Learners can explain secure SDLC, identify software delivery assets and trust bo
 ## Labs
 - [L00-01 — Workstation readiness and Docker preflight](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L00-01-workstation-readiness).
 - [L00-02 — Map software delivery trust boundaries](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L00-02-threat-modeling) — STRIDE model, risk scoring and traceable mitigations.
+- [L00-04 — Run the fil-rouge app in a non-root container](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L00-04-container-fil-rouge) — image identity, health checks and runtime restrictions.
 
 ## GitHub-hosted VM evidence
 
 - [L00-02 STRIDE threat model validation — Run #47828759681](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759681): five tests passed, valid model accepted, incomplete model rejected, evidence hashes verified and artifact uploaded.
+- [L00-04 non-root container runtime — Run #2](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47934924578): starter root identity reproduced; hardened UID 10001, health endpoint, Docker HEALTHCHECK, read-only rootfs, dropped capabilities, no-new-privileges, cleanup and grader 5/5 verified.
 
 ## Evidence
 A workstation readiness report and a threat model containing assets, trust boundaries, threat scenarios, controls and residual risks.

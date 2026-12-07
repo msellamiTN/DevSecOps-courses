@@ -6,8 +6,8 @@ The authoritative lab specifications and executable assets live in the repositor
 
 - [L00-01 — Workstation Readiness and Docker Preflight](../labs/L00-01-workstation-readiness) — [GitHub VM Run #47828759642](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759642), PASS: Docker runtime, Break/Fix, recovery and hashed evidence. Also PASS on `WS-WIN11-HYPERV-VAGRANT` (3/3).
 - [L00-02 — SecureBank Software Delivery Threat Modeling](../labs/L00-02-threat-modeling) — [GitHub VM Run #47828759681](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759681), PASS: STRIDE positive/negative fixtures, five tests and evidence artifact.
-- [L00-03 — Signed Git and Secret-Scanning Hooks](../labs/L00-03-secure-git) — PASS on `WS-WIN11-HYPERV-VAGRANT` (4/4): signed commit verified, planted secret detected, clean rescan.
-- [L00-04 — Fil-Rouge App in a Non-Root Container](../labs/L00-04-container-fil-rouge) — PASS on `WS-WIN11-HYPERV-VAGRANT` (5/5): non-root runtime, health endpoint, cleanup evidence.
+- [L00-03 — Signed Git and Secret-Scanning Hooks](../labs/L00-03-secure-git) — [GitHub VM Run #47934335396](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47934335396), PASS: Data2AI secret rule, clean rescan, pre-commit block, signed commit, grader 4/4. Also PASS on `WS-WIN11-HYPERV-VAGRANT` (4/4).
+- [L00-04 — Fil-Rouge App in a Non-Root Container](../labs/L00-04-container-fil-rouge) — [GitHub VM Run #47934924578](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47934924578), PASS: root-default negative case, non-root UID 10001, healthy endpoint, restricted runtime, cleanup, grader 5/5. Also PASS on `WS-WIN11-HYPERV-VAGRANT` (5/5).
 
 ## Module 01 — Secrets Management
 
