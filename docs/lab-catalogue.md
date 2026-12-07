@@ -8,6 +8,7 @@ The authoritative lab specifications and executable assets live in the repositor
 
 - [L00-01 — Workstation Readiness and Docker Preflight](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L00-01-workstation-readiness)
 - [L00-02 — SecureBank Software Delivery Threat Modeling](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L00-02-threat-modeling)
+- **L00-02 GitHub VM:** [Run #47824326101](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47824326101) — PASS, STRIDE positive/negative fixtures, five tests and evidence artifact.
 - [Module 01 — Vault Secrets Management](https://github.com/msellamiTN/DevSecOps-courses/blob/main/docs/module-01-vault-secrets.md)
 - [L01-01 — Vault Deployment](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L01-01-vault-deployment)
 - [L01-02 — AppRole and Policies](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L01-02-vault-approle-policy)
