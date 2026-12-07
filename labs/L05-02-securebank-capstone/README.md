@@ -91,7 +91,7 @@ Do not copy credentials, tokens, private keys, raw SecretID values or confidenti
 
 ## 9. GitHub-hosted VM execution
 
-Latest successful run: [L05-02 GitHub VM #47828241551](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828241551). 10 tests passed, including exact artifact binding, source-revision binding, evidence tamper detection, path traversal rejection and expired-exception rejection. The CLI also rejected an incomplete evidence pack with the expected fail-closed result.
+Latest successful run: [L05-02 GitHub VM #47828759617](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759617). 10 tests passed, including exact artifact binding, source-revision binding, evidence tamper detection, path traversal rejection and expired-exception rejection. The CLI also rejected an incomplete evidence pack with the expected fail-closed result.
 
 
 Run the integrated controls on GitHub-hosted ephemeral VMs. The Academy Quality workflow executes Vault/Compose, Semgrep, pip-audit, Trivy, ZAP, container hardening and SBOM checks; the Module 04 integration workflow executes PostgreSQL fencing and Kubernetes 1.30 admission/RBAC against real ephemeral services. Link each workflow run and retain its artifact. These are actual runtime checks on GitHub-hosted VMs, not a claim of production readiness.
