@@ -108,18 +108,19 @@ Track every lab and runner profile independently. Use workflow runs and uploaded
 |---|---|---|---|---|
 | 00 | L00-01 | PASS — GitHub ubuntu-24.04 | NOT RUN | PASS — Docker runtime + Break/Fix |
 | 00 | L00-02 | PASS — GitHub ubuntu-24.04 | NOT RUN | PASS — STRIDE model, negative fixture, risk consistency |
-| 01 | L01-01 | NOT RUN | NOT RUN | NOT RUN |
-| 01 | L01-02 | NOT RUN | NOT RUN | NOT RUN |
-| 01 | L01-03 | NOT RUN | NOT RUN | NOT RUN |
-| 02 | L02-01 | NOT RUN | NOT RUN | NOT RUN |
-| 02 | L02-02 | NOT RUN | NOT RUN | NOT RUN |
-| 02 | L02-03 | NOT RUN | NOT RUN | NOT RUN |
-| 03 | L03-01 | NOT RUN | NOT RUN | NOT RUN |
-| 03 | L03-02 | NOT RUN | NOT RUN | NOT RUN |
-| 03 | L03-03 | NOT RUN | NOT RUN | NOT RUN |
-| 04 | L04-01 | NOT RUN | NOT RUN | NOT RUN |
-| 04 | L04-02 | NOT RUN | NOT RUN | NOT RUN |
-| 04 | L04-03 | NOT RUN | NOT RUN | NOT RUN |
+| 01 | L01-01 | PASS — GitHub ubuntu-24.04 | NOT RUN | PASS — Vault Compose deployment |
+| 01 | L01-02 | PASS — GitHub ubuntu-24.04 | NOT RUN | PASS — AppRole and policy integration |
+| 01 | L01-03 | PASS — GitHub ubuntu-24.04 | NOT RUN | PASS — application secret retrieval |
+| 02 | L02-01 | PASS — GitHub ubuntu-24.04 | NOT RUN | PASS — Trivy image/filesystem/secret scan |
+| 02 | L02-02 | PASS — GitHub ubuntu-24.04 | NOT RUN | PASS — hardened container runtime |
+| 02 | L02-03 | PASS — GitHub ubuntu-24.04 | NOT RUN | PASS — IaC policy positive/negative checks |
+| 03 | L03-01 | PASS — GitHub ubuntu-24.04 | NOT RUN | PASS — Semgrep positive/negative scans |
+| 03 | L03-02 | PASS — GitHub ubuntu-24.04 | NOT RUN | PASS — pip-audit positive/negative scans |
+| 03 | L03-03 | PASS — GitHub ubuntu-24.04 | NOT RUN | PASS — ZAP passive baseline on ephemeral target |
+| 04 | L04-01 | PASS — GitHub ubuntu-24.04 | NOT RUN | PASS — CycloneDX/SPDX SBOM validation |
+| 04 | L04-02 | PASS — GitHub ubuntu-24.04 | NOT RUN | PASS — Cosign keyless signature verification |
+| 04 | L04-03 | PASS — GitHub ubuntu-24.04 | NOT RUN | PASS — SLSA provenance verification |
+| 04 | L04-04 | PASS — GitHub ubuntu-24.04 / Kind Kubernetes 1.30 | NOT RUN | PASS — CEL admission, RBAC, fencing and cleanup |
 | 05 | L05-01 | PASS — GitHub ubuntu-24.04 | NOT RUN | PASS — policy positive/negative + repository workflow scan |
 | 05 | L05-02 | PASS — GitHub ubuntu-24.04 | NOT RUN | PASS — evidence integrity, digest binding, fail-closed CLI |
 | 05 | Integrated capstone | NOT RUN | NOT RUN | NOT RUN |
