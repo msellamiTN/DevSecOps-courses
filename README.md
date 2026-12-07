@@ -32,7 +32,7 @@ A completed lab requires evidence, not merely a successful command.
 
 | ID | Module | Core capability | Status |
 |---|---|---|---|
-| 00 | Academy & Security Engineering Foundations | Workstation, Git, containers, threat modeling | BUILDING (CI passed; VM not run) |
+| 00 | Academy & Security Engineering Foundations | Workstation, Git, containers, threat modeling | BUILDING (L00-01, L00-02 and L00-04 G2 passed; G3 not run) |
 | 01 | Secrets Management | Vault, identity, policies, rotation, workload integration | BUILDING (CI passed; VM not run) |
 | 02 | Container & IaC Security | Trivy, image hardening, configuration scanning | BUILDING (CI passed; VM not run) |
 | 03 | Application Security Engineering | Semgrep, pip-audit, ZAP, finding policy, CycloneDX/SPDX SBOM | BUILDING (CI passed; VM not run) |
