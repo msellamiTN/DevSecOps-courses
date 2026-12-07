@@ -1,241 +1,81 @@
-# L01-01 — Deploy Vault in an Isolated Lab
+# L01-01-vault-deployment
 
-> **Status:** BUILDING (CI passed; VM not run) · **Level:** Foundation · **Target duration:** 75 minutes
+| Fiche | |
+|---|---|
+| Durée indicative | 75 min |
+| Difficulté | ★☆☆ Fondations |
+| Prérequis | L00-01 ; Docker/Compose ; Bash ; curl ; OpenSSL ; Python 3 |
+| Outils et versions | Vault dev ; Docker Compose ; curl |
+| Point de reprise | L00-01 |
+| Services à démarrer | Vault sur loopback 127.0.0.1:8200 |
+| Corrigé | Document formateur séparé — ne pas consulter avant la remise |
 
-## 1. Business Scenario
+## Objectifs
 
-SecureBank's engineering team needs a central secrets service for local development. Before integrating applications, the platform engineer must deploy an isolated Vault instance, understand its lifecycle and prove that the API is reachable only through the local workstation.
+SecureBank doit centraliser les secrets de la base de données sans les intégrer au code, aux images ou aux journaux.
 
-> **Release project — Phase 1/5 — Secrets at runtime.** The API needs a DB credential, but policy forbids secrets in source, image layers or logs — so SecureBank runs Vault. **In:** a proven workstation (Phase 0). **Out:** a healthy dev Vault bound to loopback + `compose-check.txt`, `vault-status.txt`. See the [full project story](../../docs/scenario-based-labs.md).
+## Contexte
 
-## 2. Mission
+Phase 1 — Secrets à l'exécution. Expliquer le mode dev ; démarrer Vault ; prouver la liaison loopback ; protéger le jeton local ; nettoyer l'environnement.
 
-Launch a disposable Vault development server with Docker Compose, inspect its health and runtime properties, and document why this environment must never be used as a production deployment.
+## Étapes
 
-> **You will produce:** `practice/compose-check.txt` (loopback binding proof), `practice/vault-status.txt` (service health, no token), `practice/validation-evidence.txt` (grader output).
+1. Examiner `labs/module-01-vault/compose.yaml`, `scripts/start.sh`, `scripts/cleanup.sh` et `.env.example`.
+2. Créer le fichier local : `cp labs/module-01-vault/.env.example labs/module-01-vault/.env && chmod 600 labs/module-01-vault/.env`.
+3. Démarrer : `bash labs/module-01-vault/scripts/start.sh`.
+4. Vérifier `docker compose -f labs/module-01-vault/compose.yaml ps` et `curl --fail http://127.0.0.1:8200/v1/sys/health`.
+5. Confirmer que le port hôte est lié à 127.0.0.1 et que les preuves ne contiennent pas le root token.
+6. Lancer le grader `python3 labs/L01-01-vault-deployment/validation/verify.py --target practice`.
 
-## 3. Learning Objectives
+## Critères de réussite
 
-By the end, the learner can:
-- explain Vault server, API, storage, seal and authentication at a high level;
-- distinguish development mode from a production deployment;
-- launch and inspect a local Vault container;
-- verify that the host API binding is loopback-only;
-- identify where the local development root token is stored and how it is protected;
-- clean up the ephemeral environment.
+- [ ] API de santé joignable sur loopback 
+- [ ] aucune liaison 0.0.0.0 
+- [ ] jeton absent des rapports 
+- [ ] limites du mode dev expliquées 
+- [ ] nettoyage réussi.
 
-## 4. Architecture and Trust Boundaries
+## Erreurs fréquentes : pistes
 
-```mermaid
-flowchart LR
-  Learner[Engineer workstation] -->|127.0.0.1:8200| API[Vault API]
-  subgraph Docker
-    API --> Dev[Vault 2.2.2 dev server]
-    Dev --> Mem[In-memory storage]
-    Dev --> Auth[Development root token]
-  end
-  API -. no public binding .-> Internet[(External network)]
-```
+- Port occupé : identifier le processus.
+- Vault unhealthy : consulter les logs sans afficher les variables.
+- API inaccessible : vérifier mapping de port.
+- `.env` suivi par Git : vérifier `.gitignore`..
 
-The Vault port is bound to `127.0.0.1`, not `0.0.0.0` on the host. The development server uses ephemeral in-memory storage and is automatically initialized and unsealed.
+## Challenge
 
-## 5. Prerequisites
+Comparer le mode dev à une architecture production : stockage durable, TLS, auto-unseal, audit, HA, sauvegarde et récupération.
 
-- Git and Docker CLI.
-- Docker Engine/Desktop and Docker Compose plugin.
-- Bash-compatible shell.
-- OpenSSL, Python 3 and curl for local token/credential handling and API checks.
-- Repository cloned locally.
+## Questions
 
-## 6. Starter Environment
+1. Pourquoi le mode dev n'est-il pas production-ready ?
+2. Pourquoi loopback ?
+3. Que perd-on à l'arrêt du conteneur ?
 
-Shared environment: `labs/module-01-vault/`
+## Aller plus loin (optionnel)
 
-Important files:
-- `compose.yaml`
-- `scripts/start.sh`
-- `scripts/cleanup.sh`
-- `.env.example`
+Étudier init/seal/unseal et les exigences de sauvegarde.
 
-The actual `.env` is generated locally and ignored by Git. It contains a random development-only root token and is created with restrictive permissions.
+## Validation et preuves
 
-## 7. LEARN — Context
-
-Vault centralizes access to secrets through authenticated API requests and policy evaluation. A production deployment requires a carefully designed storage backend, seal mechanism, TLS, authentication, audit, availability, backup, recovery and operational controls.
-
-This lab deliberately uses development mode to minimize setup friction. It is not a production architecture:
-- storage is in memory and disappears when the container stops;
-- development initialization and unseal are automatic;
-- the root token is a bootstrap convenience;
-- no production TLS, HA, durable storage or audit configuration is provided.
-
-## 8. BUILD — Step-by-Step Tasks
-
-### Task 1 — Create your practice branch and start Vault
-
-- **Working directory:** repository root, then `labs/module-01-vault/`
-- **Target file:** `labs/L01-01-vault-deployment/practice/compose-check.txt` (create)
-
-1. Create a practice branch and workspace:
-
-   ```bash
-   git checkout -b practice/L01-01
-   mkdir -p labs/L01-01-vault-deployment/practice
-   ```
-
-2. Start the isolated Vault container and save the resolved Compose configuration:
-
-   ```bash
-   cd labs/module-01-vault
-   bash ./scripts/start.sh
-   docker compose config > ../L01-01-vault-deployment/practice/compose-check.txt
-   ```
-
-3. **Verify Task 1:** Confirm `127.0.0.1:8200` loopback binding:
-
-   ```bash
-   grep -n "127.0.0.1" ../L01-01-vault-deployment/practice/compose-check.txt
-   ```
-
-### Task 2 — Inspect Vault health, status, and `.env` isolation
-
-- **Working directory:** `labs/module-01-vault/`
-- **Target file:** `labs/L01-01-vault-deployment/practice/vault-status.txt` (create)
-
-1. Capture Vault status, container state, and `.env` ignore proof (do not copy `.env` contents):
-
-   ```bash
-   {
-     docker compose ps
-     docker compose exec -T vault vault status
-     git check-ignore -v .env
-   } > ../L01-01-vault-deployment/practice/vault-status.txt
-   ```
-
-2. Inspect the API health endpoint from the host:
-
-   ```bash
-   curl -i http://127.0.0.1:8200/v1/sys/health
-   ```
-
-??? tip "Hint — Redacting tokens from logs"
-    Vault development mode can emit the initial root token in startup output. Never publish container logs or copy `VAULT_DEV_ROOT_TOKEN_ID` into notes, chat, or Git.
-
-## 9. VALIDATE — Automated Self-Check
-
-**Knowledge check** — answer before grading:
-1. Why does binding Vault to `127.0.0.1` matter on a shared or remote VM?
-2. Which evidence proves the dev root token did *not* leak into your report?
-
-Run the local grader from the repository root:
+Depuis la racine du dépôt, exécuter :
 
 ```bash
-python3 labs/L01-01-vault-deployment/validation/verify.py --target practice \
-  | tee labs/L01-01-vault-deployment/practice/validation-evidence.txt
+python3 labs/L01-0--vault-deployment/validation/verify.py --target practice
 ```
 
-Expected output:
+Consigner les commandes, versions, résultats positifs/négatifs et hashes des preuves assainies. Une CI verte ne prouve pas à elle seule la validation sur chaque poste cible.
 
-```text
-[PASS] Task 1 — compose-check.txt verifies loopback 127.0.0.1:8200 binding
-[PASS] Task 1 — compose-check.txt has no leaked root token
-[PASS] Task 2 — vault-status.txt confirms initialized=true, sealed=false, and .env ignored
-[PASS] Task 2 — vault-status.txt has no leaked root token
-LAB SCORE: 4/4 PASS
-```
+- **VM Linux Ubuntu 26.04 persistante :** exécution du parcours des 17 ateliers rapportée le 07/12/2026 ; ce n'est pas un snapshot propre.
+- **Ubuntu 24.04 propre :** ne pas déclarer PASS sans preuve dédiée.
+- **Windows 11 + WSL2 + Docker Desktop :** ne pas déclarer PASS sans preuve dédiée.
 
-## 10. BREAK — Controlled Failure
+Conserver le statut **BUILDING** jusqu'à satisfaction des profils exigés et archivage des preuves.
 
-Stop the Vault service:
+## Nettoyage
 
-```bash
-docker compose stop vault
-docker compose exec -T vault vault status; echo "exit=$?"
-curl -s -o /dev/null -w "health -> %{http_code}\n" http://127.0.0.1:8200/v1/sys/health || true
-```
+Supprimer conteneur, volumes éphémères et `.env` après assainissement des preuves.
 
-Expected: `curl` reports `000`/connection refused and the exec fails — a stopped *service*, not an authentication or policy failure. Record the symptom difference.
+## Définition de terminé
 
-## 11. FIX — Diagnosis and Remediation
-
-Restart the service:
-
-```bash
-docker compose start vault
-docker compose ps
-docker compose exec -T vault vault status
-```
-
-Use the troubleshooting chain:
-
-**SYMPTOM → EVIDENCE → DIAGNOSIS → ROOT CAUSE → FIX → VALIDATION → PREVENTION**
-
-## 12. EXPLAIN — Engineering Reasoning
-
-1. Why does a development server not provide production-grade durability?
-2. What does initialized mean, and what does unsealed mean?
-3. Why is a root token unsuitable for application authentication?
-4. What risk is reduced by binding the host port to loopback?
-5. Which additional controls would be mandatory for a production Vault service?
-
-## 13. CHALLENGE — Independent Engineering
-
-Adapt the Compose health check to expose a clear unhealthy state when Vault is stopped. Demonstrate the transition from healthy to unhealthy and back to healthy. Do not widen the host port binding.
-
-Acceptance criteria:
-- the health check uses Vault's own status endpoint or CLI;
-- failure is observable through `docker compose ps`;
-- recovery is observable after restart;
-- no root token is printed or committed.
-
-## 14. SOLUTION — Reference Implementation
-
-The shared reference implementation is in `labs/module-01-vault/compose.yaml` and `scripts/start.sh`. The independent challenge implementation remains instructor-owned.
-
-## 15. CLEANUP
-
-From `labs/module-01-vault/`:
-
-```bash
-bash ./scripts/cleanup.sh
-```
-
-This removes the container, generated root token and local AppRole credentials.
-
-## 16. Evidence Checklist
-
-- [ ] Vault container started.
-- [ ] Initialized and unsealed status captured without secrets.
-- [ ] Loopback binding verified.
-- [ ] `.env` ignored by Git.
-- [ ] Controlled stop/restart reproduced.
-- [ ] Challenge completed.
-- [ ] Cleanup verified.
-
-## 17. Troubleshooting
-
-| Symptom | Evidence | Likely cause | Action |
-|---|---|---|---|
-| Docker daemon unavailable | `docker info` fails | Docker Engine stopped | Start Docker Desktop/Engine |
-| Port already allocated | Compose reports bind error | Another process uses 8200 | Identify process; stop it or adjust the lab port mapping |
-| Vault unhealthy | `docker compose logs vault` | Startup or configuration issue | Inspect logs; do not disable health checks |
-| API unreachable | curl connection failure | Container stopped or port mapping issue | Inspect Compose state and loopback binding |
-| Permission issue on .env | file access denied | restrictive file permissions | Keep 0600; do not broaden access unnecessarily |
-
-## 18. Real VM Validation — GitHub-hosted and clean workstation profiles
-
-**G2 — GitHub-hosted runtime:** Use the relevant Academy Quality or module integration workflow linked from `docs/lab-catalogue.md`. Record the exact workflow run, commit SHA, runner image, tool versions, positive/negative execution, operational state and cleanup evidence. Treat this as GitHub-hosted runtime evidence only.
-
-**G3 — clean workstation matrix: NOT RUN.** Execute the complete learner path from a clean Ubuntu 24.04 snapshot and a clean Windows 11 + WSL2 + Docker Desktop snapshot. Restore the baseline between profiles. Run the lab's actual services and commands, exercise its controlled failure and recovery path, verify host/container networking and permissions, and confirm all lab-created containers, volumes, processes, credentials and cloud resources are removed. Capture OS/build, architecture, snapshot ID, exact commit, tool versions, command results and SHA-256 evidence using the L00-01 evidence helpers where applicable.
-
-A GitHub-hosted runner does not substitute for either clean workstation snapshot. Record unsupported platform-specific behavior as a bounded limitation; do not mark the cross-platform gate PASS without evidence or an approved exception. Until both profiles and operational cleanup pass, keep this lab BUILDING.
-
-### Recorded run — 2026-12-07 (lab VM profile)
-
-**WS-LINUX-2604 (OVH `devsecops` VM, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB): PASS — grader 4/4 PASS on commit `9320386`.** Full learner path executed: install/config, build, run, test, grader, and controlled-failure recovery where defined. Command/output evidence: `~/evidence/L01-01/run-log.txt` on the lab host. Note: this is a persistent lab VM, not a restored clean snapshot — it satisfies the Linux-profile mechanics rehearsal but not the strict clean-snapshot gate.
-
-**WS-WIN11-WSL2: NOT RUN.** Lab remains BUILDING until the Windows 11 + WSL2 + Docker Desktop profile is executed.
-
-## Definition of Done
-
-Learner deploys and inspects Vault, demonstrates a controlled service failure and recovery, explains development-mode limitations and removes all ephemeral resources.
+Critères cochés, cas négatifs compris, correction retestée, preuves assainies, ressources temporaires supprimées et résultats reproductibles.
