@@ -62,7 +62,9 @@ flowchart LR
 
 - `fixtures/postgres-init.sql` : table synthétique `accounts`.
 - `starter/database-role.sql` : rôle volontairement incomplet, sans expiration côté PostgreSQL.
+- `starter/revocation-statements.sql` : nettoyage incomplet qui échoue si des privilèges dépendent encore du rôle.
 - `solution/database-role.sql` : définition complète du rôle.
+- `solution/revocation-statements.sql` : supprime les privilèges et objets dépendants avant de supprimer le rôle.
 - `solution/dynamic-creds.json` : illustration expurgée, pas un identifiant réel.
 - `solution/dynamic-creds-summary.json` : exemple de métadonnées sûres.
 - `validation/verify.py` : validateur positif/négatif des livrables.
