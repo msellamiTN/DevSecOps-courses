@@ -16,7 +16,6 @@ The authoritative lab specifications and executable assets live in the repositor
 - [L01-02 — AppRole and Policies](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L01-02-vault-approle-policy)
 - [L01-03 — Application Integration](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L01-03-vault-app-integration)
 - [L01-04 — Dynamic Database Secrets with TTL](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L01-04-dynamic-secrets)
-  - [Guide en français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L01-04-dynamic-secrets/README-fr.md)
 
 ## Module 02 — BUILDING (CI passed; VM not run)
 
