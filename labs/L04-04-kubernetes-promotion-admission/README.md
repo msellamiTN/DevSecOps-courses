@@ -76,7 +76,7 @@ Reference: [Kubernetes Validating Admission Policy documentation](https://kubern
 
 ## 9. VALIDATE — GitHub-hosted VM evidence
 
-The dedicated Kind workflow provisions a disposable Kubernetes 1.30 cluster and executes the actual API requests. Latest successful execution: [Run #47828241641](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828241641).
+The dedicated Kind workflow provisions a disposable Kubernetes 1.30 cluster and executes the actual API requests. Latest successful execution: [Run #47828759683](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759683).
 
 Observed acceptance:
 - CEL type checking completed with no expression warnings for both policies.
