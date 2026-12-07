@@ -555,7 +555,10 @@ jobs:
           set -Eeuo pipefail
           # The signing and attestation steps execute in this reusable workflow file,
           # even when a caller workflow invokes academy-quality.yml via workflow_call.
+          # The builder is this reusable workflow; SLSA externalParameters record the top-level caller.
           workflow_path=".github/workflows/academy-quality.yml"
+          caller_workflow_ref="${GITHUB_WORKFLOW_REF#${GITHUB_REPOSITORY}/}"
+          caller_workflow_path="${caller_workflow_ref%@*}"
           signer_workflow="$GITHUB_REPOSITORY/$workflow_path"
           gh attestation verify reports/securebank-image.tar \
             --repo "$GITHUB_REPOSITORY" \
@@ -570,6 +573,7 @@ jobs:
             --revision "$GITHUB_SHA" \
             --ref "$GITHUB_REF" \
             --workflow-path "$workflow_path" \
+            --caller-workflow-path "$caller_workflow_path" \
             --server-url "$GITHUB_SERVER_URL" \
             --output reports/provenance-evidence.json
 

@@ -81,6 +81,39 @@ class AttestationEvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "matched=0"):
             extract(self.report, self.artifact, self.repository, self.revision, self.ref, self.workflow)
 
+    def test_accepts_reusable_workflow_invoked_by_integrated_capstone(self):
+        statement = self.report[0]["verificationResult"]["statement"]
+        statement["predicate"]["buildDefinition"]["externalParameters"]["workflow"]["path"] = (
+            ".github/workflows/securebank-integrated-capstone.yml"
+        )
+        evidence = extract(
+            self.report,
+            self.artifact,
+            self.repository,
+            self.revision,
+            self.ref,
+            self.workflow,
+            caller_workflow_path=".github/workflows/securebank-integrated-capstone.yml",
+        )
+        self.assertTrue(evidence["verified"])
+        self.assertEqual(evidence["caller_workflow_path"], ".github/workflows/securebank-integrated-capstone.yml")
+
+    def test_rejects_unapproved_reusable_caller_workflow(self):
+        statement = self.report[0]["verificationResult"]["statement"]
+        statement["predicate"]["buildDefinition"]["externalParameters"]["workflow"]["path"] = (
+            ".github/workflows/untrusted-caller.yml"
+        )
+        with self.assertRaisesRegex(ValueError, "matched=0"):
+            extract(
+                self.report,
+                self.artifact,
+                self.repository,
+                self.revision,
+                self.ref,
+                self.workflow,
+                caller_workflow_path=".github/workflows/securebank-integrated-capstone.yml",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
