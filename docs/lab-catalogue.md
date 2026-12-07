@@ -10,7 +10,7 @@ The authoritative lab specifications and executable assets live in the repositor
 - [L01-02 — AppRole and Policies](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L01-02-vault-approle-policy)
 - [L01-03 — Application Integration](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L01-03-vault-app-integration)
 
-## Module 02 — VALIDATED (CI Linux reference profile)
+## Module 02 — CI VERIFIED; VM VALIDATION NOT RUN (overall BUILDING)
 
 - [Module 02 specification](module-02-container-iac-security.md)
 - [L02-01 — Container Scanning](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L02-01-container-scanning)
@@ -18,7 +18,7 @@ The authoritative lab specifications and executable assets live in the repositor
 - [L02-03 — IaC Security](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L02-03-iac-security)
 - [Instructor guide](https://github.com/msellamiTN/DevSecOps-courses/blob/main/instructor/module-02-facilitator-guide.md)
 
-## Module 03 — VALIDATED (CI Linux reference profile; not READY)
+## Module 03 — CI VERIFIED; VM VALIDATION NOT RUN (overall BUILDING)
 
 - [Module 03 specification](module-03-application-security.md)
 - [L03-01 — SAST with Semgrep](https://github.com/msellamiTN/DevSecOps-courses/tree/module-03-application-security/labs/L03-01-sast-semgrep)
