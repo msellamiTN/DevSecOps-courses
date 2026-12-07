@@ -77,6 +77,7 @@ nav:
       - L00-01 Workstation Readiness: https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L00-01-workstation-readiness
       - L00-02 Threat Modeling: https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L00-02-threat-modeling
       - L03-03 DAST: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L03-03-dast-zap
+      - L04-04 Kubernetes Promotion Admission: https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-04-kubernetes-promotion-admission
       - L05-01 Secure Pipeline: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L05-01-secure-pipeline
       - L05-02 SecureBank Capstone: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L05-02-securebank-capstone
   - Learner:
