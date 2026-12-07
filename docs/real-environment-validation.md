@@ -123,6 +123,7 @@ Track GitHub-hosted results independently from the clean workstation matrix. The
 |---|---|---|---|---|
 | 00 | L00-01 | PASS — ubuntu-24.04 | NOT RUN | Docker runtime + Break/Fix |
 | 00 | L00-02 | PASS — ubuntu-24.04 | NOT RUN | STRIDE model and negative fixture |
+| 00 | L00-04 | PASS — ubuntu-24.04 | NOT RUN | Non-root container, health endpoint, HEALTHCHECK, runtime restrictions and cleanup |
 | 01 | L01-01 | PASS — ubuntu-24.04 | NOT RUN | Vault Compose deployment |
 | 01 | L01-02 | PASS — ubuntu-24.04 | NOT RUN | AppRole and policy integration |
 | 01 | L01-03 | PASS — ubuntu-24.04 | NOT RUN | Application secret retrieval |
