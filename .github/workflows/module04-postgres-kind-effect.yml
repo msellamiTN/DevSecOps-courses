@@ -66,17 +66,34 @@ jobs:
           kubectl apply -f k8s/module-04/deployment-fencing-admission.yaml
           kubectl wait --for=condition=Established --timeout=90s crd/promotionrequests.supplychain.data2ai.io
           for policy in data2ai-promotion-deployment-fence data2ai-deny-deployment-scale; do
-            kubectl get validatingadmissionpolicy "$policy" -o json > "evidence/$policy.json"
-            python - "$policy" <<'PY'
+            checked=0
+            for attempt in $(seq 1 30); do
+              kubectl get validatingadmissionpolicy "$policy" -o json > "evidence/$policy.json"
+              set +e
+              python - "$policy" <<'PY'
           import json
           import sys
           from pathlib import Path
           policy = json.loads(Path(f"evidence/{sys.argv[1]}.json").read_text())
           checking = policy.get("status", {}).get("typeChecking")
-          if checking is None or checking.get("expressionWarnings"):
-              raise SystemExit(f"CEL policy is not type-safe: {sys.argv[1]}: {checking}")
+          if checking is None:
+              raise SystemExit(1)
+          warnings = checking.get("expressionWarnings", [])
+          if warnings:
+              print(json.dumps(warnings, indent=2), file=sys.stderr)
+              raise SystemExit(2)
           print(f"PASS: {sys.argv[1]} CEL type checking")
           PY
+              rc=$?
+              set -e
+              if [[ "$rc" -eq 0 ]]; then checked=1; break; fi
+              if [[ "$rc" -ne 1 ]]; then exit "$rc"; fi
+              sleep 1
+            done
+            if [[ "$checked" -ne 1 ]]; then
+              echo "FAIL: CEL type checking did not complete for $policy" >&2
+              exit 1
+            fi
           done
           kubectl get namespace supply-chain-system -o yaml > evidence/namespace.yaml
           kubectl get validatingadmissionpolicybinding -o yaml > evidence/admission-bindings.yaml
@@ -125,15 +142,14 @@ jobs:
           test "$(kubectl auth can-i create deployments -n supply-chain-system)" = "yes"
           python scripts/module-04/validate_postgres_kubernetes_effect.py | tee evidence/effect-integration.log
           test -s evidence/postgres-kind-effect-report.json
-          cp evidence/postgres-kind-effect-report.json evidence/
 
       - name: Cleanup real Kubernetes effect
         if: always()
         shell: bash
         run: |
           set -Eeuo pipefail
-          kubectl --kubeconfig <(kubectl config view --raw) delete deployment securebank-postgres-effect-probe -n supply-chain-system --ignore-not-found=true --wait=true || true
-          if kubectl --kubeconfig <(kubectl config view --raw) get deployment securebank-postgres-effect-probe -n supply-chain-system >/dev/null 2>&1; then
+          kubectl --kubeconfig /tmp/kind-admin-config.json delete deployment securebank-postgres-effect-probe -n supply-chain-system --ignore-not-found=true --wait=true || true
+          if kubectl --kubeconfig /tmp/kind-admin-config.json get deployment securebank-postgres-effect-probe -n supply-chain-system >/dev/null 2>&1; then
             echo "FAIL: integration Deployment remains after cleanup" >&2
             exit 1
           fi
