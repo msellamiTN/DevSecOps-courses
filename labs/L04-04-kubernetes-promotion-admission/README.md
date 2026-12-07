@@ -74,7 +74,7 @@ The controller has read-only Deployment permissions. The receiver can get/create
 
 ## 9. VALIDATE — GitHub-hosted VM evidence
 
-The dedicated Kind workflow provisions a disposable Kubernetes 1.30 cluster and executes the actual API requests. Latest successful execution: [Run #47827375757](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47827375757).
+The dedicated Kind workflow provisions a disposable Kubernetes 1.30 cluster and executes the actual API requests. Latest successful execution: [Run #47827900171](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47827900171).
 
 Observed acceptance:
 - CEL type checking completed with no expression warnings for both policies.
