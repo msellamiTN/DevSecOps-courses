@@ -142,8 +142,8 @@ jobs:
           if grep -Eqi 'client_token|secret_id|password=[^[]' ../../evidence/app-runtime.txt; then
             echo "FAIL: credential material leaked into app output" >&2; exit 1
           fi
-          docker image inspect "$(docker compose --profile application images -q app)" --format 'user={{.Config.User}}' | tee ../../evidence/app-image-user.txt
-          grep -q 'user=10001:10001' ../../evidence/app-image-user.txt
+          docker compose --profile application run --rm --entrypoint id app | tee ../../evidence/app-image-user.txt
+          grep -q 'uid=10001(10001) gid=10001(10001)' ../../evidence/app-image-user.txt
           echo "RESULT: L01-03 invalid credential rejected, valid runtime retrieval and redaction PASS"
       - name: Record and upload evidence
         if: always()
