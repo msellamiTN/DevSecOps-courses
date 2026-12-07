@@ -105,6 +105,15 @@ Authenticate a non-root application container, retrieve a KV v2 secret at runtim
 
 [Open L01-03](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L01-03-vault-app-integration)
 
+### L01-04 — Dynamic Database Secrets with TTL
+
+Configure Vault's Database Secrets engine against PostgreSQL on a private Docker network. Issue a unique database login, verify PostgreSQL-side `VALID UNTIL`, prove SELECT-only access, revoke the lease and verify that the role is removed.
+
+- [English learner guide](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L01-04-dynamic-secrets/README.md)
+- [Guide en français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L01-04-dynamic-secrets/README-fr.md)
+
+The raw Vault response is a credential and must remain local, ignored by Git and excluded from CI artifacts. Only sanitized lease metadata and revocation evidence are retained.
+
 ## 9. Shared executable environment
 
 The shared Compose environment and scripts are in [`labs/module-01-vault/`](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/module-01-vault).
