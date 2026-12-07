@@ -12,6 +12,11 @@ import json
 import os
 from pathlib import Path
 from typing import Any
+import sys
+
+# Executing this file directly places scripts/module-04 on sys.path; add the
+# repository root so the shared scripts namespace resolves consistently.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import psycopg
 from kubernetes import client, config
