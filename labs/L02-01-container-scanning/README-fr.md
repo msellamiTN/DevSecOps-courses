@@ -1,84 +1,250 @@
-# L02 01 CONTAINER SCANNING — Scanner et trier les risques d'une image conteneur
+# L02-01 — Scanner et trier les risques d'une image conteneur
 
 > 🌐 Langue : **Français** · [Read the English version](README.md)
 
-| Fiche | |
-|---|---|
-| Durée indicative | 120 min |
-| Difficulté | ★★☆ |
-| Prérequis | L00-01 ; Docker ; Git ; Python 3 ; accès DB Trivy |
-| Outils et versions | Trivy 0.76.0 ; Docker ; Python |
-| Point de reprise | L00-01 |
-| Services à démarrer | Docker Engine |
-| Corrigé | Document formateur séparé — ne pas consulter avant remise |
+> **Statut :** BUILDING (CI réussie ; validation VM à compléter) · **Niveau :** Praticien · **Durée cible :** 120 minutes
 
-## Objectifs
+## 1. Scénario métier
 
-Un rapport scanner n'est pas une décision de release. Les findings doivent être contextualisés.
+SecureBank doit examiner l'image de son API de transactions avant sa promotion. Un rapport de scanner ne constitue pas à lui seul une décision de release : l'équipe a besoin de preuves lisibles par machine et d'un triage raisonné qui sépare les signaux du scanner des décisions de risque.
 
-## Contexte
+> 🚀 **Projet de release — Phase 2/5 — Build et durcissement.** La première image candidate existe ; avant sa promotion, il faut inventorier ce qu'elle contient réellement. **Entrée :** une image conteneur. **Livrables :** rapports Trivy JSON et `triage-summary.md`, ainsi que l'installation Trivy réutilisée dans les ateliers suivants. Consultez le [scénario complet du projet](../../docs/scenario-based-labs.md).
 
-Phase 2 — Construction et durcissement. Scanner image, filesystem et secrets synthétiques ; exporter JSON ; consigner DB/digest ; trier sévérité, fix et exposition.
+## 2. Mission
 
-## Étapes
+Utiliser Trivy sur une image locale et des fixtures de dépôt synthétiques, produire des preuves lisibles par machine et documenter la sévérité, la disponibilité d'un correctif, l'applicabilité et l'exposition à l'exécution.
 
-1. Vérifier `trivy --version` (0.76.0) et l'état de la base.
-2. Construire l'image de formation depuis L02-02 et relever son digest.
-3. `trivy image --format json --output labs/L02-01-container-scanning/practice/image-vulnerabilities.json IMAGE`.
-4. `trivy fs --format json --output labs/L02-01-container-scanning/practice/filesystem.json .`.
-5. Scanner les seules fixtures : `trivy fs --scanners secret --format json --output labs/L02-01-container-scanning/practice/secret-fixture.json labs/L02-01-container-scanning/fixtures`.
-6. Rédiger `practice/triage-summary.md` et lancer le grader.
+> 📦 **Livrables attendus :**
+> - `practice/image-vulnerabilities.json`, `practice/filesystem.json`, `practice/secret-fixture.json` — preuves de scan ;
+> - `practice/triage-summary.md` — votre analyse ;
+> - `practice/validation-evidence.txt` — sortie du correcteur.
 
-## Critères de réussite
+> 🔗 **Dépendance :** L00-01 (Docker). **Suite :** l'image scannée ici sera durcie dans L02-02 et fera l'objet d'un SBOM dans L04-01.
 
-- [ ] Version/DB 
-- [ ] digest 
-- [ ] trois scans 
-- [ ] JSON valides 
-- [ ] triage argumenté 
-- [ ] aucun secret réel.
+## 3. Objectifs pédagogiques
 
-## Erreurs fréquentes : pistes
+- Exécuter des scans d'image, de système de fichiers et de secrets.
+- Enregistrer la version Trivy, les métadonnées de la base, l'heure du scan et le digest de l'image.
+- Exporter et inspecter les rapports JSON.
+- Évaluer la sévérité, la disponibilité d'un correctif, l'applicabilité et l'exposition à l'exécution.
+- Configurer un gate sans masquer les résultats.
 
-- DB indisponible : BLOCKED.
-- Image absente : vérifier docker images.
-- JSON absent : chemin/droits.
-- CVE variables : noter DB/date..
+## 4. Architecture et frontières de confiance
 
-## Challenge
+```mermaid
+flowchart TD
+  Source[Code source et fixtures] --> FS[Scan du système de fichiers]
+  Source --> Secret[Scan de secrets]
+  Dockerfile[Dockerfile] --> Build[Build local]
+  Build --> Image[Image locale]
+  Image --> Scan[Scan de l'image]
+  FS --> Evidence[Preuves JSON]
+  Secret --> Evidence
+  Scan --> Evidence
+  Evidence --> Triage[Triage humain et gate]
+```
 
-Créer un gate bloquant un finding critique applicable avec exception étroite et expirante.
+Le scanner est un outil de reporting, pas un point d'application des politiques. Le triage et le gate constituent la frontière de décision où les résultats deviennent des décisions de sécurité.
 
-## Questions
+## 5. Prérequis
 
-1. Pourquoi CRITICAL n'implique-t-il pas exploitabilité ?
-2. Pourquoi digest ?
-3. Limites du scan filesystem ?
+- Docker Engine (voir L00-01, Tâche 0, s'il est absent), Git et Python 3.
+- **Trivy v0.76.0**, version épinglée pour ce cours. Sous Linux/macOS, installez depuis le canal officiel :
 
-## Aller plus loin (optionnel)
+  ```bash
+  curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh \
+    | sudo sh -s -- -b /usr/local/bin v0.76.0
+  trivy --version   # sortie attendue : "Version: 0.76.0"
+  ```
 
-Comparer Trivy et pip-audit.
+  **Explication :**
+  - `curl -sfL` télécharge le script d'installation en mode silencieux, échoue sur une erreur HTTP et suit les redirections.
+  - Le tube transmet le script à `sudo sh`.
+  - `-b /usr/local/bin` définit le répertoire d'installation.
+  - `v0.76.0` épingle la version attendue pour rendre l'environnement reproductible.
+  - `trivy --version` vérifie la version effectivement installée.
 
-## Validation et preuves
+- Le premier téléchargement de la base nécessite un accès réseau approuvé au registre ou un cache approuvé préchargé. Enregistrez les versions exactes ; ne déduisez jamais une version certifiée d'une installation via un gestionnaire de paquets non épinglé.
+
+??? tip "💡 Astuce — Windows/WSL2"
+    Dans WSL2, le même script `install.sh` fonctionne si `sudo` est disponible. Préférez installer Trivy dans WSL2 plutôt que d'utiliser le binaire Windows afin que les chemins et le socket Docker local se comportent comme dans le laboratoire Linux.
+
+## 6. Environnement de départ
+
+- `labs/L02-01-container-scanning/fixtures/secret-fixture.conf` — fausse credential synthétique pour le scan de secrets (jamais un vrai secret).
+- `labs/L02-01-container-scanning/fixtures/trivy-secret.yaml` — configuration du scanner pour la fixture.
+- `labs/L02-02-container-hardening/starter/Dockerfile` — image à tester, construite localement à la Tâche 1.
+- `practice/` — votre répertoire de travail.
+- `validation/verify.py` — correcteur local.
+
+## 7. LEARN — Comprendre le contexte
+
+Trivy peut inspecter les paquets d'une image, les dépendances d'un système de fichiers, les secrets et la configuration. Ces scanners n'ont pas la même couverture. Un scan réussi prouve uniquement que l'analyse s'est terminée. Les résultats de vulnérabilités dépendent de l'instantané de la base : ne promettez pas un nombre fixe de CVE.
+
+## 8. BUILD — Travaux étape par étape
+
+### Tâche 1 — Initialiser `practice/` et scanner l'image de formation et le système de fichiers
+
+- **Répertoire de travail :** racine du dépôt.
+- **Fichiers cibles :** `labs/L02-01-container-scanning/practice/image-vulnerabilities.json` et `practice/filesystem.json` (à créer).
+
+1. **Créer votre branche et les répertoires.**
+
+   ```bash
+   git checkout -b practice/L02-01
+   mkdir -p labs/L02-01-container-scanning/practice
+   ```
+
+   La branche isole vos modifications ; `mkdir -p` prépare le répertoire de preuves.
+
+2. **Construire l'image de départ et lancer les scans Trivy image et filesystem.**
+
+   ```bash
+   trivy --version
+   trivy image --download-db-only
+   docker build -t securebank-api:training -f labs/L02-02-container-hardening/starter/Dockerfile labs/L02-02-container-hardening/starter
+   trivy image --scanners vuln --format json --output labs/L02-01-container-scanning/practice/image-vulnerabilities.json securebank-api:training
+   trivy fs --scanners vuln,secret,misconfig --format json --output labs/L02-01-container-scanning/practice/filesystem.json .
+   ```
+
+   **Explication commande par commande :**
+   - `trivy --version` consigne la version réellement exécutée.
+   - `trivy image --download-db-only` télécharge/actualise la base de vulnérabilités sans lancer encore de scan.
+   - `docker build -t ... -f ... contexte` construit localement l'image SecureBank avec le Dockerfile indiqué ; `-t` lui attribue le tag `securebank-api:training`.
+   - `trivy image --scanners vuln` analyse les vulnérabilités de l'image ; `--format json` choisit le format machine-readable et `--output` fixe le fichier de preuve.
+   - `trivy fs --scanners vuln,secret,misconfig` analyse le répertoire courant pour les vulnérabilités, secrets et mauvaises configurations.
+
+3. **Scanner également la fixture de secret synthétique.**
+
+   ```bash
+   trivy fs --secret-config labs/L02-01-container-scanning/fixtures/trivy-secret.yaml \
+     --scanners secret --format json \
+     --output labs/L02-01-container-scanning/practice/secret-fixture.json \
+     labs/L02-01-container-scanning/fixtures/secret-fixture.conf
+   ```
+
+   **Explication :** `--secret-config` charge les règles dédiées ; `--scanners secret` limite ce passage à la détection de secrets ; `--output` enregistre le résultat JSON ; le dernier argument cible uniquement le fichier de fixture synthétique.
+
+### Tâche 2 — Documenter le triage dans `practice/triage-summary.md`
+
+- **Fichier cible :** `labs/L02-01-container-scanning/practice/triage-summary.md` (à créer).
+- **Objectif :** enregistrer le digest de l'image, la version Trivy et les métadonnées de la base, les principaux résultats par sévérité/paquet, la disponibilité d'un correctif et confirmer qu'aucune valeur brute de secret n'est copiée.
+
+Votre analyse doit distinguer un signal technique du scanner d'une décision de risque. Pour chaque résultat important, documentez l'applicabilité, l'exposition réelle, le correctif éventuel et la justification de la décision.
+
+??? tip "💡 Astuce — inspecter rapidement les résultats JSON avec Python"
+    Utilisez `python3 -c "import json, pathlib; d=json.loads(pathlib.Path('labs/L02-01-container-scanning/practice/image-vulnerabilities.json').read_text()); print(sorted(d))"` pour inspecter les clés du rapport avant de rédiger votre synthèse.
+
+## 9. VALIDATE — Auto-évaluation automatisée
+
+**Questions de compréhension — répondez avant la correction :**
+
+1. Pourquoi faut-il enregistrer les métadonnées/la date de la base Trivy et pas uniquement le résultat du scan ?
+2. Un scan retourne le code 0 et zéro résultat : quelle autre explication est possible que « aucune vulnérabilité » ?
 
 Depuis la racine du dépôt :
 
 ```bash
-python3 labs/L02-01-container-scanning/validation/verify.py --target practice
+python3 labs/L02-01-container-scanning/validation/verify.py --target practice \
+  | tee labs/L02-01-container-scanning/practice/validation-evidence.txt
 ```
 
-Consignez commandes, versions, résultats positifs/négatifs et hashes des preuves assainies. Une CI verte ne prouve pas à elle seule la validation de tous les postes.
+Sortie attendue :
 
-- Ubuntu 26.04 sur VM persistante : exécution des 17 ateliers rapportée le 07/12/2026 ; ce n'est pas un snapshot propre.
-- Ubuntu 24.04 propre : ne pas déclarer PASS sans preuve dédiée.
-- Windows 11 + WSL2 + Docker Desktop : ne pas déclarer PASS sans preuve dédiée.
+```text
+[PASS] Task 1 — image-vulnerabilities.json is valid Trivy JSON
+[PASS] Task 1 — filesystem.json is valid Trivy JSON
+[PASS] Task 2 — triage-summary.md documents findings without raw secret values
+LAB SCORE: 3/3 PASS
+```
 
-Conserver le statut **BUILDING** jusqu'à satisfaction des profils requis et archivage des preuves.
+## 10. BREAK — Panne contrôlée
 
-## Nettoyage
+Scannez la fixture contenant un faux token synthétique. Ce n'est pas un identifiant valide, mais le scanner doit tout de même le détecter :
 
-Supprimer images de test ; garder rapports assainis.
+```bash
+trivy fs --secret-config labs/L02-01-container-scanning/fixtures/trivy-secret.yaml \
+  --scanners secret --format table labs/L02-01-container-scanning/fixtures/secret-fixture.conf
+```
 
-## Définition de terminé
+**Résultat attendu :** un résultat de type `secret` qui nomme le fichier fixture. Capturez le résultat sans recopier sa valeur dans les preuves.
 
-Critères cochés, cas négatifs compris, correction retestée, preuves assainies et ressources temporaires supprimées.
+Deuxième panne contrôlée possible : indiquez à `--format json` un chemin de sortie inexistant et notez la différence entre une *erreur du scanner* et un *scan propre*. Une erreur d'exécution ne doit jamais être interprétée comme l'absence de vulnérabilité.
+
+## 11. FIX — Diagnostic et remédiation
+
+**SYMPTÔME → PREUVE → DIAGNOSTIC → CAUSE RACINE → CORRECTION → VALIDATION → PRÉVENTION**
+
+Retirez le secret synthétique (ou scannez une copie propre), puis relancez le scan : le résultat doit disparaître.
+
+```bash
+cp labs/L02-01-container-scanning/fixtures/secret-fixture.conf /tmp/clean.conf
+sed -i 's/=.*/=<removed>/' /tmp/clean.conf
+trivy fs --secret-config labs/L02-01-container-scanning/fixtures/trivy-secret.yaml \
+  --scanners secret --format table /tmp/clean.conf   # résultat attendu : aucun secret détecté
+```
+
+**Explication :** `cp` crée une copie temporaire ; `sed -i` remplace la valeur de la ligne dans cette copie ; Trivy rescane le fichier nettoyé. Le fichier de fixture original reste intact.
+
+Si un véritable identifiant est découvert, révoquez-le ou faites-le tourner en premier : supprimer une ligne ne suffit pas. Conservez les résultats sans rapport et évitez les exclusions trop larges.
+
+## 12. EXPLAIN — Raisonnement d'ingénierie
+
+Expliquez pourquoi le code de sortie du scanner ne constitue pas une évaluation complète du risque, pourquoi les résultats CVE évoluent avec le temps, comment l'accessibilité et l'exposition influencent le triage et pourquoi les rapports doivent être publiés même lorsqu'un gate échoue.
+
+## 13. CHALLENGE — Ingénierie autonome
+
+Scannez une deuxième image locale choisie par le formateur. Remettez un tableau de triage contenant le digest de l'artefact, les métadonnées de la base, la sévérité, le paquet, le correctif, l'applicabilité, l'impact métier et la remédiation.
+
+Si aucun résultat n'est retourné, expliquez la couverture et les preuves disponibles ; n'inventez pas un nombre minimal de vulnérabilités.
+
+## 14. SOLUTION — Implémentation de référence
+
+Le matériel de référence du formateur est séparé. Terminez d'abord le challenge.
+
+## 15. CLEANUP — Nettoyage
+
+```bash
+docker image rm securebank-api:training
+rm -rf reports /tmp/clean.conf
+```
+
+**Explication :** la première commande supprime l'image locale de formation ; la seconde retire les rapports temporaires et le fichier de test. Ne supprimez pas les preuves assainies qui doivent être remises.
+
+## 16. Liste de contrôle des preuves
+
+- [ ] Scans image et filesystem terminés.
+- [ ] Rapports JSON analysables.
+- [ ] Version outil, métadonnées DB, horodatage du scan et digest image enregistrés.
+- [ ] Résultats regroupés par sévérité et paquet.
+- [ ] Applicabilité et disponibilité des correctifs examinées.
+- [ ] Une erreur du scanner n'est pas présentée comme un scan propre.
+
+## 17. Dépannage
+
+| Symptôme | Preuve | Cause probable | Réponse |
+|---|---|---|---|
+| Téléchargement DB échoué | Erreur réseau/registre | Egress ou proxy | Utiliser un cache préchargé approuvé et consigner sa provenance |
+| Aucun résultat | Tableaux de résultats vides | Cible propre ou lacune de couverture | Inspecter l'inventaire des paquets et les journaux du scanner |
+| Scan lent | Téléchargement DB/analyse des couches | Cache froid ou image volumineuse | Précharger une base approuvée et réduire la taille de l'image |
+| Code non nul | Sortie du scanner | Échec de politique ou d'exécution | Inspecter le rapport et distinguer erreur du scanner et échec du gate |
+
+## 18. Validation sur VM réelle — GitHub-hosted et profils de postes propres
+
+**G2 — Environnement hébergé GitHub :** utilisez le workflow Academy Quality ou le workflow d'intégration du module pertinent, référencé depuis `docs/lab-catalogue.md`. Enregistrez l'exécution exacte, le SHA du commit, l'image du runner, les versions des outils, les exécutions positives/négatives, l'état opérationnel et les preuves de nettoyage. Ce résultat constitue uniquement une preuve d'exécution GitHub-hosted.
+
+**G3 — Matrice de postes propres : NON EXÉCUTÉE.** Exécutez le parcours apprenant complet depuis un snapshot Ubuntu 24.04 propre et un snapshot Windows 11 + WSL2 + Docker Desktop propre. Restaurez la base entre les profils. Lancez les services et commandes réels de l'atelier, exécutez la panne contrôlée et la récupération, vérifiez le réseau hôte/conteneur et les permissions, puis confirmez que tous les conteneurs, volumes, processus, identifiants et ressources cloud créés par l'atelier ont été supprimés.
+
+Collectez le système/build, l'architecture, l'identifiant du snapshot, le commit exact, les versions des outils, les résultats des commandes et les preuves SHA-256 avec les utilitaires L00-01 lorsque cela s'applique.
+
+Un runner GitHub-hosted ne remplace aucun des deux snapshots propres. Documentez toute limitation spécifique à une plateforme sans la généraliser ; ne déclarez pas la validation multiplateforme PASS sans preuve ou exception approuvée. Tant que les deux profils et le nettoyage opérationnel ne sont pas validés, conservez le statut **BUILDING**.
+
+### Exécution enregistrée — 07/12/2026 (profil VM de laboratoire)
+
+**WS-LINUX-2604 (VM OVH `devsecops`, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB) : PASS — correcteur 3/3 PASS sur le commit `9320386`.** Le parcours apprenant complet a été exécuté : installation/configuration, build, exécution, tests, correcteur et récupération après panne contrôlée lorsque définie. Les preuves de commandes et sorties sont disponibles dans `~/evidence/L02-01/run-log.txt` sur l'hôte de laboratoire. Attention : il s'agit d'une VM persistante, pas d'un snapshot propre restauré. Cette exécution valide la répétition mécanique du profil Linux, mais pas le critère strict du snapshot propre.
+
+**WS-WIN11-WSL2 : NON EXÉCUTÉ.** L'atelier reste **BUILDING** jusqu'à l'exécution du profil Windows 11 + WSL2 + Docker Desktop.
+
+## Définition de terminé (Definition of Done)
+
+L'apprenant produit des preuves de scan reproductibles, un triage argumenté, réussit le scénario BREAK/FIX du secret synthétique et vérifie le nettoyage.
