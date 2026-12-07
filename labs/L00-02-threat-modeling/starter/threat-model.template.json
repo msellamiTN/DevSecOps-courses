@@ -1,0 +1,48 @@
+{
+  "system_name": "",
+  "scope": "",
+  "assets": [
+    {
+      "id": "A1",
+      "name": "",
+      "classification": "Public|Internal|Confidential|Restricted"
+    }
+  ],
+  "trust_boundaries": [
+    {
+      "id": "TB1",
+      "description": "",
+      "crossing": ""
+    }
+  ],
+  "data_flows": [
+    {
+      "source": "A1",
+      "destination": "A1",
+      "data": "",
+      "protocol": ""
+    }
+  ],
+  "threats": [
+    {
+      "id": "T1",
+      "stride": "Spoofing|Tampering|Repudiation|Information Disclosure|Denial of Service|Elevation of Privilege",
+      "scenario": "",
+      "asset_refs": [
+        "A1"
+      ],
+      "boundary_refs": [
+        "TB1"
+      ],
+      "impact": 1,
+      "likelihood": 1,
+      "risk_score": 1,
+      "risk_rating": "Low",
+      "mitigations": [
+        ""
+      ],
+      "owner": "",
+      "residual_risk": ""
+    }
+  ]
+}
