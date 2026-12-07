@@ -1,53 +1,53 @@
-# L00-02-threat-modeling
+# L00 02 THREAT MODELING — Modéliser les menaces du cycle de livraison SecureBank
 
 | Fiche | |
 |---|---|
 | Durée indicative | 60–90 min |
-| Difficulté | ★☆☆ Fondations |
-| Prérequis | L00-01 ; notions GitHub Actions ; Python 3.12 |
-| Outils et versions | Python 3.12 ; JSON ; STRIDE |
+| Difficulté | ★☆☆ |
+| Prérequis | L00-01 ; GitHub Actions ; Python 3.12 |
+| Outils et versions | JSON ; STRIDE ; Python |
 | Point de reprise | L00-01 |
 | Services à démarrer | aucun |
-| Corrigé | Document formateur séparé — ne pas consulter avant la remise |
+| Corrigé | Document formateur séparé — ne pas consulter avant remise |
 
 ## Objectifs
 
-SecureBank livre une API de transactions via dépôt, CI, registre, signature et Kubernetes. Avant de construire les défenses, l'équipe doit identifier les actifs et frontières de confiance.
+SecureBank livre une API via dépôt, CI, registre, signature et Kubernetes. Les actifs et frontières de confiance doivent être identifiés avant les contrôles.
 
 ## Contexte
 
-Phase 0 — Fondations. Identifier actifs/flux/frontières ; appliquer STRIDE ; calculer le risque impact × vraisemblance ; relier menaces, contrôles, propriétaires et risques résiduels.
+Phase 0 — Fondations. Créer un modèle STRIDE, évaluer les risques, associer mesures et responsables, produire ADR-001.
 
 ## Étapes
 
 1. Copier `starter/threat-model.template.json` vers `practice/threat-model.json`.
-2. Définir le système, le périmètre, au moins deux actifs classifiés et deux frontières de confiance.
-3. Décrire les flux Pull Request → CI → registre → signature/provenance → promotion → Kubernetes → API/données.
-4. Associer les scénarios aux six catégories STRIDE. Noter impact et vraisemblance de 1 à 5 ; score = produit. Seuils : faible 1–4, moyen 5–9, élevé 10–16, critique 17–25.
-5. Associer chaque menace à une mesure, un responsable et un risque résiduel.
-6. Rédiger `practice/ADR-001.md` (contexte, décision, conséquences), notamment sur la récupération runtime des secrets depuis Vault.
+2. Définir système, périmètre, au moins deux actifs classifiés et deux frontières de confiance.
+3. Cartographier PR → CI → registre → signature/provenance → promotion → Kubernetes → API/données.
+4. Décrire des scénarios Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service et Elevation of Privilege.
+5. Noter impact et vraisemblance de 1 à 5 ; score = produit (faible 1–4, moyen 5–9, élevé 10–16, critique 17–25).
+6. Associer contrôle, propriétaire et risque résiduel ; rédiger `practice/ADR-001.md`.
 7. Lancer `python3 labs/L00-02-threat-modeling/validation/verify.py --target practice`.
 
 ## Critères de réussite
 
 - [ ] JSON valide 
-- [ ] actifs et frontières identifiés 
-- [ ] menaces STRIDE traçables 
+- [ ] actifs/frontières 
+- [ ] menaces STRIDE 
 - [ ] scores cohérents 
-- [ ] mesures et responsables renseignés 
-- [ ] ADR-001 présent 
-- [ ] modèle incomplet rejeté.
+- [ ] mesures et responsables 
+- [ ] ADR-001 
+- [ ] cas incomplet rejeté.
 
 ## Erreurs fréquentes : pistes
 
 - JSON invalide : `python3 -m json.tool`.
-- Menace sans frontière : rattacher à un flux.
-- Score incohérent : valeurs entières 1–5.
-- Rejet du grader : lire le champ manquant et l'identifiant en doublon..
+- Menace sans frontière : relier au flux.
+- Score incorrect : valeurs 1–5.
+- Rejet : champs/IDs obligatoires..
 
 ## Challenge
 
-Ajoutez un scénario de compromission du workflow CI et montrez comment permissions, identité builder et provenance limitent l'impact.
+Ajouter un scénario de compromission CI et expliquer les limites des contrôles d'identité et de provenance.
 
 ## Questions
 
@@ -57,28 +57,28 @@ Ajoutez un scénario de compromission du workflow CI et montrez comment permissi
 
 ## Aller plus loin (optionnel)
 
-Construire une matrice menace/contrôle et repérer les dépendances communes.
+Créer une matrice menace/contrôle et repérer les dépendances communes.
 
 ## Validation et preuves
 
-Depuis la racine du dépôt, exécuter :
+Depuis la racine du dépôt :
 
 ```bash
-python3 labs/L00-0--threat-modeling/validation/verify.py --target practice
+python3 labs/L00-02-threat-modeling/validation/verify.py --target practice
 ```
 
-Consigner les commandes, versions, résultats positifs/négatifs et hashes des preuves assainies. Une CI verte ne prouve pas à elle seule la validation sur chaque poste cible.
+Consignez commandes, versions, résultats positifs/négatifs et hashes des preuves assainies. Une CI verte ne prouve pas à elle seule la validation de tous les postes.
 
-- **VM Linux Ubuntu 26.04 persistante :** exécution du parcours des 17 ateliers rapportée le 07/12/2026 ; ce n'est pas un snapshot propre.
-- **Ubuntu 24.04 propre :** ne pas déclarer PASS sans preuve dédiée.
-- **Windows 11 + WSL2 + Docker Desktop :** ne pas déclarer PASS sans preuve dédiée.
+- Ubuntu 26.04 sur VM persistante : exécution des 17 ateliers rapportée le 07/12/2026 ; ce n'est pas un snapshot propre.
+- Ubuntu 24.04 propre : ne pas déclarer PASS sans preuve dédiée.
+- Windows 11 + WSL2 + Docker Desktop : ne pas déclarer PASS sans preuve dédiée.
 
-Conserver le statut **BUILDING** jusqu'à satisfaction des profils exigés et archivage des preuves.
+Conserver le statut **BUILDING** jusqu'à satisfaction des profils requis et archivage des preuves.
 
 ## Nettoyage
 
-Aucun service ; utiliser exclusivement le scénario fictif SecureBank.
+Aucun service ; scénario fictif uniquement.
 
 ## Définition de terminé
 
-Critères cochés, cas négatifs compris, correction retestée, preuves assainies, ressources temporaires supprimées et résultats reproductibles.
+Critères cochés, cas négatifs compris, correction retestée, preuves assainies et ressources temporaires supprimées.
