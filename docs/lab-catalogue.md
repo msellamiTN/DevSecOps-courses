@@ -35,3 +35,9 @@ The authoritative lab specifications and executable assets live in the repositor
 - [L04-02 — Cosign signing and verification](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-02-cosign-signing)
 - [L04-03 — Provenance and attestations](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-03-provenance-attestations)
 - [Instructor guide](https://github.com/msellamiTN/DevSecOps-courses/blob/module-04-supply-chain-security/instructor/module-04-facilitator-guide.md)
+
+## Module 05 — BUILDING
+
+- [Module 05 specification](module-05-secure-cicd.md)
+- [L05-01 — Secure CI/CD Pipeline Baseline](../labs/L05-01-secure-pipeline/README.md)
+- [L05-02 — SecureBank End-to-End Delivery Capstone](../labs/L05-02-securebank-capstone/README.md)
