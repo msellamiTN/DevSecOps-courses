@@ -1,0 +1,166 @@
+name: L00-04 GitHub VM container runtime validation
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  container-runtime:
+    name: Non-root fil-rouge container on GitHub-hosted Ubuntu VM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Record runner and Docker runtime
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p evidence
+          {
+            echo "lab_id=L00-04"
+            echo "repository=$GITHUB_REPOSITORY"
+            echo "ref=$GITHUB_REF"
+            echo "commit=$GITHUB_SHA"
+            echo "run_id=$GITHUB_RUN_ID"
+            echo "run_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "runner_os=$RUNNER_OS"
+            echo "runner_arch=$RUNNER_ARCH"
+            echo "image_os=${ImageOS:-unknown}"
+            echo "image_version=${ImageVersion:-unknown}"
+            echo "captured_at_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "cpu_count=$(nproc)"
+            echo "memory_total=$(awk '/^MemTotal:/ {print $2 " kB"}' /proc/meminfo)"
+            echo "disk_space=$(df -h "$GITHUB_WORKSPACE" | tail -1)"
+            echo "git_version=$(git --version)"
+            echo "docker_client=$(docker --version)"
+            echo "docker_compose=$(docker compose version)"
+            echo "docker_server=$(docker info --format 'version={{.ServerVersion}};os={{.OperatingSystem}};arch={{.Architecture}};cpus={{.NCPU}};memory_bytes={{.MemTotal}}')"
+          } | tee evidence/manifest.txt
+
+      - name: Build the insecure starter and prove its root default
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          docker build --pull -t d2-app:starter \
+            -f labs/L00-04-container-fil-rouge/starter/Dockerfile \
+            labs/L00-04-container-fil-rouge/starter
+          docker run --rm --entrypoint id d2-app:starter | tee evidence/starter-root.txt
+          grep -Eq '^uid=0\(root\)' evidence/starter-root.txt
+          echo "PASS: starter image demonstrates the root-by-default failure mode"
+
+      - name: Build and run the hardened solution with runtime restrictions
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          docker build --pull -t d2-app:hardened \
+            -f labs/L00-04-container-fil-rouge/solution/Dockerfile \
+            labs/L00-04-container-fil-rouge/starter
+          configured_user="$(docker image inspect d2-app:hardened --format '{{.Config.User}}')"
+          test "$configured_user" = "10001"
+          echo "image_user=$configured_user" | tee evidence/image-user.txt
+
+          cleanup() { docker rm -f d2-app >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          docker run -d --name d2-app \
+            --read-only \
+            --tmpfs /tmp:rw,noexec,nosuid,size=16m \
+            --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            -p 127.0.0.1:18080:8080 \
+            d2-app:hardened
+
+          ready=0
+          for attempt in $(seq 1 30); do
+            status="$(docker inspect d2-app --format '{{.State.Health.Status}}' 2>/dev/null || true)"
+            if [[ "$status" == "healthy" ]]; then ready=1; break; fi
+            if [[ "$status" == "unhealthy" ]]; then
+              docker logs d2-app >&2
+              exit 1
+            fi
+            sleep 1
+          done
+          if [[ "$ready" -ne 1 ]]; then
+            docker inspect d2-app >&2
+            docker logs d2-app >&2
+            echo "FAIL: container did not become healthy" >&2
+            exit 1
+          fi
+
+          docker exec d2-app id | tee evidence/runtime-identity.txt
+          grep -Eq '^uid=10001\(app\)' evidence/runtime-identity.txt
+          curl --fail --silent --show-error http://127.0.0.1:18080/health | tee evidence/health-response.json
+          grep -Fq '{"status":"ok"}' evidence/health-response.json
+          docker inspect d2-app --format '{{.State.Health.Status}}' | tee evidence/health-status.txt
+          grep -qx 'healthy' evidence/health-status.txt
+          docker inspect d2-app --format 'readonly={{.HostConfig.ReadonlyRootfs}} cap_drop={{json .HostConfig.CapDrop}} security_opts={{json .HostConfig.SecurityOpt}}' | tee evidence/runtime-controls.txt
+          grep -q 'readonly=true' evidence/runtime-controls.txt
+          grep -q 'ALL' evidence/runtime-controls.txt
+          grep -q 'no-new-privileges:true' evidence/runtime-controls.txt
+          echo "PASS: non-root identity, /health, HEALTHCHECK and runtime restrictions verified"
+
+          docker rm -f d2-app | tee evidence/cleanup.txt
+          if docker inspect d2-app >/dev/null 2>&1; then
+            echo "FAIL: d2-app remains after cleanup" >&2
+            exit 1
+          fi
+          echo "PASS: container cleanup verified" | tee -a evidence/cleanup.txt
+          trap - EXIT
+
+      - name: Run positive and negative learner self-grader contracts
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          practice="labs/L00-04-container-fil-rouge/practice"
+          mkdir -p "$practice"
+          cp labs/L00-04-container-fil-rouge/solution/Dockerfile "$practice/Dockerfile"
+          {
+            cat evidence/runtime-identity.txt
+            cat evidence/health-response.json
+            cat evidence/health-status.txt
+            echo "docker rm -f d2-app"
+          } > "$practice/run-evidence.txt"
+          python3 labs/L00-04-container-fil-rouge/validation/verify.py --target practice \
+            | tee evidence/self-grader-positive.txt
+          grep -q 'LAB SCORE: 5/5 PASS' evidence/self-grader-positive.txt
+
+          set +e
+          python3 labs/L00-04-container-fil-rouge/validation/verify.py --target starter \
+            > evidence/self-grader-negative.txt 2>&1
+          negative_rc=$?
+          set -e
+          if [[ "$negative_rc" -eq 0 ]]; then
+            echo "FAIL: insecure starter unexpectedly passed the learner grader" >&2
+            exit 1
+          fi
+          grep -q 'LAB SCORE: 1/5 PASS' evidence/self-grader-negative.txt
+          echo "PASS: hardened practice accepted 5/5; insecure starter rejected 1/5"
+
+      - name: Verify cleanup and hash runtime evidence
+        if: always()
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          docker rm -f d2-app >/dev/null 2>&1 || true
+          if docker ps -aq --filter name='^/d2-app$' | grep -q .; then
+            echo "FAIL: lab container remains after cleanup" >&2
+            exit 1
+          fi
+          docker image rm d2-app:starter d2-app:hardened >/dev/null 2>&1 || true
+          find evidence -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > evidence/SHA256SUMS
+          sha256sum --check evidence/SHA256SUMS
+
+      - name: Upload sanitized runtime evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: data2ai-evidence-L00-04-ubuntu-24.04-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 14
