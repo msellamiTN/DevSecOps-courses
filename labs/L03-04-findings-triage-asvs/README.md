@@ -1,5 +1,7 @@
 # L03-04 — Findings Triage and OWASP ASVS Mapping
 
+> 🌐 Language: **English** · [Lire la version française](README-fr.md)
+
 > **Status:** BUILDING (grader verified locally; VM not run) · Practitioner · 2 hours
 
 ## 1. Business Scenario
