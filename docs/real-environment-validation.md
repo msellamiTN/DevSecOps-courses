@@ -1,93 +1,87 @@
-# Data2AI Academy — Real Environment and VM Validation Protocol
+# Data2AI Academy — GitHub-Hosted VM Validation Protocol
 
-**Applies to:** every module, every lab and the integrated capstone.
+**Applies to every module, lab and integrated capstone.** All practical execution uses disposable GitHub-hosted Actions VMs. No learner-owned VM or self-hosted runner is required.
 
-## 1. Validation gates
+## 1. Execution model
 
-| Gate | Environment | Evidence required |
+GitHub-hosted runners are real, ephemeral virtual machines provisioned for each Actions job. They are the course's default clean execution environment.
+
+| Gate | Environment | Meaning |
 |---|---|---|
-| G0 — Static | Repository checkout | Documentation, schemas and source checks |
-| G1 — CI | GitHub-hosted CI | Unit, integration, security and negative tests |
-| G2 — Clean VM | Disposable learner VM | Installation, networking, permissions and runtime behavior |
-| G3 — Operational | VM plus required services | End-to-end behavior, recovery and verified cleanup |
-| G4 — Cohort | Instructor and learner pilot | Reproducibility, timing, instructions and challenge quality |
+| G0 — Static | Repository checkout | Schemas, formatting, source and documentation |
+| G1 — Automated | GitHub-hosted runner | Unit tests, deterministic fixtures and security checks |
+| G2 — Runtime VM | GitHub-hosted Linux/Windows VM | Real installation, process, container, API and OS behavior |
+| G3 — Operational | GitHub-hosted VM plus ephemeral services | End-to-end behavior, Break/Fix, recovery and cleanup |
+| G4 — Cohort | Instructor/learner pilot | Pedagogy, timing and learner reproducibility; separate release gate |
 
-A pass at one gate never implies a pass at another. VALIDATED requires G0–G3 for the declared platform. READY additionally requires G4, instructor/security review, cleanup verification and release approval.
+**G2 and G3 are real VM execution**, not mocks. A GitHub-hosted runner counts when the workflow executes the lab's actual commands and services on the runner. A unit test with mocked commands is G1 evidence only. Record the exact runner label, OS image/build, architecture, tool versions, workflow run URL and full commit SHA.
 
-## 2. Reference VM profiles
+No self-hosted runner is needed. Do not provision or request access to a user workstation. Use GitHub-hosted `ubuntu-24.04`, `windows-2022` or `macos-*` runners only where the lab requires them. Use Linux runners for Docker Engine, Kind and Linux service integration. Windows runner tests prove Windows behavior only for the commands actually executed; do not claim WSL2 unless WSL2 itself is installed and exercised.
 
-### Linux
-- Ubuntu 24.04 LTS x86_64, patched at test time.
-- Baseline 2 vCPU, 8 GiB RAM and 40 GiB free disk; increase for Docker builds, Kubernetes or scanners.
-- Non-root learner account; sudo only where explicitly required.
-- Exact versions of Git, Python, Docker and security tools recorded.
-- DNS, HTTPS egress, proxy behavior and required registries documented.
+## 2. Mandatory execution sequence for every lab
 
-### Windows
-- Windows 11 x64, patched at test time.
-- WSL2 enabled with exact Ubuntu distribution/version recorded.
-- Docker Desktop integration and PowerShell 7 where required by the lab.
-- Verify path conversion, line endings, permissions, port forwarding, DNS/proxy and daemon connectivity.
-- Linux-only CI is not evidence of Windows validation.
+1. Checkout the exact commit SHA on a clean GitHub-hosted VM.
+2. Record `runner.os`, `runner.arch`, `ImageOS`/OS build, CPU, memory, disk and exact tool versions.
+3. Run the learner instructions from the first command, using the declared runner profile.
+4. Execute the positive path against actual local services, containers, APIs or ephemeral test infrastructure—not only mocks.
+5. Execute the lab's Break/Fix scenarios and assert the expected failure reason.
+6. Apply the remediation and rerun the positive path.
+7. Verify runtime state and operational invariants, not only exit codes.
+8. Repeat critical operations when idempotency/recovery is part of the lab.
+9. Clean up processes, containers, volumes, temporary credentials and test resources; verify cleanup.
+10. Upload sanitized evidence as a GitHub Actions artifact with a bounded retention period.
 
-A lab may define another supported VM profile, but must declare it before execution.
+For cloud labs, use only short-lived GitHub OIDC identity into a dedicated sandbox account with least privilege, budget and cleanup controls. If cloud credentials are not configured, run local/provider-independent portions and mark cloud execution BLOCKED—not PASS.
 
-## 3. Mandatory execution sequence for every lab
+## 3. Evidence contract
 
-1. Provision a new disposable VM or revert a known clean snapshot.
-2. Record provider, VM image, OS/build, CPU, RAM, disk, network and proxy profile.
-3. Run preflight checks and record exact tool versions, DNS/HTTPS connectivity and permissions.
-4. Clone the repository and record the full resolved commit SHA. Do not validate a moving branch without recording its SHA.
-5. Follow the learner README from the first instruction. No instructor shortcuts or pre-existing host state.
-6. Execute the positive path and capture actual service/API/runtime state.
-7. Execute every required Break/Fix case and prove unsafe or unauthorized behavior is rejected for the intended reason.
-8. Apply the fix, rerun the positive path and verify recovered state—not only a zero exit code.
-9. Revert the snapshot and repeat the critical path at least once. Record nondeterminism and external dependency failures.
-10. Revoke credentials, remove resources and temporary files, stop services, and verify cleanup.
-11. Record PASS, FAIL, BLOCKED or NOT RUN for every acceptance criterion.
-
-## 4. Evidence bundle
-
-Store one bundle per lab, platform, commit and execution:
+Each workflow should upload an artifact named:
 
 ~~~text
-evidence/<module-lab>/<platform>/<commit-sha>/<run-id>/
-  manifest.json
-  preflight.txt
-  commands.log
-  test-results/
-  runtime-state/
-  break-fix/
-  cleanup.txt
-  SHA256SUMS
+data2ai-evidence-<lab-id>-<runner-os>-<commit-short-sha>
 ~~~
 
-The manifest records lab ID, repository, branch, full commit SHA, UTC timestamps, run ID, VM image/OS/build, architecture, CPU/RAM/disk, network profile, tool versions, command IDs and exit codes, criterion results, evidence references, cleanup outcome, limitations and reviewer.
+Recommended contents:
 
-Hash evidence with SHA-256. Redact tokens, passwords, private keys, personal data, sensitive IPs/hostnames and confidential data. Never upload .env files, credential stores, raw private keys, cloud-init secrets or unrestricted shell histories.
+~~~text
+manifest.txt
+preflight.txt
+commands.log
+runtime-state/
+break-fix/
+cleanup.txt
+SHA256SUMS
+~~~
 
-## 5. Safety constraints
+The manifest records lab ID, repository, branch, full commit SHA, UTC timestamps, run ID/URL, runner label, OS/build, architecture, CPU/RAM/disk, network profile, tool versions, command exit codes, criterion results, cleanup outcome and limitations.
 
-- Use synthetic data, disposable identities, local test accounts and isolated networks.
-- Never run exploit, DAST, destructive or misconfiguration exercises against production or shared infrastructure.
-- Use least privilege; do not run the entire course as root/Administrator.
-- Set explicit CPU, memory, disk, time and cloud-cost limits.
-- Every resource, identity, token, container, image, volume, namespace and test artifact needs an owner and cleanup step.
-- Failed cleanup means FAIL; retain resource identifiers for remediation.
-- Cloud labs require a dedicated sandbox account/project/subscription with budget and quota controls.
-- Never store secrets in logs or evidence.
+Hash evidence with SHA-256. Never upload `.env`, credential stores, tokens, passwords, private keys, unrestricted shell history, personal data or confidential client data. Redact sensitive host/network details when needed.
 
-## 6. Acceptance record
+## 4. Safety and reliability
+
+- Use synthetic data and ephemeral services.
+- Never run exploit, DAST or destructive exercises against production or shared infrastructure.
+- Use least privilege and bounded workflow timeouts.
+- Pin actions and security-sensitive tool versions; verify downloaded tool checksums where practical.
+- Every created resource must have a cleanup trap/step. Cleanup failure means FAIL.
+- Never use persistent production credentials on public-repository runners.
+- GitHub-hosted runner state is disposable; artifacts are the retained evidence.
+
+## 5. Acceptance record
 
 ~~~json
 {
   "lab_id": "LXX-YY",
   "commit": "<full-git-sha>",
-  "platform": "<linux-vm|windows-wsl2-vm>",
+  "runner": {
+    "label": "ubuntu-24.04",
+    "os": "<observed>",
+    "architecture": "<observed>"
+  },
   "gates": {
-    "static": "PASS",
-    "ci": "PASS",
-    "clean_vm": "NOT_RUN",
+    "static": "NOT_RUN",
+    "ci": "NOT_RUN",
+    "runtime_vm": "NOT_RUN",
     "operational": "NOT_RUN",
     "cohort": "NOT_RUN"
   },
@@ -104,31 +98,31 @@ Hash evidence with SHA-256. Redact tokens, passwords, private keys, personal dat
 }
 ~~~
 
-Replace placeholders with observed values. Never pre-fill PASS. NOT_RUN and BLOCKED are honest states.
+Use only observed values. A mocked test cannot be reported as runtime VM evidence.
 
-## 7. Course-wide VM execution matrix
+## 6. Course execution matrix
 
-| Module | Lab | Linux VM | Windows/WSL2 VM | Operational services | Cleanup |
-|---|---|---|---|---|---|
-| 00 | L00-01 | NOT RUN | NOT RUN | NOT RUN | NOT RUN |
-| 01 | L01-01 | NOT RUN | NOT RUN | NOT RUN | NOT RUN |
-| 01 | L01-02 | NOT RUN | NOT RUN | NOT RUN | NOT RUN |
-| 01 | L01-03 | NOT RUN | NOT RUN | NOT RUN | NOT RUN |
-| 02 | L02-01 | NOT RUN | NOT RUN | NOT RUN | NOT RUN |
-| 02 | L02-02 | NOT RUN | NOT RUN | NOT RUN | NOT RUN |
-| 02 | L02-03 | NOT RUN | NOT RUN | NOT RUN | NOT RUN |
-| 03 | L03-01 | NOT RUN | NOT RUN | NOT RUN | NOT RUN |
-| 03 | L03-02 | NOT RUN | NOT RUN | NOT RUN | NOT RUN |
-| 03 | L03-03 | NOT RUN | NOT RUN | NOT RUN | NOT RUN |
-| 04 | L04-01 | NOT RUN | NOT RUN | NOT RUN | NOT RUN |
-| 04 | L04-02 | NOT RUN | NOT RUN | NOT RUN | NOT RUN |
-| 04 | L04-03 | NOT RUN | NOT RUN | NOT RUN | NOT RUN |
-| 05 | Integrated labs | NOT RUN | NOT RUN | NOT RUN | NOT RUN |
+Track every lab and runner profile independently. Use workflow runs and uploaded evidence as the source of truth. Do not infer a result for another OS from a Linux run.
 
-Update only from actual evidence. Add rows as labs are added.
+| Module | Lab | GitHub Linux VM | GitHub Windows VM | Operational services |
+|---|---|---|---|---|
+| 00 | L00-01 | NOT RUN | NOT RUN | NOT RUN |
+| 01 | L01-01 | NOT RUN | NOT RUN | NOT RUN |
+| 01 | L01-02 | NOT RUN | NOT RUN | NOT RUN |
+| 01 | L01-03 | NOT RUN | NOT RUN | NOT RUN |
+| 02 | L02-01 | NOT RUN | NOT RUN | NOT RUN |
+| 02 | L02-02 | NOT RUN | NOT RUN | NOT RUN |
+| 02 | L02-03 | NOT RUN | NOT RUN | NOT RUN |
+| 03 | L03-01 | NOT RUN | NOT RUN | NOT RUN |
+| 03 | L03-02 | NOT RUN | NOT RUN | NOT RUN |
+| 03 | L03-03 | NOT RUN | NOT RUN | NOT RUN |
+| 04 | L04-01 | NOT RUN | NOT RUN | NOT RUN |
+| 04 | L04-02 | NOT RUN | NOT RUN | NOT RUN |
+| 04 | L04-03 | NOT RUN | NOT RUN | NOT RUN |
+| 05 | Integrated labs | NOT RUN | NOT RUN | NOT RUN |
 
-## 8. Blockers and continuation
+## 7. Continuous progression
 
-A blocked VM test does not stop unrelated work. Preserve the failed evidence, record the blocker, continue with the next independently executable lab, and return when the VM is available. Never relabel BLOCKED as PASS.
+A failure must be diagnosed and corrected, then rerun on a new GitHub-hosted VM. Do not stop unrelated modules while a blocked integration is being repaired. Keep PRs and branches in their intended state; do not merge without explicit authorization.
 
-GitHub-hosted CI does not provide access to a user's VM. VM execution requires an explicitly provisioned and authorized disposable VM or a suitably isolated ephemeral self-hosted runner. Never place long-lived credentials or production access on a public-repository runner.
+The GitHub-hosted VM is the real environment for this course's automated practical validation. A separate learner-owned VM is optional, not a prerequisite.
