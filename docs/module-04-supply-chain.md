@@ -1,6 +1,6 @@
 # Module 04 — Software Supply Chain Security
 
-> **Status:** VALIDATED — GitHub-hosted Ubuntu 24.04 / Kubernetes 1.30 runtime profile. Academy Quality [Run #47825681155](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47825681155) and Kind API-server admission/RBAC [Run #47827375757](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47827375757) passed. Instructor and cohort release gates remain open.
+> **Status:** VALIDATED — GitHub-hosted Ubuntu 24.04 / Kubernetes 1.30 runtime profile. Academy Quality [Run #47827375706](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47827375706) and Kind API-server admission/RBAC [Run #47827375757](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47827375757) passed. Instructor and cohort release gates remain open.
 
 ## Business scenario: SecureBank release integrity
 
