@@ -29,6 +29,13 @@ jobs:
     permissions:
       contents: read
 
+  postgres-kubernetes-effect:
+    name: Reusable PostgreSQL-fenced Kubernetes effect integration
+    needs: academy-quality
+    uses: ./.github/workflows/module04-postgres-kind-effect.yml
+    permissions:
+      contents: read
+
   workflow-policy:
     name: Reusable L05-01 workflow security policy
     needs: academy-quality
@@ -49,6 +56,7 @@ jobs:
     needs:
       - academy-quality
       - kubernetes-admission
+      - postgres-kubernetes-effect
       - workflow-policy
       - evidence-integrity
     runs-on: ubuntu-24.04
@@ -66,6 +74,7 @@ jobs:
         env:
           ACADEMY_RESULT: ${{ needs.academy-quality.result }}
           KUBERNETES_RESULT: ${{ needs.kubernetes-admission.result }}
+          POSTGRES_K8S_EFFECT_RESULT: ${{ needs.postgres-kubernetes-effect.result }}
           WORKFLOW_POLICY_RESULT: ${{ needs.workflow-policy.result }}
           EVIDENCE_INTEGRITY_RESULT: ${{ needs.evidence-integrity.result }}
         run: |
@@ -78,6 +87,7 @@ jobs:
           results = {
               "academy_quality": os.environ["ACADEMY_RESULT"],
               "kubernetes_admission_rbac": os.environ["KUBERNETES_RESULT"],
+              "postgres_kubernetes_effect": os.environ["POSTGRES_K8S_EFFECT_RESULT"],
               "workflow_security_policy": os.environ["WORKFLOW_POLICY_RESULT"],
               "capstone_evidence_integrity": os.environ["EVIDENCE_INTEGRITY_RESULT"],
           }
