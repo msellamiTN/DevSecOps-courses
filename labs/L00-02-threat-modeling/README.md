@@ -41,6 +41,8 @@ Trust boundaries exist between untrusted contributor input and protected workflo
 
 ## 6. Starter Environment
 
+- `starter/threat-model.template.json` — learner model template.
+- `challenge/README.md` — independent extension task.
 - `fixtures/securebank-threat-model.json` — complete illustrative model.
 - `fixtures/incomplete-threat-model.json` — intentionally defective model.
 - `scripts/module-00/threat_model_gate.py` — machine-readable validation gate.
@@ -53,13 +55,14 @@ Risk score is `impact × likelihood`, each scored 1–5. Ratings are Low (1–4)
 
 ## 8. BUILD — Create the model
 
-1. Inventory assets and classify them.
-2. Draw trust boundaries and state what crosses each boundary.
-3. Map data flows between assets with protocol and data description.
-4. Identify at least one threat per relevant STRIDE category.
-5. Link each threat to known assets and trust boundaries.
-6. Add concrete mitigations, an accountable owner and residual risk.
-7. Calculate impact, likelihood, score and rating consistently.
+1. Copy `starter/threat-model.template.json` into your working area and replace all placeholders.
+2. Inventory assets and classify them.
+3. Draw trust boundaries and state what crosses each boundary.
+4. Map data flows between assets with protocol and data description.
+5. Identify at least one threat per relevant STRIDE category.
+6. Link each threat to known assets and trust boundaries.
+7. Add concrete mitigations, an accountable owner and residual risk.
+8. Calculate impact, likelihood, score and rating consistently.
 
 ## 9. VALIDATE — Evidence
 
