@@ -69,6 +69,7 @@ nav:
       - Advanced VEX Trust & Release Promotion (Module 05 prerequisite): vex-trust-and-release-promotion.md
       - 05 — Secure CI/CD: module-05-secure-cicd.md
   - Labs:
+      - Bilingual Lab Guides: labs-bilingual-index.md
       - Catalogue: lab-catalogue.md
       - L00-01 Workstation Readiness: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L00-01-workstation-readiness
       - L00-02 Threat Modeling: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L00-02-threat-modeling
