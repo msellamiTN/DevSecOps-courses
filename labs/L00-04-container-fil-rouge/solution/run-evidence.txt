@@ -1,0 +1,10 @@
+$ docker build -t d2-app:local .
+$ docker run -d --name d2-app -p 8080:8080 d2-app:local
+$ docker exec d2-app id
+uid=10001(app) gid=10001(app) groups=10001(app)
+$ curl -s http://127.0.0.1:8080/health
+{"status":"ok"}
+$ docker inspect -f '{{.State.Health.Status}}' d2-app
+healthy
+$ docker rm -f d2-app
+d2-app

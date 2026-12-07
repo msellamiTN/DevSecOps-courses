@@ -9,11 +9,13 @@ The authoritative lab specifications and executable assets live in the repositor
 - [L00-01 — Workstation Readiness and Docker Preflight](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L00-01-workstation-readiness)
 - [L00-02 — SecureBank Software Delivery Threat Modeling](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L00-02-threat-modeling)
 - [L00-03 — Signed Git and Secret-Scanning Hooks](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L00-03-secure-git)
+- [L00-04 — Fil-Rouge App in a Non-Root Container](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L00-04-container-fil-rouge)
 - **L00-02 GitHub VM:** [Run #47828759681](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759681) — PASS, STRIDE positive/negative fixtures, five tests and evidence artifact.
 - [Module 01 — Vault Secrets Management](module-01-vault-secrets.md)
 - [L01-01 — Vault Deployment](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L01-01-vault-deployment)
 - [L01-02 — AppRole and Policies](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L01-02-vault-approle-policy)
 - [L01-03 — Application Integration](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L01-03-vault-app-integration)
+- [L01-04 — Dynamic Database Secrets with TTL](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L01-04-dynamic-secrets)
 
 ## Module 02 — BUILDING (CI passed; VM not run)
 
@@ -53,6 +55,7 @@ The authoritative lab specifications and executable assets live in the repositor
 - [L05-01 — Secure CI/CD Pipeline Baseline](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L05-01-secure-pipeline)
 - [L05-02 — SecureBank End-to-End Delivery Capstone](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L05-02-securebank-capstone)
 - [L05-03 — Release Evidence Pack](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L05-03-evidence-pack)
+- [L05-04 — Policies as Code with OPA/Conftest](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L05-04-policies-as-code)
 
 ## Deck ↔ GitHub alignment
 
@@ -62,11 +65,11 @@ The instructor deck (`deck/DevSecOps Security Engineering.pdf`, FR, ~52 h) defin
 |---|---|---|---|
 | 00.1 | Poste de travail vérifié (1 h) | L00-01 | Aligned |
 | 00.2 | Git sécurisé — dépôt signé, gitleaks, pre-commit (1,5 h) | L00-03 | Aligned |
-| 00.3 | Application fil rouge en conteneur (1,5 h) | — (covered partly by L02-02) | **PLANNED** |
+| 00.3 | Application fil rouge en conteneur (1,5 h) | L00-04 | Aligned |
 | 00.4 | Modèle de menaces et ADR (2 h) | L00-02 | Aligned (+ ADR step to add) |
 | 01.1 | Vault en local (1,5 h) | L01-01 | Aligned |
 | 01.2 | Identités et politiques (2 h) | L01-02 | Aligned |
-| 01.3 | Secrets dynamiques PostgreSQL (2 h) | — | **PLANNED** |
+| 01.3 | Secrets dynamiques PostgreSQL (2 h) | L01-04 | Aligned |
 | 01.4 | Intégration application + Vault Agent (2,5 h) | L01-03 | Partial — Vault Agent rotation not covered |
 | 02.1 | Scanner une image (1,5 h) | L02-01 | Aligned |
 | 02.2 | Durcir le Dockerfile (2,5 h) | L02-02 | Aligned |
@@ -82,7 +85,7 @@ The instructor deck (`deck/DevSecOps Security Engineering.pdf`, FR, ~52 h) defin
 | 04.4 | Attester la provenance SLSA (2,5 h) | L04-03 | Aligned |
 | — | (deck has no admission lab; Kyverno in challenge) | L04-04 (CEL VAP) | GitHub extension — teach-both: Kyverno noted |
 | 05.1 | Pipeline de référence (3 h) | L05-01 | Aligned |
-| 05.2 | Politiques as code — OPA/Conftest (2,5 h) | — | **PLANNED** |
+| 05.2 | Politiques as code — OPA/Conftest (2,5 h) | L05-04 | Aligned |
 | 05.3 | Dossier de preuves (1,5 h) | L05-03 | Aligned |
 | 05.4 | Projet final — d2-notes (5 h) | L05-02 (SecureBank capstone) | Aligned — different app name, same gate |
 | 06.1–06.4 | AI-agent labs | — | Deferred (deck-only for now) |

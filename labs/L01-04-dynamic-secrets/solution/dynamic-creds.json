@@ -1,0 +1,9 @@
+{
+  "lease_id": "database/creds/app-readonly/z8f2kLmN4pQrStUvWxYz",
+  "lease_duration": 3600,
+  "renewable": false,
+  "data": {
+    "password": "A1a-2b3c4d5e6f7g8h9i",
+    "username": "v-approle-app-read-K9xT4qLmN8pRsUvW-20261208"
+  }
+}

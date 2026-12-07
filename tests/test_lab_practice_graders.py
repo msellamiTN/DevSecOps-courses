@@ -14,9 +14,11 @@ ALL_LABS = [
     "L00-01-workstation-readiness",
     "L00-02-threat-modeling",
     "L00-03-secure-git",
+    "L00-04-container-fil-rouge",
     "L01-01-vault-deployment",
     "L01-02-vault-approle-policy",
     "L01-03-vault-app-integration",
+    "L01-04-dynamic-secrets",
     "L02-01-container-scanning",
     "L02-02-container-hardening",
     "L02-03-iac-security",
@@ -32,6 +34,7 @@ ALL_LABS = [
     "L05-01-secure-pipeline",
     "L05-02-securebank-capstone",
     "L05-03-evidence-pack",
+    "L05-04-policies-as-code",
 ]
 
 

@@ -1,0 +1,13 @@
+[
+  {
+    "filename": "insecure-deployment.yaml",
+    "namespace": "main",
+    "successes": 0,
+    "failures": [
+      "container \"app\" must set securityContext.runAsNonRoot=true",
+      "container \"app\" image \"securebank-api:latest\" must be pinned by digest (@sha256:)",
+      "container \"app\" must not run privileged"
+    ],
+    "warnings": []
+  }
+]

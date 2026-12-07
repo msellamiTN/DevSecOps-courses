@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: securebank-api
+  labels:
+    data2ai.io/component: api
+spec:
+  replicas: 2
+  template:
+    metadata:
+      labels:
+        data2ai.io/component: api
+    spec:
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: app
+          image: securebank-api@sha256:928e3b6b4451e782d0071424d4b01b25aa263837fa108db797b1f1226ea50f77
+          securityContext:
+            privileged: false
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+          resources:
+            requests:
+              cpu: 100m
+            limits:
+              cpu: 500m

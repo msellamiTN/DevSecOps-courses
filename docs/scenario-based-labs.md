@@ -25,11 +25,13 @@ flowchart LR
     L001["L00-01 Workstation readiness"]
     L002["L00-02 Threat model"]
     L003["L00-03 Signed Git + hooks"]
+    L004["L00-04 Fil-rouge container"]
   end
   subgraph P1["Phase 1 — Secrets at runtime"]
     L101["L01-01 Vault deploy"]
     L102["L01-02 AppRole + policy"]
     L103["L01-03 App integration"]
+    L104["L01-04 Dynamic secrets"]
   end
   subgraph P2["Phase 2 — Build & harden the artifact"]
     L201["L02-01 Image scan"]
@@ -52,6 +54,7 @@ flowchart LR
   subgraph P5["Phase 5 — Pipeline & release"]
     L501["L05-01 Secure pipeline"]
     L503["L05-03 Evidence pack"]
+    L504["L05-04 OPA/Conftest policies"]
     L502["L05-02 Capstone: one evidence pack"]
   end
   P0 --> P1 --> P2 --> P3 --> P4 --> P5
@@ -61,7 +64,7 @@ flowchart LR
 
 | Phase | Real-world question | Labs | Hand-off artifact |
 |---|---|---|---|
-| 0 — Foundations | "Is the workstation even trustworthy to run tools?" | L00-01→L00-03 | Readiness report + threat model + signed-repo hygiene |
+| 0 — Foundations | "Is the workstation even trustworthy to run tools?" | L00-01→L00-04 | Readiness report + threat model + signed-repo hygiene |
 | 1 — Secrets | "How does the app get its DB credential without embedding it?" | L01-01→L01-03 | Least-privilege AppRole + runtime retrieval |
 | 2 — Build & harden | "Is the artifact and its infrastructure safe to ship?" | L02-01→L02-04 | `securebank-api:hardened-ci` image + remediated IaC + governed exceptions |
 | 3 — AppSec testing | "Do the code, deps and running app have exploitable flaws?" | L03-01→L03-04 | SAST/SCA/DAST findings + ASVS-mapped triage register |
@@ -89,6 +92,7 @@ flowchart LR
 | **L00-01** | Install Docker CE + Compose on a clean host, prove CLI *and* daemon, break PATH/daemon and recover | `readiness-report.txt` |
 | **L00-02** | Model assets, trust boundaries, STRIDE threats, risk scores for the SecureBank delivery pipeline | `threat-model.json` (validator-checked) |
 | **L00-03** | Sign commits, install the gitleaks hook, catch a planted secret | `signing-evidence.txt` + scan reports |
+| **L00-04** | Run the fil-rouge app in a non-root container with healthcheck | `run-evidence.txt` |
 
 **Hand-off:** a proven workstation and the threat model that justifies every control in Phases 1–5.
 
@@ -113,6 +117,7 @@ flowchart LR
 | **L01-01** | Run a disposable Vault container bound to loopback, prove health without leaking the root token | `compose-check.txt`, `vault-status.txt` |
 | **L01-02** | Enable KV v2, write a narrow ACL, issue a one-use SecretID, prove allow *and* deny | `policy-check.txt`, `approle-check.txt` |
 | **L01-03** | Implement AppRole login → KV read → `revoke-self` in a non-root read-only container | `app.py`, `app-output.txt` |
+| **L01-04** | Mint expiring dynamic Postgres credentials; revoke and prove death | `database-role.sql` + lease evidence |
 
 **Hand-off:** a running Vault and the credential files the app consumes — plus the habit that every secret access is authenticated, authorized and revoked.
 
@@ -225,6 +230,7 @@ flowchart TD
 |---|---|---|
 | **L05-01** | Remediate the deliberately-unsafe starter workflow; prove the validator rejects each weakened variant | `secure-pipeline.yml` + policy reports |
 | **L05-03** | Collect artifacts into a digest-bound evidence pack | `evidence-index.json` + `manifest.md` |
+| **L05-04** | Express deployment rules as Rego; prove fail on insecure, pass on secure | `securebank.rego` + conftest reports |
 | **L05-02** | Assemble all 13 controls' real evidence into `capstone-manifest.json`; the gate verifies every digest/hash/identity binding | the release evidence pack + decision |
 
 **End state:** a release decision backed by traceable evidence from protected commit to deployed digest — the deliverable a release authority signs off.
