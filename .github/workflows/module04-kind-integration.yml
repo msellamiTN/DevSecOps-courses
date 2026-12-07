@@ -43,20 +43,49 @@ jobs:
 
           kubectl wait --for=condition=Established --timeout=90s \
             crd/promotionrequests.supplychain.data2ai.io
+          # Kubernetes 1.30 exposes CEL compilation through status.typeChecking.
+          # The Accepted condition is not available in this API version.
+          wait_for_policy_typecheck() {
+            local policy_name="$1"
+            local attempt rc
+            for attempt in $(seq 1 30); do
+              set +e
+              kubectl get validatingadmissionpolicy "$policy_name" -o json | python3 -c '
+          import json, sys
+          policy = json.load(sys.stdin)
+          type_checking = policy.get("status", {}).get("typeChecking")
+          if type_checking is None:
+              raise SystemExit(1)
+          warnings = type_checking.get("expressionWarnings", [])
+          if warnings:
+              print(json.dumps(warnings, indent=2), file=sys.stderr)
+              raise SystemExit(2)
+          print("PASS: CEL type checking complete with no expression warnings")
+          '
+              rc=$?
+              set -e
+              if [[ "$rc" -eq 0 ]]; then
+                echo "PASS: $policy_name CEL type checking complete"
+                return 0
+              fi
+              if [[ "$rc" -ne 1 ]]; then
+                echo "FAIL: CEL type checking reported warnings/errors for $policy_name" >&2
+                kubectl get validatingadmissionpolicy "$policy_name" -o yaml >&2
+                return "$rc"
+              fi
+              sleep 1
+            done
+            echo "FAIL: CEL type checking did not complete for $policy_name" >&2
+            kubectl get validatingadmissionpolicy "$policy_name" -o yaml >&2
+            return 1
+          }
+
+          wait_for_policy_typecheck data2ai-promotion-deployment-fence
+          wait_for_policy_typecheck data2ai-deny-deployment-scale
           echo "=== Promotion VAP status ==="
           kubectl get validatingadmissionpolicy data2ai-promotion-deployment-fence -o yaml
           echo "=== Scale VAP status ==="
           kubectl get validatingadmissionpolicy data2ai-deny-deployment-scale -o yaml
-          kubectl wait --for=condition=Accepted --timeout=90s \
-            validatingadmissionpolicy/data2ai-promotion-deployment-fence || {
-              kubectl describe validatingadmissionpolicy data2ai-promotion-deployment-fence
-              exit 1
-            }
-          kubectl wait --for=condition=Accepted --timeout=90s \
-            validatingadmissionpolicy/data2ai-deny-deployment-scale || {
-              kubectl describe validatingadmissionpolicy data2ai-deny-deployment-scale
-              exit 1
-            }
           kubectl get validatingadmissionpolicy data2ai-promotion-deployment-fence
           kubectl get validatingadmissionpolicybinding data2ai-promotion-deployment-fence
           kubectl get validatingadmissionpolicy data2ai-deny-deployment-scale
