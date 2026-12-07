@@ -1,81 +1,81 @@
-# L01-01-vault-deployment
+# L01 01 VAULT DEPLOYMENT — Déployer Vault dans un laboratoire isolé
 
 | Fiche | |
 |---|---|
 | Durée indicative | 75 min |
-| Difficulté | ★☆☆ Fondations |
+| Difficulté | ★☆☆ |
 | Prérequis | L00-01 ; Docker/Compose ; Bash ; curl ; OpenSSL ; Python 3 |
 | Outils et versions | Vault dev ; Docker Compose ; curl |
 | Point de reprise | L00-01 |
-| Services à démarrer | Vault sur loopback 127.0.0.1:8200 |
-| Corrigé | Document formateur séparé — ne pas consulter avant la remise |
+| Services à démarrer | Vault sur 127.0.0.1:8200 |
+| Corrigé | Document formateur séparé — ne pas consulter avant remise |
 
 ## Objectifs
 
-SecureBank doit centraliser les secrets de la base de données sans les intégrer au code, aux images ou aux journaux.
+SecureBank centralise les secrets DB ; ils ne doivent pas être dans le code, les couches d'image ou les journaux.
 
 ## Contexte
 
-Phase 1 — Secrets à l'exécution. Expliquer le mode dev ; démarrer Vault ; prouver la liaison loopback ; protéger le jeton local ; nettoyer l'environnement.
+Phase 1 — Secrets à l'exécution. Démarrer Vault dev, vérifier loopback et santé, protéger le jeton local et nettoyer.
 
 ## Étapes
 
-1. Examiner `labs/module-01-vault/compose.yaml`, `scripts/start.sh`, `scripts/cleanup.sh` et `.env.example`.
-2. Créer le fichier local : `cp labs/module-01-vault/.env.example labs/module-01-vault/.env && chmod 600 labs/module-01-vault/.env`.
-3. Démarrer : `bash labs/module-01-vault/scripts/start.sh`.
+1. Examiner `labs/module-01-vault/compose.yaml`, `scripts/start.sh`, `scripts/cleanup.sh`, `.env.example`.
+2. Créer `.env` local : `cp labs/module-01-vault/.env.example labs/module-01-vault/.env && chmod 600 labs/module-01-vault/.env`.
+3. Démarrer `bash labs/module-01-vault/scripts/start.sh`.
 4. Vérifier `docker compose -f labs/module-01-vault/compose.yaml ps` et `curl --fail http://127.0.0.1:8200/v1/sys/health`.
-5. Confirmer que le port hôte est lié à 127.0.0.1 et que les preuves ne contiennent pas le root token.
-6. Lancer le grader `python3 labs/L01-01-vault-deployment/validation/verify.py --target practice`.
+5. Prouver la liaison 127.0.0.1 et produire des preuves sans root token.
+6. Exécuter `python3 labs/L01-01-vault-deployment/validation/verify.py --target practice`.
 
 ## Critères de réussite
 
-- [ ] API de santé joignable sur loopback 
-- [ ] aucune liaison 0.0.0.0 
-- [ ] jeton absent des rapports 
-- [ ] limites du mode dev expliquées 
-- [ ] nettoyage réussi.
+- [ ] API santé OK sur loopback 
+- [ ] pas de 0.0.0.0 
+- [ ] jeton absent 
+- [ ] limites dev expliquées 
+- [ ] nettoyage effectué.
 
 ## Erreurs fréquentes : pistes
 
 - Port occupé : identifier le processus.
-- Vault unhealthy : consulter les logs sans afficher les variables.
-- API inaccessible : vérifier mapping de port.
-- `.env` suivi par Git : vérifier `.gitignore`..
+- Vault unhealthy : consulter logs sans variables.
+- API inaccessible : vérifier mapping.
+- `.env` suivi : vérifier `.gitignore`..
 
 ## Challenge
 
-Comparer le mode dev à une architecture production : stockage durable, TLS, auto-unseal, audit, HA, sauvegarde et récupération.
+Comparer mode dev et production : stockage durable, TLS, auto-unseal, audit, HA, sauvegarde/récupération.
 
 ## Questions
 
 1. Pourquoi le mode dev n'est-il pas production-ready ?
 2. Pourquoi loopback ?
-3. Que perd-on à l'arrêt du conteneur ?
+3. Que perd-on à l'arrêt ?
 
 ## Aller plus loin (optionnel)
 
-Étudier init/seal/unseal et les exigences de sauvegarde.
+Étudier init/seal/unseal et sauvegarde.
 
 ## Validation et preuves
 
-Depuis la racine du dépôt, exécuter :
+Depuis la racine du dépôt :
 
 ```bash
-python3 labs/L01-0--vault-deployment/validation/verify.py --target practice
+python3 labs/L01-01-vault-deployment/validation/verify.py --target practice
 ```
 
-Consigner les commandes, versions, résultats positifs/négatifs et hashes des preuves assainies. Une CI verte ne prouve pas à elle seule la validation sur chaque poste cible.
+Consignez commandes, versions, résultats positifs/négatifs et hashes des preuves assainies. Une CI verte ne prouve pas à elle seule la validation de tous les postes.
 
-- **VM Linux Ubuntu 26.04 persistante :** exécution du parcours des 17 ateliers rapportée le 07/12/2026 ; ce n'est pas un snapshot propre.
-- **Ubuntu 24.04 propre :** ne pas déclarer PASS sans preuve dédiée.
-- **Windows 11 + WSL2 + Docker Desktop :** ne pas déclarer PASS sans preuve dédiée.
+- Ubuntu 26.04 sur VM persistante : exécution des 17 ateliers rapportée le 07/12/2026 ; ce n'est pas un snapshot propre.
+- Ubuntu 24.04 propre : ne pas déclarer PASS sans preuve dédiée.
+- Windows 11 + WSL2 + Docker Desktop : ne pas déclarer PASS sans preuve dédiée.
 
-Conserver le statut **BUILDING** jusqu'à satisfaction des profils exigés et archivage des preuves.
+Conserver le statut **BUILDING** jusqu'à satisfaction des profils requis et archivage des preuves.
 
 ## Nettoyage
 
-Supprimer conteneur, volumes éphémères et `.env` après assainissement des preuves.
+Supprimer conteneur, volumes éphémères et `.env`.
 
 ## Définition de terminé
 
-Critères cochés, cas négatifs compris, correction retestée, preuves assainies, ressources temporaires supprimées et résultats reproductibles.
+Critères cochés, cas négatifs compris, correction retestée, preuves assainies et ressources temporaires supprimées.
