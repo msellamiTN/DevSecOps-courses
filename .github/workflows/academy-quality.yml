@@ -51,7 +51,10 @@ jobs:
           test -f labs/L05-02-securebank-capstone/README.md
           test -f scripts/module-05/workflow_policy.py
           test -f scripts/module_05/workflow_policy.py
+          test -f scripts/module-05/capstone_evidence_gate.py
+          test -f scripts/module_05/capstone_evidence_gate.py
           test -f tests/test_module05_workflow_policy.py
+          test -f tests/test_module05_capstone_evidence_gate.py
           grep -q 'VEX-T5' docs/vex-trust-and-release-promotion.md
           grep -q 'REVOKE' docs/module-04-supply-chain.md
           grep -q 'Production invocation' docs/module-04-supply-chain.md
@@ -165,7 +168,7 @@ jobs:
           print("PASS: Kubernetes manifests parse; Deployment writes are receiver-only and scale is separately denied at admission")
           PY
           python -m unittest discover -s tests -p 'test_module03*.py' -v
-          python -m py_compile scripts/module-05/workflow_policy.py scripts/module_05/workflow_policy.py
+          python -m py_compile scripts/module-05/workflow_policy.py scripts/module_05/workflow_policy.py scripts/module-05/capstone_evidence_gate.py scripts/module_05/capstone_evidence_gate.py
           python -m unittest discover -s tests -p 'test_module05*.py' -v
           for workflow in .github/workflows/*.yml; do
             python scripts/module-05/workflow_policy.py \
