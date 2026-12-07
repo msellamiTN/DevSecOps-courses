@@ -1,0 +1,114 @@
+# -*- mode: ruby -*-
+# Laboratoire de la formation CI/CD : 2 VM Ubuntu 24.04 sous Hyper-V, adresses IP DYNAMIQUES (DHCP).
+#
+#   cicd.mylab   poste de travail technique : Docker, JDK 17, services CI en conteneurs (installés PENDANT les ateliers)
+#   k8s.mylab    cluster Kubernetes kubeadm à un nœud (installé au début du thème Kubernetes)
+#
+# ⚠️ Ce Vagrantfile ne prépare QUE la base des VM : paquets système minimaux, outils réseau du laboratoire
+#    (mylab-ip, mylab-hosts, mylab-verifier) et copie des scripts de formation dans ~/formation.
+#    AUCUN service de formation (Docker, Jenkins, GitLab Runner, SonarQube, Artifactory, Kubernetes…)
+#    n'est installé ni démarré par « vagrant up » : chaque atelier les installe explicitement.
+#
+# Usage, dans PowerShell ADMINISTRATEUR (exigé par Hyper-V), depuis une copie de 03-environnement
+# HORS de tout dossier synchronisé (Google Drive, OneDrive) :
+#   cd C:\formation-cicd\environnement\vagrant
+#   vagrant up cicd --provider=hyperv   # VM de travail (k8s n'est pas démarrée par défaut)
+#   vagrant up k8s --provider=hyperv    # au début du thème Kubernetes
+#   vagrant ssh cicd
+#   vagrant halt k8s              # libérer la mémoire
+#
+# Les IP sont attribuées par le DHCP du commutateur Hyper-V. Après chaque up/reload/resume, le déclencheur
+# ci-dessous lance ..\reseau\synchroniser-hosts.ps1, qui renseigne cicd.mylab et k8s.mylab dans /etc/hosts
+# des deux VM (et dans le fichier hosts de Windows). À relancer à la main après un redémarrage de Windows.
+#
+# Réglages sans modifier ce fichier :
+#   $env:MYLAB_SWITCH = "Default Switch"   commutateur Hyper-V (défaut : Default Switch, NAT + DHCP intégrés)
+#   $env:CICD_MEMORY = 16384 ; $env:K8S_MEMORY = 8192   (en Mo ; poste de 16 Go : 7168 et 4096)
+#   $env:CICD_CPUS = 6 ; $env:K8S_CPUS = 2   (vCPU ; défaut cicd : 6, ramené au nombre de processeurs logiques du poste)
+#
+# GitLab local (ESSAI, ~/formation/scripts/gitlab-local.sh) : GitLab CE tourne en conteneur DANS la VM cicd
+# (≈ 4,5 Go). Il faut une VM cicd de 12 Go au moins ; 16 Go (défaut) laissent la marge de la chaîne complète.
+
+require "etc"
+
+# Hyper-V n'est jamais choisi automatiquement par Vagrant (VirtualBox est prioritaire) : on l'impose.
+ENV["VAGRANT_DEFAULT_PROVIDER"] = "hyperv"
+
+CICD_MEMORY = Integer(ENV.fetch("CICD_MEMORY", "16384"))  # 16 Go ; chaîne complète ≈ 6,3 Go mesurés + GitLab local ≈ 4,5 Go
+K8S_MEMORY  = Integer(ENV.fetch("K8S_MEMORY",  "8192"))   # 8 Go
+# 6 vCPU par défaut : GitLab (Puma, Sidekiq, Gitaly) s'ajoute à Artifactory et SonarQube, limités par le CPU au démarrage.
+# Hyper-V refuse plus de vCPU que de processeurs logiques : le défaut est plafonné à ceux du poste.
+CICD_CPUS   = Integer(ENV.fetch("CICD_CPUS",   [6, Etc.nprocessors].min.to_s))
+K8S_CPUS    = Integer(ENV.fetch("K8S_CPUS",    "2"))
+SWITCH      = ENV.fetch("MYLAB_SWITCH", "Default Switch")
+
+if CICD_MEMORY < 12288
+  warn "⚠️  CICD_MEMORY=#{CICD_MEMORY} Mo : trop peu pour GitLab local (gitlab-local.sh), 12288 Mo au moins."
+end
+
+Vagrant.configure("2") do |config|
+  config.vm.box          = "boxen/ubuntu-24.04"
+  config.vm.boot_timeout = 600
+
+  # Hyper-V : les dossiers partagés passent par SMB (identifiants Windows demandés à chaque up) → désactivés.
+  # Les scripts de formation sont COPIÉS dans la VM par le provisionneur « file » (scp).
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  # Aucune IP fixe : le commutateur fournit l'adresse par DHCP. bridge évite la question interactive de Vagrant.
+  config.vm.network "public_network", bridge: SWITCH
+
+  config.vm.provider "hyperv" do |h|
+    h.linked_clone = true
+    h.enable_virtualization_extensions = false
+    h.enable_checkpoints = false
+    # KVP : c'est par ce service d'intégration que Hyper-V (et donc Vagrant) connaît l'IP de la VM
+    h.vm_integration_services = {
+      guest_service_interface: true,
+      heartbeat: true,
+      key_value_pair_exchange: true,
+      shutdown: true,
+      time_synchronization: true,
+    }
+  end
+
+  # Après chaque démarrage : synchronisation des noms cicd.mylab / k8s.mylab (idempotente)
+  config.trigger.after [:up, :reload, :resume] do |t|
+    t.name = "Synchronisation des adresses du laboratoire (/etc/hosts)"
+    t.run  = { path: File.expand_path("../reseau/synchroniser-hosts.ps1", __dir__) }
+    t.on_error = :continue      # un échec réseau ne doit pas masquer l'état des VM : relancer le script à la main
+  end
+
+  # Base commune : outils réseau du labo + scripts de formation (copiés, NON exécutés)
+  base = lambda do |vm, nom|
+    vm.vm.hostname = nom
+    # Zone de dépôt vidée à chaque provisionnement (le provisionneur « file » copierait sinon DANS le répertoire existant) ;
+    # 00-base.sh recopie ensuite dans ~/formation sans jamais effacer les fichiers créés pendant les ateliers (.env…)
+    vm.vm.provision "depot",   type: "shell", privileged: false, inline: "rm -rf /tmp/mylab && mkdir -p /tmp/mylab"
+    vm.vm.provision "reseau",  type: "file", source: File.expand_path("../reseau",  __dir__), destination: "/tmp/mylab/reseau"
+    vm.vm.provision "scripts", type: "file", source: File.expand_path("../scripts", __dir__), destination: "/tmp/mylab/scripts"
+    vm.vm.provision "docker",  type: "file", source: File.expand_path("../docker",  __dir__), destination: "/tmp/mylab/docker"
+    vm.vm.provision "base",    type: "shell", path: "provision/00-base.sh"
+  end
+
+  # ---------------------------------------------------------------- VM cicd
+  config.vm.define "cicd", primary: true do |cicd|
+    base.call(cicd, "cicd")
+    cicd.vm.provider "hyperv" do |h|
+      h.vmname = "mylab-cicd"
+      h.cpus   = CICD_CPUS
+      h.memory = CICD_MEMORY
+      h.maxmemory = CICD_MEMORY      # mémoire fixe : Docker et les JVM supportent mal la mémoire dynamique
+    end
+  end
+
+  # ---------------------------------------------------------------- VM k8s
+  config.vm.define "k8s", autostart: false do |k8s|
+    base.call(k8s, "k8s")
+    k8s.vm.provider "hyperv" do |h|
+      h.vmname = "mylab-k8s"
+      h.cpus   = K8S_CPUS
+      h.memory = K8S_MEMORY
+      h.maxmemory = K8S_MEMORY
+    end
+  end
+end

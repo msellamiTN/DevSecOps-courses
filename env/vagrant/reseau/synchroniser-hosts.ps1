@@ -1,0 +1,20 @@
+# Synchronize devsec.mylab -> current DHCP IP of the devsec VM.
+# Runs automatically after `vagrant up|reload|resume` (Vagrantfile trigger); also safe to run by hand.
+# Requires elevated PowerShell (Hyper-V + hosts file write).
+$ErrorActionPreference = 'SilentlyContinue'
+$vm = 'mylab-devsec'
+
+$ip = (Get-VMNetworkAdapter -VMName $vm | Select-Object -ExpandProperty IPAddresses |
+       Where-Object { $_ -match '^\d{1,3}(\.\d{1,3}){3}$' } | Select-Object -First 1)
+if (-not $ip) { Write-Host "No DHCP address yet for $vm — retry in a few seconds." ; exit 0 }
+
+# 1) inside the guest
+$here = Split-Path -Parent $MyInvocation.MyCommand.Path
+& vagrant ssh devsec -c "sudo /usr/local/sbin/mylab-hosts" 2>$null | Out-Host
+
+# 2) Windows hosts file
+$hostsFile = "$env:SystemRoot\System32\drivers\etc\hosts"
+$lines = Get-Content $hostsFile | Where-Object { $_ -notmatch 'devsec\.mylab' }
+$lines += "$ip devsec.mylab"
+$lines | Set-Content $hostsFile -Encoding ASCII
+Write-Host "devsec.mylab -> $ip (guest + Windows hosts updated)"

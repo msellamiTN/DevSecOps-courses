@@ -1,50 +1,89 @@
-# Learner VM — Vagrant + Hyper-V (recommended profile: `WS-WIN11-HYPERV-VAGRANT`)
+# env/vagrant — learner VM on Windows (Hyper-V + Vagrant)
 
-A disposable Ubuntu 24.04 lab machine, provisioned with the exact pinned toolchain the labs were validated against. One command gets every learner an identical environment; `vagrant snapshot` gives restore points before destructive labs.
+The recommended way to run the labs on Windows. One Ubuntu 24.04 VM per learner,
+managed by **Hyper-V + Vagrant**, identical to the profile `WS-WIN11-HYPERV-VAGRANT`
+in `docs/real-environment-validation.md`.
+
+| VM | Name | Default resources | Role |
+|---|---|---|---|
+| `mylab-devsec` | `devsec.mylab` | 8 GB, 4 vCPU | learner workstation: Docker, tools, all labs |
+
+## Principles
+
+1. **`vagrant up` provisions only the base**: system packages, `mylab-*` network
+   tools, and the course scripts copied into `~/formation`. **No** lab tool is
+   installed at `up` — each lab installs what it teaches.
+2. **Tools are installed per lab** via `~/formation/scripts/installer.sh
+   <component>` — or by following the lab's own install commands (same pinned
+   versions either way).
+3. **DHCP, not static IPs**: the Hyper-V `Default Switch` gives the VM its
+   address; `reseau/synchroniser-hosts.ps1` runs automatically after every
+   `up`/`reload`/`resume` to register `devsec.mylab` in `/etc/hosts` (guest +
+   Windows).
+4. **Snapshots are your restore points**: take `vagrant snapshot save clean`
+   after the base comes up, restore before destructive labs (L04-04, L01-04).
 
 ## Requirements
 
-| | |
-|---|---|
-| Hardware | CPU with SLAT (any modern Intel/AMD), 16 GB+ RAM recommended, 30 GB free disk |
-| Windows edition | **Pro / Enterprise / Server** for Hyper-V — Windows **Home** has no Hyper-V → use the `virtualbox` provider below instead |
-| Software | [Vagrant](https://developer.hashicorp.com/vagrant/install) |
+- Windows **Pro/Enterprise/Server** (Hyper-V feature — not available on Home;
+  on Home, use WSL2 per `docs/prerequisites.md`)
+- Hyper-V enabled + Vagrant installed
+- Administrator PowerShell (Hyper-V requires elevation)
 
-Enable Hyper-V (elevated PowerShell, then reboot):
-
-```powershell
-Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All
-```
-
-## Bring the lab up
+## Quick start
 
 ```powershell
-cd env/vagrant
-vagrant up --provider=hyperv      # elevated terminal (Hyper-V needs admin)
-vagrant ssh
-git clone https://github.com/msellamiTN/DevSecOps-courses.git
-cd DevSecOps-courses
+# 🪟 Administrator PowerShell
+cd env\vagrant
+vagrant up devsec --provider=hyperv      # base VM + hosts sync
+vagrant snapshot save clean               # restore point
+vagrant ssh devsec
 ```
 
-Fallbacks:
+```bash
+# 🐧 inside the VM
+~/formation/scripts/installer.sh list     # what can be installed
+~/formation/scripts/installer.sh socle    # Docker + Compose (then log out/in)
+git clone <course-repo-url> ~/DevSecOps-courses
+cd ~/DevSecOps-courses/labs/L00-01-workstation-readiness && cat README.md
+```
+
+Then each lab tells you which component it needs (`installer.sh trivy`,
+`installer.sh k8s`, `installer.sh vault`, …) or installs it inline itself.
+
+## Contents
+
+| Directory | Contents | Runs where/when |
+|---|---|---|
+| `Vagrantfile`, `provision/00-base.sh` | Hyper-V VM definition + base packages | 🪟 Windows: `vagrant up` |
+| `reseau/` | `synchroniser-hosts.ps1` (host trigger) + `mylab-ip`/`mylab-hosts` (guest tools) | auto after `up`, or by hand |
+| `scripts/installer.sh` | per-component installer (pinned versions) | 🐧 guest, during labs |
+
+## Useful commands
 
 ```powershell
-vagrant up --provider=virtualbox  # Windows Home, or where Hyper-V is unavailable
+vagrant ssh devsec            # enter the VM
+vagrant halt devsec           # stop (frees memory)
+vagrant reload devsec         # restart
+vagrant provision devsec      # re-copy scripts after a repo update
+vagrant snapshot restore clean  # back to restore point
+vagrant destroy devsec        # delete entirely (rebuild with vagrant up)
 ```
 
-## Snapshots (use before destructive labs)
+## Sizing
 
 ```powershell
-vagrant snapshot save clean       # after first provision, before L01/L04 work
-vagrant snapshot restore clean    # back to the pristine state
+$env:LAB_MEMORY = 12288 ; $env:LAB_CPUS = 6   # heavier host? give it more
+$env:MYLAB_SWITCH = "Default Switch"          # different switch if needed
+vagrant up devsec
 ```
 
-## What's inside
+Minimum: 8 GB RAM / 4 vCPU (kind cluster + vault + postgres in L01/L04).
+16 GB recommended if you keep other VMs running.
 
-`provision.sh` installs and prints `~/toolchain-versions.txt`: Docker + Compose, trivy 0.76.0, cosign 3.1.6, kind 0.27.0, kubectl 1.31.x, terraform 1.10.x, vault 1.20.x, gitleaks 8.24.3, conftest 0.62.0 (+OPA), semgrep/pip-audit venvs.
+## Honest status
 
-## Notes
-
-- The repo is deliberately **not** folder-synced (Hyper-V SMB sync needs credentials and is slow) — clone inside the guest.
-- `kind` (Kubernetes-in-Docker) works in the guest without nested virtualization for control-plane-only clusters, as used in L04-04.
-- This profile supersedes "install tools on Windows/WSL2" for learners who want the fully-isolated path; WSL2 remains a valid lighter-weight alternative.
+The Vagrantfile pattern is adapted from a field-proven training environment
+(same Hyper-V mechanics: KVP integration services, linked clones, DHCP +
+hosts sync, file-based provisioning). First real `vagrant up` still needs a
+Windows admin machine — report issues against `docs/prerequisites.md`.

@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Print this VM's primary IPv4 address (DHCP from the Hyper-V switch).
+hostname -I | awk '{print $1}'

@@ -35,7 +35,7 @@ Learners must demonstrate:
 
 ## Environment profiles
 
-- **Vagrant VM (recommended):** `WS-WIN11-HYPERV-VAGRANT` — disposable Ubuntu 24.04 guest on Windows Hyper-V (or VirtualBox fallback), provisioned by `env/vagrant/` with the pinned toolchain. Identical environment for every learner; snapshot restore points. See `env/vagrant/README.md`.
+- **Vagrant VM (recommended):** `WS-WIN11-HYPERV-VAGRANT` — disposable Ubuntu 24.04 guest on Windows Hyper-V, provisioned by `env/vagrant/` (base system only; each lab installs its tools via `~/formation/scripts/installer.sh` — same pinned versions). Identical environment for every learner; snapshot restore points. See `env/vagrant/README.md`.
 - **WSL2:** `WS-WIN11-WSL2` — lighter-weight alternative: Ubuntu distro inside WSL2 with the same toolchain installed natively (no Docker Desktop required).
 - **Remote VM:** `WS-LINUX-2604` — a cloud/dedicated Ubuntu host (used for the course's reference validation runs).
 - **Local Core:** Docker-based labs on any of the above.
