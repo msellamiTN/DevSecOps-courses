@@ -8,18 +8,18 @@ The lab catalogue is the executable core of D2AI-SEC-101. Each lab follows the [
 |---|---|---|---|
 | L00-01 | Workstation readiness and Docker preflight | Environment engineering | VALIDATED — GitHub ubuntu-24.04 VM |
 | L00-02 | Map software delivery trust boundaries | STRIDE threat modeling | VALIDATED — GitHub ubuntu-24.04 VM |
-| L01-01 | Deploy Vault in an isolated lab | Vault operations | VALIDATED (CI) |
-| L01-02 | Configure authentication, policies and KV | Secrets access control | VALIDATED (CI) |
-| L01-03 | Integrate an application with Vault | Runtime secret retrieval | VALIDATED (CI) |
-| L02-01 | Scan and triage a container image | Trivy image/filesystem/secret scanning | BUILDING |
-| L02-02 | Harden the SecureBank container | Dockerfile and runtime hardening | BUILDING |
-| L02-03 | Scan Terraform and Kubernetes IaC | Misconfiguration detection | BUILDING |
-| L03-01 | Detect and remediate insecure source patterns | SAST | BUILDING |
-| L03-02 | Analyze vulnerable dependencies | SCA | BUILDING |
-| L03-03 | Run DAST against an isolated training application | DAST | BUILDING |
-| L04-01 | Generate and inspect CycloneDX and SPDX SBOMs | SBOM | BUILDING |
-| L04-02 | Sign and verify a container artifact | Artifact integrity | BUILDING |
-| L04-03 | Inspect provenance and attestations | Supply chain assurance | BUILDING |
+| L01-01 | Deploy Vault in an isolated lab | Vault operations | VALIDATED — GitHub ubuntu-24.04 VM |
+| L01-02 | Configure authentication, policies and KV | Secrets access control | VALIDATED — GitHub ubuntu-24.04 VM |
+| L01-03 | Integrate an application with Vault | Runtime secret retrieval | VALIDATED — GitHub ubuntu-24.04 VM |
+| L02-01 | Scan and triage a container image | Trivy image/filesystem/secret scanning | VALIDATED — GitHub ubuntu-24.04 VM |
+| L02-02 | Harden the SecureBank container | Dockerfile and runtime hardening | VALIDATED — GitHub ubuntu-24.04 VM |
+| L02-03 | Scan Terraform and Kubernetes IaC | Misconfiguration detection | VALIDATED — GitHub ubuntu-24.04 VM |
+| L03-01 | Detect and remediate insecure source patterns | SAST | VALIDATED — GitHub ubuntu-24.04 VM |
+| L03-02 | Analyze vulnerable dependencies | SCA | VALIDATED — GitHub ubuntu-24.04 VM |
+| L03-03 | Run DAST against an isolated training application | DAST | VALIDATED — GitHub ubuntu-24.04 VM |
+| L04-01 | Generate and inspect CycloneDX and SPDX SBOMs | SBOM | VALIDATED — GitHub ubuntu-24.04 VM |
+| L04-02 | Sign and verify a container artifact | Artifact integrity | VALIDATED — GitHub ubuntu-24.04 VM |
+| L04-03 | Inspect provenance and attestations | Supply chain assurance | VALIDATED — GitHub ubuntu-24.04 VM |
 | L05-01 | Build a secure CI/CD pipeline with policy gates | Workflow security policy | VALIDATED — GitHub ubuntu-24.04 VM |
 | L05-02 | Capstone: SecureBank software delivery | Evidence integrity and artifact binding | VALIDATED — GitHub ubuntu-24.04 gate; full integrated capstone BUILDING |
 
