@@ -14,7 +14,7 @@ The authoritative lab specifications and executable assets live in the repositor
 - [L01-02 — AppRole and Policies](../labs/L01-02-vault-approle-policy)
 - [L01-03 — Application Integration](../labs/L01-03-vault-app-integration)
 
-## Module 02 — BUILDING (CI passed; clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop VM validation not run)
+## Module 02 — BUILDING (CI passed; VM not run)
 
 - [Module 02 specification](module-02-container-iac-security.md)
 - [L02-01 — Container Scanning](../labs/L02-01-container-scanning)
@@ -22,7 +22,7 @@ The authoritative lab specifications and executable assets live in the repositor
 - [L02-03 — IaC Security](../labs/L02-03-iac-security)
 - [Instructor guide](https://github.com/msellamiTN/DevSecOps-courses/blob/main/instructor/module-02-facilitator-guide.md)
 
-## Module 03 — BUILDING (CI passed; clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop VM validation not run)
+## Module 03 — BUILDING (CI passed; VM not run)
 
 - [Module 03 specification](module-03-application-security.md)
 - [L03-01 — SAST with Semgrep](../labs/L03-01-sast-semgrep)
@@ -30,7 +30,7 @@ The authoritative lab specifications and executable assets live in the repositor
 - [L03-03 — DAST with OWASP ZAP](../labs/L03-03-dast-zap)
 - [Instructor guide](https://github.com/msellamiTN/DevSecOps-courses/blob/main/instructor/module-03-facilitator-guide.md)
 
-## Module 04 — BUILDING (CI passed; clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop VM validation not run)
+## Module 04 — BUILDING (CI passed; VM not run)
 
 - [L04-04 — Kubernetes Promotion Admission and Least-Privilege Enforcement](../labs/L04-04-kubernetes-promotion-admission)
 - [Kind API-server admission/RBAC — Run #47828759683](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759683)
