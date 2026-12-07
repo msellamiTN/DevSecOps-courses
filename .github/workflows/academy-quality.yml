@@ -521,7 +521,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           cosign sign-blob --yes --bundle reports/securebank-image.sigstore.json reports/securebank-image.tar
-          expected_identity="${GITHUB_SERVER_URL}/${GITHUB_WORKFLOW_REF}"
+          expected_identity="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/.github/workflows/academy-quality.yml@${GITHUB_REF}"
           cosign verify-blob reports/securebank-image.tar \
             --bundle reports/securebank-image.sigstore.json \
             --certificate-identity "$expected_identity" \
@@ -548,8 +548,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -Eeuo pipefail
-          workflow_ref="${GITHUB_WORKFLOW_REF#${GITHUB_REPOSITORY}/}"
-          workflow_path="${workflow_ref%@*}"
+          # The signing and attestation steps execute in this reusable workflow file,
+          # even when a caller workflow invokes academy-quality.yml via workflow_call.
+          workflow_path=".github/workflows/academy-quality.yml"
           signer_workflow="$GITHUB_REPOSITORY/$workflow_path"
           gh attestation verify reports/securebank-image.tar \
             --repo "$GITHUB_REPOSITORY" \
@@ -571,8 +572,8 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          export RELEASE_SIGNER_IDENTITY="${GITHUB_SERVER_URL}/${GITHUB_WORKFLOW_REF}"
-          export RELEASE_BUILDER_IDENTITY="${GITHUB_SERVER_URL}/${GITHUB_WORKFLOW_REF}"
+          export RELEASE_SIGNER_IDENTITY="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/.github/workflows/academy-quality.yml@${GITHUB_REF}"
+          export RELEASE_BUILDER_IDENTITY="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/.github/workflows/academy-quality.yml@${GITHUB_REF}"
           python - <<'PY'
           import hashlib
           import json
