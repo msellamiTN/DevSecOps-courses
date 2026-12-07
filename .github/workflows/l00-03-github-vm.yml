@@ -25,12 +25,14 @@ jobs:
           mkdir -p evidence
           go version | tee evidence/go-version.txt
           go install github.com/zricethezav/gitleaks/v8@v8.24.3
-          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          gobin="$(go env GOPATH)/bin"
+          echo "$gobin" >> "$GITHUB_PATH"
+          export PATH="$gobin:$PATH"
           python3 -m venv .venv
           .venv/bin/python -m pip install --disable-pip-version-check "pre-commit==4.2.0"
           gitleaks version | tee evidence/gitleaks-version.txt
           .venv/bin/pre-commit --version | tee evidence/pre-commit-version.txt
-          gpg --version | head -n 1 | tee evidence/gpg-version.txt
+          gpg --version | sed -n '1p' | tee evidence/gpg-version.txt
 
       - name: Detect the planted secret and verify a clean rescan
         shell: bash
