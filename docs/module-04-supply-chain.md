@@ -1,6 +1,6 @@
 # Module 04 — Software Supply Chain Security
 
-> **Status: BUILDING** — specification, executable policy and CI keyless signing/provenance verification are implemented. The latest cryptographic CI execution and workstation pilots remain validation gates.
+> **Status: BUILDING** — specification, executable policy and CI keyless signing/provenance verification are implemented. The SBOM, signing, provenance and PostgreSQL runtime checks passed on GitHub-hosted runners; Kubernetes admission repeatability remains the blocking validation gate.
 
 ## Business scenario: SecureBank release integrity
 
