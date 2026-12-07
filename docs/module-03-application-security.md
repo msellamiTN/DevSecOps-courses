@@ -69,10 +69,10 @@ flowchart LR
 
 ## Lab sequence
 
-1. [L03-01 — SAST with Semgrep](https://github.com/msellamiTN/DevSecOps-courses/tree/module-03-application-security/labs/L03-01-sast-semgrep)
-2. [L03-02 — Dependency and SCA review](https://github.com/msellamiTN/DevSecOps-courses/tree/module-03-application-security/labs/L03-02-dependency-sca)
-3. [L03-03 — DAST with OWASP ZAP](https://github.com/msellamiTN/DevSecOps-courses/tree/module-03-application-security/labs/L03-03-dast-zap)
-4. [Instructor facilitator guide](https://github.com/msellamiTN/DevSecOps-courses/blob/module-03-application-security/instructor/module-03-facilitator-guide.md)
+1. [L03-01 — SAST with Semgrep](../labs/L03-01-sast-semgrep)
+2. [L03-02 — Dependency and SCA review](../labs/L03-02-dependency-sca)
+3. [L03-03 — DAST with OWASP ZAP](../labs/L03-03-dast-zap)
+4. [Instructor facilitator guide](../instructor/module-03-facilitator-guide.md)
 ## Finding lifecycle
 
 `DETECT → NORMALIZE → DEDUPLICATE → TRIAGE → ASSIGN → REMEDIATE → RETEST → CLOSE`
@@ -93,6 +93,38 @@ The training policy blocks Critical, High and UNKNOWN-severity findings. Medium,
 - [ ] Remediation includes a retest and evidence reference.
 - [ ] Cleanup stops and removes all lab containers/processes and temporary reports.
 
+## Self-paced Knowledge Check — Questions, Answers and Rubric
+
+Attempt the questions before opening the answer key.
+
+### Questions
+
+1. What does a Semgrep SAST match establish, and what additional reasoning is needed before classifying it as exploitable?
+2. Why are dependency presence, reachability, exploitability and business risk different?
+3. Why must the ZAP target remain loopback-only, and what does a passive baseline fail to prove?
+4. Which finding severities block the Academy release gate, including missing severity?
+5. What evidence is required to close a finding after remediation?
+
+### Answer key
+
+1. A match identifies a source pattern/rule condition. Review source-to-sink flow, attacker control, context, rule confidence, reachable path and false-positive conditions; then remediate and retest.
+2. A package can be present but unreachable; reachable code may still require exploit preconditions. Business risk also depends on impact, exposure, compensating controls and remediation options.
+3. The fixture is intentionally vulnerable and must not be exposed to third parties. A passive baseline observes selected runtime behavior; it is not exhaustive and cannot prove absence of vulnerabilities.
+4. Critical, High and UNKNOWN/missing severity block by default. Lower severities still need owner, rationale and disposition.
+5. Preserve exact commit, tool/version, original finding, remediation change, retest command/result, report hash, reviewer/disposition and cleanup evidence.
+
+### Self-assessment rubric
+
+| Criterion | Weight | Full-credit evidence |
+|---|---:|---|
+| SAST reasoning | 20% | Explains source/sink, reachability and false positives |
+| SCA triage | 20% | Distinguishes presence, reachability, exploitability and risk |
+| DAST safety and limits | 20% | Enforces loopback scope and explains passive-scan limits |
+| Finding policy | 20% | Applies fail-closed severity and ownership rules |
+| Evidence and retest | 20% | Produces traceable remediation, retest and cleanup evidence |
+
+Pass: 70% minimum and no DAST scope/safety failure. Revisit the relevant lab and repeat the negative/positive exercise if below threshold.
+
 ## Status and limitations
 
-Module 03 is **BUILDING** under the course-wide acceptance standard: Run #152 passed the GitHub-hosted Linux CI reference profile, but clean Linux VM, Windows/WSL2 VM and operational learner-workstation validation have not yet been executed. Run #152 passed the strict documentation build, Vault E2E, Semgrep and pip-audit positive/negative fixtures with the common finding gate, ZAP passive baseline against the loopback-only target, Module 02 policy tests, Trivy/container checks, CycloneDX and SPDX SBOM generation and validation, and evidence archiving. This does not certify learner workstations or cohort delivery. The module is not READY: instructor review, clean Windows/WSL2 and Linux workstation pilots, cohort feedback, learner Break/Fix/Challenge execution and verified local cleanup remain required.
+Module 03 is **BUILDING (CI passed; VM not run)**. Historical GitHub-hosted runs demonstrate component-level CI/runtime behavior, but do not establish the clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop workstation matrix. The latest integration-branch checks must pass on the final SHA. The module is not READY until both clean workstation profiles, instructor review, learner Break/Fix/Challenge execution, cohort feedback and verified local cleanup are complete.
