@@ -20,8 +20,8 @@ The lab catalogue is the executable core of D2AI-SEC-101. Each lab follows the [
 | L04-01 | Generate and inspect CycloneDX and SPDX SBOMs | SBOM | BUILDING |
 | L04-02 | Sign and verify a container artifact | Artifact integrity | BUILDING |
 | L04-03 | Inspect provenance and attestations | Supply chain assurance | BUILDING |
-| L05-01 | Build a secure CI/CD pipeline with policy gates | Pipeline engineering | SCAFFOLD |
-| L05-02 | Capstone: SecureBank software delivery | Integrated engineering | SCAFFOLD |
+| L05-01 | Build a secure CI/CD pipeline with policy gates | Workflow security policy | VALIDATED — GitHub ubuntu-24.04 VM |
+| L05-02 | Capstone: SecureBank software delivery | Evidence integrity and artifact binding | VALIDATED — GitHub ubuntu-24.04 gate; full integrated capstone BUILDING |
 
 Module 01 is VALIDATED against the GitHub Actions Linux reference profile. Windows/WSL2 and learner-workstation compatibility, instructor delivery and cohort pilot remain gates for READY.
 
