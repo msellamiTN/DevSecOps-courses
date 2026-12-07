@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "forbidden_triggers": ["pull_request_target", "workflow_run"],
+  "forbidden_permission_values": ["write-all"],
+  "forbidden_permissions": ["actions:write", "contents:write", "id-token:write"],
+  "require_explicit_permissions": true,
+  "require_sha_pinned_actions": true,
+  "require_checkout_persist_credentials_false": true,
+  "forbid_secrets_in_run": true,
+  "minimum_action_sha_length": 40
+}
