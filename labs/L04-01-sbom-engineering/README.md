@@ -1,195 +1,80 @@
-# L04-01 — SBOM Generation, Validation and Risk Evaluation
+# L04 01 SBOM ENGINEERING — Générer, valider et évaluer le risque d'un SBOM
 
-> **Status:** BUILDING (CI passed; VM not run) · Practitioner · 120 minutes
+| Fiche | |
+|---|---|
+| Durée indicative | 120 min |
+| Difficulté | ★★☆ |
+| Prérequis | L02-02 ; Docker ; Trivy 0.76.0 ; Python 3.12 ; image durcie |
+| Outils et versions | Trivy ; CycloneDX ; SPDX ; SHA-256 ; VEX |
+| Point de reprise | L02-02 |
+| Services à démarrer | Docker Engine |
+| Corrigé | Document formateur séparé — ne pas consulter avant remise |
 
-## 1. Business Scenario
-SecureBank needs an inventory of the exact container artifact being released and a repeatable way to evaluate vulnerability and license risk without confusing inventory with assurance.
+## Objectifs
 
-> **Release project — Phase 4/5 — Supply-chain trust.** Hardest question of the release: prove *what* the artifact contains, bound to its exact bytes. **In:** `reports/securebank-image.tar` (from L02-02). **Out:** CycloneDX + SPDX + `sbom.sha256` + gate decision — a REJECT on the fat base is a *correct* fail-closed result. See the [full project story](../../docs/scenario-based-labs.md).
+Un SBOM est un inventaire, pas un verdict de vulnérabilité ni une signature.
 
-## 2. Mission
-Generate CycloneDX and SPDX SBOMs for one immutable image, validate structure and hashes, run the vulnerability/license gate, and exercise the narrowly scoped VEX governance example.
+## Contexte
 
-> **You will produce:** `practice/securebank.cdx.json`, `practice/securebank.spdx.json`, `practice/sbom.sha256`, `practice/trivy-vulns.json`, `practice/sbom-risk-decision.json`, `practice/validation-evidence.txt`.
+Phase 4 — Confiance supply chain. Générer CycloneDX/SPDX ; lier par hash ; exécuter gate vulnérabilités/licences et examiner VEX.
 
-> **Depends on:** L02-02 (`securebank-api:hardened-ci` image). Feeds: these SBOMs are the artifact evidence L04-02 signs, L04-03 attests, and L05-02 binds in the capstone manifest.
+## Étapes
 
-## 3. Learning Objectives
-- Explain SBOM purpose, scope and limitations.
-- Generate CycloneDX and SPDX for the same artifact.
-- Bind inventories to an immutable image identity and verify sidecar hashes.
-- Apply vulnerability/license policy and understand exact VEX scope.
+1. Vérifier image `securebank-api:hardened-ci` et digest ; reconstruire depuis L02-02 si absente.
+2. `trivy image --format cyclonedx --output labs/L04-01-sbom-engineering/practice/securebank.cdx.json securebank-api:hardened-ci`.
+3. Générer SPDX avec `--format spdx-json` vers `securebank.spdx.json`.
+4. Dans practice, `sha256sum securebank.cdx.json securebank.spdx.json > sbom.sha256`.
+5. Générer rapport vulnérabilités et exécuter `sbom_validate.py`/`sbom_risk_gate.py` avec policy du dépôt.
+6. Vérifier VEX : PURL, CVE, digest, approbateur, expiration, révocation ; lancer grader.
 
-## 4. Architecture and Trust Boundaries
-```mermaid
-flowchart LR
-  Image[Immutable SecureBank image digest] --> Trivy[Trivy SBOM generator]
-  Trivy --> C[ CycloneDX ]
-  Trivy --> S[ SPDX ]
-  C --> Hash[SHA-256 sidecar + validator]
-  S --> Hash
-  Image --> Vuln[Trivy vulnerability scan]
-  Vuln --> Gate[Vulnerability/license risk gate]
-  Hash --> Gate
-  VEX[Scoped VEX + separate approval] --> Gate
-  Gate -->|pass / block| Decision[Release decision]
-```
-The image, scanner database, SBOM files and VEX approval are separate trust inputs. A locally generated hash sidecar is not an authenticated signature.
+## Critères de réussite
 
-## 5. Prerequisites
-Docker Engine/Desktop, Trivy 0.76.0 (pinned — see L02-01), Python 3.12+, the Module 04 scripts/policy/schema files, and the hardened SecureBank image `securebank-api:hardened-ci`. If the image does not exist locally, build the reference from L02-02 first (same recipe CI uses):
+- [ ] Deux SBOM même image 
+- [ ] sidecar valide 
+- [ ] scan et décision conservés 
+- [ ] VEX scoped si applicable.
 
-```bash
-docker build -t securebank-api:hardened-ci \
-  -f labs/L02-02-container-hardening/solution/Dockerfile \
-  labs/L02-02-container-hardening/starter
-```
+## Erreurs fréquentes : pistes
 
-Use synthetic images and metadata only.
+- Image absente : reconstruire.
+- JSON invalide : format.
+- Hash incorrect : régénérer.
+- REJECT : examiner findings, ne pas élargir policy..
 
-## 6. Starter Environment
-- `scripts/module-04/sbom_validate.py`
-- `scripts/module-04/sbom_risk_gate.py`
-- `policy/sbom-risk-policy.example.json`
-- `policy/openvex-governance.example.json`
-- `schemas/openvex-governance.schema.json`
+## Challenge
 
-## 7. LEARN — Context
-An SBOM is an inventory, not a vulnerability verdict, signature or completeness guarantee. CycloneDX and SPDX may model relationships and metadata differently. Scanner output depends on tool version, database freshness and image visibility.
+Comparer Syft (`syft IMAGE -o cyclonedx-json`) et Grype (`grype sbom:sbom.cdx.json`).
 
-> **Deck variant (labs 04.1–04.2):** the deck uses **Syft** to generate (`syft $IMG -o cyclonedx-json > sbom.cdx.json`) and **Grype** to scan the SBOM (`grype sbom:sbom.cdx.json`) — the key property is that scanning the SBOM detects newly-disclosed CVEs *without rebuilding the image*. This lab uses Trivy for both; the Syft+Grype pair is an equivalent toolchain. Whatever tool you use, the artifact binding (`sbom.sha256`) is the control.
+## Questions
 
-## 8. BUILD — Step-by-Step Tasks
+1. Pourquoi SBOM ≠ preuve sécurité ?
+2. Hash vs signature ?
+3. Pourquoi VEX n'efface pas un finding ?
 
-### Task 1 — Initialize `practice/` and generate CycloneDX + SPDX SBOMs
+## Aller plus loin (optionnel)
 
-- **Working directory:** repository root
-- **Target files:** `labs/L04-01-sbom-engineering/practice/securebank.cdx.json`, `securebank.spdx.json`, `sbom.sha256` (create)
+Étudier SPDX/CycloneDX et gouvernance exceptions.
+
+## Validation et preuves
+
+Depuis la racine du dépôt :
 
 ```bash
-git checkout -b practice/L04-01
-mkdir -p labs/L04-01-sbom-engineering/practice
-docker image inspect securebank-api:hardened-ci --format '{{.Id}}'
-trivy image --format cyclonedx --output labs/L04-01-sbom-engineering/practice/securebank.cdx.json securebank-api:hardened-ci
-trivy image --format spdx-json --output labs/L04-01-sbom-engineering/practice/securebank.spdx.json securebank-api:hardened-ci
-(cd labs/L04-01-sbom-engineering/practice && sha256sum securebank.cdx.json securebank.spdx.json > sbom.sha256)
+python3 labs/L04-01-sbom-engineering/validation/verify.py --target practice
 ```
 
-### Task 2 — Validate SBOM structure and evaluate vulnerability/license risk
+Consignez commandes, versions, résultats positifs/négatifs et hashes des preuves assainies. Une CI verte ne prouve pas à elle seule la validation de tous les postes.
 
-- **Target file:** `labs/L04-01-sbom-engineering/practice/sbom-risk-decision.json` (create)
+- Ubuntu 26.04 sur VM persistante : exécution des 17 ateliers rapportée le 07/12/2026 ; ce n'est pas un snapshot propre.
+- Ubuntu 24.04 propre : ne pas déclarer PASS sans preuve dédiée.
+- Windows 11 + WSL2 + Docker Desktop : ne pas déclarer PASS sans preuve dédiée.
 
-```bash
-python3 scripts/module-04/sbom_validate.py \
-  --cyclonedx labs/L04-01-sbom-engineering/practice/securebank.cdx.json \
-  --spdx labs/L04-01-sbom-engineering/practice/securebank.spdx.json \
-  --hashes labs/L04-01-sbom-engineering/practice/sbom.sha256
+Conserver le statut **BUILDING** jusqu'à satisfaction des profils requis et archivage des preuves.
 
-trivy image --scanners vuln --format json --output labs/L04-01-sbom-engineering/practice/trivy-vulns.json securebank-api:hardened-ci
+## Nettoyage
 
-python3 scripts/module-04/sbom_risk_gate.py \
-  --cyclonedx labs/L04-01-sbom-engineering/practice/securebank.cdx.json \
-  --vulnerabilities labs/L04-01-sbom-engineering/practice/trivy-vulns.json \
-  --policy policy/sbom-risk-policy.example.json \
-  --output labs/L04-01-sbom-engineering/practice/sbom-risk-decision.json || true
-```
+Garder preuves assainies ; supprimer rapports sensibles.
 
-??? tip "Hint — `sbom_risk_gate.py` REJECTs on a clean build"
-    A fresh Debian base legitimately carries HIGH CVEs plus GPL-3.0 license flags — REJECT is the *correct* fail-closed outcome, not a bug in your SBOM. The grader only requires the decision file to exist and record the evaluation.
+## Définition de terminé
 
-## 9. VALIDATE — Automated Self-Check
-
-**Knowledge check** — answer before grading:
-1. Why must the CycloneDX and SPDX documents describe the *same immutable digest*, not just the same tag?
-2. The risk gate returned `REJECT` on a clean build — what policy inputs drive that outcome besides CVEs?
-
-```bash
-python3 labs/L04-01-sbom-engineering/validation/verify.py --target practice \
-  | tee labs/L04-01-sbom-engineering/practice/validation-evidence.txt
-```
-
-Expected output:
-
-```text
-[PASS] Task 1 — sbom_validate.py passes on CycloneDX, SPDX, and SHA-256 sidecar
-[PASS] Task 2 — sbom-risk-decision.json records policy evaluation
-LAB SCORE: 2/2 PASS
-```
-
-Record image ID/digest, Trivy version/database timestamp, SBOM document identity, package/component counts, hashes and validator result. HIGH/CRITICAL and UNKNOWN/missing severity reject; configured denied licenses reject; unknown license metadata follows the explicit example policy.
-
-## 10. BREAK — Controlled Failure
-
-**Break A — stale hash sidecar.** Modify one SBOM record without regenerating `sbom.sha256`:
-
-```bash
-cp labs/L04-01-sbom-engineering/practice/securebank.cdx.json /tmp/cdx-tampered.json
-python3 - <<'PYEOF'
-import json
-d=json.load(open("/tmp/cdx-tampered.json"))
-d["components"][0]["name"]="tampered-name"
-json.dump(d,open("/tmp/cdx-tampered.json","w"))
-PYEOF
-python3 scripts/module-04/sbom_validate.py --cyclonedx /tmp/cdx-tampered.json \
-  --spdx labs/L04-01-sbom-engineering/practice/securebank.spdx.json \
-  --hashes labs/L04-01-sbom-engineering/practice/sbom.sha256; echo "exit=$?"
-```
-
-Expected: `FAIL` — hash mismatch proves the sidecar is bound to exact bytes.
-
-**Break B — policy rejection.** Inject a synthetic HIGH finding or denied license into a copy of `trivy-vulns.json` and rerun `sbom_risk_gate.py` — the gate must still `REJECT`. Do not edit the real scanner output and present it as authentic.
-
-## 11. FIX — Diagnosis and Remediation
-
-Regenerate the SBOM from the exact image, regenerate hashes and rerun validation:
-
-```bash
-trivy image --format cyclonedx --output labs/L04-01-sbom-engineering/practice/securebank.cdx.json securebank-api:hardened-ci
-(cd labs/L04-01-sbom-engineering/practice && sha256sum securebank.cdx.json securebank.spdx.json > sbom.sha256)
-python3 scripts/module-04/sbom_validate.py --cyclonedx labs/L04-01-sbom-engineering/practice/securebank.cdx.json \
-  --spdx labs/L04-01-sbom-engineering/practice/securebank.spdx.json \
-  --hashes labs/L04-01-sbom-engineering/practice/sbom.sha256   # expect PASS
-```
-
-For vulnerability findings, update/rebuild the artifact or document a policy-approved exception; never edit scanner output to pretend a vulnerability was fixed.
-
-## 12. EXPLAIN — Engineering Reasoning
-Explain the difference between hash consistency and authenticity, inventory and completeness, vulnerability detection and exploitability, and policy warning versus rejection. Explain why the example license list is not legal advice.
-
-## 13. CHALLENGE — Independent Engineering
-Compare CycloneDX and SPDX inventories. Produce an artifact record with immutable digest, tool/database versions, formats, component counts, hashes, risk decision and known omissions. Extend a positive/negative policy test without weakening fail-closed behavior.
-
-## 14. SOLUTION — Reference Implementation
-The validator and risk gate under `scripts/module-04/` are the reference. The example policy and VEX bundle are synthetic teaching artifacts. The VEX code supports a constrained OpenVEX-shaped subset, not full official schema or cryptographic approval verification.
-
-## 15. CLEANUP
-Remove temporary image tags and reports after retaining sanitized evidence. Never commit sensitive SBOM metadata or credentials.
-
-## 16. Evidence Checklist
-- [ ] Exact commit, image digest, OS/build and tool/database versions recorded.
-- [ ] CycloneDX and SPDX generated from the same artifact.
-- [ ] Structure/inventory and SHA-256 checks passed.
-- [ ] Vulnerability/license positive and negative policy cases captured.
-- [ ] VEX exact vulnerability/PURL/digest scope and approval expiry tested.
-- [ ] Evidence sanitized, hashed and cleanup verified.
-
-## 17. Troubleshooting
-| Symptom | Evidence | Likely cause | Fix / prevention |
-|---|---|---|---|
-| Image not found | Docker inspect output | Wrong tag or build not loaded | Build/load the expected image; record its immutable ID |
-| Empty SBOM | Trivy log and component count | Unsupported target or wrong image | Verify image and scanner support |
-| Hash validation fails | SHA256SUMS and file hash | File changed after manifest generation | Regenerate from artifact and hash again |
-| VEX does not suppress | Gate decision details | PURL/digest/ID mismatch or expired approval | Correct exact scope; never broaden with wildcards |
-| Risk gate rejects UNKNOWN | Vulnerability JSON | Missing severity is fail-closed | Investigate metadata; do not downgrade automatically |
-
-## 18. Real VM Validation
-**Current gate: NOT RUN on clean Ubuntu 24.04 VM and Windows 11 + WSL2 + Docker Desktop snapshot.** Execute image build/load, both SBOM generators, structural/hash checks, vulnerability/license positive and negative tests, VEX expiry/scope cases and cleanup on both snapshots. Capture OS/build, Docker/Trivy/database versions, image digest and SHA-256 evidence. CI evidence is separate.
-
-### Recorded run — 2026-12-07 (lab VM profile)
-
-**WS-LINUX-2604 (OVH `devsecops` VM, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB): PASS — grader 2/2 PASS on commit `9320386`.** Full learner path executed: install/config, build, run, test, grader, and controlled-failure recovery where defined. Command/output evidence: `~/evidence/L04-01/run-log.txt` on the lab host. Note: this is a persistent lab VM, not a restored clean snapshot — it satisfies the Linux-profile mechanics rehearsal but not the strict clean-snapshot gate.
-
-**WS-WIN11-WSL2: NOT RUN.** Lab remains BUILDING until the Windows 11 + WSL2 + Docker Desktop profile is executed.
-
-## Definition of Done
-Both inventories describe the same immutable image, integrity and policy checks behave correctly, VEX scope is exact, the learner explains limitations and cleanup is verified.
+Critères cochés, cas négatifs compris, correction retestée, preuves assainies et ressources temporaires supprimées.
