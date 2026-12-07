@@ -1,5 +1,7 @@
 # L00-01 — Workstation Readiness and Docker Preflight
 
+> 🌐 Language: **English** · [Lire la version française](README-fr.md)
+
 > **Status:** BUILDING (CI passed; VM not run) · **Level:** Foundation · **Duration:** 30–45 minutes (to be measured)
 
 ## 1. Business Scenario
