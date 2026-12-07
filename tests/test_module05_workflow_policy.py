@@ -42,6 +42,18 @@ class WorkflowPolicyTests(unittest.TestCase):
         doc["permissions"] = {"contents": "write"}
         self.assertIn("PERM-003", {x["code"] for x in validate_workflow(doc, POLICY)})
 
+    def test_oidc_write_without_trusted_event_guard_is_rejected(self):
+        doc = self.load_fixture("secure-pipeline.yml")
+        doc["jobs"]["validate"]["permissions"] = {"id-token": "write"}
+        codes = {x["code"] for x in validate_workflow(doc, POLICY)}
+        self.assertIn("OIDC-001", codes)
+
+    def test_oidc_write_with_trusted_event_guard_is_allowed(self):
+        doc = self.load_fixture("secure-pipeline.yml")
+        doc["jobs"]["validate"]["permissions"] = {"id-token": "write"}
+        doc["jobs"]["validate"]["if"] = "github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository"
+        self.assertNotIn("OIDC-001", {x["code"] for x in validate_workflow(doc, POLICY)})
+
     def test_secret_interpolation_in_run_is_rejected(self):
         doc = self.load_fixture("secure-pipeline.yml")
         doc["jobs"]["validate"]["steps"][1]["run"] = 'echo "${{ secrets.TOKEN }}"'
