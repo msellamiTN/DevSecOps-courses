@@ -1,5 +1,7 @@
 # L04-04 — Kubernetes Promotion Admission and Least-Privilege Enforcement
 
+> 🌐 Language: **English** · [Lire la version française](README-fr.md)
+
 > **Status:** BUILDING (CI passed; VM not run) — Kind admission/RBAC passed; PostgreSQL-to-Kubernetes effect integration under validation · **Level:** Advanced · **Duration:** 90–120 minutes (to be measured)
 
 ## 1. Business Scenario
