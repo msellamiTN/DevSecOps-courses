@@ -6,6 +6,8 @@
 
 SecureBank's engineering team needs a central secrets service for local development. Before integrating applications, the platform engineer must deploy an isolated Vault instance, understand its lifecycle and prove that the API is reachable only through the local workstation.
 
+> **Release project — Phase 1/5 — Secrets at runtime.** The API needs a DB credential, but policy forbids secrets in source, image layers or logs — so SecureBank runs Vault. **In:** a proven workstation (Phase 0). **Out:** a healthy dev Vault bound to loopback + `compose-check.txt`, `vault-status.txt`. See the [full project story](../../docs/scenario-based-labs.md).
+
 ## 2. Mission
 
 Launch a disposable Vault development server with Docker Compose, inspect its health and runtime properties, and document why this environment must never be used as a production deployment.

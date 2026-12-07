@@ -6,6 +6,8 @@
 
 SecureBank is preparing a transaction API release. Engineering must demonstrate that source code, dependencies, container image, infrastructure, secrets, SBOM, signatures, provenance, VEX decisions, promotion and deployment are governed by one auditable release process. A successful build is not sufficient: the exact artifact deployed must be the artifact that passed all required checks.
 
+> **Release project — Phase 5/5 — Secure pipeline & release.** The release decision: assemble every phase's real evidence into `capstone-manifest.json` — 13 controls, all bound to one artifact digest — and let the gate decide. **In:** all artifacts Phases 0-4 produced. **Out:** the auditable release evidence pack + go/no-go decision the release authority signs off. See the [full project story](../../docs/scenario-based-labs.md).
+
 ## 2. Mission
 
 Integrate Modules 01–04 and the Module 05 policy/evidence controls into one fail-closed release decision. Produce a verifiable evidence pack from protected source revision to deployed image digest. Reject any missing, stale, revoked, replayed, mismatched or unauthenticated evidence.

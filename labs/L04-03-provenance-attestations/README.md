@@ -5,6 +5,8 @@
 ## 1. Business Scenario
 SecureBank needs evidence of how a release artifact was built, which source revision produced it and which workflow/builder made the claim.
 
+> **Release project — Phase 4/5 — Supply-chain trust.** Who built this, when, from which commit? Parse verified SLSA provenance into `release-evidence.json` and enforce the release policy — wrong digest or revision must fail closed. **In:** signed artifact + provenance. **Out:** `release-evidence.json` + `release-policy.json` — the trust inputs L04-04 enforces at the cluster. See the [full project story](../../docs/scenario-based-labs.md).
+
 ## 2. Mission
 Generate and independently verify a GitHub SLSA provenance attestation for the exact exported artifact, then enforce subject digest, source revision and workflow identity.
 

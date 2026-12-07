@@ -5,6 +5,8 @@
 ## 1. Business Scenario
 SecureBank needs an inventory of the exact container artifact being released and a repeatable way to evaluate vulnerability and license risk without confusing inventory with assurance.
 
+> **Release project — Phase 4/5 — Supply-chain trust.** Hardest question of the release: prove *what* the artifact contains, bound to its exact bytes. **In:** `reports/securebank-image.tar` (from L02-02). **Out:** CycloneDX + SPDX + `sbom.sha256` + gate decision — a REJECT on the fat base is a *correct* fail-closed result. See the [full project story](../../docs/scenario-based-labs.md).
+
 ## 2. Mission
 Generate CycloneDX and SPDX SBOMs for one immutable image, validate structure and hashes, run the vulnerability/license gate, and exercise the narrowly scoped VEX governance example.
 

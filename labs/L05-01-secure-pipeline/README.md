@@ -6,6 +6,8 @@
 
 SecureBank has a GitHub Actions pipeline that builds and tests a transaction API. The existing workflow has excessive token permissions, mutable action references and unsafe secret handling. Your task is to establish a verifiable pipeline security baseline before adding application-specific security gates.
 
+> **Release project — Phase 5/5 — Secure pipeline & release.** Every control exists — but the pipeline running them is itself attack surface (`pull_request_target` + write-all + mutable actions + secrets in `run:`). Remediate the workflow; prove the validator rejects each weakened variant. **In:** unsafe starter workflow. **Out:** `secure-pipeline.yml` + policy reports. See the [full project story](../../docs/scenario-based-labs.md).
+
 ## 2. Mission
 
 Review the starter workflow, run the policy validator, remediate every violation and demonstrate that the validator rejects deliberately weakened variants.

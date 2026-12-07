@@ -6,6 +6,8 @@
 
 SecureBank is delivering a transaction API through source control, CI, an artifact registry and Kubernetes. Before implementing security controls, the team must identify what it protects, where trust changes and how attackers could cross those boundaries.
 
+> **Release project — Phase 0/5 — Foundations.** Before building defenses the team must agree on what it defends and against whom: model the SecureBank delivery pipeline itself. **In:** the release story. **Out:** `threat-model.json` (validator-checked) — the justification for every control in Phases 1-5. See the [full project story](../../docs/scenario-based-labs.md).
+
 ## 2. Mission
 
 Create a structured STRIDE threat model, connect every threat to assets and trust boundaries, calculate risk consistently, assign control owners and explain residual risk.

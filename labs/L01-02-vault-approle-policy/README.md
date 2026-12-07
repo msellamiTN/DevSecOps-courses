@@ -6,6 +6,8 @@
 
 SecureBank has placed database and payment integration secrets in a central secrets service. The application team must receive only the database credential it needs. It must not be able to read payment integration secrets or administer Vault.
 
+> **Release project — Phase 1/5 — Secrets at runtime.** Vault is up; now give the app a *machine identity* that can read exactly one path and nothing else. **In:** running Vault (L01-01). **Out:** KV v2 mount, least-privilege ACL, AppRole RoleID + one-use SecretID — the credential files L01-03's app consumes. See the [full project story](../../docs/scenario-based-labs.md).
+
 ## 2. Mission
 
 Enable KV v2, create synthetic SecureBank secrets, define a narrowly scoped ACL policy, configure an AppRole with a short-lived single-use SecretID, and prove both permitted and denied access.

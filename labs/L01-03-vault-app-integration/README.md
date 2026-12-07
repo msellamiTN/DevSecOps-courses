@@ -6,6 +6,8 @@
 
 SecureBank's transaction API needs a database credential at runtime. The platform team prohibits secrets in source code, container layers, committed environment files and application logs.
 
+> **Release project — Phase 1/5 — Secrets at runtime.** Close the loop: the containerized app authenticates with its AppRole, reads the DB credential, redacts it from output and revokes its own token. **In:** policy + AppRole files (L01-02). **Out:** `app.py` + `app-output.txt` showing runtime retrieval with `[REDACTED]` — the pattern every SecureBank service follows. See the [full project story](../../docs/scenario-based-labs.md).
+
 ## 2. Mission
 
 Run a minimal containerized application that authenticates to Vault using AppRole, retrieves a KV v2 database record at runtime, and proves that the password is not displayed in application output.

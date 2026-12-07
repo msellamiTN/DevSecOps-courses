@@ -8,7 +8,7 @@ title: "Data2AI Academy Lab Template"
 
 ## 1. Business Scenario
 
-Describe the business context, system boundary and why this engineering task matters.
+Describe the business context, system boundary and why this engineering task matters. Then include the release-project context block (required): the lab's phase in the SecureBank release (`Phase N/5 — <name>`), a one-paragraph situation narrative, and the artifact hand-off (`In:` inputs from prior phases, `Out:` artifacts later phases consume), linking to `../../docs/scenario-based-labs.md`.
 
 ## 2. Mission
 

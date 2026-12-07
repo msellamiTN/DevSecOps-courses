@@ -6,6 +6,8 @@
 
 A learner joins a DevSecOps engineering team. Before running security tooling, the team requires a reproducible workstation baseline. An undocumented or partially working environment creates misleading security results and wastes lab time.
 
+> **Release project — Phase 0/5 — Foundations.** First day on the SecureBank release team: before any security tool runs, your workstation must be a documented, reproducible baseline. **In:** a clean OS install. **Out:** `readiness-report.txt` proving CLI *and* daemon — the trusted base every later phase runs on. See the [full project story](../../docs/scenario-based-labs.md).
+
 ## 2. Mission
 
 Inspect the local workstation, prove that the required command-line tools are available, verify that the Docker daemon is reachable, and produce a readiness report.

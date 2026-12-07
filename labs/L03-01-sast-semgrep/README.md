@@ -5,6 +5,8 @@
 ## 1. Business Scenario
 SecureBank's transaction API is reviewed before release. The team needs repeatable source-level detection and remediation evidence without treating scanner output as proof of exploitability.
 
+> **Release project — Phase 3/5 — Application security testing.** The artifact's code is tested statically: write a Semgrep rule that catches the f-string HTML sink, then prove the fix retests clean. **In:** `fixtures/app.py` (XSS sink). **Out:** `practice/app.py` + a custom rule — SAST evidence for the capstone. See the [full project story](../../docs/scenario-based-labs.md).
+
 ## 2. Mission
 Detect unsafe source patterns, explain the data flow, remediate them and prove that the fixed implementation no longer triggers the training rules.
 

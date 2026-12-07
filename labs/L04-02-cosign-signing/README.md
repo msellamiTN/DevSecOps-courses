@@ -5,6 +5,8 @@
 ## 1. Business Scenario
 SecureBank must prove that the exact release artifact has a signature from an identity trusted by the release policy, while recognizing that a signature does not prove the artifact is harmless.
 
+> **Release project — Phase 4/5 — Supply-chain trust.** An SBOM describes; a signature *binds*. Sign the exact image tar digest with cosign (keyless in CI, local keypair on VM) and prove tamper is rejected. **In:** `securebank-image.tar` + SBOM. **Out:** `signing-policy.json` + `Verified OK` evidence — feeds L04-03's release evidence. See the [full project story](../../docs/scenario-based-labs.md).
+
 ## 2. Mission
 Sign the exact exported training artifact, verify payload integrity and signer identity, reject tampering and explain transparency-log privacy.
 

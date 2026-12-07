@@ -6,6 +6,8 @@
 
 The SecureBank API image uses a broad base, elevated identity and unnecessary build tools. A container that runs as root with a writable filesystem expands the blast radius of any application vulnerability.
 
+> **Release project — Phase 2/5 — Build & harden.** The scan showed a root-running fat image. Rebuild it to least privilege — this produces the release artifact itself. **In:** L02-01 scan + Trivy. **Out:** `securebank-api:hardened-ci` (uid 10001, read-only, digest-pinned base) — exported to `reports/securebank-image.tar` for all of Phase 4. See the [full project story](../../docs/scenario-based-labs.md).
+
 ## 2. Mission
 
 Inspect and harden the starter Dockerfile. Build a non-root runtime image, reduce attack surface and validate operation under restricted runtime settings.

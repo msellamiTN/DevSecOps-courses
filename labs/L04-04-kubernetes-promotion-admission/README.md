@@ -6,6 +6,8 @@
 
 SecureBank promotes a signed container artifact into Kubernetes. A controller must not mutate workloads directly, stale promotion requests must not overwrite newer state, and a user must not bypass the promotion receiver to modify a protected Deployment.
 
+> **Release project — Phase 4/5 — Supply-chain trust.** All the cryptographic proof means nothing if anyone can deploy anything: enforce it at the API server. On kind v1.30, prove only the release-receiver identity can write a digest-pinned, monotonically-fenced Deployment — deny tag-mutability, stale fence, scale. **In:** all Phase-4 evidence. **Out:** `deployment-probe.yaml` + live allow/deny matrix. See the [full project story](../../docs/scenario-based-labs.md).
+
 ## 2. Mission
 
 Deploy the Data2AI PromotionRequest CRD, controller/receiver RBAC and ValidatingAdmissionPolicies to a disposable Kind cluster. Prove that only the dedicated effect receiver can apply a correctly bound, digest-pinned Deployment and that invalid or unauthorized writes are rejected.

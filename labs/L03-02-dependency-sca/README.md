@@ -5,6 +5,8 @@
 ## 1. Business Scenario
 SecureBank must understand which third-party packages are shipped, which advisories apply, and whether a safe update is available before releasing the transaction API.
 
+> **Release project — Phase 3/5 — Application security testing.** Dependencies are the second attack surface: audit the intentionally-vulnerable `urllib3 1.25.8` pin (21 advisories), bump to a patched release, document the triage. **In:** vulnerable requirements fixture. **Out:** patched `requirements.txt` + `triage-record.md`. See the [full project story](../../docs/scenario-based-labs.md).
+
 ## 2. Mission
 Produce a reproducible dependency assessment, triage advisories in context, remediate a vulnerable dependency and preserve evidence of the retest.
 

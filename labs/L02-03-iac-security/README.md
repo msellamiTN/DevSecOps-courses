@@ -6,6 +6,8 @@
 
 SecureBank's infrastructure repository contains broad network exposure and a workload configured with excessive privileges. An `0.0.0.0/0` ingress rule and a `privileged: true` pod spec are typical code-review escapes that a scanner catches before deployment.
 
+> **Release project — Phase 2/5 — Build & harden.** The image is only half the blast radius: the Terraform network (`0.0.0.0/0`) and privileged pod must meet the same bar before deploy. **In:** insecure TF + K8s fixtures. **Out:** remediated `main.tf` + `deployment.yaml` — the manifests Phase 4's cluster will enforce. See the [full project story](../../docs/scenario-based-labs.md).
+
 ## 2. Mission
 
 Use Trivy configuration scanning on local synthetic fixtures, remediate the Terraform and Kubernetes definitions and prove the intended properties.

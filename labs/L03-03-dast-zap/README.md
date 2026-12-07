@@ -5,6 +5,8 @@
 ## 1. Business Scenario
 SecureBank needs runtime security feedback against its transaction API before release. Testing must be isolated, authorized and repeatable.
 
+> **Release project — Phase 3/5 — Application security testing.** Static checks can't see runtime behavior: run a real ZAP passive baseline against the live vulnerable server, add headers + escaping, retest. **In:** `fixtures/server.py`. **Out:** hardened `practice/server.py` + before/after ZAP scans — the DAST evidence the capstone requires. See the [full project story](../../docs/scenario-based-labs.md).
+
 ## 2. Mission
 Start the intentionally vulnerable local API, run a passive ZAP baseline, interpret and remediate findings, then prove the retest and cleanup.
 

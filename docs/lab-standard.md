@@ -15,7 +15,7 @@ lab-XX/
 
 ## Required learner-facing sections
 
-1. Business Scenario
+1. Business Scenario — must include the release-project context block: `Phase N/5` marker, situation narrative, `In:`/`Out:` artifact hand-off, and a link to `docs/scenario-based-labs.md`
 2. Mission
 3. Learning Objectives
 4. Architecture and Trust Boundaries

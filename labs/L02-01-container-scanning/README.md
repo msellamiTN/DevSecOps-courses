@@ -6,6 +6,8 @@
 
 SecureBank must review its transaction API image before promotion. A scanner report alone is not a release decision — the team needs machine-readable evidence and a reasoned triage that separates scanner signals from risk decisions.
 
+> **Release project — Phase 2/5 — Build & harden.** The first candidate image exists; before promotion, inventory what's actually inside it. **In:** any container image. **Out:** Trivy JSON scan reports + `triage-summary.md` — and the Trivy install every later lab reuses. See the [full project story](../../docs/scenario-based-labs.md).
+
 ## 2. Mission
 
 Use Trivy against a local image and synthetic repository fixtures, produce machine-readable evidence, and document severity, fix availability, applicability and runtime exposure.
