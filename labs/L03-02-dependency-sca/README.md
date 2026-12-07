@@ -1,6 +1,6 @@
 # L03-02 — Dependency Inventory and Software Composition Analysis
 
-> **Status:** BUILDING (CI passed; clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop VM validation not run) · Practitioner · 90 minutes
+> **Status:** BUILDING (CI passed; VM not run) · Practitioner · 90 minutes
 
 ## 1. Business Scenario
 SecureBank must understand which third-party packages are shipped, which advisories apply, and whether a safe update is available before releasing the transaction API.
