@@ -1,6 +1,6 @@
 # L03-01 — Source Code Security Testing with Semgrep
 
-> **Status:** BUILDING (CI passed; clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop VM validation not run) · Practitioner · 90 minutes
+> **Status:** BUILDING (CI passed; VM not run) · Practitioner · 90 minutes
 
 ## 1. Business Scenario
 SecureBank's transaction API is reviewed before release. The team needs repeatable source-level detection and remediation evidence without treating scanner output as proof of exploitability.
