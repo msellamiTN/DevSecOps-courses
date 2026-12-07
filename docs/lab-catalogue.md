@@ -20,7 +20,7 @@ The authoritative lab specifications and executable assets live in the repositor
 - [L02-01 — Container Scanning](../labs/L02-01-container-scanning)
 - [L02-02 — Container Hardening](../labs/L02-02-container-hardening)
 - [L02-03 — IaC Security](../labs/L02-03-iac-security)
-- [Instructor guide](../instructor/module-02-facilitator-guide.md)
+- [Instructor guide](https://github.com/msellamiTN/DevSecOps-courses/blob/main/instructor/module-02-facilitator-guide.md)
 
 ## Module 03 — BUILDING (CI passed; VM not run)
 
