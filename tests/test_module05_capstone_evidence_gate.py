@@ -70,6 +70,16 @@ class CapstoneEvidenceGateTests(unittest.TestCase):
         codes = {item["code"] for item in validate_manifest(self.manifest, self.root)}
         self.assertIn("EVIDENCE-003", codes)
 
+    def test_windows_style_path_traversal_is_rejected(self):
+        self.manifest["controls"]["unit"]["evidence_file"] = "..\\\\outside.txt"
+        codes = {item["code"] for item in validate_manifest(self.manifest, self.root)}
+        self.assertIn("EVIDENCE-003", codes)
+
+    def test_non_object_source_is_reported_without_crashing(self):
+        self.manifest["source"] = "invalid"
+        codes = {item["code"] for item in validate_manifest(self.manifest, self.root)}
+        self.assertIn("SOURCE-003", codes)
+
     def test_expired_exception_is_rejected(self):
         self.manifest["controls"]["dast"]["status"] = "EXCEPTION"
         self.manifest["controls"]["dast"]["exception"] = {
