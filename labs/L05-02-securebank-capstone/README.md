@@ -82,7 +82,7 @@ python scripts/module-05/capstone_evidence_gate.py \
   --evidence-root path/to/evidence
 ~~~
 
-The gate fails closed when a control is missing/failed, an evidence file is absent or tampered, a path escapes the evidence root, a provenance revision differs, or a deployment-related control is bound to a different artifact digest. Exceptions require an owner, approver, rationale and unexpired timezone-aware expiry. The GitHub VM workflow exercises positive/negative validator tests and a fail-closed CLI case.
+The gate fails closed when a control is missing/failed, an evidence file is absent or tampered, a path escapes the evidence root, a provenance revision or repository differs, a signature lacks verified signer identity/issuer, a promotion lacks request identity/idempotency/fencing, or a deployment/DAST result is not bound to the exact promoted image digest. Exceptions require an owner, approver, rationale and unexpired timezone-aware expiry. The GitHub VM workflow exercises positive/negative validator tests and a fail-closed CLI case.
 
 
 The final pack must include source SHA, workflow run URLs, test logs, SAST/SCA/DAST reports, image digest, SBOMs and hashes, risk decision, signature verification, provenance verification, promotion receipt, Kubernetes Deployment state, admission rejection evidence, cleanup result and final release decision.
