@@ -1,6 +1,6 @@
 # Module 04 — Software Supply Chain Security
 
-> **Status:** BUILDING (CI passed; VM not run). Academy Quality [Run #47827375706](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47827375706) and Kind API-server admission/RBAC [Run #47828759683](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759683) passed. Instructor and cohort release gates remain open.
+ > **Status:** BUILDING (CI passed; VM not run) (CI passed; VM not run). Academy Quality [Run #47827375706](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47827375706) and Kind API-server admission/RBAC [Run #47828759683](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759683) passed. Instructor and cohort release gates remain open.
 
 ## Business scenario: SecureBank release integrity
 
@@ -192,9 +192,44 @@ The keyless Cosign exercise uses Sigstore transparency services. Signing creates
 - [ ] Promotion policy rejects missing or mismatched evidence (8 deterministic release-policy tests plus 6 provenance-parser tests cover positive and negative cases).
 - [ ] Keys, temporary credentials, containers and reports are cleaned up.
 
+## Self-paced Knowledge Check — Questions, Answers and Rubric
+
+Attempt the questions before consulting the answer key.
+
+### Questions
+
+1. What assurance does an SBOM provide, and what does it not prove?
+2. Explain the difference between an artifact digest, a signature and provenance.
+3. What must be checked when verifying a keyless Cosign signature?
+4. Under what conditions may a VEX `not_affected` decision influence release policy?
+5. Why must the same immutable digest be bound across SBOM, signature, provenance and deployment?
+6. What should happen when VEX approval is missing, expired, revoked, replayed or scope-mismatched?
+
+### Answer key
+
+1. An SBOM inventories observed components and relationships. It does not guarantee completeness, safety, license compliance or absence of vulnerabilities.
+2. A digest identifies exact bytes. A signature binds a signer identity/key to a payload under a trust policy. Provenance is a signed claim about source, builder and build process. None alone proves an artifact is benign.
+3. Verify the exact payload, certificate identity, OIDC issuer, repository/workflow/ref constraints and expected digest. Cryptographic validity under an untrusted identity is insufficient.
+4. Only when the decision is exact-scoped to the vulnerability, PURL and artifact digest, authenticated by an authorized independent approver, current, unrevoked and protected against replay. It does not erase scanner findings.
+5. Without common digest binding, the release could deploy bytes different from those inventoried, signed or attested.
+6. Fail closed: reject or hold promotion, preserve the reason and require a new authorized decision; never silently downgrade or bypass the control.
+
+### Self-assessment rubric
+
+| Criterion | Weight | Full-credit evidence |
+|---|---:|---|
+| SBOM interpretation | 15% | Explains inventory scope and limitations |
+| Digest and integrity | 15% | Distinguishes byte identity from authenticity |
+| Signature and identity | 20% | Verifies signer, issuer, subject and policy |
+| Provenance | 20% | Checks source, builder, workflow and subject digest |
+| VEX governance | 20% | Enforces exact scope, approval, expiry, revocation and anti-replay |
+| Promotion/cleanup | 10% | Demonstrates fail-closed decision and evidence cleanup |
+
+Pass: 70% minimum and no critical signer-identity, digest-binding or VEX-approval failure. Repeat the affected lab's negative case and retest after any failure.
+
 ## Status and limitations
 
-Module 04 remains **BUILDING** until the new cryptographic workflow has a successful run. The complete Academy workflow passed on GitHub-hosted Linux in [Run #178](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47695125777), including strict documentation, Vault E2E, Semgrep/SCA positive-negative checks, ZAP passive baseline, Module 02 scanner/container validation, Module 04 unit tests and the separate keyless Cosign/SLSA provenance chain. The SBOM risk gate and digest-bound VEX governance extension were added after this run; the former passed in Run #184, while the VEX extension is awaiting the current CI execution. **READY** additionally requires the full Academy workflow, instructor review, clean Windows/WSL2 and Linux workstation pilots, learner challenge execution, cohort feedback and verified cleanup.
+Module 04 is **BUILDING (CI passed; VM not run)**. Earlier GitHub-hosted runs established selected SBOM, Cosign, provenance, VEX, PostgreSQL and Kubernetes checks on their respective commits. Those historical results do not certify the current integration head or the clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop workstation matrix. The current-head workflows must complete successfully, followed by both clean workstation profiles, instructor review, learner challenge execution, cohort feedback and verified cleanup before READY.
 
 
 ### VEX-T5 — Approval registry and release promotion
