@@ -87,7 +87,21 @@ Observed acceptance:
 - Controller and receiver RBAC positive/negative checks passed.
 - Kind cluster cleanup completed.
 
-## 10. BREAK — Controlled Failure
+## 10. PostgreSQL-to-Kubernetes effect integration
+
+The separate GitHub-hosted VM workflow now joins the transactional PostgreSQL fence to the real Kubernetes API through the production-shaped effect receiver:
+
+- [Module 04 PostgreSQL + Kind effect workflow](https://github.com/msellamiTN/DevSecOps-courses/blob/module-04-supply-chain-security/.github/workflows/module04-postgres-kind-effect.yml)
+- `scripts/module-04/validate_postgres_kubernetes_effect.py`
+- `PostgresPromotionGateway` accepts the promotion and commits the fencing high-water mark, operation receipt and outbox event.
+- `PostgresEffectReceiver` locks the same resource fence row, validates the operation binding and stores an effect receipt.
+- `KubernetesDeploymentEffectApplier` applies the Deployment through a short-lived receiver ServiceAccount token.
+
+The workflow exercises a real PostgreSQL 16 service and a real Kubernetes 1.30 Kind API server. It deliberately simulates a lost API response *after* the Deployment create has committed, then requires the applier to recover by reading the live Deployment. It also verifies exact effect replay, stale-token rejection before the API callback, a newer-token patch using resourceVersion, and cleanup.
+
+This closes an important integration gap: separate PostgreSQL unit/integration tests and Kubernetes admission tests do not, by themselves, prove the receiver-to-API path. The new workflow must pass before the full Module 04 operational integration gate is declared complete.
+
+## 11. BREAK — Controlled Failure
 
 Use the workflow's negative fixtures as controlled failures. Do not weaken the policy to make a request pass. Modify only the temporary Kind environment and verify the expected rejection reason.
 
