@@ -1,0 +1,39 @@
+{
+  "system_name": "SecureBank transaction API",
+  "scope": "Training fixture",
+  "assets": [
+    {
+      "id": "A1",
+      "name": "Transaction data",
+      "classification": "Confidential"
+    }
+  ],
+  "trust_boundaries": [
+    {
+      "id": "TB1",
+      "description": "PR to CI",
+      "crossing": "pull_request"
+    }
+  ],
+  "data_flows": [],
+  "threats": [
+    {
+      "id": "T1",
+      "stride": "Tampering",
+      "scenario": "mutable image tag used",
+      "asset_refs": [
+        "UNKNOWN"
+      ],
+      "boundary_refs": [
+        "TB1"
+      ],
+      "impact": 5,
+      "likelihood": 4,
+      "risk_score": 9,
+      "risk_rating": "Low",
+      "mitigations": [],
+      "owner": "",
+      "residual_risk": ""
+    }
+  ]
+}
