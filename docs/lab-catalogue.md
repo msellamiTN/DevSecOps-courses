@@ -4,11 +4,11 @@ The authoritative lab specifications and executable assets live in the repositor
 
 ## Current learner entry point
 
-- **L00-01 GitHub VM validation:** [Run #47825681470](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47825681470) — Ubuntu 24.04 runtime, Docker Engine, Break/Fix, recovery and evidence artifact passed.
+- **L00-01 GitHub VM validation:** [Run #47827375813](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47827375813) — Ubuntu 24.04 runtime, Docker Engine, Break/Fix, recovery and evidence artifact passed.
 
 - [L00-01 — Workstation Readiness and Docker Preflight](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L00-01-workstation-readiness)
 - [L00-02 — SecureBank Software Delivery Threat Modeling](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L00-02-threat-modeling)
-- **L00-02 GitHub VM:** [Run #47825681190](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47825681190) — PASS, STRIDE positive/negative fixtures, five tests and evidence artifact.
+- **L00-02 GitHub VM:** [Run #47827376018](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47827376018) — PASS, STRIDE positive/negative fixtures, five tests and evidence artifact.
 - [Module 01 — Vault Secrets Management](https://github.com/msellamiTN/DevSecOps-courses/blob/main/docs/module-01-vault-secrets.md)
 - [L01-01 — Vault Deployment](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L01-01-vault-deployment)
 - [L01-02 — AppRole and Policies](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L01-02-vault-approle-policy)
@@ -43,8 +43,8 @@ The authoritative lab specifications and executable assets live in the repositor
 
 ## Module 05 — BUILDING
 
-- **L05-01 GitHub VM:** [Run #47825681147](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47825681147) — PASS, secure/insecure workflow fixtures, injected regression, 18 tests and evidence artifact.
-- **L05-02 GitHub VM:** [Run #47825681144](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47825681144) — PASS, 13 capstone evidence tests, fail-closed CLI and evidence artifact.
+- **L05-01 GitHub VM:** [Run #47827375718](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47827375718) — PASS, secure/insecure workflow fixtures, injected regression, 18 tests and evidence artifact.
+- **L05-02 GitHub VM:** [Run #47827375863](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47827375863) — PASS, 13 capstone evidence tests, fail-closed CLI and evidence artifact.
 
 - [Module 05 specification](module-05-secure-cicd.md)
 - [L05-01 — Secure CI/CD Pipeline Baseline](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L05-01-secure-pipeline)
