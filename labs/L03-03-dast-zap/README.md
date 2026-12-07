@@ -1,6 +1,6 @@
 # L03-03 — Dynamic Application Security Testing with OWASP ZAP
 
-> **Status:** BUILDING (CI passed; clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop VM validation not run) · Practitioner · 120 minutes
+> **Status:** BUILDING (CI passed; VM not run) · Practitioner · 120 minutes
 
 ## 1. Business Scenario
 SecureBank needs runtime security feedback against its transaction API before release. Testing must be isolated, authorized and repeatable.
