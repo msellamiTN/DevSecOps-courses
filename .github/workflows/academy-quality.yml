@@ -141,14 +141,18 @@ jobs:
           ]
           docs = {p.name: list(yaml.safe_load_all(p.read_text())) for p in paths}
           assert len(docs["promotionrequest-crd.yaml"]) == 1
-          assert len(docs["deployment-fencing-admission.yaml"]) == 2
+          assert len(docs["deployment-fencing-admission.yaml"]) == 4
           rbac = docs["promotion-controller-rbac.yaml"]
           controller = next(x for x in rbac if x.get("kind") == "Role" and x["metadata"]["name"] == "promotion-controller")
           assert not any(set(rule.get("verbs", [])) & {"create", "patch", "update", "delete"} for rule in controller["rules"] if "deployments" in rule.get("resources", []))
           receiver = next(x for x in rbac if x.get("kind") == "Role" and x["metadata"]["name"] == "promotion-effect-receiver")
           assert set(receiver["rules"][0]["verbs"]) == {"get", "create", "patch"}
-          assert "deployments/scale" in docs["deployment-fencing-admission.yaml"][0]["spec"]["matchConstraints"]["resourceRules"][0]["resources"]
-          print("PASS: Kubernetes manifests parse; Deployment mutation is isolated to effect receiver")
+          deployment_policy = next(x for x in docs["deployment-fencing-admission.yaml"] if x.get("kind") == "ValidatingAdmissionPolicy" and x["metadata"]["name"] == "data2ai-promotion-deployment-fence")
+          scale_policy = next(x for x in docs["deployment-fencing-admission.yaml"] if x.get("kind") == "ValidatingAdmissionPolicy" and x["metadata"]["name"] == "data2ai-deny-deployment-scale")
+          assert "deployments" in deployment_policy["spec"]["matchConstraints"]["resourceRules"][0]["resources"]
+          assert "deployments/scale" in scale_policy["spec"]["matchConstraints"]["resourceRules"][0]["resources"]
+          assert any(v["expression"] == "false" for v in scale_policy["spec"]["validations"])
+          print("PASS: Kubernetes manifests parse; Deployment writes are receiver-only and scale is separately denied at admission")
           PY
           python -m unittest discover -s tests -p 'test_module03*.py' -v
           if git ls-files | grep -E '(^|/)(\.env$|\.app-credentials/|.*\.pem$|.*\.key$)'; then
