@@ -1,83 +1,357 @@
-# L05 01 SECURE PIPELINE — Établir une baseline de sécurité CI/CD
+# L05-01 — Baseline de sécurité du pipeline CI/CD
 
 > 🌐 Langue : **Français** · [Read the English version](README.md)
 
-| Fiche | |
-|---|---|
-| Durée indicative | 90–120 min |
-| Difficulté | ★★☆ |
-| Prérequis | Git ; GitHub Actions ; Python 3.12 ; PyYAML |
-| Outils et versions | GitHub Actions ; workflow_policy.py |
-| Point de reprise | Modules précédents |
-| Services à démarrer | Aucun |
-| Corrigé | Document formateur séparé — ne pas consulter avant remise |
+> **Statut :** BUILDING (CI réussie ; validation VM propre à exécuter) · Praticien · 90–120 minutes, à mesurer
 
-## Objectifs
+## 1. Scénario métier
 
-Le workflow initial a trop de permissions, actions mutables et gestion risquée des secrets. Le pipeline est une surface d'attaque.
+SecureBank dispose d'un pipeline GitHub Actions qui construit et teste une API de transactions. Le workflow existant possède des permissions de jeton excessives, des références d'actions mutables et une gestion dangereuse des secrets. La mission consiste à établir une baseline de sécurité vérifiable avant d'ajouter les contrôles spécifiques à l'application.
 
-## Contexte
+> 🚀 **Projet de release — Phase 5/5 — Pipeline sécurisé et release.** Le pipeline qui exécute les contrôles constitue lui-même une surface d'attaque : pull_request_target, write-all, actions mutables et secrets interpolés dans run. Corrigez le workflow et prouvez que le validateur rejette chaque variante affaiblie. **Entrée :** workflow starter non sécurisé. **Sorties :** secure-pipeline.yml et rapports de politique. Consultez le [scénario complet du projet](../../docs/scenario-based-labs.md).
 
-Phase 5 — Pipeline sécurisé. Réduire GITHUB_TOKEN ; SHA-pinner actions ; séparer PR non fiable et release ; protéger secrets/OIDC ; rapports policy.
+## 2. Mission
 
-## Étapes
+Examiner le workflow starter, exécuter le validateur de politique, corriger chaque violation et démontrer que le validateur rejette des variantes volontairement affaiblies.
 
-1. Copier `starter/insecure-pipeline.yml` vers `practice/secure-pipeline.yml`.
-2. Lancer `python3 scripts/module-05/workflow_policy.py --workflow labs/L05-01-secure-pipeline/practice/secure-pipeline.yml --policy labs/L05-01-secure-pipeline/policy/workflow-security-policy.json`.
-3. Corriger permissions job, événements privilégiés, actions non épinglées, secrets dans `run:`.
-4. Séparer validation PR read-only et release protégée ; contraindre OIDC.
-5. Tester les variantes affaiblies ; lancer grader.
+> 📦 **Livrables attendus :**
+> - practice/secure-pipeline.yml — workflow conforme ;
+> - practice/validation-evidence.txt — sortie du correcteur ;
+> - rapports JSON avant/après de workflow_policy.py.
 
-## Critères de réussite
+> 🔗 **Dépendances :** aucune directement ; la politique enveloppe les contrôles de tous les modules. **Suite :** ce workflow constitue le contrat CI référencé par le capstone L05-02.
 
-- [ ] Permissions minimales 
-- [ ] actions SHA 
-- [ ] PR sans secrets 
-- [ ] release protégée 
-- [ ] OIDC contraint 
-- [ ] variantes rejetées.
+## 3. Objectifs pédagogiques
 
-## Erreurs fréquentes : pistes
+- Réduire les permissions du jeton GitHub Actions au minimum nécessaire.
+- Expliquer les risques des tags d'actions mutables et des déclencheurs de pull request privilégiés.
+- Séparer la validation des pull requests non fiables des opérations de release de confiance.
+- Manipuler les secrets via des variables d'environnement étroitement limitées et des identités de courte durée.
+- Produire des résultats de politique lisibles par machine.
 
-- YAML invalide : indentation.
-- Validator rejette : lire règle.
-- OIDC absent local : noter limite et tester CI.
-- Secret dans run : corriger transmission..
+## 4. Frontières de confiance
 
-## Challenge
+~~~mermaid
+flowchart LR
+  PR[Pull request non fiable] --> CI[Job validation en lecture seule]
+  CI --> Test[Tests et contrôles sécurité]
+  Main[Branche protégée] --> Release[Job release de confiance]
+  Release --> OIDC[Identité OIDC courte durée]
+  OIDC --> Registry[Registre artefacts]
+  Registry --> Verify[Vérification digest et provenance]
+~~~
 
-Créer workflow réutilisable séparant build/sign/deploy et tests négatifs.
+Les pull requests provenant de forks sont des entrées non fiables. Elles ne doivent recevoir ni credentials de déploiement, ni permissions d'écriture, ni accès à des environnements protégés. La validation des contributions externes doit être séparée des jobs qui publient, signent ou déploient des artefacts.
 
-## Questions
+## 5. Prérequis
 
-1. Pourquoi pull_request_target risqué ?
-2. Pourquoi SHA-pinner ?
-3. Pourquoi séparer identités ?
+- Bases de Git et GitHub Actions.
+- Python 3.12.
+- PyYAML (fourni par les dépendances de documentation/tests Academy).
+- Checkout du dépôt.
+- Connaissance des permissions GitHub Actions et du modèle de secrets GitHub.
 
-## Aller plus loin (optionnel)
+Aucun secret réel, credential cloud ou déploiement n'est nécessaire.
 
-Étudier environnements protégés, OIDC, reusable workflows.
+## 6. Environnement de départ
 
-## Validation et preuves
+- labs/L05-01-secure-pipeline/starter/insecure-pipeline.yml — workflow volontairement non sécurisé ;
+- labs/L05-01-secure-pipeline/fixtures/secure-pipeline.yml — fixture conforme de référence ;
+- labs/L05-01-secure-pipeline/policy/workflow-security-policy.json — politique lisible par machine ;
+- scripts/module-05/workflow_policy.py — validateur ;
+- labs/L05-01-secure-pipeline/validation/verify.py — correcteur local.
 
-Depuis la racine du dépôt :
+La politique impose l'absence de pull_request_target et workflow_run, des permissions explicites et minimales, l'absence de write-all, des références d'actions externes épinglées sur 40 caractères SHA, persist-credentials: false pour actions/checkout, l'absence de secrets interpolés directement dans run et des jobs OIDC contraints à un contexte de confiance.
 
-```bash
-python3 labs/L05-01-secure-pipeline/validation/verify.py --target practice
-```
+## 7. LEARN — Contrôles de sécurité
 
-Consignez commandes, versions, résultats positifs/négatifs et hashes des preuves assainies. Une CI verte ne prouve pas à elle seule la validation de tous les postes.
+### Permissions GITHUB_TOKEN
 
-- Ubuntu 26.04 sur VM persistante : exécution des 17 ateliers rapportée le 07/12/2026 ; ce n'est pas un snapshot propre.
-- Ubuntu 24.04 propre : ne pas déclarer PASS sans preuve dédiée.
-- Windows 11 + WSL2 + Docker Desktop : ne pas déclarer PASS sans preuve dédiée.
+Un job qui ne fait que checkout, compiler et tester le code ne doit pas recevoir de permissions package-write ou deployment. Déclarez explicitement les permissions :
 
-Conserver le statut **BUILDING** jusqu'à satisfaction des profils requis et archivage des preuves.
+~~~yaml
+permissions:
+  contents: read
+~~~
 
-## Nettoyage
+Ajoutez des permissions spécifiques au niveau job uniquement lorsqu'une opération le nécessite. Évitez les permissions d'écriture globales. Le moindre privilège s'applique à chaque job, pas uniquement au workflow dans son ensemble.
 
-Supprimer secrets de test ; conserver rapports assainis.
+### Confiance des événements
 
-## Définition de terminé
+- pull_request déclenche une validation dans un contexte adapté au traitement du code contributeur comme entrée non fiable.
+- pull_request_target s'exécute dans le contexte du dépôt de base et peut disposer de permissions/secrets plus élevés ; exécuter le code d'un fork dans ce contexte crée un risque d'escalade.
+- workflow_run peut déclencher un workflow privilégié après un workflow précédent ; les artefacts et données consommés doivent être considérés comme non fiables jusqu'à validation.
 
-Critères cochés, cas négatifs compris, correction retestée, preuves assainies et ressources temporaires supprimées.
+### Actions épinglées
+
+Une référence telle que actions/checkout@v4 est mutable. Une référence complète à 40 caractères SHA fixe la révision réellement exécutée. Le SHA doit provenir d'une révision vérifiée et approuvée. L'épinglage ne remplace ni la revue ni la mise à jour régulière des dépendances.
+
+### Checkout et persistance des credentials
+
+Définissez persist-credentials: false pour éviter que le credential GitHub du checkout soit conservé dans la configuration Git locale après l'action. Un job de build/test n'a généralement pas besoin de ce credential persistant.
+
+### Secrets et OIDC
+
+N'interpolez pas directement une expression GitHub Secrets dans le texte d'un script run. Cela peut exposer une valeur dans le contexte du shell ou des logs. Si un secret est strictement nécessaire, transmettez-le via une variable env limitée à l'étape qui l'utilise, évitez tout echo et réduisez sa durée de vie.
+
+Pour accéder à un fournisseur cloud, privilégiez une identité OIDC de courte durée plutôt qu'une clé statique. Un job avec id-token: write ou attestations: write doit être restreint à un événement/ref de confiance. La politique recherche une garde de ref de confiance ou un workflow limité à push/workflow_dispatch.
+
+> ⚠️ Un environnement GitHub protégé est une couche supplémentaire, pas un substitut aux permissions minimales, à la séparation des événements et aux conditions OIDC.
+
+## 8. BUILD — Travaux étape par étape
+
+### Tâche 1 — Copier le workflow starter dans practice/ et lancer le scan initial
+
+- **Répertoire de travail :** racine du dépôt.
+- **Fichier cible :** labs/L05-01-secure-pipeline/practice/secure-pipeline.yml (à créer depuis starter/insecure-pipeline.yml).
+
+~~~bash
+git checkout -b practice/L05-01
+mkdir -p labs/L05-01-secure-pipeline/practice
+cp labs/L05-01-secure-pipeline/starter/insecure-pipeline.yml \
+  labs/L05-01-secure-pipeline/practice/secure-pipeline.yml
+python3 scripts/module-05/workflow_policy.py \
+  --workflow labs/L05-01-secure-pipeline/practice/secure-pipeline.yml \
+  --policy labs/L05-01-secure-pipeline/policy/workflow-security-policy.json \
+  --output labs/L05-01-secure-pipeline/practice/before-policy-report.json || true
+~~~
+
+**Explication :**
+- git checkout -b crée une branche isolée.
+- mkdir -p crée le répertoire practice.
+- cp copie le workflow non sécurisé sans modifier le starter original.
+- --workflow indique le YAML à analyser.
+- --policy indique la politique JSON.
+- --output enregistre le rapport JSON avant correction.
+- || true permet de poursuivre lorsque le validateur retourne un code non nul en présence de violations. Cela ne transforme pas FAIL en PASS.
+
+Le starter contient volontairement pull_request_target, permissions write-all, actions/checkout@v4 et une commande qui affiche le secret de déploiement. Il s'agit d'exemples à corriger, pas de modèles à réutiliser.
+
+Inspectez le rapport JSON. Le validateur retourne status FAIL, finding_count et une liste findings avec code, message et emplacement. Le code retour est 1 lorsqu'une violation est détectée et 2 en cas d'erreur de parsing/chargement.
+
+### Tâche 2 — Corriger déclencheurs, permissions, actions et secrets
+
+- **Fichier cible :** labs/L05-01-secure-pipeline/practice/secure-pipeline.yml (à modifier).
+
+Appliquez ces corrections :
+
+1. Remplacez pull_request_target par pull_request, ou séparez validation PR non fiable et release protégée.
+2. Remplacez permissions: write-all par des permissions explicites, par exemple contents: read.
+3. Épinglez chaque action externe uses: sur un SHA complet de 40 caractères et définissez with.persist-credentials: false pour actions/checkout.
+4. Retirez les expressions GitHub Secrets directement interpolées dans les commandes run.
+
+Exemple de baseline conforme pour un job de validation sans déploiement :
+
+~~~yaml
+name: secure-training-pipeline
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate
+        run: python -m unittest discover -s tests
+~~~
+
+**Explication :**
+- pull_request déclenche une validation non privilégiée des contributions.
+- push limité à main valide les changements intégrés à la branche principale.
+- permissions.contents: read donne les droits de lecture nécessaires sans écriture.
+- runs-on: ubuntu-24.04 fixe une image runner documentée.
+- uses référence une révision exacte de l'action checkout.
+- persist-credentials: false évite la conservation du credential Git local.
+- la commande Validate exécute les tests sans exposer de secret.
+
+Cette baseline est un exemple de validation sans publication. Si vous ajoutez signature, attestation ou déploiement, créez un job distinct avec permissions minimales et garde de confiance explicite ; ne donnez pas id-token: write à tout le workflow.
+
+### Tâche 3 — Définir correctement la frontière OIDC
+
+Si un job nécessite id-token: write ou attestations: write, vérifiez que son exécution est restreinte à un contexte de confiance. Le validateur reconnaît une garde qui vérifie à la fois que l'événement n'est pas pull_request et que le dépôt source de la pull request correspond au dépôt courant, ou un workflow dont les seuls événements sont push et/ou workflow_dispatch.
+
+Vérifiez la ref, le dépôt source, les règles de protection de branche et l'environnement ciblé. N'ajoutez pas de permissions OIDC au job validate de l'exemple ci-dessus.
+
+??? tip "💡 Astuce — vérifier les frontières des jobs OIDC"
+    Si un job déclare id-token: write ou attestations: write, workflow_policy.py exige une garde de ref de confiance ou un workflow limité à push/workflow_dispatch. Un job d'analyse d'une pull request de fork ne doit pas recevoir une identité de publication.
+
+## 9. VALIDATE — Auto-évaluation automatisée
+
+**Questions de compréhension — répondez avant le correcteur :**
+
+1. Pourquoi pull_request_target est-il dangereux même lorsque le job ne déclare pas de secret ? Quelle autorité le contexte du dépôt de base peut-il donner au code du fork ?
+2. actions/checkout est épinglé sur un SHA : pourquoi persist-credentials: false reste-t-il important ?
+
+Lancez le correcteur depuis la racine du dépôt. Ne copiez pas la fixture conforme avant d'avoir corrigé votre propre workflow :
+
+~~~bash
+python3 labs/L05-01-secure-pipeline/validation/verify.py --target practice \
+  | tee labs/L05-01-secure-pipeline/practice/validation-evidence.txt
+~~~
+
+<badge color="success">Sortie attendue</badge>
+
+~~~text
+[PASS] Task 1 — workflow_policy.py passes on practice/secure-pipeline.yml
+LAB SCORE: 1/1 PASS
+~~~
+
+Le correcteur exécute workflow_policy.py sur le fichier practice et considère le code retour 0 comme une validation réussie. Academy Quality applique également cette politique à tous les workflows sous .github/workflows/. Une réussite locale sur un fichier ne prouve donc pas que chaque workflow du dépôt est conforme.
+
+Produisez le rapport après correction :
+
+~~~bash
+python3 scripts/module-05/workflow_policy.py \
+  --workflow labs/L05-01-secure-pipeline/practice/secure-pipeline.yml \
+  --policy labs/L05-01-secure-pipeline/policy/workflow-security-policy.json \
+  --output labs/L05-01-secure-pipeline/practice/after-policy-report.json
+~~~
+
+Le rapport final doit contenir status PASS, finding_count égal à 0 et findings vide.
+
+## 10. BREAK — Panne contrôlée
+
+Introduisez une violation dans une copie du workflow conforme et prouvez que le validateur la détecte :
+
+~~~bash
+cp labs/L05-01-secure-pipeline/practice/secure-pipeline.yml /tmp/weakened.yml
+
+# Option 1 — référence d'action mutable
+sed -i 's#actions/checkout@[0-9a-f]\{40\}#actions/checkout@v4#' /tmp/weakened.yml
+
+# Option 2 — permissions write-all
+sed -i 's/^permissions:/permissions: write-all\n# disabled:/' /tmp/weakened.yml
+
+# Option 3 — événement privilégié
+sed -i 's/^  pull_request:/  pull_request_target:/' /tmp/weakened.yml
+
+python3 scripts/module-05/workflow_policy.py \
+  --workflow /tmp/weakened.yml \
+  --policy labs/L05-01-secure-pipeline/policy/workflow-security-policy.json
+echo "exit=$?"
+~~~
+
+**Important :** exécutez une seule option à la fois en repartant de la copie conforme originale. Les trois modifications cumulées peuvent produire plusieurs findings.
+
+Résultats attendus :
+- action mutable : ACTION-001 ;
+- permissions write-all : PERM-002 ;
+- déclencheur interdit : TRIGGER-001 ;
+- secret interpolé dans run : SECRET-001 ;
+- permissions d'écriture globales interdites : PERM-003 ;
+- OIDC non restreint : OIDC-001 ;
+- checkout sans persist-credentials: false : CHECKOUT-001.
+
+Le rapport doit afficher status FAIL, finding_count, les codes et emplacements. Le code retour est non nul lorsqu'une violation est détectée. Ne modifiez pas la politique pour faire disparaître les findings.
+
+## 11. FIX — Diagnostic et remédiation
+
+Utilisez la séquence :
+
+**SYMPTÔME → PREUVE → DIAGNOSTIC → CAUSE RACINE → CORRECTION → VALIDATION → PRÉVENTION**
+
+Corrigez la frontière de confiance, pas uniquement la ligne signalée. Pour chaque finding, identifiez l'acteur qui contrôle l'entrée, l'événement déclencheur, les permissions GITHUB_TOKEN, les secrets/identités accessibles et la capacité de publication/déploiement.
+
+Après chaque correction, relancez le validateur et comparez les rapports JSON avant/après. Le résultat final doit être PASS avec zéro finding.
+
+## 12. EXPLAIN — Raisonnement d'ingénierie
+
+Expliquez pourquoi une action épinglée par SHA doit toujours être revue et mise à jour, pourquoi OIDC est préférable aux credentials cloud de longue durée et pourquoi un environnement protégé ne remplace pas les permissions minimales.
+
+Distinguez l'intégrité de la référence d'action, l'autorisation du jeton, la confiance de l'événement, l'accès aux secrets et l'identité cloud. Expliquez pourquoi validation PR et release doivent être séparées et pourquoi persist-credentials: false réduit la persistance de l'autorité Git dans le workspace.
+
+## 13. CHALLENGE — Ingénierie autonome
+
+Étendez le validateur pour contrôler un risque supplémentaire de workflow. Ajoutez :
+- une fixture positive ;
+- une fixture négative ;
+- un test de régression ;
+- un finding avec code et emplacement stables ;
+- une documentation des faux positifs et compromis.
+
+Exemples de risques à examiner : permissions au niveau job, actions locales non fiables, commandes shell dangereuses, absence de timeout-minutes ou utilisation d'un runner non maîtrisé. Choisissez un contrôle réellement testable sans affaiblir les règles existantes.
+
+## 14. SOLUTION — Implémentation de référence
+
+Le validateur et la politique de référence sont dans scripts/module-05/ et labs/L05-01-secure-pipeline/policy/. La fixture conforme est labs/L05-01-secure-pipeline/fixtures/secure-pipeline.yml.
+
+Réalisez le challenge avant de consulter la fixture de référence. Comparez sa structure et ses permissions avec votre propre workflow.
+
+## 15. CLEANUP — Nettoyage
+
+Aucune ressource cloud ni credential n'est créé. Supprimez les rapports temporaires et variantes de workflow de test. Conservez uniquement les preuves assainies nécessaires à la remise.
+
+~~~bash
+rm -f /tmp/weakened.yml
+git status --short
+git diff --check
+~~~
+
+Ne copiez aucun secret réel dans les fichiers de preuve et ne publiez aucune valeur de secret dans les logs.
+
+## 16. Liste de contrôle des preuves
+
+- [ ] Fixture non sécurisée rejetée avec findings explicites.
+- [ ] Workflow conforme accepté.
+- [ ] Références d'actions épinglées sur des SHA complets vérifiées.
+- [ ] Permissions et confiance des événements examinées.
+- [ ] persist-credentials: false présent pour checkout.
+- [ ] Secret-in-run absent.
+- [ ] Tests BREAK/FIX de régression réussis.
+- [ ] Aucun secret réel dans les logs ou artefacts.
+- [ ] Rapports JSON avant/après conservés et assainis.
+
+## 17. Dépannage
+
+| Symptôme | Preuve à examiner | Cause probable | Remédiation |
+|---|---|---|---|
+| Erreur de parsing YAML | Ligne/colonne du parseur | Indentation ou scalaire invalide | Corriger la structure YAML |
+| Finding action mutable | Valeur uses: | Action référencée par un tag | Épingler un SHA complet de commit vérifié |
+| Finding de privilège | write-all ou scopes larges | Autorité excessive du jeton | Déclarer les permissions minimales |
+| Finding secret-in-run | Expression GitHub Secrets dans run | Secret exposé au contexte de commande/log | Transmettre uniquement la valeur nécessaire via env limité et ne jamais l'afficher |
+| Finding checkout | persist-credentials absent ou true | Credential conservé dans Git local | Définir persist-credentials: false |
+| Finding OIDC | id-token: write sans garde | Job accessible depuis un contexte non fiable | Séparer le job et contraindre la ref/événement |
+| Clé on interprétée comme booléen | Clé True dans le document chargé | Règles YAML 1.1 de PyYAML | Utiliser le validateur fourni, qui traite cette représentation |
+
+## 18. Validation sur VM réelle — GitHub-hosted et postes propres
+
+### G2 — Runtime GitHub-hosted
+
+Exécution de référence documentée dans le guide anglais : [Run #47828759610](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759610).
+
+Cette exécution a validé sur Ubuntu 24.04 les fixtures workflow conforme et non sécurisé, une référence d'action mutable injectée et les tests de régression. Il s'agit d'une preuve GitHub-hosted, pas d'une validation des deux postes propres.
+
+### G3 — Matrice de postes propres : NON EXÉCUTÉE
+
+Sur les snapshots WS-LINUX-2404 et WS-WIN11-WSL2 :
+
+1. Exécutez le validateur sur le starter non sécurisé : il doit être rejeté.
+2. Exécutez-le sur la fixture conforme : elle doit être acceptée.
+3. Injectez une violation contrôlée supplémentaire : le validateur doit échouer en mode fail-closed.
+4. Capturez version Python, OS/build, commit exact, ID de snapshot, sortie JSON, codes retour, correction et preuves SHA-256.
+
+Aucun credential de déploiement ni secret réel n'est requis. Le résultat GitHub Actions est une preuve G2 uniquement. Conservez BUILDING jusqu'à la réussite des deux profils propres et à l'archivage des preuves assainies.
+
+### Exécution enregistrée — 07/12/2026 (profil VM de laboratoire)
+
+**WS-LINUX-2604 (VM OVH devsecops, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB) : PASS — correcteur 1/1 PASS sur le commit 9320386.** Le parcours apprenant complet a été exécuté : installation/configuration, build, exécution, tests, correcteur et récupération après panne contrôlée lorsque définie. Les preuves de commandes et sorties sont disponibles dans ~/evidence/L05-01/run-log.txt sur l'hôte de laboratoire.
+
+Attention : il s'agit d'une VM persistante, et non d'un snapshot propre restauré. Cette exécution valide la répétition mécanique du profil Linux, mais ne satisfait pas le critère strict du snapshot propre.
+
+**WS-WIN11-WSL2 : NON EXÉCUTÉ.** L'atelier reste BUILDING jusqu'à l'exécution du profil Windows 11 + WSL2 + Docker Desktop.
+
+## Définition de terminé (Definition of Done)
+
+L'apprenant remet un workflow conforme, un rapport de politique réussi, une variante non sécurisée rejetée, des tests de régression et une explication concise des frontières de confiance.
