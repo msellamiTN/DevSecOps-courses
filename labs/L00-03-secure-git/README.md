@@ -37,7 +37,8 @@ Git 2.34+, `gpg` (ships with Git Bash and Ubuntu) or an SSH key for SSH signing,
 
 ## 6. Starter Environment
 - `fixtures/planted-secret/app.config`: contains a training-only fake secret (`D2AI-TRAINING-SECRET-…`, `AKIAIOSFODNN7EXAMPLE` — AWS's documented example key, not real).
-- `starter/pre-commit-config.yaml`: ready-made gitleaks hook config.
+- `starter/pre-commit-config.yaml`: pinned pre-commit gitleaks hook config.
+- `starter/.gitleaks.toml`: default Gitleaks rules plus a deterministic rule for the synthetic `D2AI-TRAINING-SECRET-<12 chars>` fixture token.
 - `solution/`: example evidence files showing expected shape.
 
 ## 7. LEARN — Context
@@ -56,7 +57,7 @@ R="$(git rev-parse --show-toplevel)"   # anchor: works from any directory inside
 git checkout -B practice/L00-03        # -B resets if the branch already exists
 cp "$R/labs/L00-03-secure-git/starter/pre-commit-config.yaml" \
    "$R/labs/L00-03-secure-git/practice/pre-commit-config.yaml"
-# If you have pre-commit installed:  pre-commit install --config ... / run it.
+# If you have pre-commit installed:  pre-commit install --config "$R/labs/L00-03-secure-git/starter/pre-commit-config.yaml"
 # Equivalent manual hook also acceptable: .git/hooks/pre-commit calling `gitleaks protect --staged`
 ```
 
@@ -114,10 +115,11 @@ Expected: `git log --show-signature -1` prints `gpg: Signature made ...` + `gpg:
 
 ```bash
 R="$(git rev-parse --show-toplevel)"
-gitleaks detect --source "$R/labs/L00-03-secure-git/fixtures/planted-secret" --no-git -v \
+gitleaks detect --source "$R/labs/L00-03-secure-git/fixtures/planted-secret" --no-git \
+  --config "$R/labs/L00-03-secure-git/starter/.gitleaks.toml" --redact -v \
   2>&1 | tee "$R/labs/L00-03-secure-git/practice/gitleaks-report.txt"
 # Docker alternative:
-# docker run --rm -v "$R:/repo" zricethezav/gitleaks:latest detect --source /repo/labs/L00-03-secure-git/fixtures/planted-secret --no-git -v
+# docker run --rm -v "$R:/repo" zricethezav/gitleaks:latest detect --source /repo/labs/L00-03-secure-git/fixtures/planted-secret --no-git --config /repo/labs/L00-03-secure-git/starter/.gitleaks.toml --redact -v
 ```
 
 Expect the report to name `AKIAIOSFODNN7EXAMPLE` (or the `D2AI-TRAINING-SECRET` token) in `app.config`.
@@ -130,7 +132,8 @@ Expect the report to name `AKIAIOSFODNN7EXAMPLE` (or the `D2AI-TRAINING-SECRET` 
 R="$(git rev-parse --show-toplevel)"
 cp "$R/labs/L00-03-secure-git/fixtures/planted-secret/app.config" /tmp/app.config
 sed -i '/api_key/d; /aws_access_key_id/d' /tmp/app.config
-gitleaks detect --source /tmp/app.config --no-git -v \
+gitleaks detect --source /tmp/app.config --no-git \
+  --config "$R/labs/L00-03-secure-git/starter/.gitleaks.toml" --redact -v \
   2>&1 | tee "$R/labs/L00-03-secure-git/practice/gitleaks-clean.txt"
 ```
 

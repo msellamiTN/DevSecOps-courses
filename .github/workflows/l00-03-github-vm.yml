@@ -1,0 +1,173 @@
+name: L00-03 GitHub VM secure Git validation
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secure-git-runtime:
+    name: Signed Git and gitleaks hooks on GitHub-hosted Ubuntu VM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Install pinned lab tooling
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p evidence
+          go version | tee evidence/go-version.txt
+          go install github.com/zricethezav/gitleaks/v8@v8.24.3
+          gobin="$(go env GOPATH)/bin"
+          echo "$gobin" >> "$GITHUB_PATH"
+          export PATH="$gobin:$PATH"
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --disable-pip-version-check "pre-commit==4.2.0"
+          gitleaks version | tee evidence/gitleaks-version.txt
+          .venv/bin/pre-commit --version | tee evidence/pre-commit-version.txt
+          gpg --version | sed -n '1p' | tee evidence/gpg-version.txt
+
+      - name: Detect the planted secret and verify a clean rescan
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p /tmp/l00-03-clean
+          set +e
+          gitleaks dir --config labs/L00-03-secure-git/starter/.gitleaks.toml --redact --report-format json \
+            --report-path evidence/gitleaks-fixture.json \
+            labs/L00-03-secure-git/fixtures/planted-secret \
+            > evidence/gitleaks-report.txt 2>&1
+          scan_rc=$?
+          set -e
+          if [[ "$scan_rc" -eq 0 ]]; then
+            echo "FAIL: planted-secret fixture produced no finding" >&2
+            cat evidence/gitleaks-report.txt >&2
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("evidence/gitleaks-fixture.json").read_text())
+          if not isinstance(report, list) or not report:
+              raise SystemExit("FAIL: gitleaks JSON report contains no findings")
+          print(f"PASS: planted secret detected; findings={len(report)}")
+          PY
+          printf 'app_name = "securebank-api"\ndb_host = "localhost"\n' > /tmp/l00-03-clean/app.config
+          gitleaks dir --config labs/L00-03-secure-git/starter/.gitleaks.toml --redact --report-format json \
+            --report-path evidence/gitleaks-clean.json \
+            /tmp/l00-03-clean > evidence/gitleaks-clean.txt 2>&1
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path("evidence/gitleaks-clean.json").read_text())
+          if report:
+              raise SystemExit(f"FAIL: clean fixture still has {len(report)} finding(s)")
+          print("PASS: clean rescan contains zero findings")
+          PY
+
+      - name: Exercise signed commit and real pre-commit blocking
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          tmp="$(mktemp -d)"
+          export GNUPGHOME="$tmp/gnupg"
+          mkdir -m 700 "$GNUPGHOME"
+          trap 'rm -rf "$tmp"' EXIT
+
+          gpg --batch --pinentry-mode loopback --passphrase '' \
+            --quick-generate-key "Data2AI Secure Git Lab <secure-git-lab@example.invalid>" ed25519 sign 1d
+          fingerprint="$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1 == "fpr" {print $10; exit}')"
+          test -n "$fingerprint"
+
+          git init -q "$tmp/repository"
+          cd "$tmp/repository"
+          git config user.name "Data2AI Secure Git Lab"
+          git config user.email "secure-git-lab@example.invalid"
+          git config user.signingkey "$fingerprint"
+          git config gpg.program "$(command -v gpg)"
+          git config commit.gpgsign true
+
+          cp "$GITHUB_WORKSPACE/labs/L00-03-secure-git/starter/pre-commit-config.yaml" .pre-commit-config.yaml
+          cp "$GITHUB_WORKSPACE/labs/L00-03-secure-git/starter/.gitleaks.toml" .gitleaks.toml
+          "$GITHUB_WORKSPACE/.venv/bin/pre-commit" install --install-hooks
+          printf 'api_key = "D2AI-TRAINING-SECRET-9f8e7d6c5b4a"\naws_access_key_id = "AKIAIOSFODNN7EXAMPLE"\n' > app.config
+          git add app.config
+          set +e
+          git commit -m "test: intentionally blocked secret fixture" > "$GITHUB_WORKSPACE/evidence/pre-commit-negative.txt" 2>&1
+          blocked_rc=$?
+          set -e
+          if [[ "$blocked_rc" -eq 0 ]]; then
+            echo "FAIL: pre-commit accepted the planted secret" >&2
+            exit 1
+          fi
+          if ! grep -Eqi 'gitleaks|leak|secret' "$GITHUB_WORKSPACE/evidence/pre-commit-negative.txt"; then
+            cat "$GITHUB_WORKSPACE/evidence/pre-commit-negative.txt" >&2
+            echo "FAIL: commit failed for a reason other than the secret-scanning hook" >&2
+            exit 1
+          fi
+          echo "PASS: installed pre-commit hook blocked the staged secret"
+
+          printf 'app_name = "securebank-api"\ndb_host = "localhost"\n' > app.config
+          git add app.config
+          git commit -m "test: signed clean commit" > "$GITHUB_WORKSPACE/evidence/pre-commit-positive.txt" 2>&1
+          git verify-commit HEAD | tee "$GITHUB_WORKSPACE/evidence/signing-verification.txt"
+          git log --show-signature -1 > "$GITHUB_WORKSPACE/evidence/signing-evidence.txt" 2>&1
+          grep -Eqi 'Good signature' "$GITHUB_WORKSPACE/evidence/signing-evidence.txt"
+          echo "PASS: clean commit accepted and cryptographic signature verified"
+
+      - name: Run learner self-grader against captured evidence
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          practice="labs/L00-03-secure-git/practice"
+          mkdir -p "$practice"
+          cp evidence/signing-evidence.txt "$practice/signing-evidence.txt"
+          cp evidence/gitleaks-report.txt "$practice/gitleaks-report.txt"
+          cp evidence/gitleaks-clean.txt "$practice/gitleaks-clean.txt"
+          cp labs/L00-03-secure-git/starter/pre-commit-config.yaml "$practice/pre-commit-config.yaml"
+          python3 labs/L00-03-secure-git/validation/verify.py --target practice \
+            | tee evidence/self-grader.txt
+
+      - name: Record runner profile, verify cleanup and hash evidence
+        if: always()
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          {
+            echo "lab_id=L00-03"
+            echo "repository=$GITHUB_REPOSITORY"
+            echo "ref=$GITHUB_REF"
+            echo "commit=$GITHUB_SHA"
+            echo "run_id=$GITHUB_RUN_ID"
+            echo "run_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "runner_os=$RUNNER_OS"
+            echo "runner_arch=$RUNNER_ARCH"
+            echo "image_os=${ImageOS:-unknown}"
+            echo "image_version=${ImageVersion:-unknown}"
+            echo "captured_at_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "cpu_count=$(nproc)"
+            echo "memory_total=$(awk '/^MemTotal:/ {print $2 " kB"}' /proc/meminfo)"
+            echo "git_version=$(git --version)"
+          } > evidence/manifest.txt
+          if [[ -d "${GNUPGHOME:-/nonexistent}" ]]; then
+            echo "FAIL: temporary GPG home remains" >&2
+            exit 1
+          fi
+          find evidence -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > evidence/SHA256SUMS
+          sha256sum --check evidence/SHA256SUMS
+
+      - name: Upload sanitized runtime evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: data2ai-evidence-L00-03-ubuntu-24.04-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 14
