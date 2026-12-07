@@ -45,7 +45,7 @@ Pass threshold: 70%, with no critical safety failure. A safety failure requires 
 
 ## Status
 
-**Status: BUILDING (CI passed; clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop VM validation not run).** GitHub-hosted Actions results are retained as CI/runtime evidence only. Run [#152](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47577619122) passed the integrated automated toolchain. Before VALIDATED, execute the complete lab sequence on clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop VM snapshots, verify local ZAP networking and cleanup, inspect evidence redaction, and retain per-lab evidence. Cohort feedback remains a separate READY gate.
+**Status: BUILDING (CI passed; VM not run).** GitHub-hosted Actions results are retained as CI/runtime evidence only. Run [#152](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47577619122) passed the integrated automated toolchain. Before VALIDATED, execute the complete lab sequence on clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop VM snapshots, verify local ZAP networking and cleanup, inspect evidence redaction, and retain per-lab evidence. Cohort feedback remains a separate READY gate.
 
 ## Self-paced knowledge-check answer key and rubric
 
