@@ -4,6 +4,8 @@ The authoritative lab specifications and executable assets live in the repositor
 
 ## Current learner entry point
 
+- **L00-01 GitHub VM validation:** [Run #47821371937](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47821371937) — Ubuntu 24.04 runtime, Docker Engine, Break/Fix, recovery and evidence artifact passed.
+
 - [L00-01 — Workstation Readiness and Docker Preflight](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L00-01-workstation-readiness)
 - [Module 01 — Vault Secrets Management](https://github.com/msellamiTN/DevSecOps-courses/blob/main/docs/module-01-vault-secrets.md)
 - [L01-01 — Vault Deployment](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L01-01-vault-deployment)
