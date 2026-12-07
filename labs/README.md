@@ -24,8 +24,13 @@ The lab catalogue is the executable core of D2AI-SEC-101. Each lab follows the [
 | L05-01 | Build a secure CI/CD pipeline with policy gates | Workflow security policy | VALIDATED — GitHub ubuntu-24.04 VM |
 | L05-02 | Capstone: SecureBank software delivery | Evidence integrity and artifact binding | VALIDATED — GitHub ubuntu-24.04 gate; full integrated capstone BUILDING |
 
-Module 01 is VALIDATED against the GitHub Actions Linux reference profile. Windows/WSL2 and learner-workstation compatibility, instructor delivery and cohort pilot remain gates for READY.
+## Runtime validation baseline
 
-Module 02 is VALIDATED for the GitHub-hosted Linux CI reference profile (Run #131); Windows/WSL2 and Linux learner workstation pilots, instructor review and cohort feedback remain open.
+The authoritative automated execution environment is the disposable GitHub-hosted Actions VM. No learner-owned VM or self-hosted runner is required.
 
-Module 03 is **VALIDATED for the GitHub-hosted Linux CI reference profile** (Run [#152](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47577619122)): Semgrep and pip-audit positive/negative fixtures with common-gate enforcement, ZAP passive baseline, and integrated SBOM generation passed. This does not certify workstation compatibility or cohort readiness; instructor review, Windows/WSL2 and Linux workstation pilots, learner challenge and cleanup verification remain open.
+- Modules 01–03 passed the Academy Quality GitHub-hosted Ubuntu 24.04 runtime profile in [Run #47827375706](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47827375706).
+- Module 04 passed SBOM, signing, provenance and PostgreSQL integration in the same Academy Quality run, plus real Kubernetes 1.30 admission/RBAC in [Kind Run #47828241641](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828241641).
+- Module 05 L05-01 and L05-02 evidence gates passed on GitHub-hosted Ubuntu 24.04. The integrated cross-module release orchestration remains BUILDING.
+- Windows VEX registry tests run on GitHub-hosted Windows; this is not a claim that every lab has a Windows/WSL2 validation pass.
+
+Individual labs are VALIDATED only for the runner profile and runtime scenarios recorded in their evidence. Course READY status still requires instructor review, learner challenge review and a cohort pilot.
