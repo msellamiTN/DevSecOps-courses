@@ -34,6 +34,9 @@ jobs:
           # Server dry-run does not persist the Namespace; create it before
           # validating namespaced RBAC resources against the API server.
           kubectl apply -f k8s/module-04/namespace.yaml
+          namespace_label="$(kubectl get namespace supply-chain-system -o jsonpath='{.metadata.labels.supplychain\.data2ai\.io/enforce-promotion-fencing}')"
+          test "$namespace_label" = "true"
+          echo "PASS: protected namespace selector label is present"
           kubectl apply --dry-run=server -f k8s/module-04/promotionrequest-crd.yaml
           kubectl apply --dry-run=server -f k8s/module-04/promotion-controller-rbac.yaml
           kubectl apply --dry-run=server -f k8s/module-04/deployment-fencing-admission.yaml
@@ -131,6 +134,12 @@ jobs:
             name: promotion-test-direct-writer
           YAML
           kubectl apply -f "$tmp/direct-writer-rbac.yaml"
+          direct_writer_can_create="$(kubectl auth can-i create deployments --as=direct-writer -n "$namespace")"
+          if [[ "$direct_writer_can_create" != "yes" ]]; then
+            echo "Direct-writer test identity must be authorized by RBAC so admission—not RBAC—decides this request." >&2
+            exit 1
+          fi
+          echo "PASS: direct-writer has RBAC create permission; admission must deny the request"
           direct_writer_identity="$(kubectl auth whoami --as=direct-writer -o jsonpath='{.status.userInfo.username}')"
           if [[ "$direct_writer_identity" != "direct-writer" ]]; then
             echo "Expected impersonated identity direct-writer; got $direct_writer_identity" >&2
