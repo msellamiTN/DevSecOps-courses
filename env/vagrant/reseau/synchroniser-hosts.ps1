@@ -3,6 +3,7 @@
 # Requires elevated PowerShell (Hyper-V + hosts file write).
 $ErrorActionPreference = 'SilentlyContinue'
 $vm = 'mylab-devsec'
+Set-Location (Split-Path -Parent $PSScriptRoot)   # env\vagrant — `vagrant ssh` needs the Vagrantfile dir
 
 $ip = (Get-VMNetworkAdapter -VMName $vm | Select-Object -ExpandProperty IPAddresses |
        Where-Object { $_ -match '^\d{1,3}(\.\d{1,3}){3}$' } | Select-Object -First 1)
