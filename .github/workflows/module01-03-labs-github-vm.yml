@@ -22,7 +22,7 @@ jobs:
           set -Eeuo pipefail
           mkdir -p evidence
           bash labs/module-01-vault/scripts/start.sh
-          trap 'bash labs/module-01-vault/scripts/cleanup.sh' EXIT
+          trap 'bash ./scripts/cleanup.sh' EXIT
           cd labs/module-01-vault
           docker compose ps
           docker compose exec -T vault vault status
