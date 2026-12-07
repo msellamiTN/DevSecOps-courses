@@ -1,6 +1,6 @@
 # Module 00 — DevSecOps Foundations and Security Engineering
 
-> **Status:** SCAFFOLD · **Target duration:** 3 hours · **Level:** Foundation
+> **Status:** BUILDING · **Target duration:** 3 hours · **Level:** Foundation
 
 ## Mission
 Establish a shared engineering baseline and understand where security controls belong in the software delivery lifecycle.
@@ -16,8 +16,8 @@ Learners can explain secure SDLC, identify software delivery assets and trust bo
 5. Lab workstation readiness, Git workflow and safe lab operations.
 
 ## Labs
-- L00-01 — Workstation readiness and Docker preflight.
-- L00-02 — Map software delivery trust boundaries (planned).
+- [L00-01 — Workstation readiness and Docker preflight](../labs/L00-01-workstation-readiness/README.md).
+- [L00-02 — Map software delivery trust boundaries](../labs/L00-02-threat-modeling/README.md) — STRIDE model, risk scoring and traceable mitigations.
 
 ## Evidence
 A workstation readiness report and a threat model containing assets, trust boundaries, threat scenarios, controls and residual risks.
