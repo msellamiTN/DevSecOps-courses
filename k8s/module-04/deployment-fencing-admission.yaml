@@ -19,7 +19,6 @@ spec:
           - UPDATE
         resources:
           - deployments
-          - deployments/scale
         scope: Namespaced
   validations:
     - expression: request.userInfo.username == "system:serviceaccount:supply-chain-system:promotion-effect-receiver"
@@ -45,5 +44,39 @@ metadata:
   name: data2ai-promotion-deployment-fence
 spec:
   policyName: data2ai-promotion-deployment-fence
+  validationActions:
+    - Deny
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: data2ai-deny-deployment-scale
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    matchPolicy: Equivalent
+    namespaceSelector:
+      matchLabels:
+        supplychain.data2ai.io/enforce-promotion-fencing: "true"
+    resourceRules:
+      - apiGroups:
+          - apps
+        apiVersions:
+          - v1
+        operations:
+          - UPDATE
+        resources:
+          - deployments/scale
+        scope: Namespaced
+  validations:
+    - expression: "false"
+      message: "Scaling Deployments is disabled; replicas may change only through a separately authorized promotion workflow"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: data2ai-deny-deployment-scale
+spec:
+  policyName: data2ai-deny-deployment-scale
   validationActions:
     - Deny
