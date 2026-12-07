@@ -31,7 +31,7 @@ jobs:
           python3 - <<'PY'
           import json
           from pathlib import Path
-          cfg=json.loads(Path("evidence/compose-config.json").read_text())
+          cfg=json.loads(Path("../../evidence/compose-config.json").read_text())
           ports=cfg["services"]["vault"]["ports"]
           assert any(p.get("published") == "8200" and p.get("host_ip") == "127.0.0.1" for p in ports), ports
           print("PASS: Vault host binding is loopback-only")
