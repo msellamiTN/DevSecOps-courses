@@ -1,69 +1,96 @@
-# L03-02 — Dependency Inventory and SCA
+# L03-02 — Dependency Inventory and Software Composition Analysis
 
-**Status: BUILDING** · Suggested duration: 90 minutes.
+> **Status:** BUILDING (CI passed; clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop VM validation not run) · Practitioner · 90 minutes
 
-## Objective
+## 1. Business Scenario
+SecureBank must understand which third-party packages are shipped, which advisories apply, and whether a safe update is available before releasing the transaction API.
 
-Create a reproducible dependency inventory, understand vulnerability metadata and decide whether a finding is relevant to the deployed application.
+## 2. Mission
+Produce a reproducible dependency assessment, triage advisories in context, remediate a vulnerable dependency and preserve evidence of the retest.
 
-## Build
+## 3. Learning Objectives
+- Distinguish direct/transitive dependencies and installed/shipped components.
+- Run pip-audit against intentionally vulnerable and patched fixtures.
+- Assess affected versions, reachability, exploitability and fixed versions.
+- Generate an SBOM and explain inventory limitations.
 
-1. Inspect `fixtures/requirements.insecure.txt` and `fixtures/requirements.baseline.txt`.
-2. Generate a lock/installation report in an isolated virtual environment; do not install vulnerable dependencies into a workstation-wide Python environment.
-3. Run pip-audit and record its exact version, advisory source/update time, package version, advisory ID, fixed version and direct/transitive status.
-4. Export an SBOM (CycloneDX or SPDX) and preserve the generator version and file hash.
+## 4. Architecture and Trust Boundaries
+```mermaid
+flowchart LR
+  Manifest[Dependency manifest] --> Resolver[Isolated resolver / venv]
+  Resolver --> Inventory[Resolved dependency inventory]
+  Inventory --> Audit[pip-audit + advisory source]
+  Inventory --> SBOM[CycloneDX / SPDX generator]
+  Audit --> Triage[Engineering triage]
+  SBOM --> Triage
+  Triage --> Gate[Release policy]
+  Gate -->|block| Update[Update / exception review]
+  Update --> Resolver
+```
+Dependency manifests and packages are external inputs. Advisory services are external intelligence sources whose data can change over time.
 
-## Automated CI exercise
+## 5. Prerequisites
+Python 3.12+, Git, pip, pip-audit 2.10.1 (CI reference), Trivy 0.77.0 for image-level SBOM generation, and network access to package/advisory sources. Use an isolated environment.
 
-The Academy workflow pins **pip-audit 2.10.1** and runs two resolver-backed scans:
+## 6. Starter Environment
+- `fixtures/requirements.insecure.txt`: vulnerable urllib3 1.25.8 fixture.
+- `fixtures/requirements.baseline.txt`: patched urllib3 2.8.0 fixture.
+- The Academy CI generates CycloneDX and SPDX inventories from the hardened SecureBank image; this is distinct from a Python environment inventory.
 
-- **Positive fixture:** `urllib3==1.25.8` must produce at least one advisory; pip-audit's expected vulnerability exit status is 1.
-- **Negative fixture:** `urllib3==2.8.0` must produce valid JSON with zero advisories.
+## 7. LEARN — Context
+SCA identifies known advisories associated with packages. Presence does not alone prove reachability or exploitability; absence does not prove safety. Record advisory source and update time because vulnerability intelligence is dynamic.
 
-The workflow validates the JSON schema and positive/negative behavior, then archives machine-readable reports with the Academy security evidence. Advisory results are time-dependent: the acceptance test asserts that the deliberately old dependency is reported and the patched baseline is clean, not a fixed CVE count. If advisory intelligence changes, review and deliberately refresh the fixture rather than weakening the test.
-
-Run the scan locally in a disposable virtual environment:
-
+## 8. BUILD — Implementation
+Create and activate a disposable environment, install the pinned scanner, then audit the vulnerable manifest:
 ```bash
 python -m venv .venv
 . .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install "pip-audit==2.10.1"
-pip-audit -r labs/L03-02-dependency-sca/fixtures/requirements.insecure.txt --format=json --output sca-report.json
+pip-audit -r labs/L03-02-dependency-sca/fixtures/requirements.insecure.txt --format=json --output sca-insecure.json
+pip-audit -r labs/L03-02-dependency-sca/fixtures/requirements.baseline.txt --format=json --output sca-baseline.json
 ```
+On PowerShell activate with `.venv\Scripts\Activate.ps1`. Never install vulnerable packages globally.
 
-On Windows PowerShell activate with `.venv\\Scripts\\Activate.ps1`. Tool installation and advisory results are network- and database-dependent; record versions and timestamps. Do not assert a fixed vulnerability count.
+## 9. VALIDATE — Evidence
+The vulnerable fixture must report at least one advisory; the patched fixture must produce valid JSON with no advisory for the fixture package. Do not assert a fixed CVE count. Record pip-audit version, advisory source/update time, package version, advisory ID, fixed version, direct/transitive status, report hashes and commit.
 
+## 10. BREAK — Controlled Failure
+Pin the vulnerable version again after remediation or remove the lock constraint. The scanner should detect the regression. Keep this exercise inside the disposable environment.
 
-## SBOM generation — image-level inventory
+## 11. FIX — Diagnosis and Remediation
+Identify the affected range and supported fixed release, update the manifest/lock, recreate the environment and rerun SCA. Explain compatibility and deployment impact; do not suppress a finding solely because reachability is uncertain.
 
-The Academy CI workflow also generates two machine-readable inventories from the exact hardened image built and tested in the pipeline. Trivy 0.77.0 emits CycloneDX JSON and SPDX JSON; CI checks their document identity fields and requires non-empty component/package inventories. SHA-256 hashes are written to `reports/sbom.sha256` and all three files are retained in the workflow evidence artifact. Trivy supports both formats through its image command. 
+## 12. EXPLAIN — Engineering Reasoning
+Explain why dependency presence, reachability, exploitability and business risk are different questions. Explain why advisory feeds and expected CVE counts are not deterministic test oracles.
 
-Local example (after building the hardened image as `securebank-api:hardened-ci`):
+## 13. CHALLENGE — Independent Engineering
+Choose a transitive dependency finding. Submit the dependency path, advisory evidence, affected range, reachability analysis, patch/exception decision, regenerated inventory and retest record.
 
-```bash
-trivy image --format cyclonedx --output securebank-image.cdx.json securebank-api:hardened-ci
-trivy image --format spdx-json --output securebank-image.spdx.json securebank-api:hardened-ci
-sha256sum securebank-image.cdx.json securebank-image.spdx.json
-```
+## 14. SOLUTION — Reference Implementation
+The patched baseline fixture and Academy CI assertions provide the reference behavior. A clean result means the selected fixture is patched; it is not a general statement that the application is vulnerability-free.
 
-An SBOM is an inventory, not proof that an image is safe, signed, or free of vulnerabilities. Pair it with vulnerability analysis, provenance and artifact integrity controls. The generated inventories describe the built training image, not every dependency a learner may install at runtime.
+## 15. CLEANUP
+Deactivate and remove the virtual environment, delete temporary reports after hashing sanitized evidence, and remove temporary image tags. Do not commit raw environment dumps.
 
-## Triage
+## 16. Evidence Checklist
+- [ ] Exact commit, OS/build and tool versions recorded.
+- [ ] Vulnerable and patched manifests audited.
+- [ ] Advisory source and timestamp recorded.
+- [ ] Direct/transitive and reachability assessment documented.
+- [ ] SBOM format, generator, image digest and hashes recorded where applicable.
+- [ ] Remediation retested and cleanup verified.
 
-For each advisory, determine:
-- Is the vulnerable package actually shipped?
-- Is the affected code path reachable?
-- Are vulnerable functions invoked with attacker-controlled input?
-- Is a fixed release available and compatible?
-- Is there a compensating control or a documented temporary exception?
+## 17. Troubleshooting
+| Symptom | Evidence | Likely cause | Fix / prevention |
+|---|---|---|---|
+| pip-audit cannot resolve | Resolver/network log | Package index or proxy unavailable | Verify configured index/proxy; record BLOCKED if unavailable |
+| Unexpected advisory count | Advisory timestamp and JSON | Feed update or dependency drift | Review the advisory; avoid fixed-count assertions |
+| Patched fixture still flags | Package/version path | Transitive vulnerable package remains | Inspect resolved tree and update the actual dependency |
+| SBOM inventory empty | Generator output and image ID | Wrong image/tag or unsupported scan target | Verify image exists and scan exact digest |
 
-## Break / Fix / Challenge
+## 18. Real VM Validation
+**Current gate: NOT RUN on clean Ubuntu 24.04 VM and Windows 11 + WSL2 + Docker Desktop snapshot.** Execute resolver-backed scans on both snapshots, record OS/build, Python/pip/pip-audit versions, advisory source/time, positive/negative outcomes, SBOM generation where supported, cleanup and hashed evidence. Network/advisory outages are BLOCKED, not PASS. GitHub Actions results remain separate.
 
-- Break: pin a vulnerable release in a disposable environment and inspect SCA output.
-- Fix: update to a supported patched release, regenerate the lockfile and rerun the scanner.
-- Challenge: explain why a package with a CVE may still require contextual risk analysis, and why reachability does not automatically make an advisory safe to ignore.
-
-## Cleanup
-
-Deactivate and delete the virtual environment and remove local reports after recording sanitized evidence. Never commit credentials or full environment dumps.
+## Definition of Done
+The learner provides reproducible positive/negative SCA results, a defensible triage decision, patched dependency evidence, an SBOM where required and verified cleanup.
