@@ -143,6 +143,31 @@ This lab creates no cloud resources, containers, images or credentials. Remove a
 | Compose missing | `docker compose version` fails | Compose v2 plugin unavailable | Install/enable Compose v2 |
 | Permission denied | Daemon socket access error | User/session lacks access | Follow platform-specific Docker access guidance; do not use broad permission changes |
 
+## 18. Real VM execution and evidence
+
+Run this lab from a clean Linux VM or Windows 11 + WSL2 Ubuntu VM, not only from GitHub-hosted CI. Record the full repository commit SHA and VM profile before starting. For the first pilot, use a disposable VM snapshot with a non-root learner account.
+
+From the repository root, capture a sanitized evidence bundle outside the repository:
+
+~~~bash
+bash labs/L00-01-workstation-readiness/validation/capture-vm-evidence.sh \
+  /tmp/data2ai-evidence/L00-01/linux-vm/<run-id>
+~~~
+
+The script records OS/build, kernel, architecture, CPU count, memory, repository commit, Git/Docker/Compose versions, Docker daemon summary, disk information, preflight output, exit code and SHA-256 hashes. It deliberately does not collect hostnames, IP addresses, environment variables, credentials or shell history.
+
+For Windows, run the script inside the WSL2 Ubuntu distribution and record the Windows build and WSL distribution separately in the run manifest. Do not describe WSL2 evidence as native Windows PowerShell validation.
+
+Acceptance:
+- [ ] The capture script runs on a clean VM and records the exact commit SHA.
+- [ ] Git, Docker CLI, Docker daemon and Compose v2 checks pass.
+- [ ] A controlled failure (Docker daemon stopped or CLI removed from a temporary PATH) is rejected.
+- [ ] The environment is restored and preflight passes again.
+- [ ] Evidence hashes verify and sensitive values are absent.
+- [ ] Cleanup is confirmed; this lab must not leave containers or images behind.
+
+The capture script is a reporting aid, not proof by itself. Instructor review must inspect the VM profile and the actual positive/negative execution evidence. Current status remains BUILDING until Linux VM and Windows/WSL2 VM pilots have been run and reviewed.
+
 ## Definition of Done
 
 The learner proves workstation readiness, safely reproduces and diagnoses one controlled failure, restores the environment, completes the challenge and submits a redacted evidence report.
