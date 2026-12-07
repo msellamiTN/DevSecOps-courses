@@ -65,6 +65,7 @@ nav:
       - 02 — Container & IaC Security: module-02-container-iac-security.md
       - 03 — Application Security: module-03-application-security.md
       - 04 — Supply Chain: module-04-supply-chain.md
+      - Advanced VEX Trust & Release Promotion (Module 05 prerequisite): vex-trust-and-release-promotion.md
       - 05 — Secure CI/CD: module-05-secure-cicd.md
   - Labs:
       - Catalogue: lab-catalogue.md
@@ -85,6 +86,7 @@ nav:
       - Lab Standard: lab-standard.md
       - Real VM Validation: real-environment-validation.md
   - Engineering:
+      - Advanced VEX Trust & Release Promotion: vex-trust-and-release-promotion.md
       - Threat Model: threat-model.md
       - Quality Gates: quality-gates.md
       - Lab Template: lab-template.md
