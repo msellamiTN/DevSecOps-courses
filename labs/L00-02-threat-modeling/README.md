@@ -131,7 +131,7 @@ No cloud resources, credentials or external targets are used. Remove temporary m
 
 ## 18. GitHub-hosted VM execution
 
-Successful execution: [Run #47824326101](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47824326101). Five regression tests passed; the valid SecureBank model was accepted and the intentionally incomplete model was rejected with the expected findings. The workflow verified SHA-256 evidence and uploaded the sanitized artifact.
+Successful execution: [Run #47827900220](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47827900220). Five regression tests passed; the valid SecureBank model was accepted and the intentionally incomplete model was rejected with the expected findings. The workflow verified SHA-256 evidence and uploaded the sanitized artifact.
 
 
 The `L00-02 GitHub VM threat-model validation` workflow runs the positive and negative fixtures and regression tests on a disposable `ubuntu-24.04` GitHub-hosted VM. It uploads sanitized reports and runner metadata. No learner-owned VM or self-hosted runner is required.
