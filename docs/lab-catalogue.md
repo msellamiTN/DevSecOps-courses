@@ -8,6 +8,7 @@ The authoritative lab specifications and executable assets live in the repositor
 
 - [L00-01 — Workstation Readiness and Docker Preflight](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L00-01-workstation-readiness)
 - [L00-02 — SecureBank Software Delivery Threat Modeling](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L00-02-threat-modeling)
+- [L00-03 — Signed Git and Secret-Scanning Hooks](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L00-03-secure-git)
 - **L00-02 GitHub VM:** [Run #47828759681](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759681) — PASS, STRIDE positive/negative fixtures, five tests and evidence artifact.
 - [Module 01 — Vault Secrets Management](module-01-vault-secrets.md)
 - [L01-01 — Vault Deployment](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L01-01-vault-deployment)
@@ -51,6 +52,7 @@ The authoritative lab specifications and executable assets live in the repositor
 - [Module 05 specification](module-05-secure-cicd.md)
 - [L05-01 — Secure CI/CD Pipeline Baseline](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L05-01-secure-pipeline)
 - [L05-02 — SecureBank End-to-End Delivery Capstone](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L05-02-securebank-capstone)
+- [L05-03 — Release Evidence Pack](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L05-03-evidence-pack)
 
 ## Deck ↔ GitHub alignment
 
@@ -59,7 +61,7 @@ The instructor deck (`deck/DevSecOps Security Engineering.pdf`, FR, ~52 h) defin
 | Deck lab | Deck title (FR) | GitHub lab | Status |
 |---|---|---|---|
 | 00.1 | Poste de travail vérifié (1 h) | L00-01 | Aligned |
-| 00.2 | Git sécurisé — dépôt signé, gitleaks, pre-commit (1,5 h) | — | **PLANNED** |
+| 00.2 | Git sécurisé — dépôt signé, gitleaks, pre-commit (1,5 h) | L00-03 | Aligned |
 | 00.3 | Application fil rouge en conteneur (1,5 h) | — (covered partly by L02-02) | **PLANNED** |
 | 00.4 | Modèle de menaces et ADR (2 h) | L00-02 | Aligned (+ ADR step to add) |
 | 01.1 | Vault en local (1,5 h) | L01-01 | Aligned |
@@ -81,7 +83,7 @@ The instructor deck (`deck/DevSecOps Security Engineering.pdf`, FR, ~52 h) defin
 | — | (deck has no admission lab; Kyverno in challenge) | L04-04 (CEL VAP) | GitHub extension — teach-both: Kyverno noted |
 | 05.1 | Pipeline de référence (3 h) | L05-01 | Aligned |
 | 05.2 | Politiques as code — OPA/Conftest (2,5 h) | — | **PLANNED** |
-| 05.3 | Dossier de preuves (1,5 h) | — (folded into L05-02) | **PLANNED** |
+| 05.3 | Dossier de preuves (1,5 h) | L05-03 | Aligned |
 | 05.4 | Projet final — d2-notes (5 h) | L05-02 (SecureBank capstone) | Aligned — different app name, same gate |
 | 06.1–06.4 | AI-agent labs | — | Deferred (deck-only for now) |
 

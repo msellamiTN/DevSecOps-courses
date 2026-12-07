@@ -1,0 +1,8 @@
+$ git config --list | grep sign
+user.signingkey=ED25519-KEYID
+commit.gpgsign=true
+$ git log --show-signature -1
+commit 1a2b3c4d5e6f (HEAD -> practice/L00-03)
+gpg: Signature made Mon Dec 08 12:00:00 2025 UTC
+gpg:                using ED25519 key ABCDEF0123456789
+gpg: Good signature from "learner <learner@example.com>" [ultimate]

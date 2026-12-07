@@ -1,0 +1,6 @@
+Finding:    aws-access-token
+Secret:     AKIAIOSFODNN7EXAMPLE
+RuleID:     aws-access-token
+File:       app.config
+Line:       5
+1 leaks found in 1 file scanned

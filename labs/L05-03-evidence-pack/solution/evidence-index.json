@@ -1,0 +1,29 @@
+{
+  "pack": "securebank release evidence index",
+  "entries": [
+    {
+      "lab": "L00-01",
+      "file": "l00-01-readiness.txt",
+      "sha256": "2b4ffbabe622cfb619d014eee7a4b8eecc8be7b891a65567a9154b7006137cd0",
+      "description": "Workstation readiness report"
+    },
+    {
+      "lab": "L02-01",
+      "file": "l02-01-triage-summary.md",
+      "sha256": "60f6f79279e15c7a3b0af302e08b21bb7c310267299b783e988b1e45556302ad",
+      "description": "Image scan triage + gate decision"
+    },
+    {
+      "lab": "L04-02",
+      "file": "l04-02-signing-policy.json",
+      "sha256": "8756cd69368e2daef2eac4c646543c43a2a39d58d56401b449676086a16c26e7",
+      "description": "Signature + verified identity policy"
+    },
+    {
+      "lab": "L05-01",
+      "file": "l05-01-policy-report.json",
+      "sha256": "fe041373faecedfffccd0d6eff210a9008da87d745198f57437706d744f5ea9b",
+      "description": "Secure pipeline policy report"
+    }
+  ]
+}

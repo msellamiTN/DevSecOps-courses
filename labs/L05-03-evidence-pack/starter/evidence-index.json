@@ -1,0 +1,11 @@
+{
+  "pack": "securebank release evidence index",
+  "entries": [
+    {
+      "lab": "L00-01",
+      "file": "l00-01-readiness.txt",
+      "sha256": "",
+      "description": ""
+    }
+  ]
+}

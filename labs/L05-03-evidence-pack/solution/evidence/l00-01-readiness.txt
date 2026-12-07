@@ -1,0 +1,3 @@
+L00-01 workstation readiness
+docker version: 29.10.1 / compose v5.8.1
+daemon: healthy

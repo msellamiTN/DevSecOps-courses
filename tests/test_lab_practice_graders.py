@@ -1,4 +1,4 @@
-"""Tests for all 17 Linux Foundation-style self-practice lab graders."""
+"""Tests for all Linux Foundation-style self-practice lab graders."""
 from __future__ import annotations
 
 import shutil
@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ALL_LABS = [
     "L00-01-workstation-readiness",
     "L00-02-threat-modeling",
+    "L00-03-secure-git",
     "L01-01-vault-deployment",
     "L01-02-vault-approle-policy",
     "L01-03-vault-app-integration",
@@ -30,6 +31,7 @@ ALL_LABS = [
     "L04-04-kubernetes-promotion-admission",
     "L05-01-secure-pipeline",
     "L05-02-securebank-capstone",
+    "L05-03-evidence-pack",
 ]
 
 

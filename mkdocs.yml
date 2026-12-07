@@ -72,6 +72,7 @@ nav:
       - Catalogue: lab-catalogue.md
       - L00-01 Workstation Readiness: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L00-01-workstation-readiness
       - L00-02 Threat Modeling: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L00-02-threat-modeling
+      - L00-03 Secure Git: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L00-03-secure-git
       - Module 01 Labs: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs
       - L02-01 Container Scanning: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L02-01-container-scanning
       - L02-02 Container Hardening: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L02-02-container-hardening
@@ -87,6 +88,7 @@ nav:
       - L04-04 Kubernetes Promotion Admission: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L04-04-kubernetes-promotion-admission
       - L05-01 Secure Pipeline: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L05-01-secure-pipeline
       - L05-02 SecureBank Capstone: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L05-02-securebank-capstone
+      - L05-03 Evidence Pack: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L05-03-evidence-pack
   - Learner:
       - Prerequisites: prerequisites.md
       - Lab Standard: lab-standard.md
