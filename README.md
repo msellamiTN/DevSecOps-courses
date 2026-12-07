@@ -32,12 +32,12 @@ A completed lab requires evidence, not merely a successful command.
 
 | ID | Module | Core capability | Status |
 |---|---|---|---|
-| 00 | Academy & Security Engineering Foundations | Workstation, Git, containers, threat modeling | BUILDING — L00-01/L00-02 validated on GitHub VM |
+| 00 | Academy & Security Engineering Foundations | Workstation, Git, containers, threat modeling | BUILDING (CI passed; VM not run) |
 | 01 | Secrets Management | Vault, identity, policies, rotation, workload integration | BUILDING (CI passed; VM not run) |
 | 02 | Container & IaC Security | Trivy, image hardening, configuration scanning | BUILDING (CI passed; VM not run) |
 | 03 | Application Security Engineering | Semgrep, pip-audit, ZAP, finding policy, CycloneDX/SPDX SBOM | BUILDING (CI passed; VM not run) |
 | 04 | Software Supply Chain Security | SBOM, Trivy risk policy, Cosign signing, SLSA provenance, Kubernetes admission and RBAC | BUILDING (CI passed; VM not run) |
-| 05 | Secure CI/CD & Capstone | Security gates, policy, evidence, release controls | BUILDING — L05-01/L05-02 evidence gates validated; integrated capstone in progress |
+| 05 | Secure CI/CD & Capstone | Security gates, policy, evidence, release controls | BUILDING (CI passed; VM not run) |
 
 See [the curriculum](docs/curriculum.md), [course specification](docs/course-specification.md), [learning architecture](docs/learning-architecture.md), and [assessment plan](docs/assessment-plan.md).
 
