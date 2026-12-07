@@ -1,228 +1,80 @@
-# L01-02 — Configure KV v2, AppRole and Least-Privilege Policies
+# L01 02 VAULT APPROLE POLICY — Configurer KV v2, AppRole et le moindre privilège
 
-> **Status:** BUILDING (CI passed; VM not run) · **Level:** Practitioner · **Target duration:** 120 minutes
+| Fiche | |
+|---|---|
+| Durée indicative | 120 min |
+| Difficulté | ★★☆ |
+| Prérequis | L01-01 ; Vault actif ; Python 3 ; OpenSSL |
+| Outils et versions | Vault ; KV v2 ; AppRole ; ACL HCL |
+| Point de reprise | L01-01 |
+| Services à démarrer | Vault |
+| Corrigé | Document formateur séparé — ne pas consulter avant remise |
 
-## 1. Business Scenario
+## Objectifs
 
-SecureBank has placed database and payment integration secrets in a central secrets service. The application team must receive only the database credential it needs. It must not be able to read payment integration secrets or administer Vault.
+L'application SecureBank doit lire le secret DB uniquement, jamais les secrets paiement ni l'administration.
 
-> **Release project — Phase 1/5 — Secrets at runtime.** Vault is up; now give the app a *machine identity* that can read exactly one path and nothing else. **In:** running Vault (L01-01). **Out:** KV v2 mount, least-privilege ACL, AppRole RoleID + one-use SecretID — the credential files L01-03's app consumes. See the [full project story](../../docs/scenario-based-labs.md).
+## Contexte
 
-## 2. Mission
+Phase 1 — Secrets à l'exécution. Écrire une ACL ciblée ; configurer AppRole ; limiter TTL/usages ; prouver autorisation et refus.
 
-Enable KV v2, create synthetic SecureBank secrets, define a narrowly scoped ACL policy, configure an AppRole with a short-lived single-use SecretID, and prove both permitted and denied access.
+## Étapes
 
-> **You will produce:** `practice/policy-check.txt` (least-privilege proof), `practice/approle-check.txt` (positive + negative access evidence), `practice/validation-evidence.txt` (grader output).
+1. Créer `practice/app-read.hcl` : `read` uniquement sur `secret/data/securebank/db`.
+2. Examiner `labs/module-01-vault/policies/app-read.hcl`.
+3. Exécuter `bash labs/module-01-vault/scripts/configure-approle.sh`.
+4. Exécuter `bash labs/module-01-vault/scripts/validate-approle.sh`.
+5. Prouver lecture DB et refus sur `securebank/payments` et les chemins admin.
+6. Vérifier TTL, usage unique et permissions de `.app-credentials` ; lancer le grader.
 
-## 3. Learning Objectives
+## Critères de réussite
 
-- Explain KV v1 versus KV v2 API path differences.
-- Read and interpret Vault ACL policy capabilities.
-- Configure AppRole authentication for a machine workload.
-- Distinguish RoleID, SecretID and client token.
-- Apply TTL and use-count constraints to SecretID and token lifecycle.
-- Prove least privilege with positive and negative tests.
+- [ ] ACL ciblée 
+- [ ] DB autorisée 
+- [ ] paiement/admin refusés 
+- [ ] SecretID limité 
+- [ ] credentials non versionnés.
 
-## 4. Architecture and Trust Boundaries
+## Erreurs fréquentes : pistes
 
-```mermaid
-flowchart LR
-  Admin[Lab administrator / root token] -->|configure| Vault[Vault]
-  Vault --> KV[KV v2 secret engine]
-  Vault --> Policy[app-read ACL policy]
-  App[SecureBank workload identity] -->|AppRole RoleID + SecretID| Auth[AppRole auth]
-  Auth -->|short-lived client token| Policy
-  Policy -->|read only| DB[(securebank/db)]
-  Policy -. deny .-> Pay[(securebank/payments)]
-```
+- 403 : vérifier chemin `/data/` et policy.
+- SecretID déjà utilisé : en générer un nouveau.
+- Fichier trop ouvert : corriger permissions sans accès global..
 
-## 5. Prerequisites
+## Challenge
 
-- L01-01 environment running.
-- Python 3 and OpenSSL on the host.
-- Docker Compose plugin.
-- No real secrets or production identities.
+Créer un second rôle pour un service distinct et prouver l'absence d'accès croisé.
 
-## 6. Starter Environment
+## Questions
 
-Relevant files:
-- `labs/module-01-vault/policies/app-read.hcl`
-- `labs/module-01-vault/scripts/configure-approle.sh`
-- `labs/module-01-vault/scripts/validate-approle.sh`
+1. Pourquoi `/data/` dans KV v2 ?
+2. Différence RoleID/SecretID/token ?
+3. Pourquoi tester le refus ?
 
-The scripts create random synthetic secret values. The AppRole SecretID is written to an ignored local directory with restrictive permissions. It is not committed.
+## Aller plus loin (optionnel)
 
-## 7. LEARN — Context
+Étudier Response Wrapping, rotation, révocation et workload identity.
 
-KV v2 stores versioned secret data and exposes separate data and metadata API paths. An ACL policy granting read access to a KV v2 secret uses the `secret/data/...` path.
+## Validation et preuves
 
-AppRole is a machine authentication method. RoleID identifies the role; SecretID acts as a credential used to authenticate. A successful login returns a Vault client token carrying the role's policies and TTL constraints.
-
-A one-use SecretID is appropriate for this controlled demonstration, but its delivery is a security-critical step. In production, use a secure delivery or response-wrapping workflow, short TTLs, rotation and workload identity controls. Do not bake SecretIDs into images or source code.
-
-## 8. BUILD — Step-by-Step Tasks
-
-### Task 1 — Author your least-privilege HCL policy in `practice/`
-
-- **Working directory:** repository root
-- **Target file:** `labs/L01-02-vault-approle-policy/practice/app-read.hcl` (create)
-- **Goal:** Grant `read` only to `secret/data/securebank/db` (never `secret/*`).
-
-1. Create your practice branch and policy file:
-
-   ```bash
-   git checkout -b practice/L01-02
-   mkdir -p labs/L01-02-vault-approle-policy/practice
-   cat <<'EOF' > labs/L01-02-vault-approle-policy/practice/app-read.hcl
-   path "secret/data/securebank/db" {
-     capabilities = ["read"]
-   }
-   EOF
-   ```
-
-2. Apply your policy to the running Vault container and configure AppRole:
-
-   ```bash
-   cd labs/module-01-vault
-   bash ./scripts/configure-approle.sh
-   docker compose exec -T vault sh -c 'export VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID"; exec vault policy write app-read -' \
-     < ../L01-02-vault-approle-policy/practice/app-read.hcl
-   ```
-
-### Task 2 — Validate positive and negative authorization
-
-- **Working directory:** `labs/module-01-vault/`
-- **Target file:** `labs/L01-02-vault-approle-policy/practice/validation-output.txt` (create)
-
-1. Run the AppRole validator and capture its sanitized output:
-
-   ```bash
-   bash ./scripts/validate-approle.sh | tee ../L01-02-vault-approle-policy/practice/validation-output.txt
-   ```
-
-   The validator creates a separate temporary SecretID for its own test, then destroys it, preserving the application's one-use SecretID for L01-03.
-
-??? tip "Hint — KV v2 policy path"
-    KV v2 stores secret data under `secret/data/...` and metadata under `secret/metadata/...`. Writing `path "secret/securebank/db"` will be denied with `403 permission denied`.
-
-## 9. VALIDATE — Automated Self-Check
-
-**Knowledge check** — answer before grading:
-1. Which KV v2 path component (`data/`) must appear in the ACL policy and why?
-2. What is the difference between a *denied read* (policy) and a *missing secret* (path)?
-
-Run the local grader from the repository root:
+Depuis la racine du dépôt :
 
 ```bash
-python3 labs/L01-02-vault-approle-policy/validation/verify.py --target practice \
-  | tee labs/L01-02-vault-approle-policy/practice/validation-evidence.txt
+python3 labs/L01-02-vault-approle-policy/validation/verify.py --target practice
 ```
 
-Expected output:
+Consignez commandes, versions, résultats positifs/négatifs et hashes des preuves assainies. Une CI verte ne prouve pas à elle seule la validation de tous les postes.
 
-```text
-[PASS] Task 1 — app-read.hcl grants read to exact KV v2 path secret/data/securebank/db
-[PASS] Task 1 — app-read.hcl avoids wildcard paths
-[PASS] Task 2 — validation-output.txt records APPROLE LEAST-PRIVILEGE VALIDATION PASS
-[PASS] Task 2 — validation-output.txt does not leak tokens or SecretIDs
-LAB SCORE: 4/4 PASS
-```
+- Ubuntu 26.04 sur VM persistante : exécution des 17 ateliers rapportée le 07/12/2026 ; ce n'est pas un snapshot propre.
+- Ubuntu 24.04 propre : ne pas déclarer PASS sans preuve dédiée.
+- Windows 11 + WSL2 + Docker Desktop : ne pas déclarer PASS sans preuve dédiée.
 
-## 10. BREAK — Controlled Failure
+Conserver le statut **BUILDING** jusqu'à satisfaction des profils requis et archivage des preuves.
 
-Temporarily change the policy path from:
+## Nettoyage
 
-```hcl
-path "secret/data/securebank/db" {
-  capabilities = ["read"]
-}
-```
+Révoquer identifiants et supprimer `.app-credentials`.
 
-to a deliberately incorrect path such as `secret/data/securebank/database`. Reload the policy and run the validator:
+## Définition de terminé
 
-```bash
-cd labs/module-01-vault
-docker compose exec -T -e "VAULT_TOKEN=$(sed -n 's/^VAULT_DEV_ROOT_TOKEN_ID=//p' .env)" vault \
-  vault policy write app-read /vault/policies/app-read.hcl
-bash ./scripts/validate-approle.sh; echo "exit=$?"
-```
-
-Expected: the KV read step reports `permission denied` — a *policy denial*, not a missing secret. Do not broaden the policy to `secret/*` as a shortcut.
-
-## 11. FIX — Diagnosis and Remediation
-
-Restore the exact database data path and reload the policy:
-
-```bash
-docker compose exec -T -e "VAULT_TOKEN=$(sed -n 's/^VAULT_DEV_ROOT_TOKEN_ID=//p' .env)" vault vault policy write app-read /vault/policies/app-read.hcl
-bash ./scripts/validate-approle.sh
-```
-
-Explain the difference between a missing secret, a wrong KV v2 path and a policy denial.
-
-## 12. EXPLAIN — Engineering Reasoning
-
-1. Why does KV v2 policy syntax include `data/`?
-2. Why should the application not receive the root token?
-3. What is the difference between SecretID TTL, SecretID use count and client token TTL?
-4. Why is the payments path denied even though the same KV engine stores it?
-5. What additional controls are needed to deliver AppRole SecretIDs safely in production?
-
-## 13. CHALLENGE — Independent Engineering
-
-Create a second role called `securebank-reporting` that can read one new synthetic reporting secret and cannot read either the database or payments paths.
-
-Acceptance criteria:
-- separate policy and role;
-- read capability on exactly one KV v2 data path;
-- no create, update, delete, list or sudo capabilities;
-- positive read test and negative tests for the other two paths;
-- short-lived token and SecretID settings documented;
-- no secrets committed.
-
-## 14. SOLUTION — Reference Implementation
-
-The base reference policy and scripts are in `labs/module-01-vault/policies/` and `labs/module-01-vault/scripts/`. The challenge solution is reserved for instructor material.
-
-## 15. CLEANUP
-
-Run `bash ./scripts/cleanup.sh` from the shared Vault lab directory. It revokes the locally generated AppRole SecretID when possible and deletes the ephemeral environment.
-
-## 16. Evidence Checklist
-
-- [ ] KV v2 mount verified.
-- [ ] ACL policy reviewed.
-- [ ] AppRole role configuration captured without secrets.
-- [ ] Allowed database read passed.
-- [ ] Denied payments read passed.
-- [ ] Controlled policy failure and repair documented.
-- [ ] Independent role challenge completed.
-- [ ] Cleanup verified.
-
-## 17. Troubleshooting
-
-| Symptom | Likely cause | Diagnosis |
-|---|---|---|
-| Permission denied on database read | Policy path or policy attachment wrong | Inspect policy and role token policies |
-| Permission denied on AppRole login | RoleID/SecretID invalid, expired or consumed | Generate a fresh SecretID |
-| KV mount already exists | Script is being rerun | Confirm mount path and continue; do not create a duplicate mount |
-| Policy write fails | Policy file not mounted | Inspect Compose volume and file path |
-| SecretID is invalid after validation | Old validator consumed the application SecretID | Use the current validator, which creates and destroys a separate test SecretID; re-run configuration if needed |
-
-## 18. Real VM Validation — GitHub-hosted and clean workstation profiles
-
-**G2 — GitHub-hosted runtime:** Use the relevant Academy Quality or module integration workflow linked from `docs/lab-catalogue.md`. Record the exact workflow run, commit SHA, runner image, tool versions, positive/negative execution, operational state and cleanup evidence. Treat this as GitHub-hosted runtime evidence only.
-
-**G3 — clean workstation matrix: NOT RUN.** Execute the complete learner path from a clean Ubuntu 24.04 snapshot and a clean Windows 11 + WSL2 + Docker Desktop snapshot. Restore the baseline between profiles. Run the lab's actual services and commands, exercise its controlled failure and recovery path, verify host/container networking and permissions, and confirm all lab-created containers, volumes, processes, credentials and cloud resources are removed. Capture OS/build, architecture, snapshot ID, exact commit, tool versions, command results and SHA-256 evidence using the L00-01 evidence helpers where applicable.
-
-A GitHub-hosted runner does not substitute for either clean workstation snapshot. Record unsupported platform-specific behavior as a bounded limitation; do not mark the cross-platform gate PASS without evidence or an approved exception. Until both profiles and operational cleanup pass, keep this lab BUILDING.
-
-### Recorded run — 2026-12-07 (lab VM profile)
-
-**WS-LINUX-2604 (OVH `devsecops` VM, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB): PASS — grader 4/4 PASS on commit `9320386`.** Full learner path executed: install/config, build, run, test, grader, and controlled-failure recovery where defined. Command/output evidence: `~/evidence/L01-02/run-log.txt` on the lab host. Note: this is a persistent lab VM, not a restored clean snapshot — it satisfies the Linux-profile mechanics rehearsal but not the strict clean-snapshot gate.
-
-**WS-WIN11-WSL2: NOT RUN.** Lab remains BUILDING until the Windows 11 + WSL2 + Docker Desktop profile is executed.
-
-## Definition of Done
-
-Learner configures KV v2 and AppRole, demonstrates narrowly scoped access and denial, repairs a controlled policy error, completes the independent role challenge and cleans up.
+Critères cochés, cas négatifs compris, correction retestée, preuves assainies et ressources temporaires supprimées.
