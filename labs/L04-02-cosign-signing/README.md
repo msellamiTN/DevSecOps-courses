@@ -1,215 +1,82 @@
-# L04-02 — Cosign Artifact Signing and Verification
+# L04 02 COSIGN SIGNING — Signer et vérifier un artefact avec Cosign
 
-> **Status:** BUILDING (CI passed; VM not run) · Practitioner · 90 minutes
+| Fiche | |
+|---|---|
+| Durée indicative | 90 min |
+| Difficulté | ★★☆ |
+| Prérequis | L04-01 ; Docker ; SHA-256 ; OIDC GitHub ou clé locale jetable |
+| Outils et versions | Cosign 3.1.6 ; Sigstore ; Rekor |
+| Point de reprise | L04-01 |
+| Services à démarrer | Aucun service permanent |
+| Corrigé | Document formateur séparé — ne pas consulter avant remise |
 
-## 1. Business Scenario
-SecureBank must prove that the exact release artifact has a signature from an identity trusted by the release policy, while recognizing that a signature does not prove the artifact is harmless.
+## Objectifs
 
-> **Release project — Phase 4/5 — Supply-chain trust.** An SBOM describes; a signature *binds*. Sign the exact image tar digest with cosign (keyless in CI, local keypair on VM) and prove tamper is rejected. **In:** `securebank-image.tar` + SBOM. **Out:** `signing-policy.json` + `Verified OK` evidence — feeds L04-03's release evidence. See the [full project story](../../docs/scenario-based-labs.md).
+SecureBank doit prouver que l'artefact exact a été signé par une identité approuvée. Signature ne signifie pas absence de vulnérabilité.
 
-## 2. Mission
-Sign the exact exported training artifact, verify payload integrity and signer identity, reject tampering and explain transparency-log privacy.
+## Contexte
 
-> **You will produce:** `practice/signing-policy.json` (exact digest+identity policy), `practice/securebank-image.sigstore.json` (bundle), `practice/verification-evidence.txt` (`Verified OK` proof), `practice/validation-evidence.txt`.
+Phase 4 — Confiance supply chain. Installer Cosign vérifié ; calculer digest ; signer ; contraindre identité/issuer ; rejeter altération.
 
-> **Depends on:** L04-01 (`reports/securebank-image.tar` + image). Feeds: the verified signature becomes `signature.*` evidence in the L04-03 release bundle and L05-02 manifest.
+## Étapes
 
-## 3. Learning Objectives
-- Distinguish digest, signature, certificate identity and issuer.
-- Use Cosign keyless signing with a constrained workflow identity.
-- Reject tampered payloads and identity mismatches.
-- Explain public Sigstore transparency evidence and its privacy implications.
+1. Vérifier `reports/securebank-image.tar` ; sinon `docker save securebank-api:hardened-ci -o reports/securebank-image.tar`.
+2. Installer Cosign 3.1.6 depuis release officielle et vérifier `cosign_checksums.txt`.
+3. Calculer SHA-256 ; créer `practice/signing-policy.json` avec digest, identité et issuer attendus.
+4. Suivre le parcours `cosign sign-blob` du lab (keyless CI ou paire locale jetable), produire bundle.
+5. Vérifier ; attendu `Verified OK`.
+6. Altérer une copie et vérifier rejet ; lancer grader.
 
-## 4. Architecture and Trust Boundaries
-```mermaid
-flowchart LR
-  Artifact[Exported SecureBank image archive] --> Sign[Cosign keyless signer]
-  OIDC[GitHub OIDC identity] --> Sign
-  Sign --> Bundle[Sigstore bundle + Rekor evidence]
-  Artifact --> Verify[Constrained verifier]
-  Bundle --> Verify
-  Policy[Expected identity + issuer] --> Verify
-  Verify -->|valid| Accept[Integrity claim accepted]
-  Verify -->|invalid / tampered| Reject[Reject]
-```
-The workflow identity provider and transparency service are external trust dependencies. The bundle is public verification material, not a private evidence store.
+## Critères de réussite
 
-## 5. Prerequisites
-Docker/Buildx export, Cosign 3.1.6 (pinned/checksummed CI reference), GitHub OIDC in CI or disposable local key pair, SHA-256 tools and synthetic training artifacts.
+- [ ] Checksum vérifié 
+- [ ] digest 
+- [ ] identité/issuer contraints 
+- [ ] signature valide 
+- [ ] altération rejetée 
+- [ ] clé privée non publiée.
 
-Install the checksum-pinned Cosign binary on a clean Linux VM:
+## Erreurs fréquentes : pistes
 
-```bash
-cd /tmp
-curl -fsSLO https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign-linux-amd64
-curl -fsSLO https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign_checksums.txt
-grep "cosign-linux-amd64$" cosign_checksums.txt | sha256sum -c -   # must print: OK
-sudo install -o root -g root -m 0755 cosign-linux-amd64 /usr/local/bin/cosign
-cosign version | grep GitVersion                               # expect v3.1.6
-```
+- Checksum KO : ne pas installer.
+- Identité refusée : dépôt/workflow/ref/issuer.
+- Bundle absent : sortie.
+- Policy large : resserrer..
 
-## 6. Starter Environment
-- Exported artifact: `reports/securebank-image.tar`. Create it from the hardened image built in L04-01 if it does not exist yet:
+## Challenge
 
-  ```bash
-  mkdir -p reports
-  docker save securebank-api:hardened-ci -o reports/securebank-image.tar
-  ```
+Signer digest dans registre local `localhost:5000` avec paire de clés.
 
-- Bundle output: `reports/securebank-image.sigstore.json`.
-- Expected certificate identity must include exact repository, workflow path and ref.
-- Never use production keys or publish learner images to public registries.
+## Questions
 
-## 7. LEARN — Context
-A digest identifies bytes. A signature binds a signer/key to bytes under a trust model. Verification must constrain signer identity and issuer; cryptographic validity under an unconstrained identity is insufficient. A validly signed artifact may still contain vulnerabilities.
+1. Que prouve signature ?
+2. Pourquoi identité/issuer ?
+3. Que publie Rekor ?
 
-> **Deck variant (lab 04.3):** the deck pushes the image to a local registry (`localhost:5000/d2-app@sha256:...`) and signs the **digest reference** with a cosign keypair. That is exactly this lab's local-keypair path — the registry reference is interchangeable with the exported tarball provided the same sha256 digest is signed and verified.
+## Aller plus loin (optionnel)
 
-## 8. BUILD — Step-by-Step Tasks
+Comparer keyless et clé locale, rotation/révocation.
 
-### Task 1 — Initialize `practice/signing-policy.json` with exact identity constraints
+## Validation et preuves
 
-- **Working directory:** repository root
-- **Target file:** `labs/L04-02-cosign-signing/practice/signing-policy.json` (create)
-
-1. Create your practice branch and compute the artifact SHA-256:
-
-   ```bash
-   git checkout -b practice/L04-02
-   mkdir -p labs/L04-02-cosign-signing/practice
-   sha256sum reports/securebank-image.tar
-   ```
-
-2. Create `practice/signing-policy.json` pinning `artifact_sha256`, exact `certificate_identity` (no `*` wildcards), and `certificate_oidc_issuer` (`https://token.actions.githubusercontent.com`):
-
-   ```bash
-   cat <<'EOF' > labs/L04-02-cosign-signing/practice/signing-policy.json
-   {
-     "artifact_sha256": "<64-hex-sha256>",
-     "certificate_identity": "https://github.com/OWNER/REPOSITORY/.github/workflows/academy-quality.yml@refs/heads/main",
-     "certificate_oidc_issuer": "https://token.actions.githubusercontent.com"
-   }
-   EOF
-   ```
-
-### Task 2 — Sign and verify the exported archive (keyless CI or local disposable keypair)
-
-- **Target file:** `labs/L04-02-cosign-signing/practice/verification-evidence.txt` (create)
+Depuis la racine du dépôt :
 
 ```bash
-cosign sign-blob --yes --bundle labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json reports/securebank-image.tar
-EXPECTED_IDENTITY="https://github.com/OWNER/REPOSITORY/.github/workflows/academy-quality.yml@refs/heads/main"
-cosign verify-blob reports/securebank-image.tar \
-  --bundle labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json \
-  --certificate-identity "$EXPECTED_IDENTITY" \
-  --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
-  2>&1 | tee labs/L04-02-cosign-signing/practice/verification-evidence.txt
+python3 labs/L04-02-cosign-signing/validation/verify.py --target practice
 ```
 
-> `Verified OK` is written to **stderr**, so the `2>&1` before `tee` is required — without it the evidence file is empty and the grader fails.
+Consignez commandes, versions, résultats positifs/négatifs et hashes des preuves assainies. Une CI verte ne prouve pas à elle seule la validation de tous les postes.
 
-**Local disposable-key alternative** (no GitHub OIDC available, e.g. a lab VM). This demonstrates the mechanics only — it does not establish enterprise identity trust:
+- Ubuntu 26.04 sur VM persistante : exécution des 17 ateliers rapportée le 07/12/2026 ; ce n'est pas un snapshot propre.
+- Ubuntu 24.04 propre : ne pas déclarer PASS sans preuve dédiée.
+- Windows 11 + WSL2 + Docker Desktop : ne pas déclarer PASS sans preuve dédiée.
 
-```bash
-cd labs/L04-02-cosign-signing/practice
-COSIGN_PASSWORD=<throwaway-password> cosign generate-key-pair        # writes cosign.key + cosign.pub
-COSIGN_PASSWORD=<throwaway-password> cosign sign-blob --yes --key cosign.key \
-  --bundle securebank-image.sigstore.json ../../../reports/securebank-image.tar
-cosign verify-blob --key cosign.pub --bundle securebank-image.sigstore.json \
-  ../../../reports/securebank-image.tar 2>&1 | tee verification-evidence.txt
-```
+Conserver le statut **BUILDING** jusqu'à satisfaction des profils requis et archivage des preuves.
 
-The signed subject is an exported archive, not an OCI registry manifest digest.
+## Nettoyage
 
-## 9. VALIDATE — Automated Self-Check
+Supprimer clé privée temporaire ; conserver bundle.
 
-**Knowledge check** — answer before grading:
-1. A signature verifies `Verified OK` — what does that prove, and what does it *not* prove about the artifact's safety?
-2. Why must `certificate_identity` be exact (no `*`) rather than a broad wildcard?
+## Définition de terminé
 
-```bash
-python3 labs/L04-02-cosign-signing/validation/verify.py --target practice \
-  | tee labs/L04-02-cosign-signing/practice/validation-evidence.txt
-```
-
-Expected output:
-
-```text
-[PASS] Task 1 — signing-policy.json pins exact 64-hex SHA-256
-[PASS] Task 1 — signing-policy.json constrains exact OIDC identity & issuer (no wildcards)
-[PASS] Task 2 — verification-evidence.txt records 'Verified OK' without private key material
-LAB SCORE: 3/3 PASS
-```
-
-Record artifact SHA-256, Cosign version/checksum, expected identity, OIDC issuer, verification result and bundle hash. Verify the exact original payload succeeds and that a different identity or modified payload fails.
-
-## 10. BREAK — Controlled Failure
-
-**Break A — tampered payload.** Copy the archive, append a marker, verify against the original bundle:
-
-```bash
-cp reports/securebank-image.tar /tmp/tampered.tar
-echo "TAMPERED" >> /tmp/tampered.tar
-cosign verify-blob --key labs/L04-02-cosign-signing/practice/cosign.pub \
-  --bundle labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json \
-  /tmp/tampered.tar; echo "exit=$?"
-```
-
-Expected: `failed to verify signature: invalid signature` — the digest no longer matches the signed bytes.
-
-**Break B — wrong identity.** Re-run `verify-blob` with `--certificate-identity` set to a different repo/workflow — it must fail with an identity mismatch even though the signature is cryptographically valid.
-
-## 11. FIX — Diagnosis and Remediation
-
-Restore the exact artifact from the trusted build, regenerate the signature bundle only through the authorized signing workflow, and rerun identity-constrained verification:
-
-```bash
-sha256sum reports/securebank-image.tar   # must equal signing-policy.json artifact_sha256
-cosign verify-blob --key labs/L04-02-cosign-signing/practice/cosign.pub \
-  --bundle labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json \
-  reports/securebank-image.tar   # expect: Verified OK
-rm -f /tmp/tampered.tar
-```
-
-Never reuse an untrusted or stale bundle — if the artifact bytes change, the bundle is invalid.
-
-## 12. EXPLAIN — Engineering Reasoning
-Explain what the signature proves, what it does not prove, why issuer and identity constraints matter, and why keyless transparency metadata is public and append-only.
-
-## 13. CHALLENGE — Independent Engineering
-Design a verification policy for a second workflow identity. Demonstrate acceptance for the exact allowed identity and rejection for a different repository, workflow, ref and issuer.
-
-## 14. SOLUTION — Reference Implementation
-The Academy workflow uses checksum-pinned Cosign 3.1.6, exact certificate identity and GitHub OIDC issuer. An offline instructor alternative may use a disposable key pair, but that demonstrates mechanics only and does not establish enterprise identity trust.
-
-## 15. CLEANUP
-Delete disposable private keys, password material, local registry data, tampered copies and temporary artifacts. Retain only sanitized public verification evidence. Remember that Rekor entries cannot be removed.
-
-## 16. Evidence Checklist
-- [ ] Artifact digest and exact subject type recorded.
-- [ ] Cosign version and binary checksum recorded.
-- [ ] Signer identity and OIDC issuer constrained exactly.
-- [ ] Valid signature accepted; tamper and identity mismatch rejected.
-- [ ] Transparency/privacy implications explained.
-- [ ] No secrets or confidential metadata published.
-- [ ] Temporary keys/artifacts cleaned up and evidence hashed.
-
-## 17. Troubleshooting
-| Symptom | Evidence | Likely cause | Fix / prevention |
-|---|---|---|---|
-| OIDC token unavailable | Workflow permissions/log | Missing id-token permission or unsupported event | Use trusted workflow context and minimal required permission |
-| Identity mismatch | Certificate identity output | Wrong repository/workflow/ref expectation | Match exact certificate identity; do not use wildcard |
-| Bundle missing | Cosign output | Sign step failed or path differs | Verify output path and signing job result |
-| Tamper unexpectedly passes | Artifact/bundle hashes | Wrong file verified | Compare exact path and SHA-256; test the mutated copy |
-
-## 18. Real VM Validation
-**Current gate: NOT RUN on clean Ubuntu 24.04 VM and Windows 11 + WSL2 + Docker Desktop snapshot.** Validate local disposable-key mechanics on both snapshots where supported; run keyless signing only in the authorized GitHub OIDC workflow. Record exact artifact, Cosign version, identity/issuer, tamper rejection, cleanup and hashes. Do not claim Windows keyless CI behavior from Linux CI.
-
-### Recorded run — 2026-12-07 (lab VM profile)
-
-**WS-LINUX-2604 (OVH `devsecops` VM, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB): PASS — grader 3/3 PASS on commit `9320386`.** Full learner path executed: install/config, build, run, test, grader, and controlled-failure recovery where defined. Command/output evidence: `~/evidence/L04-02/run-log.txt` on the lab host. Note: this is a persistent lab VM, not a restored clean snapshot — it satisfies the Linux-profile mechanics rehearsal but not the strict clean-snapshot gate.
-
-**WS-WIN11-WSL2: NOT RUN.** Lab remains BUILDING until the Windows 11 + WSL2 + Docker Desktop profile is executed.
-
-## Definition of Done
-The exact artifact verifies under an explicit identity policy, tampering and identity mismatch are rejected, transparency risks are understood and cleanup is complete.
+Critères cochés, cas négatifs compris, correction retestée, preuves assainies et ressources temporaires supprimées.
