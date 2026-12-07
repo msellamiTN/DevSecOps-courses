@@ -78,11 +78,11 @@ flowchart LR
 
 ## Labs
 
-- [L04-04 — Kubernetes Promotion Admission and Least-Privilege Enforcement](../labs/L04-04-kubernetes-promotion-admission): CRD, CEL admission, fencing annotations, RBAC split and direct-writer denial.
+- [L04-04 — Kubernetes Promotion Admission and Least-Privilege Enforcement](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-04-kubernetes-promotion-admission): CRD, CEL admission, fencing annotations, RBAC split and direct-writer denial.
 
-1. [L04-01 — SBOM generation, validation and comparison](../labs/L04-01-sbom-engineering)
-2. [L04-02 — Cosign artifact signing and verification](../labs/L04-02-cosign-signing)
-3. [L04-03 — Provenance and attestation verification](../labs/L04-03-provenance-attestations)
+1. [L04-01 — SBOM generation, validation and comparison](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-01-sbom-engineering)
+2. [L04-02 — Cosign artifact signing and verification](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-02-cosign-signing)
+3. [L04-03 — Provenance and attestation verification](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-03-provenance-attestations)
 
 ## Advanced Engineering Reference / Module 05 Prerequisite
 
