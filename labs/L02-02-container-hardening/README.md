@@ -1,5 +1,7 @@
 # L02-02 — Harden the SecureBank Container
 
+> 🌐 Language: **English** · [Lire la version française](README-fr.md)
+
 > **Status:** BUILDING (CI passed; VM not run) · **Practitioner** · **150 minutes**
 
 ## 1. Business Scenario
