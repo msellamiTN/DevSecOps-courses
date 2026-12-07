@@ -1,5 +1,5 @@
 # Module 04 — Software Supply Chain Security
-
+> **Status:** BUILDING (CI passed; VM not run). Historical GitHub-hosted SBOM, Cosign, provenance, VEX, PostgreSQL and Kubernetes results are G2 evidence on their recorded commits; the clean workstation matrix remains NOT RUN and current-head checks must pass before release.
  > **Status:** BUILDING (CI passed; VM not run) (CI passed; VM not run). Academy Quality [Run #47827375706](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47827375706) and Kind API-server admission/RBAC [Run #47828759683](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759683) passed. Instructor and cohort release gates remain open.
 
 ## Business scenario: SecureBank release integrity
