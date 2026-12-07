@@ -37,6 +37,8 @@ def validate_workflow(document: dict[str, Any], policy: dict[str, Any]) -> list[
         for scope, value in permissions.items():
             if value == "write" and f"{scope}:write" in policy.get("forbidden_permissions", []):
                 findings.append(finding("PERM-003", f"Forbidden permission scope: {scope}:write", f"permissions.{scope}"))
+            if value == "write" and scope in {"id-token", "attestations"}:
+                findings.append(finding("PERM-004", f"{scope}:write must be scoped to a trusted job, not workflow-wide", f"permissions.{scope}"))
 
     jobs = document.get("jobs", {})
     if not isinstance(jobs, dict):
@@ -53,6 +55,13 @@ def validate_workflow(document: dict[str, Any], policy: dict[str, Any]) -> list[
             for scope, value in job_permissions.items():
                 if value == "write" and f"{scope}:write" in policy.get("forbidden_permissions", []):
                     findings.append(finding("PERM-003", f"Forbidden permission scope: {scope}:write", f"jobs.{job_id}.permissions"))
+                if value == "write" and scope in {"id-token", "attestations"} and policy.get("require_trusted_oidc_job", True):
+                    guard = str(job.get("if", ""))
+                    trigger_names = set(triggers.keys()) if isinstance(triggers, dict) else set()
+                    push_only = bool(trigger_names) and trigger_names <= {"push", "workflow_dispatch"}
+                    guarded = "github.event_name != 'pull_request'" in guard and "github.event.pull_request.head.repo.full_name == github.repository" in guard
+                    if not (guarded or push_only):
+                        findings.append(finding("OIDC-001", f"{scope}:write requires a trusted-ref job guard or a push-only workflow", f"jobs.{job_id}.permissions"))
         for index, step in enumerate(job.get("steps", []) or []):
             if not isinstance(step, dict):
                 continue
