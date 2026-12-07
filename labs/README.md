@@ -6,8 +6,8 @@ The lab catalogue is the executable core of D2AI-SEC-101. Each lab follows the [
 
 | ID | Lab | Capability | Status |
 |---|---|---|---|
-| L00-01 | Workstation readiness and Docker preflight | Environment engineering | SCAFFOLD |
-| L00-02 | Map software delivery trust boundaries | Threat modeling | SCAFFOLD |
+| L00-01 | Workstation readiness and Docker preflight | Environment engineering | VALIDATED — GitHub ubuntu-24.04 VM |
+| L00-02 | Map software delivery trust boundaries | STRIDE threat modeling | BUILDING — GitHub VM workflow added |
 | L01-01 | Deploy Vault in an isolated lab | Vault operations | VALIDATED (CI) |
 | L01-02 | Configure authentication, policies and KV | Secrets access control | VALIDATED (CI) |
 | L01-03 | Integrate an application with Vault | Runtime secret retrieval | VALIDATED (CI) |
