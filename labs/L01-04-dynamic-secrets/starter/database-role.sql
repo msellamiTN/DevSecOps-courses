@@ -1,3 +1,4 @@
--- creation_statements for the Vault database role — complete the templating.
+-- Vault database-role creation_statements starter.
+-- Complete the role so PostgreSQL enforces the Vault lease expiration itself.
 CREATE ROLE "{{name}}" WITH LOGIN PASSWORD '{{password}}';
-GRANT SELECT ON accounts TO "{{name}}";
+GRANT SELECT ON TABLE accounts TO "{{name}}";
