@@ -32,7 +32,32 @@ class CapstoneEvidenceGateTests(unittest.TestCase):
             }
             if name in {"sbom", "signature", "provenance", "promotion", "deployment", "admission", "dast"}:
                 self.manifest["controls"][name]["artifact_digest"] = self.digest
-        self.manifest["controls"]["provenance"]["source_revision"] = self.revision
+        self.manifest["controls"]["provenance"].update({
+            "source_revision": self.revision,
+            "verified": True,
+            "builder_identity": "https://github.com/Data2AI-SARL/securebank/.github/workflows/release.yml",
+            "source_repository": "Data2AI-SARL/securebank",
+        })
+        self.manifest["controls"]["signature"].update({
+            "verified": True,
+            "signer_identity": "https://github.com/Data2AI-SARL/securebank/.github/workflows/release.yml",
+            "issuer": "https://token.actions.githubusercontent.com",
+        })
+        self.manifest["controls"]["promotion"].update({
+            "promotion_request_uid": "11111111-1111-4111-8111-111111111111",
+            "idempotency_key": "idem-001",
+            "fencing_token": 17,
+        })
+        self.manifest["controls"]["deployment"].update({
+            "namespace": "securebank",
+            "deployment_name": "securebank-api",
+            "image_digest": self.digest,
+        })
+        self.manifest["controls"]["dast"].update({
+            "target": "http://127.0.0.1:8088",
+            "tested_artifact_digest": self.digest,
+            "result": "PASS",
+        })
 
     def tearDown(self):
         self.temp.cleanup()
