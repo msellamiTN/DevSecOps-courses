@@ -201,7 +201,7 @@ python3 "$R/labs/L00-02-threat-modeling/validation/verify.py" --target "$R/labs/
   | tee "$R/labs/L00-02-threat-modeling/practice/validation-evidence.txt"
 ```
 
-Expected output:
+Expected output **once Tasks 1–2 are complete**:
 
 ```text
 [PASS] Task 1 — threat-model.json exists
@@ -211,6 +211,9 @@ Expected output:
 LAB SCORE: 4/4 PASS
 ```
 
+!!! note "If you see `[FAIL]` lines here"
+    Your model is not finished — that is normal mid-lab. The gate prints a `findings` list whose `location` fields (`threats[0].stride`, `assets[0]`, ...) name exactly which field still needs content. Return to Tasks 1–2, fill, save, re-run.
+
 Validate the incomplete example to verify negative detection (must exit 1):
 
 ```bash
@@ -219,6 +222,8 @@ python3 "$(git rev-parse --show-toplevel)/scripts/module-00/threat_model_gate.py
 ```
 
 ## 10. BREAK — Controlled Failure
+
+**Prerequisite:** your `practice/threat-model.json` must already pass the gate (`"status": "PASS"`). The expected outputs below assume a complete model — breaking an empty template produces different findings than documented.
 
 Work on a **copy** so your real model stays intact:
 
@@ -242,7 +247,7 @@ Expected: the gate prints the specific rejection reason and `exit=1`. Try each d
 
 **SYMPTOM → EVIDENCE → DIAGNOSIS → ROOT CAUSE → FIX → VALIDATION → PREVENTION**
 
-Correct the defect in `/tmp/broken-model.json` (restore the real asset ID, valid STRIDE category, or consistent `impact * likelihood = risk_score`), then re-run:
+Correct the defect in `/tmp/broken-model.json` (restore the real asset ID, valid STRIDE category, or consistent `impact * likelihood = risk_score`). **Run these in order** — the second command only passes if the first does:
 
 ```bash
 python3 "$(git rev-parse --show-toplevel)/scripts/module-00/threat_model_gate.py" --model /tmp/broken-model.json   # expect: PASS
