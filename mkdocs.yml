@@ -3,7 +3,7 @@ site_description: Build-first, evidence-driven DevSecOps professional training
 site_url: https://msellamitn.github.io/DevSecOps-courses/
 repo_url: https://github.com/msellamiTN/DevSecOps-courses
 repo_name: msellamiTN/DevSecOps-courses
-edit_uri: edit/main/docs/
+edit_uri: edit/module-04-supply-chain-security/docs/
 
 theme:
   name: material
@@ -69,7 +69,7 @@ nav:
       - 05 — Secure CI/CD: module-05-secure-cicd.md
   - Labs:
       - Catalogue: lab-catalogue.md
-      - Module 01 Labs: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs
+      - Module 01 Labs: https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs
       - L02-01 Container Scanning: https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L02-01-container-scanning
       - L02-02 Container Hardening: https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L02-02-container-hardening
       - L02-03 IaC Security: https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L02-03-iac-security
@@ -78,6 +78,9 @@ nav:
       - L00-01 Workstation Readiness: https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L00-01-workstation-readiness
       - L00-02 Threat Modeling: https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L00-02-threat-modeling
       - L03-03 DAST: https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L03-03-dast-zap
+      - L04-01 SBOM Engineering: https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-01-sbom-engineering
+      - L04-02 Cosign Signing: https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-02-cosign-signing
+      - L04-03 Provenance: https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-03-provenance-attestations
       - L04-04 Kubernetes Promotion Admission: https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-04-kubernetes-promotion-admission
       - L05-01 Secure Pipeline: https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L05-01-secure-pipeline
       - L05-02 SecureBank Capstone: https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L05-02-securebank-capstone
