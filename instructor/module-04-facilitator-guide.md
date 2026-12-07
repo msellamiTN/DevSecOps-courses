@@ -55,7 +55,7 @@ Pass threshold: 70%, with no critical key-handling or identity-verification fail
 
 ## Status
 
-**BUILDING (CI passed; VM not run).** GitHub-hosted workflow evidence is retained separately; it does not satisfy the clean workstation VM gate. A new CycloneDX/Trivy vulnerability-and-license policy gate and deterministic tests have since been added; the latest run #184 is validating that extension. Workstation compatibility, instructor rehearsal, learner challenge execution and cleanup remain open release gates.
+**BUILDING (CI passed; VM not run).** GitHub-hosted workflow evidence is retained separately; it does not satisfy the clean workstation VM gate. The SBOM, Cosign, provenance, VEX, PostgreSQL and Kubernetes checks have historical G2 evidence on their recorded commits. Current integration-head workflows must pass, and clean workstation validation remains NOT RUN. Workstation compatibility, instructor rehearsal, learner challenge execution and cleanup remain open release gates.
 
 
 ## Self-paced knowledge-check answer key and rubric
