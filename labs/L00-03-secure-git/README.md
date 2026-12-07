@@ -60,6 +60,16 @@ cp "$R/labs/L00-03-secure-git/starter/pre-commit-config.yaml" \
 # Equivalent manual hook also acceptable: .git/hooks/pre-commit calling `gitleaks protect --staged`
 ```
 
+If `pre-commit` is not installed (`command -v pre-commit`), install the equivalent manual hook in your repo:
+
+```bash
+cat > "$(git rev-parse --show-toplevel)/.git/hooks/pre-commit" <<'EOF'
+#!/usr/bin/env bash
+exec gitleaks protect --staged -v
+EOF
+chmod +x "$(git rev-parse --show-toplevel)/.git/hooks/pre-commit"
+```
+
 If `gitleaks` is not yet on your PATH (`command -v gitleaks`), install it first — inside the `devsec` Vagrant guest use `~/formation/scripts/installer.sh gitsec`; on plain Ubuntu `sudo apt install gitleaks` also works.
 
 ### Task 2 — Configure commit signing and verify one commit
@@ -141,12 +151,18 @@ Expect `LAB SCORE: 4/4 PASS` **once Tasks 1–4 are complete**. `[FAIL]` lines m
 
 ## 10. BREAK — Controlled Failure
 ```bash
-# Try committing the planted secret into a scratch repo with the hook active:
-mkdir -p /tmp/leaky && cd /tmp/leaky && git init -q && pre-commit install
-cp "$(git -C "$OLDPWD" rev-parse --show-toplevel)/labs/L00-03-secure-git/fixtures/planted-secret/app.config" .
+# Try committing the planted secret into a scratch repo with the hook active.
+# Works with or without the `pre-commit` framework — installs the manual hook:
+R="$(git rev-parse --show-toplevel)"
+mkdir -p /tmp/leaky && cd /tmp/leaky && git init -q
+printf '#!/usr/bin/env bash\nexec gitleaks protect --staged -v\n' > .git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit
+cp "$R/labs/L00-03-secure-git/fixtures/planted-secret/app.config" .
 git add app.config && git commit -m "add config"   # expect: hook BLOCKS the commit
-cd "$OLDPWD"
+cd "$R"
 ```
+
+Expected: the commit is **rejected** with a gitleaks finding naming `AKIAIOSFODNN7EXAMPLE` — a client-side control firing before history records the secret. If you have the `pre-commit` framework you may instead run `pre-commit install` in the scratch repo; the manual hook above is the dependency-free equivalent.
 
 ## 11. FIX — Diagnosis and Remediation
 If a secret did reach history: rotate it at the source first, then scrub (`git rm --cached` + history rewrite for local-only). Verify with a clean gitleaks run — this lab's Task 4 evidence.
