@@ -1,5 +1,7 @@
 # L05-03 — Release Evidence Pack
 
+> 🌐 Language: **English** · [Lire la version française](README-fr.md)
+
 > **Status:** BUILDING (grader verified locally; VM not run) · Practitioner · 90 minutes
 
 ## 1. Business Scenario
