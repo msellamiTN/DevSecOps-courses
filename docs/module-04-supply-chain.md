@@ -1,6 +1,6 @@
 # Module 04 — Software Supply Chain Security
 
-> **Status: BUILDING** — specification, executable policy and CI keyless signing/provenance verification are implemented. The SBOM, signing, provenance and PostgreSQL runtime checks passed on GitHub-hosted runners; Kubernetes admission repeatability remains the blocking validation gate.
+> **Status: VALIDATED — GitHub-hosted Ubuntu 24.04 / Kubernetes 1.30 runtime profile** — Academy Quality and the real Kind API-server admission/RBAC workflow passed. Instructor and cohort release gates remain open. — specification, executable policy and CI keyless signing/provenance verification are implemented. The SBOM, signing, provenance and PostgreSQL runtime checks passed on GitHub-hosted runners; Kubernetes admission repeatability remains the blocking validation gate.
 
 ## Business scenario: SecureBank release integrity
 
@@ -77,6 +77,8 @@ flowchart LR
 - **Policy decision:** evaluates all required evidence and context; no single scanner or cryptographic primitive is sufficient.
 
 ## Labs
+
+- [L04-04 — Kubernetes Promotion Admission and Least-Privilege Enforcement](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-04-kubernetes-promotion-admission): CRD, CEL admission, fencing annotations, RBAC split and direct-writer denial.
 
 1. [L04-01 — SBOM generation, validation and comparison](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-01-sbom-engineering)
 2. [L04-02 — Cosign artifact signing and verification](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-02-cosign-signing)
