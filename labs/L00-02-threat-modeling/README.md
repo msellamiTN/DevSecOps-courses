@@ -141,7 +141,7 @@ Then introduce exactly one defect in `/tmp/broken-model.json` and re-run the gat
 
 ```bash
 # Option 1 — change a threat's asset_refs entry to "A999" (unknown asset)
-# Option 2 — change a stride_category value to "Malware" (outside STRIDE)
+# Option 2 — change a "stride" value to "Malware" (outside STRIDE)
 # Option 3 — set risk_score so it no longer equals impact * likelihood
 
 python3 "$(git rev-parse --show-toplevel)/scripts/module-00/threat_model_gate.py" --model /tmp/broken-model.json; echo "exit=$?"
