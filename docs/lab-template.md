@@ -72,17 +72,25 @@ Revoke credentials, remove containers and volumes created by the lab, remove tem
 ## 16. Evidence Checklist
 
 - [ ] Environment and tool versions recorded.
+- [ ] Exact repository commit SHA recorded.
 - [ ] Implementation artifact submitted.
-- [ ] Validation output captured.
+- [ ] CI validation output captured separately.
+- [ ] Clean VM execution and runtime state captured.
 - [ ] Break/Fix diagnosis documented.
 - [ ] Challenge completed independently.
 - [ ] Security-sensitive values redacted.
-- [ ] Cleanup verified.
+- [ ] Cleanup verified and evidence hashed.
 
 ## 17. Troubleshooting
 
 For each issue, document symptom, evidence, diagnosis, root cause, fix, validation and prevention.
 
+## 18. Real VM Validation
+
+Record the VM provider/image, OS build, architecture, CPU, RAM, disk, network profile, exact commit SHA and tool versions. Execute from a clean snapshot, capture positive and negative paths, verify recovery, repeat critical steps, and prove cleanup. Link only sanitized evidence. Report each gate as PASS, FAIL, BLOCKED or NOT RUN.
+
+Use the [Real Environment and VM Validation Protocol](../../docs/real-environment-validation.md). Never claim a VM pass from CI-only evidence.
+
 ## Definition of Done
 
-The learner has implemented the mission, proved the security contract, diagnosed and repaired the controlled failure, completed the independent challenge, explained the engineering decisions and cleaned up safely.
+The learner has implemented the mission, proved the security contract in CI and on the declared real VM profile, diagnosed and repaired the controlled failure, completed the independent challenge, explained the engineering decisions, captured sanitized evidence and cleaned up safely.
