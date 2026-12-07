@@ -36,7 +36,7 @@ spec:
       message: "Every init container image must be pinned by SHA-256 digest"
     - expression: object.spec.template.spec.containers.exists(c, c.image.endsWith("@" + object.metadata.annotations["supplychain.data2ai.io/artifact-digest"]))
       message: "At least one application container must match the promoted artifact digest"
-    - expression: '!has(oldObject) || int(object.metadata.annotations["supplychain.data2ai.io/fencing-token"]) >= int(oldObject.metadata.annotations["supplychain.data2ai.io/fencing-token"])'
+    - expression: 'oldObject == null || int(object.metadata.annotations["supplychain.data2ai.io/fencing-token"]) >= int(oldObject.metadata.annotations["supplychain.data2ai.io/fencing-token"])'
       message: "Deployment fencing token must never decrease"
 ---
 apiVersion: admissionregistration.k8s.io/v1
