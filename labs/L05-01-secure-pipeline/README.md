@@ -57,7 +57,7 @@ Review the workflow permissions model, event trust, action supply-chain risk, se
 3. Create a corrected workflow with explicit minimal permissions.
 4. Pin external actions to full commit SHAs.
 5. Set checkout credential persistence to false unless a later step explicitly requires a narrowly scoped token.
-6. Keep deployment and release permissions in a separate trusted job triggered only from protected refs.
+6. Keep deployment and release permissions in a separate trusted job triggered only from protected refs. The policy gate checks that OIDC/attestation write permissions have a trusted-ref guard or a push-only workflow.
 7. Do not expose secrets to pull-request code.
 
 ## 9. VALIDATE — Evidence
@@ -68,7 +68,7 @@ Run:
 python scripts/module-05/workflow_policy.py   --workflow labs/L05-01-secure-pipeline/starter/insecure-pipeline.yml   --policy labs/L05-01-secure-pipeline/policy/workflow-security-policy.json
 ```
 
-The insecure fixture must fail with actionable findings. Run the same validator against the secure fixture; it must pass. Capture the JSON report and exit status.
+The insecure fixture must fail with actionable findings. Run the same validator against the secure fixture; it must pass. Academy Quality also runs the policy over every workflow under `.github/workflows/`, requiring SHA-pinned external actions, checkout credential persistence disabled, explicit least privilege and trusted OIDC job boundaries. Capture the JSON report and exit status.
 
 ## 10. BREAK — Controlled Failure
 
