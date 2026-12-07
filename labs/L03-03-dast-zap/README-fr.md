@@ -1,81 +1,342 @@
-# L03 03 DAST ZAP — Tester l'application en exécution avec OWASP ZAP
+# L03-03 — Tests dynamiques de sécurité applicative avec OWASP ZAP (DAST)
 
 > 🌐 Langue : **Français** · [Read the English version](README.md)
 
-| Fiche | |
-|---|---|
-| Durée indicative | 120 min |
-| Difficulté | ★★☆ |
-| Prérequis | Python 3.12 ; Docker ; curl ; port 8088 libre |
-| Outils et versions | OWASP ZAP stable ; Python ; curl |
-| Point de reprise | L03-02 |
-| Services à démarrer | Serveur SecureBank sur 127.0.0.1:8088 et ZAP |
-| Corrigé | Document formateur séparé — ne pas consulter avant remise |
+> **Statut :** BUILDING (CI réussie ; validation VM à compléter) · Praticien · 120 minutes
 
-## Objectifs
+## 1. Scénario métier
 
-Le DAST observe l'application en fonctionnement ; la cible doit être locale, isolée et autorisée.
+SecureBank a besoin de retours de sécurité à l'exécution sur son API de transactions avant la release. Les tests doivent être isolés, autorisés et reproductibles.
 
-## Contexte
+> 🚀 **Projet de release — Phase 3/5 — Tests de sécurité applicative.** Les contrôles statiques ne voient pas tous les comportements à l'exécution : lancez un véritable scan passif ZAP baseline contre le serveur vulnérable en fonctionnement, ajoutez les en-têtes de sécurité et l'échappement, puis retestez. **Entrée :** `fixtures/server.py`. **Livrables :** `practice/server.py` durci et les scans ZAP avant/après — les preuves DAST requises par le capstone. Consultez le [scénario complet du projet](../../docs/scenario-based-labs.md).
 
-Phase 3 — Tests applicatifs. Lancer serveur vulnérable, scan passif, interpréter alertes, corriger et retester.
+## 2. Mission
 
-## Étapes
+Démarrer l'API locale volontairement vulnérable, lancer un scan passif ZAP baseline, interpréter les alertes, appliquer les corrections, puis prouver le retest et le nettoyage.
 
-1. Examiner `app/vulnerable_server.py` ; démarrer sur `127.0.0.1:8088`.
-2. Vérifier avec `curl http://127.0.0.1:8088/`.
-3. Lancer `zap-baseline.py` vers cette seule cible et produire `practice/zap-before.json`.
-4. Interpréter les alertes ; corriger `practice/server.py` (headers et échappement).
-5. Redémarrer, produire `zap-after.json`, lancer grader et arrêter les services. Scan actif hors périmètre.
+> 📦 **Livrables attendus :**
+> - `practice/server.py` — serveur corrigé ;
+> - `practice/zap-before.json` et `practice/zap-after.json` — preuves des scans ;
+> - `practice/validation-evidence.txt` — sortie du correcteur.
 
-## Critères de réussite
+> 🔗 **Dépendance :** L02-01 (discipline d'épinglage des images). **Suite :** cette boucle de scan passif est le même modèle que celui exécuté par le capstone L05-02 sur sa cible éphémère.
 
-- [ ] Loopback seulement 
-- [ ] rapport avant/après 
-- [ ] corrections retestées 
-- [ ] aucune cible externe ni scan actif.
+## 3. Objectifs pédagogiques
 
-## Erreurs fréquentes : pistes
+- Expliquer la couverture du DAST et les limites d'un scan passif.
+- Isoler une cible vulnérable sur l'interface loopback.
+- Exécuter une baseline ZAP épinglée et interpréter les alertes.
+- Corriger un problème d'en-têtes de réponse et vérifier le changement en sécurité.
 
-- ZAP ne joint pas : réseau conteneur/hôte.
-- Port occupé : identifier processus.
-- JSON absent : volume `/zap/wrk`.
-- Alerte persistante : vérifier serveur lancé..
+## 4. Architecture et frontières de confiance
 
-## Challenge
-
-Comparer scan passif et actif uniquement sur cible jetable autorisée.
-
-## Questions
-
-1. Que couvre le passif ?
-2. Pourquoi actif exige autorisation ?
-3. Pourquoi ZAP ne remplace pas SAST/SCA ?
-
-## Aller plus loin (optionnel)
-
-Étudier contextes, authentification et faux positifs ZAP.
-
-## Validation et preuves
-
-Depuis la racine du dépôt :
-
-```bash
-python3 labs/L03-03-dast-zap/validation/verify.py --target practice
+```mermaid
+flowchart LR
+  App[API SecureBank vulnérable :8088] -->|loopback uniquement| ZAP[Scan passif baseline OWASP ZAP]
+  ZAP --> Report[Rapport JSON / HTML]
+  Report --> Gate[Politique de findings]
+  Gate -->|bloquer / examiner| Dev[Remédiation]
+  Dev --> App
 ```
 
-Consignez commandes, versions, résultats positifs/négatifs et hashes des preuves assainies. Une CI verte ne prouve pas à elle seule la validation de tous les postes.
+La seule cible autorisée est l'application SecureBank locale et jetable. ZAP et l'application doivent partager un chemin réseau contrôlé. Aucun endpoint public, client ou de production n'est autorisé.
 
-- Ubuntu 26.04 sur VM persistante : exécution des 17 ateliers rapportée le 07/12/2026 ; ce n'est pas un snapshot propre.
-- Ubuntu 24.04 propre : ne pas déclarer PASS sans preuve dédiée.
-- Windows 11 + WSL2 + Docker Desktop : ne pas déclarer PASS sans preuve dédiée.
+## 5. Prérequis
 
-Conserver le statut **BUILDING** jusqu'à satisfaction des profils requis et archivage des preuves.
+- Python 3.12 ou supérieur.
+- Docker Engine ou Docker Desktop.
+- Digest de l'image stable ZAP épinglé et documenté ci-dessous.
+- curl.
+- Autorisation de publier le port localhost 8088.
 
-## Nettoyage
+Le scan actif est hors périmètre de cet atelier.
 
-Arrêter serveur et conteneurs ; supprimer rapports non assainis.
+Vérifiez les outils et le port avant de démarrer :
 
-## Définition de terminé
+```bash
+python3 --version
+docker --version
+curl --version
+```
 
-Critères cochés, cas négatifs compris, correction retestée, preuves assainies et ressources temporaires supprimées.
+## 6. Environnement de départ
+
+- `app/vulnerable_server.py` : API volontairement vulnérable, liée à `127.0.0.1:8088`.
+- Créez un répertoire local `reports/`.
+- L'application est une fixture synthétique de formation, et ne doit jamais être utilisée comme modèle de production.
+
+## 7. LEARN — Comprendre le contexte
+
+Le DAST observe une application en fonctionnement depuis l'extérieur. Un scan passif baseline détecte certains problèmes, mais ne peut pas prouver l'absence de vulnérabilités et ne remplace ni la revue de code, ni le SAST, ni la SCA, ni les validations manuelles.
+
+**Modes de scan :**
+
+- **Passif (utilisé dans cet atelier) :** observe les requêtes et réponses échangées et signale certaines configurations ou en-têtes manquants sans envoyer de payloads d'attaque.
+- **Actif :** envoie des payloads de test susceptibles de déclencher des comportements d'attaque. Il exige une autorisation explicite et une cible jetable contrôlée.
+
+> ⚠️ **Variante du support de cours (lab 03.3) :** le support formateur utilise un scan ZAP **actif** (`zap-full-scan.py`) plutôt que la baseline passive de cet atelier. Un scan actif envoie des payloads d'attaque : exécutez-le uniquement contre votre propre cible de laboratoire jetable. Le scan passif (cet atelier) détecte des en-têtes et mauvaises configurations sans attaquer l'application ; le scan actif sonde également des possibilités d'injection. Consignez le mode ayant produit chaque preuve.
+
+## 8. BUILD — Travaux étape par étape
+
+### Tâche 1 — Copier le serveur cible dans `practice/server.py` et lancer le scan ZAP baseline
+
+- **Répertoire de travail :** racine du dépôt.
+- **Fichier cible :** `labs/L03-03-dast-zap/practice/server.py` (à créer).
+
+1. **Créer une branche, les répertoires de travail et copier le serveur vulnérable.**
+
+   ```bash
+   git checkout -b practice/L03-03
+   mkdir -p labs/L03-03-dast-zap/practice reports
+   cp labs/L03-03-dast-zap/app/vulnerable_server.py labs/L03-03-dast-zap/practice/server.py
+   ```
+
+   **Explication :**
+   - `git checkout -b` crée une branche dédiée à l'atelier.
+   - `mkdir -p` crée le répertoire de pratique et le répertoire local des rapports.
+   - `cp` copie le serveur vulnérable de référence vers le fichier que vous allez corriger. La fixture originale reste inchangée.
+
+2. **Démarrer le serveur et vérifier l'endpoint de santé.**
+
+   ```bash
+   python3 labs/L03-03-dast-zap/practice/server.py &
+   curl -i http://127.0.0.1:8088/health
+   ```
+
+   **Explication :**
+   - `python3 .../server.py` démarre l'application.
+   - Le caractère `&` place le processus en arrière-plan dans le shell.
+   - `curl -i` envoie une requête HTTP et affiche le statut ainsi que les en-têtes.
+   - L'adresse `127.0.0.1` garantit que le test vise l'interface loopback locale.
+
+3. **Lancer le scan ZAP passif baseline épinglé sur l'endpoint de profil.**
+
+   Sous Linux, utilisez la commande suivante. Le chemin racine `/` retourne HTTP 404 ; scanner uniquement l'hôte sans chemin n'exerce donc que les pages d'erreur. La comparaison avant/après doit viser la réponse `200 OK` de `/profile`.
+
+   ```bash
+   docker pull zaproxy/zap-stable@sha256:5ca82326d46caeb263d64ace43af453219ba1c86375017d079b315680e24e2d7
+   docker run --rm --network host -v "$PWD/reports:/zap/wrk:rw" \
+     zaproxy/zap-stable@sha256:5ca82326d46caeb263d64ace43af453219ba1c86375017d079b315680e24e2d7 \
+     zap-baseline.py -t "http://127.0.0.1:8088/profile?name=test" -J zap-before.json -I
+   ```
+
+   **Explication commande par commande :**
+   - `docker pull` télécharge l'image ZAP identifiée par un digest immuable, et non par un tag mutable.
+   - `docker run --rm` lance le conteneur de scan et le supprime à la fin.
+   - `--network host` permet au conteneur ZAP d'accéder au serveur local via le réseau hôte sous Linux.
+   - `-v "$PWD/reports:/zap/wrk:rw"` monte le répertoire local `reports` dans le répertoire de travail ZAP, avec lecture/écriture.
+   - `zap-baseline.py` lance le scan passif baseline.
+   - `-t` définit l'URL cible précise.
+   - `-J zap-before.json` demande un rapport JSON nommé `zap-before.json`.
+   - `-I` permet de traiter les alertes informatives selon le comportement du script baseline.
+
+   Résultats attendus : des alertes `WARN-NEW` telles que `Content Security Policy (CSP) Header Not Set`, `X-Content-Type-Options Header Missing` et `X-Frame-Options Header Not Set`.
+
+4. **Vérifier manuellement la réflexion XSS.**
+
+   Un scan passif n'attaque pas l'application. La balise `<script>` non échappée doit donc être observée avec curl :
+
+   ```bash
+   curl -s "http://127.0.0.1:8088/profile?name=<script>alert(1)</script>"
+   ```
+
+   **Résultat attendu :** la sortie vulnérable contient la balise `<script>` brute. Cette vérification manuelle complète le rapport passif ; elle ne transforme pas le scan en scan actif.
+
+   **Docker Desktop :** utilisez un réseau Docker isolé ou une passerelle hôte documentée tout en conservant la restriction de la cible liée à loopback. Ne publiez pas le serveur sur une interface réseau publique pour faciliter le scan.
+
+### Tâche 2 — Corriger le XSS réfléchi et les en-têtes de sécurité manquants dans `practice/server.py`
+
+- **Fichier cible :** `labs/L03-03-dast-zap/practice/server.py` (à modifier).
+
+**Objectifs de correction :**
+
+1. Conserver la liaison locale `HTTPServer(("127.0.0.1", 8088), Handler)`.
+2. Échapper le paramètre `name` avec `html.escape(name, quote=True)`.
+3. Ajouter les en-têtes `X-Content-Type-Options: nosniff` et `X-Frame-Options: DENY` (ou une politique `Content-Security-Policy`) avant l'appel à `self.end_headers()`.
+4. Redémarrer `practice/server.py`, vérifier les en-têtes avec curl, puis relancer ZAP et produire `zap-after.json`.
+
+Exemple de contrôle des en-têtes :
+
+```bash
+curl -i "http://127.0.0.1:8088/profile?name=test"
+```
+
+**Explication :** `-i` affiche les en-têtes HTTP de la réponse et permet de vérifier la présence des contrôles de sécurité ajoutés.
+
+??? tip "💡 Astuce — vérifier les en-têtes sans ZAP"
+    `curl -sI "http://127.0.0.1:8088/profile?name=alice"` affiche rapidement les en-têtes de réponse. Vérifiez que `X-Content-Type-Options` et `X-Frame-Options` sont présents. `-I` demande uniquement les en-têtes.
+
+## 9. VALIDATE — Auto-évaluation automatisée
+
+**Questions de compréhension — répondez avant le correcteur :**
+
+1. Pourquoi la cible du scan doit-elle être `/profile?name=test` plutôt que simplement `/` ?
+2. Un scan passif retourne zéro alerte : qu'est-ce que cela ne prouve **pas** au sujet de l'application ?
+
+Lancez le correcteur local sur `practice/server.py` :
+
+```bash
+python3 labs/L03-03-dast-zap/validation/verify.py --target practice \
+  | tee labs/L03-03-dast-zap/practice/validation-evidence.txt
+```
+
+**Explication :**
+- `verify.py` vérifie le code et les propriétés attendues du serveur.
+- `--target practice` sélectionne votre implémentation.
+- `tee` affiche et enregistre la sortie dans le fichier de preuves.
+
+<badge color="success">Sortie attendue</badge>
+
+```text
+[PASS] Task 1 — practice/server.py compiles and stays bound to 127.0.0.1
+[PASS] Task 2 — practice/server.py escapes reflected input with html.escape
+[PASS] Task 2 — practice/server.py sends baseline security headers
+LAB SCORE: 3/3 PASS
+```
+
+Capturez également :
+- le digest et la version de l'image ZAP ;
+- l'URL cible ;
+- l'heure UTC du scan ;
+- les rapports avant et après ;
+- la décision de politique ;
+- le hash SHA-256 des preuves.
+
+Confirmez que seule la fixture locale a été contactée.
+
+## 10. BREAK — Panne contrôlée
+
+Lancez le serveur vulnérable de référence et confirmez que le XSS réfléchi est visible. Dans un terminal :
+
+```bash
+python3 labs/L03-03-dast-zap/app/vulnerable_server.py &
+sleep 1
+curl -s "http://127.0.0.1:8090/profile?name=<script>alert(1)</script>" | grep -o "<script>alert"
+docker run --rm --network host -v "$PWD/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \
+  ghcr.io/zaproxy/zaproxy:stable \
+  zap-baseline.py -t "http://127.0.0.1:8090/profile?name=test" -J zap-before.json 2>&1 | tail -4
+kill %1 2>/dev/null
+```
+
+**Explication :**
+- Le serveur vulnérable de référence est démarré en arrière-plan.
+- `sleep 1` laisse le temps au serveur de démarrer.
+- `curl -s` envoie la requête contenant une balise script de test ; `grep -o` n'affiche que le motif recherché.
+- Le conteneur ZAP monte le répertoire de pratique dans `/zap/wrk`, lance la baseline et affiche les quatre dernières lignes.
+- `kill %1` tente d'arrêter le processus placé en arrière-plan par le shell.
+
+**Résultat attendu :** la balise `<script>` non échappée est réfléchie ; la baseline rapporte des alertes WARN (absence de `X-Content-Type-Options`, `Content-Security-Policy`, réflexion XSS). N'exécutez aucun scan actif et ne modifiez pas la frontière de la cible : la fixture doit rester liée à loopback uniquement.
+
+## 11. FIX — Diagnostic et remédiation
+
+Inspectez la réponse exacte et les preuves d'alerte. Identifiez les contrôles manquants (en-têtes et `html.escape`), corrigez `practice/server.py`, redémarrez complètement le serveur en arrière-plan indépendant du terminal, puis relancez les contrôles :
+
+```bash
+nohup python3 labs/L03-03-dast-zap/practice/server.py >/tmp/zap-server.log 2>&1 &
+sleep 1
+curl -s "http://127.0.0.1:8090/profile?name=<script>alert(1)</script>" | grep -o "alert(1)"
+curl -si http://127.0.0.1:8090/profile?name=test | grep -iE "x-content-type|content-security"
+docker run --rm --network host -v "$PWD/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \
+  ghcr.io/zaproxy/zaproxy:stable \
+  zap-baseline.py -t "http://127.0.0.1:8090/profile?name=test" -J zap-after.json 2>&1 | tail -4
+```
+
+**Explication :**
+- `nohup` permet au serveur de continuer à fonctionner après la fermeture du terminal ; la sortie est redirigée vers `/tmp/zap-server.log`.
+- La première commande curl vérifie le traitement de l'entrée XSS de test. La valeur doit être échappée dans la réponse.
+- La deuxième commande vérifie les en-têtes de sécurité ; `grep -iE` recherche plusieurs noms d'en-têtes sans tenir compte de la casse.
+- La dernière commande relance le scan baseline et écrit le rapport après correction.
+
+Comparez le nombre d'alertes WARN avant/après et confirmez que le serveur reste lié uniquement à loopback.
+
+## 12. EXPLAIN — Raisonnement d'ingénierie
+
+Expliquez :
+- pourquoi un scan passif n'est pas exhaustif ;
+- pourquoi une alerte doit être validée dans le contexte de l'application ;
+- pourquoi un rapport propre ne constitue pas une preuve de sécurité ;
+- pourquoi l'isolation réseau diffère entre Docker Engine sous Linux et Docker Desktop.
+
+Distinguez la visibilité du scanner, la couverture des endpoints, les comportements testés et les risques qui nécessitent une revue manuelle.
+
+## 13. CHALLENGE — Ingénierie autonome
+
+Produisez un rapport de retest contenant :
+- le digest de l'image du scanner ;
+- la cible exacte ;
+- la date et l'heure du test ;
+- les findings avant et après ;
+- le commit de remédiation ;
+- les hashes des rapports ;
+- les findings résiduels et leur justification ;
+- une preuve explicite qu'aucune cible externe n'a été scannée.
+
+Ne lancez pas de test hors du périmètre autorisé.
+
+## 14. SOLUTION — Implémentation de référence
+
+L'application de référence vulnérable est `app/vulnerable_server.py`. La correction formateur ajoute des en-têtes de sécurité appropriés et un encodage de sortie adapté au contexte. Les apprenants doivent terminer le challenge indépendant avant de consulter la correction.
+
+## 15. CLEANUP — Nettoyage
+
+- Arrêtez l'API avec Ctrl+C ou arrêtez le processus correspondant.
+- Supprimez le conteneur ZAP (les commandes `docker run --rm` le suppriment automatiquement à la fin).
+- Supprimez les rapports temporaires après assainissement des preuves.
+- Confirmez que le port 8088 n'est plus en écoute.
+
+Exemples de vérification :
+
+```bash
+docker ps
+curl --max-time 2 -i http://127.0.0.1:8088/health
+```
+
+Une connexion refusée après l'arrêt du serveur est attendue. Ne laissez pas le serveur vulnérable actif.
+
+## 16. Liste de contrôle des preuves
+
+- [ ] Commit exact, OS/build et versions Docker/ZAP consignés.
+- [ ] Adresse de liaison de l'application vérifiée : 127.0.0.1.
+- [ ] Digest de l'image ZAP et URL cible enregistrés.
+- [ ] Rapport du scan passif et décision de politique capturés.
+- [ ] Panne contrôlée, remédiation et retest documentés.
+- [ ] Aucune cible externe scannée.
+- [ ] Arrêt du port/serveur et nettoyage du conteneur vérifiés ; preuves hachées.
+
+## 17. Dépannage
+
+| Symptôme | Preuve à examiner | Cause probable | Correction / prévention |
+|---|---|---|---|
+| ZAP ne peut pas joindre la cible | Journaux du conteneur et sortie curl | Incompatibilité réseau loopback entre hôte et Docker Desktop | Utiliser un réseau isolé ou une passerelle hôte documentée et tester l'accessibilité |
+| Port 8088 occupé | Liste des processus en écoute | Ancien processus serveur encore actif | Arrêter l'ancien processus ; ne jamais publier le serveur sur une interface publique |
+| Rapport vide | Journaux ZAP et état de santé de la cible | Mauvais chemin cible ou application pas encore prête | Vérifier `/health` avant le scan et cibler l'endpoint `/profile` |
+| Finding de risque élevé inattendu | Preuve d'alerte et JSON de politique | Comportement réel de la fixture ou changement du scanner | Valider manuellement ; ne pas affaiblir la politique sans justification |
+
+## 18. Validation sur VM réelle
+
+<badge color="warning">G3 — Non exécuté sur snapshots propres</badge>
+
+**État actuel : NON EXÉCUTÉ sur un snapshot Ubuntu 24.04 propre et un snapshot Windows 11 + WSL2 + Docker Desktop.**
+
+Exécutez le parcours apprenant complet sur les deux snapshots et prouvez :
+- la liaison loopback uniquement ;
+- l'accessibilité réseau depuis Docker Desktop ;
+- le scan passif ;
+- les résultats positifs/négatifs du finding gate ;
+- la remédiation et le retest ;
+- le nettoyage du port et des conteneurs ;
+- les preuves hachées.
+
+Ne revendiquez pas la couverture Windows/WSL2 sur la base d'un runner Windows qui n'a pas exécuté WSL2 et Docker Desktop.
+
+### Exécution enregistrée — 07/12/2026 (profil VM de laboratoire)
+
+**WS-LINUX-2604 (VM OVH `devsecops`, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB) : PASS — correcteur 3/3 PASS sur le commit `9320386`.** Le parcours apprenant complet a été exécuté : installation/configuration, build, exécution, tests, correcteur et récupération après panne contrôlée lorsque définie. Les preuves de commandes et sorties sont disponibles dans `~/evidence/L03-03/run-log.txt` sur l'hôte de laboratoire.
+
+Attention : il s'agit d'une VM persistante, et non d'un snapshot propre restauré. Cette exécution valide la répétition mécanique du profil Linux, mais ne satisfait pas le critère strict du snapshot propre.
+
+**WS-WIN11-WSL2 : NON EXÉCUTÉ.** L'atelier reste **BUILDING** jusqu'à l'exécution du profil Windows 11 + WSL2 + Docker Desktop.
+
+## Définition de terminé (Definition of Done)
+
+Le scan passif est correctement limité à la cible autorisée, les findings sont interprétés et corrigés, le retest est reproductible, aucune cible externe n'a été touchée et le nettoyage est vérifié.
