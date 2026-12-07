@@ -72,6 +72,19 @@ For each scenario, capture the exact rejection reason, remediate, rerun and prov
 
 ## 8. Evidence pack
 
+Use `starter/capstone-manifest.template.json` as the starting contract. Replace every placeholder with observed values; never pre-fill PASS. The validator requires 13 controls: unit, SAST, SCA, container, IaC, SBOM, signature, provenance, promotion, deployment, admission, DAST and cleanup.
+
+Run the evidence gate:
+
+~~~bash
+python scripts/module-05/capstone_evidence_gate.py \
+  --manifest path/to/capstone-manifest.json \
+  --evidence-root path/to/evidence
+~~~
+
+The gate fails closed when a control is missing/failed, an evidence file is absent or tampered, a path escapes the evidence root, a provenance revision differs, or a deployment-related control is bound to a different artifact digest. Exceptions require an owner, approver, rationale and unexpired timezone-aware expiry. The GitHub VM workflow exercises positive/negative validator tests and a fail-closed CLI case.
+
+
 The final pack must include source SHA, workflow run URLs, test logs, SAST/SCA/DAST reports, image digest, SBOMs and hashes, risk decision, signature verification, provenance verification, promotion receipt, Kubernetes Deployment state, admission rejection evidence, cleanup result and final release decision.
 
 Do not copy credentials, tokens, private keys, raw SecretID values or confidential data into the pack.
