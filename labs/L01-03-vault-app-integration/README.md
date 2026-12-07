@@ -1,5 +1,7 @@
 # L01-03 — Integrate a Containerized Application with Vault
 
+> 🌐 Language: **English** · [Lire la version française](README-fr.md)
+
 > **Status:** BUILDING (CI passed; VM not run) · **Level:** Practitioner · **Target duration:** 105 minutes
 
 ## 1. Business Scenario
