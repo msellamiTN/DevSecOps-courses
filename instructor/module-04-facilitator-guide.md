@@ -55,7 +55,7 @@ Pass threshold: 70%, with no critical key-handling or identity-verification fail
 
 ## Status
 
-**BUILDING (CI passed; clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop VM validation not run).** GitHub-hosted workflow evidence is retained separately; it does not satisfy the clean workstation VM gate. A new CycloneDX/Trivy vulnerability-and-license policy gate and deterministic tests have since been added; the latest run #184 is validating that extension. Workstation compatibility, instructor rehearsal, learner challenge execution and cleanup remain open release gates.
+**BUILDING (CI passed; VM not run).** GitHub-hosted workflow evidence is retained separately; it does not satisfy the clean workstation VM gate. A new CycloneDX/Trivy vulnerability-and-license policy gate and deterministic tests have since been added; the latest run #184 is validating that extension. Workstation compatibility, instructor rehearsal, learner challenge execution and cleanup remain open release gates.
 
 
 ## Self-paced knowledge-check answer key and rubric
