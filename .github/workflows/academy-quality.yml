@@ -46,6 +46,11 @@ jobs:
           test -f docs/module-02-container-iac-security.md
           test -f docs/module-03-application-security.md
           test -f docs/module-04-supply-chain.md
+          test -f docs/module-00-foundations.md
+          test -f labs/L00-02-threat-modeling/README.md
+          test -f scripts/module-00/threat_model_gate.py
+          test -f scripts/module_00/threat_model_gate.py
+          test -f tests/test_module00_threat_model.py
           test -f docs/module-05-secure-cicd.md
           test -f labs/L05-01-secure-pipeline/README.md
           test -f labs/L05-02-securebank-capstone/README.md
@@ -169,6 +174,8 @@ jobs:
           PY
           python -m unittest discover -s tests -p 'test_module03*.py' -v
           python -m py_compile scripts/module-05/workflow_policy.py scripts/module_05/workflow_policy.py scripts/module-05/capstone_evidence_gate.py scripts/module_05/capstone_evidence_gate.py
+          python -m py_compile scripts/module-00/threat_model_gate.py scripts/module_00/threat_model_gate.py
+          python -m unittest discover -s tests -p 'test_module00*.py' -v
           python -m unittest discover -s tests -p 'test_module05*.py' -v
           for workflow in .github/workflows/*.yml; do
             python scripts/module-05/workflow_policy.py \
