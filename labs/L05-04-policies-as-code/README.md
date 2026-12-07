@@ -1,5 +1,7 @@
 # L05-04 — Policies as Code with OPA/Conftest
 
+> 🌐 Language: **English** · [Lire la version française](README-fr.md)
+
 > **Status:** BUILDING (grader verified locally; VM not run) · Practitioner · 2.5 hours
 
 ## 1. Business Scenario
