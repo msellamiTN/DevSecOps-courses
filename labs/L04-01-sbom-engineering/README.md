@@ -1,6 +1,6 @@
 # L04-01 — SBOM Generation, Validation and Risk Evaluation
 
-> **Status:** BUILDING (CI passed; clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop VM validation not run) · Practitioner · 120 minutes
+> **Status:** BUILDING (CI passed; VM not run) · Practitioner · 120 minutes
 
 ## 1. Business Scenario
 SecureBank needs an inventory of the exact container artifact being released and a repeatable way to evaluate vulnerability and license risk without confusing inventory with assurance.
