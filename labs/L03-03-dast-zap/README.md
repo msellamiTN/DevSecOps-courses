@@ -42,6 +42,8 @@ Python 3.12+, Docker Engine or Docker Desktop, pinned ZAP stable image digest do
 ## 7. LEARN — Context
 DAST observes a running application from the outside. A passive baseline identifies selected issues but cannot prove absence of vulnerabilities or replace code review, SAST, SCA or manual validation.
 
+> **Deck variant (lab 03.3):** the deck runs an **active** ZAP scan (`zap-full-scan.py`) rather than this lab's passive baseline. Active scanning sends attack payloads — only ever run it against your own disposable lab target. Passive (this lab) finds headers/misconfig without touching the app; active additionally probes for injection — record which mode produced your evidence.
+
 ## 8. BUILD — Step-by-Step Tasks
 
 ### Task 1 — Copy target server to `practice/server.py` and run baseline ZAP scan

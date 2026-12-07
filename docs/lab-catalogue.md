@@ -49,3 +49,38 @@ The authoritative lab specifications and executable assets live in the repositor
 - [Module 05 specification](module-05-secure-cicd.md)
 - [L05-01 — Secure CI/CD Pipeline Baseline](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L05-01-secure-pipeline)
 - [L05-02 — SecureBank End-to-End Delivery Capstone](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L05-02-securebank-capstone)
+
+## Deck ↔ GitHub alignment
+
+The instructor deck (`deck/DevSecOps Security Engineering.pdf`, FR, ~52 h) defines 24 labs (M00–M06). The repo implements them under `labs/` with the **SecureBank** reference app (the deck names its fil-rouge `d2-app`/`d2-notes` — same scenario role). Mapping:
+
+| Deck lab | Deck title (FR) | GitHub lab | Status |
+|---|---|---|---|
+| 00.1 | Poste de travail vérifié (1 h) | L00-01 | Aligned |
+| 00.2 | Git sécurisé — dépôt signé, gitleaks, pre-commit (1,5 h) | — | **PLANNED** |
+| 00.3 | Application fil rouge en conteneur (1,5 h) | — (covered partly by L02-02) | **PLANNED** |
+| 00.4 | Modèle de menaces et ADR (2 h) | L00-02 | Aligned (+ ADR step to add) |
+| 01.1 | Vault en local (1,5 h) | L01-01 | Aligned |
+| 01.2 | Identités et politiques (2 h) | L01-02 | Aligned |
+| 01.3 | Secrets dynamiques PostgreSQL (2 h) | — | **PLANNED** |
+| 01.4 | Intégration application + Vault Agent (2,5 h) | L01-03 | Partial — Vault Agent rotation not covered |
+| 02.1 | Scanner une image (1,5 h) | L02-01 | Aligned |
+| 02.2 | Durcir le Dockerfile (2,5 h) | L02-02 | Aligned |
+| 02.3 | Scanner l'IaC (2,5 h) | L02-03 | Aligned |
+| 02.4 | Gérer les exceptions (1,5 h) | — (folded into triage steps) | **PLANNED** |
+| 03.1 | SAST Semgrep (3 h) | L03-01 | Aligned |
+| 03.2 | SCA — `trivy fs` (2 h) | L03-02 (pip-audit) | Teach-both: deck variant noted in lab |
+| 03.3 | DAST ZAP — scan **actif** (3 h) | L03-03 (passive baseline) | Teach-both: deck variant noted in lab |
+| 03.4 | Triage + OWASP ASVS (2 h) | — | **PLANNED** |
+| 04.1 | Générer le SBOM — Syft (1,5 h) | L04-01 (Trivy) | Teach-both: deck variant noted in lab |
+| 04.2 | Scanner le SBOM — Grype (1,5 h) | L04-01 (risk gate covers) | Teach-both: deck variant noted in lab |
+| 04.3 | Signer l'image — Cosign keypair + registre `localhost:5000` (2,5 h) | L04-02 | Teach-both: deck variant noted in lab |
+| 04.4 | Attester la provenance SLSA (2,5 h) | L04-03 | Aligned |
+| — | (deck has no admission lab; Kyverno in challenge) | L04-04 (CEL VAP) | GitHub extension — teach-both: Kyverno noted |
+| 05.1 | Pipeline de référence (3 h) | L05-01 | Aligned |
+| 05.2 | Politiques as code — OPA/Conftest (2,5 h) | — | **PLANNED** |
+| 05.3 | Dossier de preuves (1,5 h) | — (folded into L05-02) | **PLANNED** |
+| 05.4 | Projet final — d2-notes (5 h) | L05-02 (SecureBank capstone) | Aligned — different app name, same gate |
+| 06.1–06.4 | AI-agent labs | — | Deferred (deck-only for now) |
+
+**PLANNED** labs are tracked here, not yet scaffolded under `labs/`. When created they must follow `docs/lab-standard.md` (18 sections, fail-closed grader, evidence checklist, deck cross-reference).

@@ -63,6 +63,8 @@ cosign version | grep GitVersion                               # expect v3.1.6
 ## 7. LEARN — Context
 A digest identifies bytes. A signature binds a signer/key to bytes under a trust model. Verification must constrain signer identity and issuer; cryptographic validity under an unconstrained identity is insufficient. A validly signed artifact may still contain vulnerabilities.
 
+> **Deck variant (lab 04.3):** the deck pushes the image to a local registry (`localhost:5000/d2-app@sha256:...`) and signs the **digest reference** with a cosign keypair. That is exactly this lab's local-keypair path — the registry reference is interchangeable with the exported tarball provided the same sha256 digest is signed and verified.
+
 ## 8. BUILD — Step-by-Step Tasks
 
 ### Task 1 — Initialize `practice/signing-policy.json` with exact identity constraints

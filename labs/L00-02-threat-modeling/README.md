@@ -69,6 +69,8 @@ STRIDE categories are Spoofing, Tampering, Repudiation, Information Disclosure, 
 
 Risk score is `impact × likelihood`, each scored 1–5. Ratings are Low (1–4), Medium (5–9), High (10–16) and Critical (17–25). The score supports prioritization; it is not a probability or a substitute for expert judgment.
 
+> **Deck variant (lab 00.4):** the deck also requires an **ADR-001** recording the security decision your threat model motivates (e.g. "secrets are fetched at runtime from Vault, never embedded"). After your model validates, write a short `practice/ADR-001.md` — context, decision, consequences — as the architecture-decision habit the rest of the course builds on.
+
 ## 8. BUILD — Step-by-Step Tasks
 
 ### Task 1 — Set system scope, assets, and trust boundaries

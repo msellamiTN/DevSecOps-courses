@@ -57,6 +57,8 @@ Use synthetic images and metadata only.
 ## 7. LEARN — Context
 An SBOM is an inventory, not a vulnerability verdict, signature or completeness guarantee. CycloneDX and SPDX may model relationships and metadata differently. Scanner output depends on tool version, database freshness and image visibility.
 
+> **Deck variant (labs 04.1–04.2):** the deck uses **Syft** to generate (`syft $IMG -o cyclonedx-json > sbom.cdx.json`) and **Grype** to scan the SBOM (`grype sbom:sbom.cdx.json`) — the key property is that scanning the SBOM detects newly-disclosed CVEs *without rebuilding the image*. This lab uses Trivy for both; the Syft+Grype pair is an equivalent toolchain. Whatever tool you use, the artifact binding (`sbom.sha256`) is the control.
+
 ## 8. BUILD — Step-by-Step Tasks
 
 ### Task 1 — Initialize `practice/` and generate CycloneDX + SPDX SBOMs

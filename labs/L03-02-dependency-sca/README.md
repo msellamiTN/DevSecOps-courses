@@ -46,6 +46,8 @@ Python 3.12+ with `python3-venv`, Git, pip, pip-audit 2.10.1 (CI reference), Tri
 ## 7. LEARN — Context
 SCA identifies known advisories associated with packages. Presence does not alone prove reachability or exploitability; absence does not prove safety. Record advisory source and update time because vulnerability intelligence is dynamic.
 
+> **Deck variant (lab 03.2):** the instructor deck performs this audit with `trivy fs` instead of pip-audit — e.g. `trivy fs --scanners vuln --format json -o evidence/sca.json .` scans manifests *and* can emit a CycloneDX SBOM in the same tool. pip-audit is the Python-native reference used here; `trivy fs` generalizes to polyglot trees. Either satisfies the SCA control — record which tool produced your evidence.
+
 ## 8. BUILD — Step-by-Step Tasks
 
 ### Task 1 — Initialize `practice/requirements.txt` and audit the vulnerable baseline

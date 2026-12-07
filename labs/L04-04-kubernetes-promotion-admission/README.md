@@ -84,6 +84,8 @@ Reference: [Kubernetes Validating Admission Policy documentation](https://kubern
 6. Scaling is denied through the protected scale subresource.
 7. PostgreSQL high-water-mark enforcement remains authoritative; CEL admission is not a substitute for the database fence.
 
+> **Deck variant:** the deck's challenge uses **Kyverno** policies for admission enforcement; this lab implements the same controls as native CEL `ValidatingAdmissionPolicy` (GA in k8s 1.30) — no policy engine to install. Kyverno is the alternative when you need image-signature verification, mutations or background scans beyond CEL's expressiveness.
+
 ## 8. BUILD — Step-by-Step Tasks
 
 ### Task 1 — Initialize `practice/` and apply CRD, RBAC, and CEL admission policies

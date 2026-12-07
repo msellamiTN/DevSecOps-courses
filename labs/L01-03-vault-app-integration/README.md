@@ -58,6 +58,8 @@ A secret should be retrieved at runtime through an authenticated and authorized 
 
 AppRole is used here to teach machine authentication. In production, prefer an identity-native mechanism such as Kubernetes auth, JWT/OIDC or cloud workload identity where appropriate. If AppRole is used, SecretID delivery, wrapping, storage, renewal and revocation must be engineered explicitly.
 
+> **Deck variant (lab 01.4):** the deck extends this integration with **Vault Agent** (sidecar that authenticates, renders the secret to a file and renews the token so the app never handles auth itself). Here the app calls Vault directly so you see the full AppRole login → read → revoke-self lifecycle; Vault Agent rotation is a planned follow-on lab.
+
 ## 8. BUILD — Step-by-Step Tasks
 
 ### Task 1 — Implement runtime Vault retrieval in `practice/app.py`
