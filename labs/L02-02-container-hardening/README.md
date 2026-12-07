@@ -1,6 +1,6 @@
 # L02-02 — Harden the SecureBank Container
 
-> **Status:** BUILDING · **Practitioner** · **150 minutes**
+> **Status:** BUILDING (CI passed; VM not run) · **Practitioner** · **150 minutes**
 
 ## Business Scenario and Mission
 
@@ -104,6 +104,14 @@ Stop the container with Ctrl+C, then run `docker image rm securebank-api:starter
 | Health check fails | Wrong port/path or app not ready | Inspect process and logs without exposing secrets |
 | Read-only error | App writes outside tmpfs/volume | Make writes explicit and narrow |
 | Non-reproducible build | Mutable tag or unpinned dependency | Pin inputs and record provenance |
+
+## 18. Real VM Validation — GitHub-hosted and clean workstation profiles
+
+**G2 — GitHub-hosted runtime:** Use the relevant Academy Quality or module integration workflow linked from `docs/lab-catalogue.md`. Record the exact workflow run, commit SHA, runner image, tool versions, positive/negative execution, operational state and cleanup evidence. Treat this as GitHub-hosted runtime evidence only.
+
+**G3 — clean workstation matrix: NOT RUN.** Execute the complete learner path from a clean Ubuntu 24.04 snapshot and a clean Windows 11 + WSL2 + Docker Desktop snapshot. Restore the baseline between profiles. Run the lab's actual services and commands, exercise its controlled failure and recovery path, verify host/container networking and permissions, and confirm all lab-created containers, volumes, processes, credentials and cloud resources are removed. Capture OS/build, architecture, snapshot ID, exact commit, tool versions, command results and SHA-256 evidence using the L00-01 evidence helpers where applicable.
+
+A GitHub-hosted runner does not substitute for either clean workstation snapshot. Record unsupported platform-specific behavior as a bounded limitation; do not mark the cross-platform gate PASS without evidence or an approved exception. Until both profiles and operational cleanup pass, keep this lab BUILDING.
 
 ## Definition of Done
 
