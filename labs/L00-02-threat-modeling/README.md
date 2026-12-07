@@ -80,30 +80,109 @@ Risk score is `impact × likelihood`, each scored 1–5. Ratings are Low (1–4)
 - **Target file:** `labs/L00-02-threat-modeling/practice/threat-model.json` (edit)
 - **Goal:** Replace empty strings with `SecureBank Delivery Pipeline`, >= 2 classified `assets` (`A1`, `A2`, ...), and >= 2 `trust_boundaries` (`TB1`, `TB2`, ...).
 
-1. Edit `system_name`, `scope`, `assets`, and `trust_boundaries` in `practice/threat-model.json`.
-2. **Verify Task 1:** Confirm valid JSON syntax:
+Open `practice/threat-model.json` in your editor (VS Code: `code practice/threat-model.json`, or File → Open). The template ships **placeholder** values — the grader fails until every one is replaced by real content. Work top to bottom:
 
-   ```bash
-   python3 -m json.tool "$(git rev-parse --show-toplevel)/labs/L00-02-threat-modeling/practice/threat-model.json" >/dev/null && echo "JSON: VALID"
-   ```
+**Step 1 — `system_name` and `scope`.** Name the system and describe its boundary in one sentence:
+
+```json
+"system_name": "SecureBank Delivery Pipeline",
+"scope": "CI/CD pipeline that builds, scans, and deploys the SecureBank web app to production",
+```
+
+**Step 2 — `assets` (need >= 2).** The template has one asset `A1`. Fill its `name` and pick a `classification` from `Public|Internal|Confidential|Restricted`, then **copy the whole `{...}` block** to create `A2`:
+
+```json
+"assets": [
+  { "id": "A1", "name": "Source code repository", "classification": "Confidential" },
+  { "id": "A2", "name": "Production deployment credentials", "classification": "Restricted" }
+],
+```
+
+**Step 3 — `trust_boundaries` (need >= 2).** Same pattern — fill `TB1` then duplicate for `TB2`. `description` says where the boundary sits; `crossing` says how data crosses it:
+
+```json
+"trust_boundaries": [
+  { "id": "TB1", "description": "Developer workstation to central git server", "crossing": "HTTPS push over corporate network" },
+  { "id": "TB2", "description": "CI runner to production cluster", "crossing": "API calls authenticated with deploy credentials" }
+],
+```
+
+**Step 4 — Verify Task 1.** Confirm valid JSON syntax (a trailing comma or missing brace fails silently in editors without a JSON linter):
+
+```bash
+python3 -m json.tool "$(git rev-parse --show-toplevel)/labs/L00-02-threat-modeling/practice/threat-model.json" >/dev/null && echo "JSON: VALID"
+```
+
+Expected output:
+
+```text
+JSON: VALID
+```
 
 ### Task 2 — Map data flows and STRIDE threats
 
 - **Target file:** `labs/L00-02-threat-modeling/practice/threat-model.json` (edit)
 - **Goal:** Add `data_flows` referencing your asset IDs, and >= 2 `threats` across at least 2 distinct STRIDE categories, each with valid `asset_refs`, `boundary_refs`, `impact` (1–5), `likelihood` (1–5), consistent `risk_score = impact * likelihood`, `risk_rating`, concrete `mitigations`, `owner`, and `residual_risk`.
 
+**Step 1 — `data_flows` (need >= 1, aim for 2).** Each flow names `source` and `destination` — use your asset/boundary IDs (`A1`, `TB2`, ...) — plus `data` and `protocol`:
+
+```json
+"data_flows": [
+  { "source": "A1", "destination": "TB1", "data": "Source code commits", "protocol": "HTTPS/SSH" },
+  { "source": "A2", "destination": "TB2", "data": "Deploy credentials", "protocol": "TLS API" }
+],
+```
+
+**Step 2 — `threats` (need >= 2, different STRIDE categories).** Fill `T1` completely, then duplicate the block for `T2` with a **different** `stride`. Field by field:
+
+| Field | What to write |
+|---|---|
+| `stride` | One of `Spoofing`, `Tampering`, `Repudiation`, `Information Disclosure`, `Denial of Service`, `Elevation of Privilege` — **exact spelling** |
+| `scenario` | One sentence: attacker goal + path through a boundary |
+| `asset_refs` / `boundary_refs` | Lists of IDs declared above, e.g. `["A1"]`, `["TB1"]` — unknown IDs are rejected |
+| `impact` / `likelihood` | Integers 1–5 |
+| `risk_score` | **Must equal** `impact * likelihood` exactly |
+| `risk_rating` | **Must match** the score: see hint below |
+| `mitigations` | >= 1 concrete control, e.g. `"Enforce signed commits"` — not `"be careful"` |
+| `owner` / `residual_risk` | Accountable role + what risk remains after mitigation |
+
 ??? tip "Hint — Risk rating thresholds"
     `1–4` = `Low`, `5–9` = `Medium`, `10–16` = `High`, `17–25` = `Critical`. Any mismatch causes `threat_model_gate.py` to fail.
 
-1. Edit `data_flows` and `threats` in `practice/threat-model.json` — duplicate the placeholder blocks to reach the required counts.
-2. **Verify Task 2:** Run the module gate — it prints each remaining finding:
+Example shape for `T1` (write your own scenario — this is a skeleton, not the answer):
 
-   ```bash
-   python3 "$(git rev-parse --show-toplevel)/scripts/module-00/threat_model_gate.py" \
-     --model "$(git rev-parse --show-toplevel)/labs/L00-02-threat-modeling/practice/threat-model.json"
-   ```
+```json
+{
+  "id": "T1",
+  "stride": "Tampering",
+  "scenario": "Attacker injects a malicious commit to ship a backdoored build",
+  "asset_refs": ["A1"],
+  "boundary_refs": ["TB1"],
+  "impact": 5, "likelihood": 3, "risk_score": 15, "risk_rating": "High",
+  "mitigations": ["Enforce signed commits and required review"],
+  "owner": "DevSecOps lead",
+  "residual_risk": "Compromised signing key remains possible; audit logs monitored"
+}
+```
 
-   Expected: `"status": "PASS"`. Each finding's `location` tells you exactly which field to fix.
+**Step 3 — Verify Task 2.** Run the module gate — it prints each remaining finding with its exact `location`:
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/scripts/module-00/threat_model_gate.py" \
+  --model "$(git rev-parse --show-toplevel)/labs/L00-02-threat-modeling/practice/threat-model.json"
+```
+
+Expected output once complete:
+
+```json
+{
+  "finding_count": 0,
+  "findings": [],
+  "status": "PASS"
+}
+```
+
+If `status` is `FAIL`, each finding tells you the field to fix — e.g. `"location": "threats[0].stride"` means the first threat's `stride` value is not one of the six categories. Fix, save, re-run.
 
 ## 9. VALIDATE — Automated Self-Check
 
