@@ -1,0 +1,7 @@
+{
+  "username_prefix": "v-",
+  "lease_id_present": true,
+  "lease_duration": 600,
+  "password_persisted": false,
+  "_example": "Sanitized evidence only. No username, lease ID, or password is stored."
+}

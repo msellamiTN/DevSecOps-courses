@@ -76,6 +76,7 @@ nav:
       - L00-04 Fil-Rouge Container: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L00-04-container-fil-rouge
       - Module 01 Labs: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs
       - L01-04 Dynamic Secrets: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L01-04-dynamic-secrets
+      - L01-04 Secrets dynamiques (FR): https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L01-04-dynamic-secrets/README-fr.md
       - L02-01 Container Scanning: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L02-01-container-scanning
       - L02-02 Container Hardening: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L02-02-container-hardening
       - L02-03 IaC Security: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L02-03-iac-security

@@ -16,6 +16,7 @@ The authoritative lab specifications and executable assets live in the repositor
 - [L01-02 — AppRole and Policies](../labs/L01-02-vault-approle-policy)
 - [L01-03 — Application Integration](../labs/L01-03-vault-app-integration)
 - [L01-04 — Dynamic Database Secrets with TTL](../labs/L01-04-dynamic-secrets)
+  - [Guide en français](../labs/L01-04-dynamic-secrets/README-fr.md)
 - **GitHub VM validation:** [Run #47830555873](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47830555873) — all three labs passed on ubuntu-24.04, including AppRole authorization, invalid credential rejection, application secret retrieval/redaction and non-root runtime.
 
 ## Module 02 — Container & IaC Security
