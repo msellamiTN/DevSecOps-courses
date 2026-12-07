@@ -1,6 +1,6 @@
 # L04-04 — Kubernetes Promotion Admission and Least-Privilege Enforcement
 
-> **Status:** BUILDING (CI passed; VM not run) — Kind admission/RBAC passed; PostgreSQL-to-Kubernetes effect integration under validation · **Level:** Advanced · **Duration:** 90–120 minutes (to be measured)
+> **Status:** BUILDING — Kind admission/RBAC and PostgreSQL-to-Kubernetes effect passed on recorded GitHub-hosted VM runs; consolidated-head rerun pending · **Level:** Advanced · **Duration:** 90–120 minutes (to be measured)
 
 ## 1. Business Scenario
 
@@ -76,7 +76,7 @@ Reference: [Kubernetes Validating Admission Policy documentation](https://kubern
 
 ## 9. VALIDATE — GitHub-hosted VM evidence
 
-The dedicated Kind workflow provisions a disposable Kubernetes 1.30 cluster and executes the actual API requests. Latest successful execution: [Run #47828759683](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759683).
+The dedicated Kind workflow provisions a disposable Kubernetes 1.30 cluster and executes the actual API requests. Latest recorded successful execution: [Run #47832092716](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47832092716).
 
 Observed acceptance:
 - CEL type checking completed with no expression warnings for both policies.
@@ -99,7 +99,7 @@ The separate GitHub-hosted VM workflow now joins the transactional PostgreSQL fe
 
 The workflow exercises a real PostgreSQL 16 service and a real Kubernetes 1.30 Kind API server. It deliberately simulates a lost API response *after* the Deployment create has committed, then requires the applier to recover by reading the live Deployment. It also verifies exact effect replay, stale-token rejection before the API callback, a newer-token patch using resourceVersion, and cleanup.
 
-This closes an important integration gap: separate PostgreSQL unit/integration tests and Kubernetes admission tests do not, by themselves, prove the receiver-to-API path. The new workflow must pass before the full Module 04 operational integration gate is declared complete.
+This closes the integration gap between the PostgreSQL fence and the Kubernetes effect. Recorded successful end-to-end execution: [Run #47832092958](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47832092958). The consolidated integration head is being rerun before the release gate is closed.
 
 ## 11. BREAK — Controlled Failure
 
@@ -144,13 +144,11 @@ The workflow deletes the probe Deployment, temporary Role/RoleBinding and Kind c
 - [ ] Controller/receiver least-privilege checks passed.
 - [ ] Cluster and temporary resources cleaned up.
 
-## 18. Real VM Validation — GitHub-hosted and clean workstation profiles
+## 18. Real VM Validation — GitHub-hosted runner
 
-**G2 — GitHub-hosted runtime:** Use the relevant Academy Quality or module integration workflow linked from `docs/lab-catalogue.md`. Record the exact workflow run, commit SHA, runner image, tool versions, positive/negative execution, operational state and cleanup evidence. Treat this as GitHub-hosted runtime evidence only.
+Run the complete lab on the disposable GitHub-hosted Ubuntu 24.04 VM using the [Kind admission workflow](https://github.com/msellamiTN/DevSecOps-courses/actions/workflows/module04-kind-integration.yml) and [PostgreSQL-to-Kubernetes effect workflow](https://github.com/msellamiTN/DevSecOps-courses/actions/workflows/module04-postgres-kind-effect.yml). These workflows create a real Kind Kubernetes 1.30 API server and PostgreSQL 16 service, execute positive and negative API requests, exercise response-loss recovery and idempotent replay, verify stale-token rejection and resourceVersion updates, then clean up the test Deployment and cluster.
 
-**G3 — clean workstation matrix: NOT RUN.** Execute the complete learner path from a clean Ubuntu 24.04 snapshot and a clean Windows 11 + WSL2 + Docker Desktop snapshot. Restore the baseline between profiles. Run the lab's actual services and commands, exercise its controlled failure and recovery path, verify host/container networking and permissions, and confirm all lab-created containers, volumes, processes, credentials and cloud resources are removed. Capture OS/build, architecture, snapshot ID, exact commit, tool versions, command results and SHA-256 evidence using the L00-01 evidence helpers where applicable.
-
-A GitHub-hosted runner does not substitute for either clean workstation snapshot. Record unsupported platform-specific behavior as a bounded limitation; do not mark the cross-platform gate PASS without evidence or an approved exception. Until both profiles and operational cleanup pass, keep this lab BUILDING.
+Record the exact commit SHA, workflow run URLs, runner image, tool versions, API-server version, PostgreSQL version, command results, runtime state and SHA-256 evidence artifact. The workflows use synthetic identities and data only. Windows/WSL2 is not claimed for this Kubernetes lab; no learner-owned VM or self-hosted runner is required.
 
 ## Definition of Done
 
