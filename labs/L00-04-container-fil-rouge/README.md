@@ -1,6 +1,6 @@
 # L00-04 — The Fil-Rouge App in a Non-Root Container
 
-> **Status:** BUILDING (grader verified locally; VM not run) · Foundation · 90 minutes
+> **Status:** BUILDING (G2 GitHub-hosted Ubuntu 24.04 passed; G3 clean workstation matrix not run) · Foundation · 90 minutes
 
 ## 1. Business Scenario
 SecureBank's release candidate will live or die in containers — so your first hands-on artifact is the course's fil-rouge app (`d2-app`) running in a container *without root*, the same minimum bar the hardened `securebank-api` image must clear in module 02.
@@ -140,7 +140,7 @@ docker rm -f d2-app 2>/dev/null; docker rmi d2-app:local d2-app:bad 2>/dev/null 
 - *`id` shows root*: the `USER` line must come after any `RUN` that needs root, and before `CMD`.
 
 ## 18. GitHub-Hosted VM Validation
-**Recorded run — 2026-12-08 (authoring):** grader verified locally — empty `practice/` fails (0/5), `solution/` passes 5/5, `starter/` fails (1/5). VM run: **NOT RUN** — requires Docker (available per L00-01).
+**GitHub-hosted runtime evidence:** [Run #2 — L00-04 GitHub VM validation](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47934924578) — PASS on `ubuntu-24.04`. The run proves the starter executes as root, the solution executes as UID 10001, `/health` returns `{"status":"ok"}`, Docker reports `healthy`, read-only rootfs/capability drop/no-new-privileges are active, cleanup succeeds, and the grader accepts hardened practice 5/5 while rejecting the insecure starter (1/5). Clean Ubuntu/Windows workstation VM profiles remain **NOT RUN**.
 
 ## Definition of Done
 Container runs as non-root, health endpoint verified, cleanup captured, grader 5/5.
