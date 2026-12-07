@@ -1,6 +1,6 @@
 # Module 04 — Software Supply Chain Security
 
-> **Status:** VALIDATED — GitHub-hosted Ubuntu 24.04 / Kubernetes 1.30 runtime profile. Academy Quality [Run #47827375706](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47827375706) and Kind API-server admission/RBAC [Run #47828759683](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759683) passed. Instructor and cohort release gates remain open.
+> **Status:** BUILDING (CI passed; clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop VM validation not run). Academy Quality [Run #47827375706](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47827375706) and Kind API-server admission/RBAC [Run #47828759683](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759683) passed. Instructor and cohort release gates remain open.
 
 ## Business scenario: SecureBank release integrity
 
@@ -83,6 +83,10 @@ flowchart LR
 1. [L04-01 — SBOM generation, validation and comparison](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-01-sbom-engineering)
 2. [L04-02 — Cosign artifact signing and verification](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-02-cosign-signing)
 3. [L04-03 — Provenance and attestation verification](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-03-provenance-attestations)
+
+## Advanced Engineering Reference / Module 05 Prerequisite
+
+The [VEX Trust and Release Promotion Engineering Reference](vex-trust-and-release-promotion.md) is an **optional advanced engineering reference**, not a mandatory Module 04 learner lab. It covers authenticated VEX approvals, Kubernetes admission and fencing, PostgreSQL promotion coordination, anti-replay, revocation and separation of duties. Complete the Module 04 core labs first; this material is an engineering prerequisite for the advanced Module 05 SecureBank capstone. The full reference is intentionally kept outside the core Module 04 sequence.
 
 ## CI cryptographic reference profile
 
