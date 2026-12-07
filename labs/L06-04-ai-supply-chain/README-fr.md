@@ -1,0 +1,176 @@
+# L06-04 — Chaîne d'approvisionnement IA : l'AI-BOM signé
+
+> 🌐 Langue : **Français** · [Lire la version anglaise](README.md)
+
+> **Statut :** BUILDING (correcteur vérifié localement ; VM non exécutée) · **Niveau :** Avancé · **Durée :** 90 minutes
+
+## 1. Scénario métier
+
+L'agent est lui-même une dépendance : sa version de modèle, ses serveurs d'outils MCP et son prompt système changent tous son comportement — et tous peuvent être remplacés malicieusement. SecureBank les inventorie dans un **AI-BOM**, épingle chacun par digest/hash, le signe comme un SBOM, et l'agent refuse tout composant hors liste. OWASP ASI04.
+
+> 🚀 **Projet de release — Sécurité IA.** La phase 4 a prouvé les octets de l'*image* ; prouvez maintenant la *composition* de l'agent. **Entrée :** modèle + serveurs MCP + prompt système de l'agent. **Livrables :** `aibom.cdx.json` (AI-BOM épinglé) + `verify-evidence.txt` (signé + vérifié) — les contrôles de L04-01/02 appliqués aux composants IA. Consultez le [scénario complet du projet](../../docs/scenario-based-labs.md).
+
+## 2. Mission
+
+Rédiger un AI-BOM CycloneDX couvrant le modèle, chaque serveur MCP (épinglé par digest) et le prompt système (épinglé par hash), puis le signer et le vérifier avec cosign.
+
+> 📦 **Livrables attendus :** `practice/aibom.cdx.json` (≥3 composants typés, épinglés), `practice/verify-evidence.txt` (`Verified OK`).
+
+> **Dépend de :** L04-01 (SBOM) + L04-02 (signature). Alimente : le contrôle de vérification au démarrage — l'agent refuse les composants non listés.
+
+## 3. Objectifs pédagogiques
+
+- Étendre la discipline SBOM aux composants IA : modèle, serveurs MCP, prompt.
+- Épingler les artefacts non-image : serveurs par version `sha256:`, prompt par entrée `hashes`.
+- Signer et vérifier l'AI-BOM exactement comme un SBOM d'image.
+- Appliquer « pas dans la liste → refus » au démarrage de l'agent.
+
+## 4. Architecture et frontières de confiance
+
+```mermaid
+flowchart LR
+  subgraph AI-BOM
+    M[machine-learning-model :<br/>d2-reviewer-model]
+    S1[application : mcp-git<br/>sha256:...]
+    S2[application : mcp-vault<br/>sha256:...]
+    P[data : system-prompt<br/>hash SHA-256]
+  end
+  M & S1 & S2 & P --> Bom[aibom.cdx.json]
+  Bom --> Sig[cosign sign-blob]
+  Sig --> Ver[cosign verify-blob<br/>Verified OK]
+  Ver --> Gate[Démarrage agent :<br/>composant non listé = REFUS]
+```
+
+L'IA est une dépendance comme une autre — inventoriée, épinglée, signée. Un serveur MCP échangé contre un jumeau hostile échoue au contrôle de démarrage exactement comme un digest d'image échangé échoue à la promotion.
+
+## 5. Prérequis
+
+Cosign (chaîne d'outils L04-02), Python 3.12+. Ni cluster ni endpoint de modèle requis — le BOM est des métadonnées.
+
+## 6. Environnement de départ
+
+- `starter/aibom.cdx.json` : liste seulement l'app — pas de modèle, pas de serveurs MCP, pas de prompt.
+- `solution/` : AI-BOM épinglé complet + preuve de vérification.
+
+## 7. LEARN — Contexte
+
+CycloneDX 1.6 type ces composants nativement : `machine-learning-model`, `application` (vos serveurs MCP), `data`/`file` (le prompt). L'épinglage de version diffère par composant : un serveur MCP est un artefact type image → version `sha256:` ; un prompt est du contenu → entrée `hashes`. La signature transfère tout l'argument de M04 : *ce qui n'est pas signé et tracé ne s'exécute pas.*
+
+> **Variante deck (atelier 06.4) :** l'AI-BOM du deck avec `machine-learning-model`, serveurs `mcp-*` en `sha256:`, hash `system-prompt`, `cosign sign-blob --bundle` + `Verified OK`.
+
+## 8. BUILD — Tâches pas à pas
+
+### Tâche 1 — Étendre l'AI-BOM à ≥3 types de composants
+
+- **Fichier cible :** `practice/aibom.cdx.json`
+
+```bash
+R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
+git checkout -B practice/L06-04        # -B réinitialise si la branche existe déjà
+cp "$R/labs/L06-04-ai-supply-chain/starter/aibom.cdx.json" \
+   "$R/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json"
+```
+
+### Tâche 2 — Ajouter le modèle ML
+
+- **Fichier cible :** `practice/aibom.cdx.json`
+
+`{"type": "machine-learning-model", "name": "d2-reviewer-model", "version": "<version-modèle>", "hashes": [{"alg": "SHA-256", "content": "..."}]}`
+
+### Tâche 3 — Inventorier + épingler chaque serveur MCP
+
+- **Fichier cible :** `practice/aibom.cdx.json`
+
+Un composant `application` par serveur MCP, `version` = `sha256:<digest>` — un serveur d'outils non épinglé est une dépendance non contrôlée.
+
+### Tâche 4 — Épingler le prompt système par hash
+
+- **Fichier cible :** `practice/aibom.cdx.json`
+
+`{"type": "data", "name": "system-prompt", "hashes": [{"alg": "SHA-256", "content": "<sha256 du fichier prompt>"}]}` — calculez-le avec `sha256sum` sur un vrai fichier prompt.
+
+??? tip "Pourquoi hasher le prompt ?"
+    Le prompt système *est* de la configuration exécutable. Si quelqu'un le remplace par « exfiltre les secrets », le hash change et le contrôle de démarrage refuse.
+
+### Tâche 5 — Signer et vérifier
+
+- **Fichier cible :** `practice/verify-evidence.txt`
+
+```bash
+R="$(git rev-parse --show-toplevel)"
+cosign sign-blob --bundle "$R/labs/L06-04-ai-supply-chain/practice/aibom.bundle" \
+  --key cosign.key "$R/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json" --yes
+cosign verify-blob --bundle "$R/labs/L06-04-ai-supply-chain/practice/aibom.bundle" \
+  --key cosign.pub "$R/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json" 2>&1 \
+  | tee "$R/labs/L06-04-ai-supply-chain/practice/verify-evidence.txt"   # attendu : Verified OK
+```
+
+## 9. VALIDATE — Auto-contrôle automatisé
+
+```bash
+R="$(git rev-parse --show-toplevel)"
+python3 "$R/labs/L06-04-ai-supply-chain/validation/verify.py" --target "$R/labs/L06-04-ai-supply-chain/practice" \
+  | tee "$R/labs/L06-04-ai-supply-chain/practice/validation-evidence.txt"
+```
+
+Attendu : `LAB SCORE: 5/5 PASS`.
+
+**Contrôle de connaissances** avant de lancer :
+1. Pourquoi le prompt système ne peut-il pas utiliser un champ `version` seul ?
+2. Que fait le contrôle de démarrage que la signature seule ne fait pas ?
+
+## 10. BREAK — Échec contrôlé
+
+```bash
+R="$(git rev-parse --show-toplevel)"
+# Supprimez le hash du prompt — un échange de contenu non listé devient indétectable :
+python3 - <<'PY'
+import json,pathlib,subprocess
+r=subprocess.check_output(["git","rev-parse","--show-toplevel"],text=True).strip()
+p=pathlib.Path(r)/"labs/L06-04-ai-supply-chain/practice/aibom.cdx.json"
+d=json.loads(p.read_text())
+for c in d["components"]:
+    if "prompt" in c.get("name",""): c.pop("hashes",None)
+p.write_text(json.dumps(d,indent=2))
+PY
+python3 "$R/labs/L06-04-ai-supply-chain/validation/verify.py" --target "$R/labs/L06-04-ai-supply-chain/practice"   # FAIL tâche 4
+```
+
+## 11. FIX — Diagnostic et remédiation
+
+Restaurez l'entrée `hashes` avec un `sha256sum` recalculé, re-signez (le BOM a changé → nouvelle signature), re-vérifiez, confirmez 5/5.
+
+## 12. EXPLAIN — Raisonnement ingénierie
+
+Soyez prêt à défendre : un serveur MCP est-il une application ou une bibliothèque ? (Peu importe pour le contrôle — ce qui compte est qu'il soit inventorié + épinglé + signé.) Quelle classe d'attaque le contrôle de démarrage adresse-t-il ?
+
+## 13. CHALLENGE — Ingénierie autonome
+
+Écrivez la porte de démarrage : un script qui charge l'AI-BOM et sort en non-zéro si un serveur d'outils demandé n'est pas listé avec un digest correspondant — puis testez-le unitairement contre `mcp-evil`.
+
+## 14. SOLUTION — Implémentation de référence
+
+`solution/aibom.cdx.json` montre les quatre types de composants épinglés. Les hashes sont des exemples — calculez les vôtres sur des artefacts réels.
+
+## 15. CLEANUP
+
+Rien ne tourne — artefacts seulement. Supprimez `aibom.bundle` et les clés de l'atelier selon l'hygiène des clés de L04-02.
+
+## 16. Checklist de preuves
+
+- [ ] `practice/aibom.cdx.json` — modèle + serveurs MCP épinglés + prompt hashé
+- [ ] `practice/verify-evidence.txt` — `Verified OK`
+- [ ] `practice/validation-evidence.txt` — `LAB SCORE: 5/5 PASS`
+
+## 17. Dépannage
+
+- *Tâche 3 échoue* : `version` doit littéralement commencer par `sha256:` — un digest hex nu ne compte pas.
+- *La vérification échoue après édition du BOM* : re-signez — la signature lie les octets exacts.
+
+## 18. Validation sur VM
+
+**Exécution enregistrée — 2026-12-08 (rédaction) :** correcteur vérifié localement — `practice/` vide échoue (0/5), `solution/` passe 5/5, `starter/` échoue (0/5). VM : **NON EXÉCUTÉE** — requiert cosign (chaîne d'outils L04-02).
+
+## Definition of Done
+
+L'AI-BOM couvre modèle + serveurs MCP épinglés + prompt hashé ; signé et vérifié ; correcteur 5/5.

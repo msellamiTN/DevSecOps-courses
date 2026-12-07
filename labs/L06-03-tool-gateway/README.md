@@ -1,5 +1,7 @@
 # L06-03 — Agent Tool Gateway (Default Deny)
 
+> 🌐 Language: **English** · [Lire la version française](README-fr.md)
+
 > **Status:** BUILDING (grader verified locally; VM not run) · Advanced · 2.5 hours
 
 ## 1. Business Scenario

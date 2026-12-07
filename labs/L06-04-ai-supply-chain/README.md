@@ -1,5 +1,7 @@
 # L06-04 — AI Supply Chain: the Signed AI-BOM
 
+> 🌐 Language: **English** · [Lire la version française](README-fr.md)
+
 > **Status:** BUILDING (grader verified locally; VM not run) · Advanced · 90 minutes
 
 ## 1. Business Scenario

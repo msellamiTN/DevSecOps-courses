@@ -1,5 +1,7 @@
 # L06-02 — Agent Identity and Short-Lived Secrets
 
+> 🌐 Language: **English** · [Lire la version française](README-fr.md)
+
 > **Status:** BUILDING (grader verified locally; VM not run) · Advanced · 2 hours
 
 ## 1. Business Scenario
