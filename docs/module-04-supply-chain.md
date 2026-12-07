@@ -1,6 +1,6 @@
 # Module 04 — Software Supply Chain Security
 
-> **Status:** BUILDING (CI passed; clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop VM validation not run). Academy Quality [Run #47827375706](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47827375706) and Kind API-server admission/RBAC [Run #47828759683](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759683) passed. Instructor and cohort release gates remain open.
+> **Status:** BUILDING (CI passed; VM not run). Academy Quality [Run #47827375706](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47827375706) and Kind API-server admission/RBAC [Run #47828759683](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759683) passed. Instructor and cohort release gates remain open.
 
 ## Business scenario: SecureBank release integrity
 
