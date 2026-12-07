@@ -57,7 +57,7 @@ def grade(target_dir: Path) -> int:
         "LEASE_REVOKE=PASS" in body
         and "POST_REVOKE_AUTH=DENIED" in body
         and "ROLE_REMOVED=PASS" in body
-        and re.search(r"role .* does not exist", body, re.IGNORECASE) is not None
+        and "POSTGRES_ERROR=AUTHENTICATION_DENIED" in body
     )
     checks.append((
         "Task 3 — lease revocation removes the PostgreSQL role and authentication is denied",
