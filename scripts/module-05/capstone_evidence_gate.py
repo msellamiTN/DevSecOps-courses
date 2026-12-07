@@ -38,15 +38,23 @@ def validate_manifest(manifest: dict[str, Any], evidence_root: Path, now: dateti
     def add(code: str, message: str, location: str) -> None:
         findings.append({"code": code, "message": message, "location": location})
 
-    source = manifest.get("source", {})
-    artifact = manifest.get("artifact", {})
-    revision = source.get("revision") if isinstance(source, dict) else None
-    digest = artifact.get("digest") if isinstance(artifact, dict) else None
+    source = manifest.get("source")
+    artifact = manifest.get("artifact")
+    if not isinstance(source, dict):
+        add("SOURCE-003", "source must be an object", "source")
+        source = {}
+    if not isinstance(artifact, dict):
+        add("ARTIFACT-003", "artifact must be an object", "artifact")
+        artifact = {}
+    revision = source.get("revision")
+    digest = artifact.get("digest")
 
     if not isinstance(revision, str) or not REVISION_RE.fullmatch(revision):
         add("SOURCE-001", "Source revision must be a full 40-character Git commit SHA", "source.revision")
-    if not isinstance(source, dict) or not source.get("repository"):
-        add("SOURCE-002", "Source repository is required", "source.repository")
+    if not isinstance(source.get("repository"), str) or not source.get("repository").strip():
+        add("SOURCE-002", "Source repository must be a non-empty string", "source.repository")
+    if not isinstance(artifact.get("name"), str) or not artifact.get("name").strip():
+        add("ARTIFACT-004", "Artifact name must be a non-empty string", "artifact.name")
     if not isinstance(digest, str) or not DIGEST_RE.fullmatch(digest):
         add("ARTIFACT-001", "Artifact digest must be sha256:<64 lowercase hex>", "artifact.digest")
 
@@ -93,7 +101,7 @@ def validate_manifest(manifest: dict[str, Any], evidence_root: Path, now: dateti
             add("EVIDENCE-002", "Evidence SHA-256 must be 64 lowercase hex characters", location + ".evidence_sha256")
         else:
             relative = PurePosixPath(evidence_file)
-            if relative.is_absolute() or ".." in relative.parts:
+            if "\\" in evidence_file or relative.is_absolute() or ".." in relative.parts:
                 add("EVIDENCE-003", "Evidence path must stay inside the evidence root", location + ".evidence_file")
             else:
                 candidate = (root / Path(*relative.parts)).resolve()
