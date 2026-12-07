@@ -28,12 +28,13 @@ jobs:
         run: |
           set -Eeuo pipefail
           kubectl version
-          kubectl apply --dry-run=server -f k8s/module-04/namespace.yaml
+          # Server dry-run does not persist the Namespace; create it before
+          # validating namespaced RBAC resources against the API server.
+          kubectl apply -f k8s/module-04/namespace.yaml
           kubectl apply --dry-run=server -f k8s/module-04/promotionrequest-crd.yaml
           kubectl apply --dry-run=server -f k8s/module-04/promotion-controller-rbac.yaml
           kubectl apply --dry-run=server -f k8s/module-04/deployment-fencing-admission.yaml
 
-          kubectl apply -f k8s/module-04/namespace.yaml
           kubectl apply -f k8s/module-04/promotionrequest-crd.yaml
           kubectl apply -f k8s/module-04/promotion-controller-rbac.yaml
           kubectl apply -f k8s/module-04/deployment-fencing-admission.yaml
