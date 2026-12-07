@@ -6,10 +6,10 @@
 - **Course ID:** D2AI-SEC-101
 - **Title:** DevSecOps Security Engineering
 - **Level:** Foundation to Practitioner, with advanced extension challenges
-- **Delivery model:** Instructor-led, self-paced and corporate cohort
+- **Delivery model:** Instructor-led, self-paced and corporate cohort; automated practical validation on disposable GitHub-hosted Actions VMs
 - **Target duration:** 35 guided hours (five days), subject to pilot validation
 - **Primary language:** English technical source; French learner/instructor delivery may be produced as a controlled localization
-- **Status:** SCAFFOLD
+- **Status:** BUILDING
 
 ## Mission
 
