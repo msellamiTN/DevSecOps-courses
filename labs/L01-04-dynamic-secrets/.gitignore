@@ -1,0 +1,4 @@
+# Dynamic database credentials are short-lived secrets, not course artifacts.
+practice/dynamic-creds.json
+practice/.env
+practice/*.secret
