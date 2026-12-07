@@ -75,7 +75,7 @@ Revoke credentials, remove containers and volumes created by the lab, remove tem
 - [ ] Exact repository commit SHA recorded.
 - [ ] Implementation artifact submitted.
 - [ ] CI validation output captured separately.
-- [ ] Clean VM execution and runtime state captured.
+- [ ] GitHub-hosted VM execution and runtime state captured.
 - [ ] Break/Fix diagnosis documented.
 - [ ] Challenge completed independently.
 - [ ] Security-sensitive values redacted.
@@ -85,12 +85,12 @@ Revoke credentials, remove containers and volumes created by the lab, remove tem
 
 For each issue, document symptom, evidence, diagnosis, root cause, fix, validation and prevention.
 
-## 18. Real VM Validation
+## 18. GitHub-Hosted VM Validation
 
-Record the VM provider/image, OS build, architecture, CPU, RAM, disk, network profile, exact commit SHA and tool versions. Execute from a clean snapshot, capture positive and negative paths, verify recovery, repeat critical steps, and prove cleanup. Link only sanitized evidence. Report each gate as PASS, FAIL, BLOCKED or NOT RUN.
+Record the GitHub-hosted runner label, image/OS build, architecture, CPU, RAM, disk, network profile, exact commit SHA, workflow run URL and tool versions. Execute the learner path on the ephemeral Actions VM, capture positive and negative paths, verify recovery, repeat critical steps where required, and prove cleanup. Upload sanitized evidence as a bounded-retention artifact. Report each gate as PASS, FAIL, BLOCKED or NOT RUN.
 
-Use the [Real Environment and VM Validation Protocol](real-environment-validation.md). Never claim a VM pass from CI-only evidence.
+Use the [Real Environment and VM Validation Protocol](real-environment-validation.md). Never claim a runtime VM pass from mocked/unit CI-only evidence.
 
 ## Definition of Done
 
-The learner has implemented the mission, proved the security contract in CI and on the declared real VM profile, diagnosed and repaired the controlled failure, completed the independent challenge, explained the engineering decisions, captured sanitized evidence and cleaned up safely.
+The learner has implemented the mission, proved the security contract in automated checks and on the declared GitHub-hosted VM profile, diagnosed and repaired the controlled failure, completed the independent challenge, explained the engineering decisions, captured sanitized evidence and cleaned up safely.
