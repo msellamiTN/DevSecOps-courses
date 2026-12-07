@@ -1,167 +1,79 @@
-# L03-02 — Dependency Inventory and Software Composition Analysis
+# L03 02 DEPENDENCY SCA — Inventorier les dépendances et réaliser une analyse SCA
 
-> **Status:** BUILDING (CI passed; VM not run) · Practitioner · 90 minutes
+| Fiche | |
+|---|---|
+| Durée indicative | 90 min |
+| Difficulté | ★★☆ |
+| Prérequis | Python 3.12 ; venv ; pip-audit 2.10.1 ; Trivy 0.76.0 |
+| Outils et versions | pip-audit ; Trivy ; CycloneDX/SPDX |
+| Point de reprise | L03-01 |
+| Services à démarrer | Environnement Python isolé |
+| Corrigé | Document formateur séparé — ne pas consulter avant remise |
 
-## 1. Business Scenario
-SecureBank must understand which third-party packages are shipped, which advisories apply, and whether a safe update is available before releasing the transaction API.
+## Objectifs
 
-> **Release project — Phase 3/5 — Application security testing.** Dependencies are the second attack surface: audit the intentionally-vulnerable `urllib3 1.25.8` pin (21 advisories), bump to a patched release, document the triage. **In:** vulnerable requirements fixture. **Out:** patched `requirements.txt` + `triage-record.md`. See the [full project story](../../docs/scenario-based-labs.md).
+SecureBank doit identifier composants tiers, avis applicables et correctifs. Les bases d'avis évoluent.
 
-## 2. Mission
-Produce a reproducible dependency assessment, triage advisories in context, remediate a vulnerable dependency and preserve evidence of the retest.
+## Contexte
 
-> **You will produce:** `practice/requirements.txt` (exact, patched pins), `practice/triage-record.md` (advisory analysis), `practice/validation-evidence.txt` (grader output).
+Phase 3 — Tests applicatifs. Auditer urllib3 1.25.8, corriger selon baseline 2.8.0, documenter triage et retest.
 
-> **Depends on:** L02-01 (Trivy). Feeds: the SBOM/risk policy you touch here is exercised end-to-end in L04-01.
+## Étapes
 
-## 3. Learning Objectives
-- Distinguish direct/transitive dependencies and installed/shipped components.
-- Run pip-audit against intentionally vulnerable and patched fixtures.
-- Assess affected versions, reachability, exploitability and fixed versions.
-- Generate an SBOM and explain inventory limitations.
+1. Créer venv : `python3 -m venv .venv-sca && source .venv-sca/bin/activate` ; installer `pip-audit==2.10.1`.
+2. Auditer `fixtures/requirements.insecure.txt`.
+3. Copier vers `practice/requirements.txt`, corriger selon `fixtures/requirements.baseline.txt`.
+4. Réauditer ; documenter avis, versions affectées, fix et applicabilité dans `practice/triage-record.md`.
+5. Lancer le grader ; distinguer inventaire Python de l'SBOM image L04-01.
 
-## 4. Architecture and Trust Boundaries
-```mermaid
-flowchart LR
-  Manifest[Dependency manifest] --> Resolver[Isolated resolver / venv]
-  Resolver --> Inventory[Resolved dependency inventory]
-  Inventory --> Audit[pip-audit + advisory source]
-  Inventory --> SBOM[CycloneDX / SPDX generator]
-  Audit --> Triage[Engineering triage]
-  SBOM --> Triage
-  Triage --> Gate[Release policy]
-  Gate -->|block| Update[Update / exception review]
-  Update --> Resolver
-```
-Dependency manifests and packages are external inputs. Advisory services are external intelligence sources whose data can change over time.
+## Critères de réussite
 
-## 5. Prerequisites
-Python 3.12+ with `python3-venv`, Git, pip, pip-audit 2.10.1 (CI reference), Trivy 0.76.0 for image-level SBOM generation (see L02-01 for the pinned install), and network access to package/advisory sources. Use an isolated environment.
+- [ ] Venv isolé 
+- [ ] fixture vulnérable auditée 
+- [ ] correctif documenté 
+- [ ] retest et triage conservés.
 
-## 6. Starter Environment
-- `fixtures/requirements.insecure.txt`: vulnerable urllib3 1.25.8 fixture.
-- `fixtures/requirements.baseline.txt`: patched urllib3 2.8.0 fixture.
-- The Academy CI generates CycloneDX and SPDX inventories from the hardened SecureBank image; this is distinct from a Python environment inventory.
+## Erreurs fréquentes : pistes
 
-## 7. LEARN — Context
-SCA identifies known advisories associated with packages. Presence does not alone prove reachability or exploitability; absence does not prove safety. Record advisory source and update time because vulnerability intelligence is dynamic.
+- pip-audit absent : activer venv.
+- Résultats variables : date/source.
+- Proxy : vérifier index.
+- Transitive : examiner parent..
 
-> **Deck variant (lab 03.2):** the instructor deck performs this audit with `trivy fs` instead of pip-audit — e.g. `trivy fs --scanners vuln --format json -o evidence/sca.json .` scans manifests *and* can emit a CycloneDX SBOM in the same tool. pip-audit is the Python-native reference used here; `trivy fs` generalizes to polyglot trees. Either satisfies the SCA control — record which tool produced your evidence.
+## Challenge
 
-## 8. BUILD — Step-by-Step Tasks
+Ajouter contrôle licence avec exception propriétaire/justification/expiration.
 
-### Task 1 — Initialize `practice/requirements.txt` and audit the vulnerable baseline
+## Questions
 
-- **Working directory:** repository root
-- **Target file:** `labs/L03-02-dependency-sca/practice/requirements.txt` (create)
+1. Direct vs transitif ?
+2. Avis ≠ exploitabilité ?
+3. Pourquoi absence d'alerte ≠ sécurité ?
 
-```bash
-git checkout -b practice/L03-02
-mkdir -p labs/L03-02-dependency-sca/practice
-cp labs/L03-02-dependency-sca/fixtures/requirements.insecure.txt labs/L03-02-dependency-sca/practice/requirements.txt
+## Aller plus loin (optionnel)
 
-python3 -m venv .venv
-. .venv/bin/activate
-python3 -m pip install --upgrade pip
-python3 -m pip install "pip-audit==2.10.1"
-pip-audit -r labs/L03-02-dependency-sca/practice/requirements.txt --format=json --output labs/L03-02-dependency-sca/practice/sca-before.json || true
-```
+Comparer pip-audit et `trivy fs --scanners vuln`.
 
-On PowerShell activate with `.venv\Scripts\Activate.ps1`. Never install vulnerable packages globally.
+## Validation et preuves
 
-### Task 2 — Remediate `practice/requirements.txt` and record triage
-
-- **Target files:** `labs/L03-02-dependency-sca/practice/requirements.txt` (edit), `practice/triage-record.md` (create)
-
-1. Update `practice/requirements.txt` to a patched pinned version (for example `urllib3==2.8.0`).
-2. Rerun `pip-audit -r labs/L03-02-dependency-sca/practice/requirements.txt --format=json --output labs/L03-02-dependency-sca/practice/sca-after.json` (must exit 0).
-3. Write `practice/triage-record.md` documenting package, advisory ID, reachability, fixed version, and report hashes.
-
-??? tip "Hint — Common finding gate"
-    You can also test your `sca-before.json` and `sca-after.json` through `python3 scripts/module-03/finding_gate.py`.
-
-## 9. VALIDATE — Automated Self-Check
-
-**Knowledge check** — answer before grading:
-1. Why is an exact `==` pin required for a reproducible SCA gate, and what does `>=` permit instead?
-2. A CVE is fixed in a newer release — what else must you confirm before bumping the pin?
-
-Run the local grader against `practice/`:
+Depuis la racine du dépôt :
 
 ```bash
-python3 labs/L03-02-dependency-sca/validation/verify.py --target practice \
-  | tee labs/L03-02-dependency-sca/practice/validation-evidence.txt
-```
-
-Expected output:
-
-```text
-[PASS] Task 1 — practice/requirements.txt uses exact == pins and replaces insecure pin
-[PASS] Task 2 — practice/triage-record.md documents SCA triage
-LAB SCORE: 2/2 PASS
-```
-
-## 10. BREAK — Controlled Failure
-
-Re-pin the vulnerable version in a throwaway copy and rescan — the advisories must reappear:
-
-```bash
-cp labs/L03-02-dependency-sca/practice/requirements.txt /tmp/req-broken.txt
-sed -i 's/^urllib3==.*/urllib3==1.25.8/' /tmp/req-broken.txt
-python3 -m pip install -q -r /tmp/req-broken.txt --target /tmp/sca-broken-lib 2>/dev/null
-python3 -m pip_audit -r /tmp/req-broken.txt 2>&1 | tail -6; echo "exit=$?"
-```
-
-Expected: ~20 advisories reappear for `urllib3 1.25.8` and the audit exits non-zero. Keep this exercise inside the disposable `/tmp` files — never regress `practice/requirements.txt`.
-
-## 11. FIX — Diagnosis and Remediation
-
-Identify the affected range and supported fixed release, restore the patched pin, recreate the environment and rerun SCA:
-
-```bash
-sed -i 's/^urllib3==.*/urllib3==2.8.0/' /tmp/req-broken.txt
-python3 -m pip_audit -r /tmp/req-broken.txt   # expect: no known vulnerabilities
 python3 labs/L03-02-dependency-sca/validation/verify.py --target practice
 ```
 
-Explain compatibility and deployment impact; do not suppress a finding solely because reachability is uncertain.
+Consignez commandes, versions, résultats positifs/négatifs et hashes des preuves assainies. Une CI verte ne prouve pas à elle seule la validation de tous les postes.
 
-## 12. EXPLAIN — Engineering Reasoning
-Explain why dependency presence, reachability, exploitability and business risk are different questions. Explain why advisory feeds and expected CVE counts are not deterministic test oracles.
+- Ubuntu 26.04 sur VM persistante : exécution des 17 ateliers rapportée le 07/12/2026 ; ce n'est pas un snapshot propre.
+- Ubuntu 24.04 propre : ne pas déclarer PASS sans preuve dédiée.
+- Windows 11 + WSL2 + Docker Desktop : ne pas déclarer PASS sans preuve dédiée.
 
-## 13. CHALLENGE — Independent Engineering
-Choose a transitive dependency finding. Submit the dependency path, advisory evidence, affected range, reachability analysis, patch/exception decision, regenerated inventory and retest record.
+Conserver le statut **BUILDING** jusqu'à satisfaction des profils requis et archivage des preuves.
 
-## 14. SOLUTION — Reference Implementation
-The patched baseline fixture and Academy CI assertions provide the reference behavior. A clean result means the selected fixture is patched; it is not a general statement that the application is vulnerability-free.
+## Nettoyage
 
-## 15. CLEANUP
-Deactivate and remove the virtual environment, delete temporary reports after hashing sanitized evidence, and remove temporary image tags. Do not commit raw environment dumps.
+Supprimer `.venv-sca` et ne pas conserver dépendance vulnérable partagée.
 
-## 16. Evidence Checklist
-- [ ] Exact commit, OS/build and tool versions recorded.
-- [ ] Vulnerable and patched manifests audited.
-- [ ] Advisory source and timestamp recorded.
-- [ ] Direct/transitive and reachability assessment documented.
-- [ ] SBOM format, generator, image digest and hashes recorded where applicable.
-- [ ] Remediation retested and cleanup verified.
+## Définition de terminé
 
-## 17. Troubleshooting
-| Symptom | Evidence | Likely cause | Fix / prevention |
-|---|---|---|---|
-| pip-audit cannot resolve | Resolver/network log | Package index or proxy unavailable | Verify configured index/proxy; record BLOCKED if unavailable |
-| Unexpected advisory count | Advisory timestamp and JSON | Feed update or dependency drift | Review the advisory; avoid fixed-count assertions |
-| Patched fixture still flags | Package/version path | Transitive vulnerable package remains | Inspect resolved tree and update the actual dependency |
-| SBOM inventory empty | Generator output and image ID | Wrong image/tag or unsupported scan target | Verify image exists and scan exact digest |
-
-## 18. Real VM Validation
-**Current gate: NOT RUN on clean Ubuntu 24.04 VM and Windows 11 + WSL2 + Docker Desktop snapshot.** Execute resolver-backed scans on both snapshots, record OS/build, Python/pip/pip-audit versions, advisory source/time, positive/negative outcomes, SBOM generation where supported, cleanup and hashed evidence. Network/advisory outages are BLOCKED, not PASS. GitHub Actions results remain separate.
-
-### Recorded run — 2026-12-07 (lab VM profile)
-
-**WS-LINUX-2604 (OVH `devsecops` VM, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB): PASS — grader 2/2 PASS on commit `9320386`.** Full learner path executed: install/config, build, run, test, grader, and controlled-failure recovery where defined. Command/output evidence: `~/evidence/L03-02/run-log.txt` on the lab host. Note: this is a persistent lab VM, not a restored clean snapshot — it satisfies the Linux-profile mechanics rehearsal but not the strict clean-snapshot gate.
-
-**WS-WIN11-WSL2: NOT RUN.** Lab remains BUILDING until the Windows 11 + WSL2 + Docker Desktop profile is executed.
-
-## Definition of Done
-The learner provides reproducible positive/negative SCA results, a defensible triage decision, patched dependency evidence, an SBOM where required and verified cleanup.
+Critères cochés, cas négatifs compris, correction retestée, preuves assainies et ressources temporaires supprimées.
