@@ -1,6 +1,6 @@
 # Module 04 — Software Supply Chain Security
 
-> **Status: VALIDATED — GitHub-hosted Ubuntu 24.04 / Kubernetes 1.30 runtime profile** — Academy Quality and the real Kind API-server admission/RBAC workflow passed. Instructor and cohort release gates remain open. — specification, executable policy and CI keyless signing/provenance verification are implemented. The SBOM, signing, provenance and PostgreSQL runtime checks passed on GitHub-hosted runners; Kubernetes admission repeatability remains the blocking validation gate.
+> **Status:** VALIDATED — GitHub-hosted Ubuntu 24.04 / Kubernetes 1.30 runtime profile. Academy Quality [Run #47825681155](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47825681155) and Kind API-server admission/RBAC [Run #47827003881](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47827003881) passed. Instructor and cohort release gates remain open.
 
 ## Business scenario: SecureBank release integrity
 
