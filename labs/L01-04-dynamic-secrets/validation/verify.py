@@ -8,44 +8,80 @@ import re
 from pathlib import Path
 
 LAB_DIR = Path(__file__).resolve().parent.parent
-REVOKE_MARKERS = ("Revoked lease", "lease revoke", "does not exist", "permission denied", "Success!")
 
 
 def grade(target_dir: Path) -> int:
     checks: list[tuple[str, bool, str]] = []
 
     role = target_dir / "database-role.sql"
-    if role.is_file():
-        text = role.read_text(encoding="utf-8", errors="replace")
-        ok = ("{{name}}" in text or "{{ name }}" in text) and "{{password}}" in text.replace(" ", "")
-        ok = ok and "VALID UNTIL" in text.upper() and "{{expiration}}" in text.replace(" ", "")
-        checks.append(("Task 1 — database-role.sql uses Vault templating WITH VALID UNTIL expiration", ok, "creation_statements must contain {{name}}, {{password}} AND VALID UNTIL '{{expiration}}'"))
-    else:
-        checks.append(("Task 1 — practice/database-role.sql exists", False, f"Copy starter/database-role.sql to {role} and add VALID UNTIL templating"))
+    role_text = role.read_text(encoding="utf-8", errors="replace") if role.is_file() else ""
+    normalized = re.sub(r"\s+", "", role_text).lower()
+    has_templates = all(token in normalized for token in ("{{name}}", "{{password}}", "{{expiration}}"))
+    has_expiry = "validuntil'{{expiration}}'" in normalized or "validuntil'{{expiration}}';" in normalized
+    checks.append((
+        "Task 1 — role template uses Vault variables and PostgreSQL VALID UNTIL",
+        has_templates and has_expiry,
+        "Use {{name}}, {{password}} and VALID UNTIL '{{expiration}}' in CREATE ROLE.",
+    ))
 
-    creds = target_dir / "dynamic-creds.json"
-    if creds.is_file():
+    summary = target_dir / "dynamic-creds-summary.json"
+    if summary.is_file():
         try:
-            data = json.loads(creds.read_text(encoding="utf-8"))
-            user = str(data.get("data", {}).get("username", ""))
-            lease_id = str(data.get("lease_id", ""))
+            data = json.loads(summary.read_text(encoding="utf-8"))
+            username_prefix = str(data.get("username_prefix", ""))
             ttl = data.get("lease_duration", 0)
-            ok = user.startswith("v-") and lease_id and isinstance(ttl, int) and ttl > 0
-            checks.append(("Task 2 — dynamic-creds.json shows a generated v-* username + live lease", ok, "Capture `vault read -format=json database/creds/<role>` — username must be Vault-generated (v-...), lease_id non-empty, lease_duration>0"))
-        except Exception as exc:  # noqa: BLE001
-            checks.append(("Task 2 — dynamic-creds.json parses", False, f"JSON error: {exc}"))
+            ok = (
+                username_prefix == "v-"
+                and data.get("lease_id_present") is True
+                and data.get("password_persisted") is False
+                and isinstance(ttl, int)
+                and ttl > 0
+            )
+            checks.append((
+                "Task 2 — sanitized summary proves a live dynamic lease without storing credentials",
+                ok,
+                "Record username_prefix=v-, lease_id_present=true, positive lease_duration and password_persisted=false.",
+            ))
+        except (OSError, json.JSONDecodeError) as exc:
+            checks.append(("Task 2 — dynamic-creds-summary.json parses", False, f"Invalid JSON: {exc}"))
     else:
-        checks.append(("Task 2 — practice/dynamic-creds.json exists", False, "Read a dynamic credential and save the JSON"))
+        checks.append((
+            "Task 2 — dynamic-creds-summary.json exists",
+            False,
+            "Create a sanitized metadata summary; never store the raw Vault response in Git.",
+        ))
 
     rev = target_dir / "revoke-evidence.txt"
-    if rev.is_file():
-        body = rev.read_text(encoding="utf-8", errors="replace")
-        ok = any(m in body for m in REVOKE_MARKERS) and len(body.strip()) > 20
-        checks.append(("Task 3 — revoke-evidence.txt shows lease revocation AND post-revoke denial", ok, "Capture `vault lease revoke <id>` AND the psql failure proving the credential is dead"))
-    else:
-        checks.append(("Task 3 — practice/revoke-evidence.txt exists", False, "Revoke the lease and capture the follow-on access denial"))
+    body = rev.read_text(encoding="utf-8", errors="replace") if rev.is_file() else ""
+    revoke_ok = (
+        "LEASE_REVOKE=PASS" in body
+        and "POST_REVOKE_AUTH=DENIED" in body
+        and "ROLE_REMOVED=PASS" in body
+        and "POSTGRES_ERROR=AUTHENTICATION_DENIED" in body
+    )
+    checks.append((
+        "Task 3 — lease revocation removes the PostgreSQL role and authentication is denied",
+        revoke_ok,
+        "Prove successful lease revoke, failed post-revoke login and role absence.",
+    ))
 
-    checks.append(("Task 4 — evidence shows read-only scope (SELECT-only statements)", role.is_file() and "GRANT SELECT" in role.read_text(encoding="utf-8", errors="replace").upper() and "GRANT ALL" not in role.read_text(encoding="utf-8", errors="replace").upper(), "Role must grant SELECT only — a dynamic credential must also be least-privilege"))
+    revocation = target_dir / "revocation-statements.sql"
+    revocation_text = revocation.read_text(encoding="utf-8", errors="replace") if revocation.is_file() else ""
+    normalized_revocation = re.sub(r"\s+", "", revocation_text).lower()
+    safe_revocation = (
+        re.search(r'dropownedby"?\{\{name\}\}"?', normalized_revocation) is not None
+        and re.search(r'droprole"?\{\{name\}\}"?', normalized_revocation) is not None
+    )
+
+    read_only = (
+        "GRANT SELECT ON TABLE ACCOUNTS" in role_text.upper()
+        and not re.search(r"\bGRANT\s+(ALL|INSERT|UPDATE|DELETE)\b", role_text, re.IGNORECASE)
+    )
+    checks.append((
+        "Task 4 — SELECT-only privilege and dependency-safe role revocation",
+        read_only and safe_revocation,
+        "Grant SELECT only, then use DROP OWNED BY {{name}} before DROP ROLE {{name}}.",
+    ))
 
     passed = 0
     for name, ok, hint in checks:
@@ -61,7 +97,7 @@ def grade(target_dir: Path) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Verify L01-04 dynamic-secrets practice artifacts.")
-    parser.add_argument("--target", default="practice", help="Target directory")
+    parser.add_argument("--target", default="practice", help="Target directory, relative to this lab or absolute")
     args = parser.parse_args()
     target = Path(args.target)
     if not target.is_absolute():
