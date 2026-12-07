@@ -131,7 +131,7 @@ jobs:
           cp evidence/gitleaks-report.txt "$practice/gitleaks-report.txt"
           cp evidence/gitleaks-clean.txt "$practice/gitleaks-clean.txt"
           cp labs/L00-03-secure-git/starter/pre-commit-config.yaml "$practice/pre-commit-config.yaml"
-          python3 labs/L00-03-secure-git/validation/verify.py --target "$practice" \
+          python3 labs/L00-03-secure-git/validation/verify.py --target practice \
             | tee evidence/self-grader.txt
 
       - name: Record runner profile, verify cleanup and hash evidence
