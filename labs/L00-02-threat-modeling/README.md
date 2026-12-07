@@ -1,5 +1,7 @@
 # L00-02 — SecureBank Software Delivery Threat Modeling
 
+> 🌐 Language: **English** · [Lire la version française](README-fr.md)
+
 > **Status:** BUILDING (CI passed; VM not run) · **Level:** Foundation · **Duration:** 60–90 minutes (to be measured)
 
 ## 1. Business Scenario
