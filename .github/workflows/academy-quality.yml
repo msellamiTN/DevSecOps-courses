@@ -44,6 +44,12 @@ jobs:
           test -f docs/module-02-container-iac-security.md
           test -f docs/module-03-application-security.md
           test -f docs/module-04-supply-chain.md
+          test -f docs/module-05-secure-cicd.md
+          test -f labs/L05-01-secure-pipeline/README.md
+          test -f labs/L05-02-securebank-capstone/README.md
+          test -f scripts/module-05/workflow_policy.py
+          test -f scripts/module_05/workflow_policy.py
+          test -f tests/test_module05_workflow_policy.py
           grep -q 'VEX-T5' docs/vex-trust-and-release-promotion.md
           grep -q 'REVOKE' docs/module-04-supply-chain.md
           grep -q 'Production invocation' docs/module-04-supply-chain.md
@@ -157,6 +163,8 @@ jobs:
           print("PASS: Kubernetes manifests parse; Deployment writes are receiver-only and scale is separately denied at admission")
           PY
           python -m unittest discover -s tests -p 'test_module03*.py' -v
+          python -m py_compile scripts/module-05/workflow_policy.py scripts/module_05/workflow_policy.py
+          python -m unittest discover -s tests -p 'test_module05*.py' -v
           if git ls-files | grep -E '(^|/)(\.env$|\.app-credentials/|.*\.pem$|.*\.key$)'; then
             echo "Potential secret-bearing file is tracked." >&2
             exit 1
