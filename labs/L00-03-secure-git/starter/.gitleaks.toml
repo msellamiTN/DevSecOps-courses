@@ -1,0 +1,11 @@
+title = "Data2AI Secure Git Lab"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "data2ai-training-secret"
+description = "Data2AI synthetic training secret used only by L00-03"
+regex = '''D2AI-TRAINING-SECRET-[A-Za-z0-9]{12}'''
+secretGroup = 0
+keywords = ["D2AI-TRAINING-SECRET"]
