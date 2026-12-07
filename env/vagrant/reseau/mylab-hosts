@@ -1,9 +1,0 @@
-#!/usr/bin/env bash
-# Register devsec.mylab -> this VM's current DHCP address in /etc/hosts (idempotent).
-set -euo pipefail
-IP="$(hostname -I | awk '{print $1}')"
-[ -n "$IP" ] || { echo "mylab-hosts: no IP yet" >&2; exit 0; }
-grep -v 'devsec\.mylab' /etc/hosts > /tmp/hosts.mylab || true
-echo "$IP devsec.mylab" >> /tmp/hosts.mylab
-cp /tmp/hosts.mylab /etc/hosts && rm -f /tmp/hosts.mylab
-echo "devsec.mylab -> $IP"

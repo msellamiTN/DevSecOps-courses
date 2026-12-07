@@ -53,8 +53,11 @@ Docker Engine + CLI working (L00-01). Pull `python:3.12-slim` once for the base.
 - **Target files:** `practice/Dockerfile`, `practice/app.py`
 
 ```bash
-git checkout -b practice/L00-04
-cp labs/L00-04-container-fil-rouge/starter/app.py labs/L00-04-container-fil-rouge/starter/Dockerfile labs/L00-04-container-fil-rouge/practice/
+git checkout -b practice/L00-04   # run all lab commands from anywhere inside the repo —
+                                  # cd lines below anchor to the repo root via git rev-parse
+cp "$(git rev-parse --show-toplevel)/labs/L00-04-container-fil-rouge/starter/app.py" \
+   "$(git rev-parse --show-toplevel)/labs/L00-04-container-fil-rouge/starter/Dockerfile" \
+   "$(git rev-parse --show-toplevel)/labs/L00-04-container-fil-rouge/practice/"
 ```
 
 ### Task 2 — Harden the Dockerfile: non-root, EXPOSE, HEALTHCHECK
@@ -71,7 +74,7 @@ Add a dedicated user (`useradd -u 10001`), `USER 10001`, `EXPOSE 8080`, and a `H
 - **Target file:** `practice/run-evidence.txt`
 
 ```bash
-cd labs/L00-04-container-fil-rouge/practice
+cd "$(git rev-parse --show-toplevel)/labs/L00-04-container-fil-rouge/practice"
 docker build -t d2-app:local .
 docker run -d --name d2-app -p 8080:8080 d2-app:local
 { docker exec d2-app id; curl -s http://127.0.0.1:8080/health; echo;
@@ -85,12 +88,15 @@ Expect `uid=10001` — not `uid=0` — and `{"status":"ok"}` / `healthy`.
 - **Target file:** `practice/run-evidence.txt`
 
 ```bash
-docker rm -f d2-app | tee -a labs/L00-04-container-fil-rouge/practice/run-evidence.txt
+(set -x; docker rm -f d2-app) 2>&1 | tee -a "$(git rev-parse --show-toplevel)/labs/L00-04-container-fil-rouge/practice/run-evidence.txt"
 ```
+
+??? tip "Why `set -x`?"
+    `docker rm` prints only the container name — the *command* never reaches the evidence file. `set -x` echoes each command (`+ docker rm -f d2-app`), which is what a reviewer needs to replay the run.
 
 ## 9. VALIDATE — Automated Self-Check
 ```bash
-python3 labs/L00-04-container-fil-rouge/validation/verify.py --target practice | tee labs/L00-04-container-fil-rouge/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L00-04-container-fil-rouge/validation/verify.py" --target "$(git rev-parse --show-toplevel)/labs/L00-04-container-fil-rouge/practice" | tee "$(git rev-parse --show-toplevel)/labs/L00-04-container-fil-rouge/practice/validation-evidence.txt"
 ```
 Expect `LAB SCORE: 5/5 PASS`.
 
@@ -135,6 +141,8 @@ docker rm -f d2-app 2>/dev/null; docker rmi d2-app:local d2-app:bad 2>/dev/null 
 
 ## 18. GitHub-Hosted VM Validation
 **Recorded run — 2026-12-08 (authoring):** grader verified locally — empty `practice/` fails (0/5), `solution/` passes 5/5, `starter/` fails (1/5). VM run: **NOT RUN** — requires Docker (available per L00-01).
+
+**Recorded run — 2026-12-07 (WS-WIN11-HYPERV-VAGRANT): PASS — grader 5/5 PASS on commit `47f652b`.** M2i formateur host, guest `devsec` (Ubuntu 24.04, docker.io Engine 29.1.3). Full learner path in-guest: Dockerfile build (`python:3.12-slim`, `USER 10001`, HEALTHCHECK), non-root runtime evidence, `/health` endpoint, `(set -x; docker rm -f)` cleanup capture. First-run defects found+fixed: Task-4 evidence needed the literal `docker rm` command text (`set -x` pattern added); cwd-anchored paths. Substitutes for WSL2 profile per `docs/real-environment-validation.md` G3.
 
 ## Definition of Done
 Container runs as non-root, health endpoint verified, cleanup captured, grader 5/5.

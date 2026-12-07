@@ -20,10 +20,10 @@ cp -r /tmp/mylab/scripts /home/vagrant/formation/scripts
 chmod +x /home/vagrant/formation/scripts/*.sh
 chown -R vagrant:vagrant /home/vagrant/formation
 
-echo "=== base: mylab network tools ==="
-install -m 0755 /tmp/mylab/reseau/mylab-ip /usr/local/sbin/mylab-ip
-install -m 0755 /tmp/mylab/reseau/mylab-hosts /usr/local/sbin/mylab-hosts
-mylab-hosts || true   # register devsec.mylab in /etc/hosts now
+echo "=== base: devsec network tools ==="
+install -m 0755 /tmp/mylab/reseau/devsec-ip /usr/local/sbin/devsec-ip
+install -m 0755 /tmp/mylab/reseau/devsec-hosts /usr/local/sbin/devsec-hosts
+devsec-hosts || true   # register devsec.mylab in /etc/hosts now
 
 cat <<'MSG'
 
