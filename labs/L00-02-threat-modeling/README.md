@@ -1,4 +1,4 @@
-# L00-02 — SecureBank Software Delivery Threat Modeling
+> **Status:** BUILDING (CI passed; VM not run) · **Level:** Foundation · **Duration:** 60–90 minutes (to be measured)
 
 > **Status:** BUILDING · **Level:** Foundation · **Duration:** 60–90 minutes (to be measured)
 
@@ -129,13 +129,13 @@ No cloud resources, credentials or external targets are used. Remove temporary m
 | Risk score mismatch | Score differs from impact × likelihood | Recalculate and map the rating |
 | Missing mitigation/owner | Risk has no actionable treatment owner | Add a concrete control and accountable role |
 
-## 18. GitHub-hosted VM execution
+## 18. Real VM Validation — GitHub-hosted and clean workstation profiles
 
-Successful execution: [Run #47828759681](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759681). Five regression tests passed; the valid SecureBank model was accepted and the intentionally incomplete model was rejected with the expected findings. The workflow verified SHA-256 evidence and uploaded the sanitized artifact.
+**G2 — GitHub-hosted runtime:** [Run #47828759681](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759681) executed positive/negative threat-model fixtures and regression tests on Ubuntu 24.04, verified evidence hashes and uploaded sanitized evidence.
 
+**G3 — clean workstation matrix: NOT RUN.** On both WS-LINUX-2404 and WS-WIN11-WSL2 snapshots, install/use the declared Python 3.12 environment, run the threat-model validator against the valid SecureBank model and intentionally incomplete model, verify the expected accept/reject outcomes, run the regression tests and hash the sanitized reports. Capture OS/build, architecture, Python version, exact commit, snapshot ID, commands, exit codes and cleanup. Windows PowerShell may invoke Python directly; no WSL2 behavior should be inferred unless the lab is executed inside WSL2.
 
-The `L00-02 GitHub VM threat-model validation` workflow runs the positive and negative fixtures and regression tests on a disposable `ubuntu-24.04` GitHub-hosted VM. It uploads sanitized reports and runner metadata. No learner-owned VM or self-hosted runner is required.
-
+The GitHub-hosted workflow is G2 evidence only. Until both clean workstation profiles pass and evidence is retained, keep the lab BUILDING.
 ## Definition of Done
 
 The learner produces a complete threat model, demonstrates that the validator rejects inconsistent or untraceable threats, explains control placement and residual risk, and submits the validated model.
