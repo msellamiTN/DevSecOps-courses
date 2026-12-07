@@ -64,6 +64,7 @@ flowchart LR
 
 - `fixtures/postgres-init.sql`: synthetic `accounts` table and rows.
 - `starter/database-role.sql`: deliberately incomplete role definition without database-side expiry.
+- `starter/revocation-statements.sql`: deliberately incomplete cleanup that fails when grants still depend on the role.
 - `solution/database-role.sql`: complete Vault-templated role definition.
 - `solution/dynamic-creds.json`: redacted schema example; not a real credential.
 - `solution/dynamic-creds-summary.json`: safe metadata example.
@@ -271,6 +272,7 @@ Add a PostgreSQL audit table and a carefully tested revocation procedure. Evalua
 ## 14. SOLUTION — Reference Implementation
 
 - `solution/database-role.sql`: complete SELECT-only role template with `VALID UNTIL`.
+- `solution/revocation-statements.sql`: removes grants and owned objects before dropping the generated role.
 - `solution/revocation-statements.sql`: removes granted dependencies before dropping the role.
 - `solution/dynamic-creds.json`: redacted schema illustration only.
 - `solution/dynamic-creds-summary.json`: sanitized lease metadata.
