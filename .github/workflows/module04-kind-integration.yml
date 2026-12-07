@@ -43,6 +43,10 @@ jobs:
 
           kubectl wait --for=condition=Established --timeout=90s \
             crd/promotionrequests.supplychain.data2ai.io
+          kubectl wait --for=condition=Accepted --timeout=90s \
+            validatingadmissionpolicy/data2ai-promotion-deployment-fence
+          kubectl wait --for=condition=Accepted --timeout=90s \
+            validatingadmissionpolicy/data2ai-deny-deployment-scale
           kubectl get validatingadmissionpolicy data2ai-promotion-deployment-fence
           kubectl get validatingadmissionpolicybinding data2ai-promotion-deployment-fence
           kubectl get validatingadmissionpolicy data2ai-deny-deployment-scale
@@ -87,6 +91,12 @@ jobs:
             name: promotion-test-direct-writer
           YAML
           kubectl apply -f "$tmp/direct-writer-rbac.yaml"
+          direct_writer_identity="$(kubectl auth whoami --as=direct-writer -o jsonpath='{.status.userInfo.username}')"
+          if [[ "$direct_writer_identity" != "direct-writer" ]]; then
+            echo "Expected impersonated identity direct-writer; got $direct_writer_identity" >&2
+            exit 1
+          fi
+          echo "PASS: admission negative test uses identity $direct_writer_identity"
 
           cat > "$tmp/valid.yaml" <<'YAML'
           apiVersion: apps/v1
