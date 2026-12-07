@@ -116,7 +116,7 @@ No cloud resources or credentials are created. Remove temporary reports and loca
 
 ## 18. GitHub-hosted VM execution
 
-Latest successful execution: [Run #47827900272](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47827900272). The runner accepted the compliant fixture, rejected the insecure fixture and injected mutable action reference, passed six regression tests and uploaded the sanitized evidence artifact.
+Latest successful execution: [Run #47828241732](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828241732). The runner accepted the compliant fixture, rejected the insecure fixture and injected mutable action reference, passed six regression tests and uploaded the sanitized evidence artifact.
 
 
 The Academy GitHub-hosted runner executes the validator, unit tests and positive/negative fixtures on a clean Ubuntu VM. The workflow records the commit and uploads sanitized test evidence. This is the authoritative automated runtime environment; no self-hosted runner is required.
