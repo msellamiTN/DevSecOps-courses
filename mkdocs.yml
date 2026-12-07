@@ -75,6 +75,8 @@ nav:
       - L03-01 SAST: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L03-01-sast-semgrep
       - L03-02 SCA: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L03-02-dependency-sca
       - L03-03 DAST: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L03-03-dast-zap
+      - L05-01 Secure Pipeline: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L05-01-secure-pipeline
+      - L05-02 SecureBank Capstone: https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L05-02-securebank-capstone
   - Learner:
       - Prerequisites: prerequisites.md
       - Lab Standard: lab-standard.md
