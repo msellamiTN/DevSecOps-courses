@@ -1,6 +1,6 @@
 # L04-04 — Kubernetes Promotion Admission and Least-Privilege Enforcement
 
-> **Status:** VALIDATED — GitHub-hosted Ubuntu 24.04 / Kubernetes 1.30 · **Level:** Advanced · **Duration:** 90–120 minutes (to be measured)
+> **Status:** BUILDING — Kind admission/RBAC passed; PostgreSQL-to-Kubernetes effect integration under validation · **Level:** Advanced · **Duration:** 90–120 minutes (to be measured)
 
 ## 1. Business Scenario
 
@@ -105,13 +105,13 @@ This closes an important integration gap: separate PostgreSQL unit/integration t
 
 Use the workflow's negative fixtures as controlled failures. Do not weaken the policy to make a request pass. Modify only the temporary Kind environment and verify the expected rejection reason.
 
-## 11. FIX — Diagnosis
+## 12. FIX — Diagnosis
 
 **SYMPTOM → EVIDENCE → DIAGNOSIS → ROOT CAUSE → FIX → VALIDATION → PREVENTION**
 
 The workflow must distinguish an RBAC denial from an admission-policy denial. A test that fails before reaching admission is not evidence that admission worked.
 
-## 12. EXPLAIN — Engineering Reasoning
+## 13. EXPLAIN — Engineering Reasoning
 
 Explain why:
 - the controller must not receive Deployment write permissions;
@@ -120,19 +120,19 @@ Explain why:
 - the receiver must serialize the database fence and recover ambiguous API outcomes;
 - Kubernetes admission does not provide a distributed transaction with PostgreSQL.
 
-## 13. CHALLENGE — Independent Engineering
+## 14. CHALLENGE — Independent Engineering
 
 Add a new validation for a workload security context or required provenance annotation. Add positive and negative API-server tests, prove that only the intended identity can pass, and document the compatibility impact.
 
-## 14. SOLUTION — Reference Implementation
+## 15. SOLUTION — Reference Implementation
 
 The reference manifests and applier are in the paths listed above. The complete implementation is instructor reference material; learners should complete the challenge first.
 
-## 15. CLEANUP
+## 16. CLEANUP
 
 The workflow deletes the probe Deployment, temporary Role/RoleBinding and Kind cluster. Verify no cluster or test resource remains after the run.
 
-## 16. Evidence Checklist
+## 17. Evidence Checklist
 
 - [ ] API server version recorded.
 - [ ] CRD and VAP CEL type checking passed.
