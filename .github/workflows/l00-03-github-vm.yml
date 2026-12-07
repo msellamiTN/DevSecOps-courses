@@ -40,7 +40,7 @@ jobs:
           set -Eeuo pipefail
           mkdir -p /tmp/l00-03-clean
           set +e
-          gitleaks dir --redact --report-format json \
+          gitleaks dir --config labs/L00-03-secure-git/starter/.gitleaks.toml --redact --report-format json \
             --report-path evidence/gitleaks-fixture.json \
             labs/L00-03-secure-git/fixtures/planted-secret \
             > evidence/gitleaks-report.txt 2>&1
@@ -60,7 +60,7 @@ jobs:
           print(f"PASS: planted secret detected; findings={len(report)}")
           PY
           printf 'app_name = "securebank-api"\ndb_host = "localhost"\n' > /tmp/l00-03-clean/app.config
-          gitleaks dir --redact --report-format json \
+          gitleaks dir --config labs/L00-03-secure-git/starter/.gitleaks.toml --redact --report-format json \
             --report-path evidence/gitleaks-clean.json \
             /tmp/l00-03-clean > evidence/gitleaks-clean.txt 2>&1
           python3 - <<'PY'
@@ -95,6 +95,7 @@ jobs:
           git config commit.gpgsign true
 
           cp "$GITHUB_WORKSPACE/labs/L00-03-secure-git/starter/pre-commit-config.yaml" .pre-commit-config.yaml
+          cp "$GITHUB_WORKSPACE/labs/L00-03-secure-git/starter/.gitleaks.toml" .gitleaks.toml
           "$GITHUB_WORKSPACE/.venv/bin/pre-commit" install --install-hooks
           printf 'api_key = "D2AI-TRAINING-SECRET-9f8e7d6c5b4a"\naws_access_key_id = "AKIAIOSFODNN7EXAMPLE"\n' > app.config
           git add app.config
