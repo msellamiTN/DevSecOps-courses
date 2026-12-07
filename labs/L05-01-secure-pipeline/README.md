@@ -1,4 +1,4 @@
-# L05-01 — Secure CI/CD Pipeline Baseline
+> **Status:** BUILDING (CI passed; VM not run) · **Level:** Practitioner · **Duration:** 90–120 minutes (to be measured)
 
 > **Status:** BUILDING · **Level:** Practitioner · **Duration:** 90–120 minutes (to be measured)
 
@@ -114,13 +114,13 @@ No cloud resources or credentials are created. Remove temporary reports and loca
 | Privilege finding | `write-all` or broad scopes | Excessive token authority | Declare minimal permissions |
 | Secret-in-run finding | Secret expression in shell text | Secret exposed to command/log context | Pass only required value through scoped env and avoid echoing |
 
-## 18. GitHub-hosted VM execution
+## 18. Real VM Validation — GitHub-hosted and clean workstation profiles
 
-Latest successful execution: [Run #47828759610](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759610). The runner accepted the compliant fixture, rejected the insecure fixture and injected mutable action reference, passed six regression tests and uploaded the sanitized evidence artifact.
+**G2 — GitHub-hosted runtime:** [Run #47828759610](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759610) validated compliant/insecure workflow fixtures, an injected mutable action reference and regression tests on Ubuntu 24.04.
 
+**G3 — clean workstation matrix: NOT RUN.** On both WS-LINUX-2404 and WS-WIN11-WSL2 snapshots, run the workflow policy validator against the insecure starter and compliant fixture; require rejection and acceptance respectively. Inject one additional controlled policy violation and verify fail-closed rejection. Capture Python version, OS/build, exact commit, snapshot ID, JSON output, exit codes, remediation and SHA-256 evidence. No deployment credentials or real secrets are required.
 
-The Academy GitHub-hosted runner executes the validator, unit tests and positive/negative fixtures on a clean Ubuntu VM. The workflow records the commit and uploads sanitized test evidence. This is the authoritative automated runtime environment; no self-hosted runner is required.
-
+The Actions result is G2 evidence only. Keep this lab BUILDING until both clean workstation profiles pass and their sanitized evidence is retained.
 ## Definition of Done
 
 The learner submits a compliant workflow, a passing policy report, a rejected insecure variant, regression tests and a concise trust-boundary explanation.
