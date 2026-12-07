@@ -43,10 +43,20 @@ jobs:
 
           kubectl wait --for=condition=Established --timeout=90s \
             crd/promotionrequests.supplychain.data2ai.io
+          echo "=== Promotion VAP status ==="
+          kubectl get validatingadmissionpolicy data2ai-promotion-deployment-fence -o yaml
+          echo "=== Scale VAP status ==="
+          kubectl get validatingadmissionpolicy data2ai-deny-deployment-scale -o yaml
           kubectl wait --for=condition=Accepted --timeout=90s \
-            validatingadmissionpolicy/data2ai-promotion-deployment-fence
+            validatingadmissionpolicy/data2ai-promotion-deployment-fence || {
+              kubectl describe validatingadmissionpolicy data2ai-promotion-deployment-fence
+              exit 1
+            }
           kubectl wait --for=condition=Accepted --timeout=90s \
-            validatingadmissionpolicy/data2ai-deny-deployment-scale
+            validatingadmissionpolicy/data2ai-deny-deployment-scale || {
+              kubectl describe validatingadmissionpolicy data2ai-deny-deployment-scale
+              exit 1
+            }
           kubectl get validatingadmissionpolicy data2ai-promotion-deployment-fence
           kubectl get validatingadmissionpolicybinding data2ai-promotion-deployment-fence
           kubectl get validatingadmissionpolicy data2ai-deny-deployment-scale
