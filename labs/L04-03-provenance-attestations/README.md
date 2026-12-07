@@ -1,6 +1,6 @@
 # L04-03 — Build Provenance and Attestation Verification
 
-> **Status:** BUILDING (CI passed; clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop VM validation not run) · Practitioner · 90 minutes
+> **Status:** BUILDING (CI passed; VM not run) · Practitioner · 90 minutes
 
 ## 1. Business Scenario
 SecureBank needs evidence of how a release artifact was built, which source revision produced it and which workflow/builder made the claim.
