@@ -41,7 +41,7 @@ The authoritative lab specifications and executable assets live in the repositor
 - [L04-03 — Provenance and attestations](../labs/L04-03-provenance-attestations)
 - [Instructor guide](https://github.com/msellamiTN/DevSecOps-courses/blob/main/instructor/module-04-facilitator-guide.md)
 
-## Module 05 — BUILDING
+## Module 05 — BUILDING (CI passed; VM not run)
 
 - **L05-01 GitHub VM:** [Run #47828759610](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759610) — PASS, secure/insecure workflow fixtures, injected regression, 18 tests and evidence artifact.
 - **L05-02 GitHub VM:** [Run #47828759617](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759617) — PASS, 13 capstone evidence tests, fail-closed CLI and evidence artifact.
