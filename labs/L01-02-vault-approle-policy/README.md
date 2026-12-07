@@ -1,5 +1,7 @@
 # L01-02 — Configure KV v2, AppRole and Least-Privilege Policies
 
+> 🌐 Language: **English** · [Lire la version française](README-fr.md)
+
 > **Status:** BUILDING (CI passed; VM not run) · **Level:** Practitioner · **Target duration:** 120 minutes
 
 ## 1. Business Scenario
