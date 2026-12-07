@@ -48,6 +48,8 @@ jobs:
           test -f docs/module-04-supply-chain.md
           test -f docs/module-00-foundations.md
           test -f labs/L00-02-threat-modeling/README.md
+          test -f labs/L00-02-threat-modeling/starter/threat-model.template.json
+          test -f labs/L00-02-threat-modeling/challenge/README.md
           test -f scripts/module-00/threat_model_gate.py
           test -f scripts/module_00/threat_model_gate.py
           test -f tests/test_module00_threat_model.py
