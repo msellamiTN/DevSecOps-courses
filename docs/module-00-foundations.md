@@ -21,7 +21,7 @@ Learners can explain secure SDLC, identify software delivery assets and trust bo
 
 ## GitHub-hosted VM evidence
 
-- [L00-02 STRIDE threat model validation — Run #47825279591](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47825279591): five tests passed, valid model accepted, incomplete model rejected, evidence hashes verified and artifact uploaded.
+- [L00-02 STRIDE threat model validation — Run #47825681190](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47825681190): five tests passed, valid model accepted, incomplete model rejected, evidence hashes verified and artifact uploaded.
 
 ## Evidence
 A workstation readiness report and a threat model containing assets, trust boundaries, threat scenarios, controls and residual risks.
