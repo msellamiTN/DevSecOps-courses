@@ -40,6 +40,7 @@ Every lab's `BUILD` section must guide a self-paced learner step-by-step without
 
 - **Isolated workspace & Git branch:** Begin with explicit `git checkout -b practice/LXX-YY` and `practice/` setup commands so starter/reference files stay untouched.
 - **Explicit file operations:** State the working directory, exact target file path under `practice/`, and whether to create or edit it.
+- **cwd-proof commands:** Learners paste blocks from arbitrary directories — anchor repo-relative paths to the repo root (`cd "$(git rev-parse --show-toplevel)/labs/<LAB>/..."`), never assume the caller sits at the root.
 - **Incremental Build → Test → Verify:** Each task ends with a verification command and realistic expected output (explicitly distinguishing dynamic SHAs/timestamps from deterministic markers).
 - **Recorded evidence per step:** Each Verify output and the final grader result must be saved under `practice/` (e.g. `... | tee practice/validation-evidence.txt`), so a learner produces an auditable trail, not just terminal scrollback.
 - **Progressive hints:** Use collapsible `??? tip "Hint — ..."` blocks so learners can unblock themselves without jumping to `solution/`.
