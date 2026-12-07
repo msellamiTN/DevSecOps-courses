@@ -1,0 +1,75 @@
+name: L00-02 GitHub VM threat model validation
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  threat-model:
+    name: STRIDE model validation on GitHub-hosted Ubuntu VM
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+
+      - name: Run STRIDE threat model regression suite
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p evidence
+          python3 --version | tee evidence/python-version.txt
+          python3 -m unittest discover -s tests -p 'test_module00_threat_model.py' -v 2>&1 | tee evidence/threat-model-tests.txt
+
+      - name: Validate positive and negative threat model fixtures
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python3 scripts/module-00/threat_model_gate.py \
+            --model labs/L00-02-threat-modeling/fixtures/securebank-threat-model.json \
+            --output evidence/securebank-threat-model-report.json
+          grep -q '"status": "PASS"' evidence/securebank-threat-model-report.json
+          set +e
+          python3 scripts/module-00/threat_model_gate.py \
+            --model labs/L00-02-threat-modeling/fixtures/incomplete-threat-model.json \
+            --output evidence/incomplete-threat-model-report.json
+          rc=$?
+          set -e
+          test "$rc" -eq 1
+          grep -q 'THREAT-005' evidence/incomplete-threat-model-report.json
+          grep -q 'THREAT-006' evidence/incomplete-threat-model-report.json
+          grep -q 'RISK-003' evidence/incomplete-threat-model-report.json
+          echo "PASS: incomplete threat model rejected; secure model accepted"
+
+      - name: Record runner profile and hash evidence
+        if: always()
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          {
+            echo "lab_id=L00-02"
+            echo "commit=$GITHUB_SHA"
+            echo "run_id=$GITHUB_RUN_ID"
+            echo "run_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "runner_os=$RUNNER_OS"
+            echo "runner_arch=$RUNNER_ARCH"
+            echo "image_os=${ImageOS:-unknown}"
+            echo "image_version=${ImageVersion:-unknown}"
+            echo "captured_at_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } > evidence/manifest.txt
+          find evidence -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > evidence/SHA256SUMS
+          sha256sum --check evidence/SHA256SUMS
+
+      - name: Upload threat model evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: data2ai-evidence-L00-02-ubuntu-24.04-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 14
