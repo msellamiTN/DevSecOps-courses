@@ -190,6 +190,15 @@ PY
 
 ### Task 4 — Revoke and prove role deletion
 
+Reload the local values if you opened a new terminal:
+
+```bash
+DYNAMIC_USERNAME="$(python3 -c "import json;print(json.load(open('labs/L01-04-dynamic-secrets/practice/dynamic-creds.json'))['data']['username'])")"
+DYNAMIC_PASSWORD="$(python3 -c "import json;print(json.load(open('labs/L01-04-dynamic-secrets/practice/dynamic-creds.json'))['data']['password'])")"
+LEASE_ID="$(python3 -c "import json;print(json.load(open('labs/L01-04-dynamic-secrets/practice/dynamic-creds.json'))['lease_id'])")"
+DB_ROOT_PASSWORD="$(cat labs/L01-04-dynamic-secrets/.postgres-root-password)"
+```
+
 ```bash
 cd labs/module-01-vault
 set -a; . ./.env; set +a
