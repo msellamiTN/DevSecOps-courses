@@ -6,4 +6,4 @@ Set-Location C:\DevSecOps-courses -ErrorAction SilentlyContinue
 git pull
 Set-Location env\vagrant
 vagrant up devsec
-vagrant ssh devsec -c "hostname; mylab-ip; ls ~/formation/scripts"
+vagrant ssh devsec -c "hostname; devsec-ip; ls ~/formation/scripts"

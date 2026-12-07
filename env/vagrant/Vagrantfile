@@ -6,7 +6,7 @@
 #                  L02-01, vault in L01-01, kind in L04-04, ...) via ~/formation/scripts/installer.sh
 #
 # ⚠️ `vagrant up` provisions ONLY the VM base: system packages, network tools
-#    (mylab-ip, mylab-hosts) and a copy of the course scripts in ~/formation.
+#    (devsec-ip, devsec-hosts) and a copy of the course scripts in ~/formation.
 #    No course service/tool is installed at `vagrant up` — each lab installs its own.
 #
 # Usage, in an ADMINISTRATOR PowerShell (required by Hyper-V):

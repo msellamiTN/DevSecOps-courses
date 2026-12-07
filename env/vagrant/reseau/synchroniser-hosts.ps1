@@ -12,7 +12,7 @@ $ip = (Get-VMNetworkAdapter -VMName $vm | Select-Object -ExpandProperty IPAddres
 if (-not $ip) { Write-Host "No DHCP address yet for $vm -- retry in a few seconds." ; exit 0 }
 
 # 1) inside the guest
-& vagrant ssh devsec -c "sudo /usr/local/sbin/mylab-hosts" 2>$null | Out-Host
+& vagrant ssh devsec -c "sudo /usr/local/sbin/devsec-hosts" 2>$null | Out-Host
 
 # 2) Windows hosts file
 $hostsFile = "$env:SystemRoot\System32\drivers\etc\hosts"

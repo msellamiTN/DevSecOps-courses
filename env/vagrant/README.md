@@ -56,7 +56,7 @@ Then each lab tells you which component it needs (`installer.sh trivy`,
 | Directory | Contents | Runs where/when |
 |---|---|---|
 | `Vagrantfile`, `provision/00-base.sh` | Hyper-V VM definition + base packages | 🪟 Windows: `vagrant up` |
-| `reseau/` | `synchroniser-hosts.ps1` (host trigger) + `mylab-ip`/`mylab-hosts` (guest tools) | auto after `up`, or by hand |
+| `reseau/` | `synchroniser-hosts.ps1` (host trigger) + `devsec-ip`/`devsec-hosts` (guest tools) | auto after `up`, or by hand |
 | `scripts/installer.sh` | per-component installer (pinned versions) | 🐧 guest, during labs |
 
 ## Useful commands
