@@ -67,12 +67,12 @@ def grade(target_dir: Path) -> int:
 
     revocation = target_dir / "revocation-statements.sql"
     revocation_text = revocation.read_text(encoding="utf-8", errors="replace") if revocation.is_file() else ""
-    normalized_revocation = re.sub(r"\\s+", "", revocation_text).lower()
+    normalized_revocation = re.sub(r"\s+", "", revocation_text).lower()
     safe_revocation = "dropownedby{{name}}" in normalized_revocation and "droprole" in normalized_revocation
 
     read_only = (
         "GRANT SELECT ON TABLE ACCOUNTS" in role_text.upper()
-        and not re.search(r"\\bGRANT\\s+(ALL|INSERT|UPDATE|DELETE)\\b", role_text, re.IGNORECASE)
+        and not re.search(r"\bGRANT\s+(ALL|INSERT|UPDATE|DELETE)\b", role_text, re.IGNORECASE)
     )
     checks.append((
         "Task 4 — SELECT-only privilege and dependency-safe role revocation",
