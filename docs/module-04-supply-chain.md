@@ -78,11 +78,11 @@ flowchart LR
 
 ## Labs
 
-- [L04-04 — Kubernetes Promotion Admission and Least-Privilege Enforcement](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-04-kubernetes-promotion-admission): CRD, CEL admission, fencing annotations, RBAC split and direct-writer denial.
+- [L04-04 — Kubernetes Promotion Admission and Least-Privilege Enforcement](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L04-04-kubernetes-promotion-admission): CRD, CEL admission, fencing annotations, RBAC split and direct-writer denial.
 
-1. [L04-01 — SBOM generation, validation and comparison](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-01-sbom-engineering)
-2. [L04-02 — Cosign artifact signing and verification](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-02-cosign-signing)
-3. [L04-03 — Provenance and attestation verification](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L04-03-provenance-attestations)
+1. [L04-01 — SBOM generation, validation and comparison](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L04-01-sbom-engineering)
+2. [L04-02 — Cosign artifact signing and verification](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L04-02-cosign-signing)
+3. [L04-03 — Provenance and attestation verification](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L04-03-provenance-attestations)
 
 ## Advanced Engineering Reference / Module 05 Prerequisite
 
@@ -102,7 +102,7 @@ Module 04 also includes `scripts/module-04/sbom_risk_gate.py`, a deterministic p
 
 ~~~bash
 trivy image --scanners vuln --format json --output reports/trivy-vulnerabilities.json securebank-api:hardened-ci
-python scripts/module-04/sbom_risk_gate.py \
+python3 scripts/module-04/sbom_risk_gate.py \
   --cyclonedx reports/securebank.cdx.json \
   --vulnerabilities reports/trivy-vulnerabilities.json \
   --policy policy/sbom-risk-policy.example.json \
@@ -129,7 +129,7 @@ The evaluator never suppresses `affected`, `fixed` or `under_investigation` stat
 Production invocation (all signed approval inputs are mandatory together):
 
 ~~~bash
-python scripts/module-04/sbom_risk_gate.py \
+python3 scripts/module-04/sbom_risk_gate.py \
   --cyclonedx reports/securebank.cdx.json \
   --vulnerabilities reports/trivy-vulnerabilities.json \
   --policy policy/sbom-risk-policy.example.json \
@@ -148,7 +148,7 @@ The sample files are in `policy/openvex-governance.example.json`, `policy/vex-po
 The repository includes strict JSON contracts in `schemas/release-evidence.schema.json` and `schemas/release-policy.schema.json`, plus `scripts/module-04/release_policy.py`. The evaluator consumes an evidence bundle and release policy and fails closed on missing or mismatched evidence:
 
 ~~~bash
-python scripts/module-04/release_policy.py --evidence reports/release-evidence.json --policy policy/release-policy.json
+python3 scripts/module-04/release_policy.py --evidence reports/release-evidence.json --policy policy/release-policy.json
 ~~~
 
 The evidence contract binds the artifact digest, source repository/revision, CycloneDX and SPDX hashes, signature subject, signer identity and issuer, provenance subject, source revision, builder identity and issuer. The gate rejects any absent, malformed or mismatched field.
@@ -237,7 +237,7 @@ Module 04 is **BUILDING (CI passed; VM not run)**. Earlier GitHub-hosted runs es
 The reference registry is implemented in `scripts/module-04/vex_approval_registry.py`. Its `register` command invokes `verify_approval()` before persistence, so the local CLI does not accept a learner-supplied verification boolean as proof:
 
 ~~~bash
-python scripts/module-04/vex_approval_registry.py register \
+python3 scripts/module-04/vex_approval_registry.py register \
   --database reports/vex-approvals.sqlite \
   --payload reports/vex-approval.json \
   --bundle reports/vex-approval.sigstore.json \
@@ -245,15 +245,15 @@ python scripts/module-04/vex_approval_registry.py register \
   --trust-policy policy/vex-trust-policy.example.json \
   --artifact-digest sha256:<64-lowercase-hex>
 
-python scripts/module-04/vex_approval_registry.py status \
+python3 scripts/module-04/vex_approval_registry.py status \
   --database reports/vex-approvals.sqlite --approval-id <approval-id>
 
-python scripts/module-04/vex_approval_registry.py revoke \
+python3 scripts/module-04/vex_approval_registry.py revoke \
   --database reports/vex-approvals.sqlite --approval-id <approval-id> \
   --actor-subject user:security-admin --reason "risk reassessment" \
   --revocation-ref SEC-REV-123
 
-python scripts/module-04/vex_approval_registry.py verify-audit \
+python3 scripts/module-04/vex_approval_registry.py verify-audit \
   --database reports/vex-approvals.sqlite
 ~~~
 

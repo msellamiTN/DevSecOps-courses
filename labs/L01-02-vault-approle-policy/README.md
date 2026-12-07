@@ -56,51 +56,67 @@ AppRole is a machine authentication method. RoleID identifies the role; SecretID
 
 A one-use SecretID is appropriate for this controlled demonstration, but its delivery is a security-critical step. In production, use a secure delivery or response-wrapping workflow, short TTLs, rotation and workload identity controls. Do not bake SecretIDs into images or source code.
 
-## 8. BUILD — Implementation
+## 8. BUILD — Step-by-Step Tasks
 
-From `labs/module-01-vault/`:
+### Task 1 — Author your least-privilege HCL policy in `practice/`
+
+- **Working directory:** repository root
+- **Target file:** `labs/L01-02-vault-approle-policy/practice/app-read.hcl` (create)
+- **Goal:** Grant `read` only to `secret/data/securebank/db` (never `secret/*`).
+
+1. Create your practice branch and policy file:
+
+   ```bash
+   git checkout -b practice/L01-02
+   mkdir -p labs/L01-02-vault-approle-policy/practice
+   cat <<'EOF' > labs/L01-02-vault-approle-policy/practice/app-read.hcl
+   path "secret/data/securebank/db" {
+     capabilities = ["read"]
+   }
+   EOF
+   ```
+
+2. Apply your policy to the running Vault container and configure AppRole:
+
+   ```bash
+   cd labs/module-01-vault
+   bash ./scripts/configure-approle.sh
+   docker compose exec -T vault sh -c 'export VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID"; exec vault policy write app-read -' \
+     < ../L01-02-vault-approle-policy/practice/app-read.hcl
+   ```
+
+### Task 2 — Validate positive and negative authorization
+
+- **Working directory:** `labs/module-01-vault/`
+- **Target file:** `labs/L01-02-vault-approle-policy/practice/validation-output.txt` (create)
+
+1. Run the AppRole validator and capture its sanitized output:
+
+   ```bash
+   bash ./scripts/validate-approle.sh | tee ../L01-02-vault-approle-policy/practice/validation-output.txt
+   ```
+
+   The validator creates a separate temporary SecretID for its own test, then destroys it, preserving the application's one-use SecretID for L01-03.
+
+??? tip "Hint — KV v2 policy path"
+    KV v2 stores secret data under `secret/data/...` and metadata under `secret/metadata/...`. Writing `path "secret/securebank/db"` will be denied with `403 permission denied`.
+
+## 9. VALIDATE — Automated Self-Check
+
+Run the local grader from the repository root:
 
 ```bash
-bash ./scripts/configure-approle.sh
+python3 labs/L01-02-vault-approle-policy/validation/verify.py --target practice
 ```
 
-Inspect the policy:
-
-```bash
-cat policies/app-read.hcl
-```
-
-Inspect the role configuration without exposing the SecretID:
-
-```bash
-docker compose exec -T vault sh -c 'export VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID"; exec vault read auth/approle/role/securebank-app'
-```
-
-Validate policy behavior:
-
-```bash
-bash ./scripts/validate-approle.sh
-```
-
-The validator creates a separate temporary SecretID for its own test, then destroys it. It preserves the application's one-use SecretID for L01-03.
-
-## 9. VALIDATE — Evidence
-
-Expected evidence:
-- KV v2 mounted at `secret/`.
-- Synthetic records exist for database and payments paths.
-- AppRole authentication is enabled.
-- `securebank-app` role has only the `app-read` policy.
-- Token TTL is 15 minutes; maximum TTL is one hour.
-- SecretID TTL is 10 minutes and use count is one.
-- Database secret read succeeds.
-- Payments secret read is denied.
-- No secret values or tokens appear in evidence.
-
-Expected final marker:
+Expected output:
 
 ```text
-RESULT: APPROLE LEAST-PRIVILEGE VALIDATION PASS
+[PASS] Task 1 — app-read.hcl grants read to exact KV v2 path secret/data/securebank/db
+[PASS] Task 1 — app-read.hcl avoids wildcard paths
+[PASS] Task 2 — validation-output.txt records APPROLE LEAST-PRIVILEGE VALIDATION PASS
+[PASS] Task 2 — validation-output.txt does not leak tokens or SecretIDs
+LAB SCORE: 4/4 PASS
 ```
 
 ## 10. BREAK — Controlled Failure
@@ -184,6 +200,12 @@ Run `bash ./scripts/cleanup.sh` from the shared Vault lab directory. It revokes 
 **G3 — clean workstation matrix: NOT RUN.** Execute the complete learner path from a clean Ubuntu 24.04 snapshot and a clean Windows 11 + WSL2 + Docker Desktop snapshot. Restore the baseline between profiles. Run the lab's actual services and commands, exercise its controlled failure and recovery path, verify host/container networking and permissions, and confirm all lab-created containers, volumes, processes, credentials and cloud resources are removed. Capture OS/build, architecture, snapshot ID, exact commit, tool versions, command results and SHA-256 evidence using the L00-01 evidence helpers where applicable.
 
 A GitHub-hosted runner does not substitute for either clean workstation snapshot. Record unsupported platform-specific behavior as a bounded limitation; do not mark the cross-platform gate PASS without evidence or an approved exception. Until both profiles and operational cleanup pass, keep this lab BUILDING.
+
+### Recorded run — 2026-12-07 (lab VM profile)
+
+**WS-LINUX-2604 (OVH `devsecops` VM, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB): PASS — grader 4/4 PASS on commit `9320386`.** Full learner path executed: install/config, build, run, test, grader, and controlled-failure recovery where defined. Command/output evidence: `~/evidence/L01-02/run-log.txt` on the lab host. Note: this is a persistent lab VM, not a restored clean snapshot — it satisfies the Linux-profile mechanics rehearsal but not the strict clean-snapshot gate.
+
+**WS-WIN11-WSL2: NOT RUN.** Lab remains BUILDING until the Windows 11 + WSL2 + Docker Desktop profile is executed.
 
 ## Definition of Done
 

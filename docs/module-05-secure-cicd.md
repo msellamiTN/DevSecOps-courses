@@ -23,8 +23,8 @@ Learners can design pipeline stages, scope workflow permissions, separate untrus
 
 ## Labs
 
-- [L05-01 — Secure CI/CD Pipeline Baseline](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L05-01-secure-pipeline): workflow trust, permissions, action pinning and secret exposure policy.
-- [L05-02 — SecureBank End-to-End Delivery Capstone](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L05-02-securebank-capstone): integrate all module controls into an evidence-backed release.
+- [L05-01 — Secure CI/CD Pipeline Baseline](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L05-01-secure-pipeline): workflow trust, permissions, action pinning and secret exposure policy.
+- [L05-02 — SecureBank End-to-End Delivery Capstone](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L05-02-securebank-capstone): integrate all module controls into an evidence-backed release.
 
 ## Capstone mission
 

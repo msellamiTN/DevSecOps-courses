@@ -11,7 +11,8 @@ rules:
       technology:
         - python
     pattern-regex: |
-      return f["'].*\{[^}]+\}.*["']
+      return f["'].*\{(?![^}]*escape\s*\()[^}]+\}.*["']
     paths:
       include:
         - "**/vulnerable_app.py"
+        - "**/app.py"

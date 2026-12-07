@@ -16,8 +16,8 @@ Learners can explain secure SDLC, identify software delivery assets and trust bo
 5. Lab workstation readiness, Git workflow and safe lab operations.
 
 ## Labs
-- [L00-01 — Workstation readiness and Docker preflight](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L00-01-workstation-readiness).
-- [L00-02 — Map software delivery trust boundaries](https://github.com/msellamiTN/DevSecOps-courses/tree/module-04-supply-chain-security/labs/L00-02-threat-modeling) — STRIDE model, risk scoring and traceable mitigations.
+- [L00-01 — Workstation readiness and Docker preflight](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L00-01-workstation-readiness).
+- [L00-02 — Map software delivery trust boundaries](https://github.com/msellamiTN/DevSecOps-courses/tree/main/labs/L00-02-threat-modeling) — STRIDE model, risk scoring and traceable mitigations.
 
 ## GitHub-hosted VM evidence
 

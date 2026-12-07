@@ -39,16 +39,73 @@ Python 3.12+, Git, Semgrep CLI 1.188.0 (CI reference), shell or PowerShell, and 
 ## 7. LEARN — Context
 SAST inspects source without executing the application. A match is a lead for review, not a confirmed exploitable vulnerability. Rule precision depends on syntax, language support, context and coverage.
 
-## 8. BUILD — Implementation
-Run the scanner against both fixtures:
-```bash
-semgrep scan --config labs/L03-01-sast-semgrep/rules/python-security.yml --json labs/L03-01-sast-semgrep/fixtures/vulnerable_app.py
-semgrep scan --config labs/L03-01-sast-semgrep/rules/python-security.yml --json labs/L03-01-sast-semgrep/fixtures/fixed_app.py
-```
-Record the rule ID, file/line, severity, confidence, source, sink and remediation. Add a rule only when its intent and limitations are documented.
+## 8. BUILD — Step-by-Step Tasks
 
-## 9. VALIDATE — Evidence
-The vulnerable fixture must trigger the intended rule; the fixed fixture must not. Preserve Semgrep version, command, exit status, JSON report hash and the exact repository commit. CI's deterministic positive/negative fixtures are separate from clean workstation VM evidence.
+### Task 1 — Copy fixtures to `practice/` and scan baseline
+
+- **Working directory:** repository root
+- **Target files:** `labs/L03-01-sast-semgrep/practice/app.py`, `practice/python-security.yml` (create)
+
+```bash
+git checkout -b practice/L03-01
+mkdir -p labs/L03-01-sast-semgrep/practice
+cp labs/L03-01-sast-semgrep/fixtures/vulnerable_app.py labs/L03-01-sast-semgrep/practice/app.py
+cp labs/L03-01-sast-semgrep/rules/python-security.yml labs/L03-01-sast-semgrep/practice/python-security.yml
+semgrep scan --config labs/L03-01-sast-semgrep/practice/python-security.yml labs/L03-01-sast-semgrep/practice/app.py
+```
+
+**Verify Task 1:** the scan reports exactly one `d2ai.python.unsafe-html-interpolation` finding against the copied vulnerable code. If you see `0 findings`, check that the config path and `paths.include` cover `practice/app.py`.
+
+### Task 2 — Remediate `practice/app.py` with contextual HTML escaping
+
+- **Target file:** `labs/L03-01-sast-semgrep/practice/app.py` (edit)
+- **Goal:** Import `html` and escape `display_name` with `html.escape(display_name, quote=True)` before rendering HTML.
+
+1. Edit `practice/app.py` so the untrusted value is escaped **inline** inside the f-string — the training rule only treats `escape(...)` calls as remediated (it cannot trace values through intermediate variables):
+
+   ```python
+   import html
+
+   def render_profile(display_name: str) -> str:
+       return f"<html><h1>{html.escape(display_name, quote=True)}</h1></html>"
+   ```
+
+2. Rescan `practice/app.py` and verify the CWE-79 finding is gone:
+
+   ```bash
+   semgrep scan --config labs/L03-01-sast-semgrep/practice/python-security.yml \
+     labs/L03-01-sast-semgrep/practice/app.py --json | python3 -c "import json,sys; print(len(json.load(sys.stdin)['results']), 'finding(s)')"
+   ```
+
+   Expected output: `0 finding(s)`.
+
+   > **Rule precision note:** `safe_name = html.escape(...)` followed by `f"...{safe_name}..."` is still a valid fix in real code, but the naive regex cannot prove `safe_name` is escaped — it will keep matching. Inline `html.escape(...)` is what makes the finding disappear. This limitation is exactly the kind of false-positive behavior you analyze in EXPLAIN.
+
+### Task 3 — Add a second Semgrep rule in `practice/python-security.yml`
+
+- **Target file:** `labs/L03-01-sast-semgrep/practice/python-security.yml` (edit)
+- **Goal:** Add a second rule (e.g. detecting `subprocess.run(..., shell=True)` or `eval(...)`) under `rules:` in your copied file. The starter `paths.include` already covers `**/app.py`, so your new rule must declare its own scope or share the include list.
+
+??? tip "Hint — Validating Python syntax before running Semgrep"
+    Run `python3 -m py_compile labs/L03-01-sast-semgrep/practice/app.py` to catch typos immediately.
+
+## 9. VALIDATE — Automated Self-Check
+
+Run the local grader against `practice/`:
+
+```bash
+python3 labs/L03-01-sast-semgrep/validation/verify.py --target practice
+```
+
+Expected output:
+
+```text
+[PASS] Task 1 — practice/app.py compiles and escapes HTML output
+[PASS] Task 2 — practice/python-security.yml defines >= 2 Semgrep rules
+LAB SCORE: 2/2 PASS
+```
+
+Also verify the baseline CI fixtures: `fixtures/vulnerable_app.py` triggers `d2ai.python.unsafe-html-interpolation` and `fixtures/fixed_app.py` returns zero findings.
 
 ## 10. BREAK — Controlled Failure
 Temporarily weaken or disable the rule, or introduce a second unsafe sink. Demonstrate that the expected detection changes. Do not alter the baseline evidence.
@@ -86,6 +143,12 @@ Remove generated reports that contain source fragments, temporary virtual enviro
 
 ## 18. Real VM Validation
 **Current gate: NOT RUN on clean Ubuntu 24.04 VM and Windows 11 + WSL2 + Docker Desktop snapshot.** GitHub Actions CI evidence does not satisfy this workstation matrix. Execute the learner path on both snapshots, capture OS/build, architecture, commit, tool versions, commands, positive/negative results, cleanup and SHA-256 evidence. Record PASS/FAIL/BLOCKED/NOT RUN per platform; never infer Windows success from Linux CI.
+
+### Recorded run — 2026-12-07 (lab VM profile)
+
+**WS-LINUX-2604 (OVH `devsecops` VM, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB): PASS — grader 2/2 PASS on commit `9320386`.** Full learner path executed: install/config, build, run, test, grader, and controlled-failure recovery where defined. Command/output evidence: `~/evidence/L03-01/run-log.txt` on the lab host. Note: this is a persistent lab VM, not a restored clean snapshot — it satisfies the Linux-profile mechanics rehearsal but not the strict clean-snapshot gate.
+
+**WS-WIN11-WSL2: NOT RUN.** Lab remains BUILDING until the Windows 11 + WSL2 + Docker Desktop profile is executed.
 
 ## Definition of Done
 Both fixtures behave as expected, the learner explains rule coverage and residual risk, the independent challenge is evidenced, reports are sanitized and cleanup is verified.

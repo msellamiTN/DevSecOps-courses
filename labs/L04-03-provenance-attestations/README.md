@@ -41,25 +41,81 @@ GitHub CLI with attestation support, GitHub Actions OIDC/attestation permissions
 ## 7. LEARN — Context
 An attestation is a signed statement about a subject and predicate. Provenance describes build origin/process. Finding an attestation is not enough: verify signer workflow, repository, source ref, subject digest and builder identity.
 
-## 8. BUILD — Implementation
-The CI job requires narrowly scoped permissions:
-```yaml
-permissions:
-  contents: read
-  id-token: write
-  attestations: write
-```
-The workflow attests the exact archive with a pinned `actions/attest` commit. Verify:
-```bash
-gh attestation verify reports/securebank-image.tar --repo OWNER/REPOSITORY --signer-workflow OWNER/REPOSITORY/.github/workflows/academy-quality.yml --source-ref "$GITHUB_REF" --format json > reports/provenance-verification.json
-```
-Then parse the verifier output:
-```bash
-python scripts/module-04/attestation_evidence.py --report reports/provenance-verification.json --artifact reports/securebank-image.tar --repository "$GITHUB_REPOSITORY" --revision "$GITHUB_SHA" --ref "$GITHUB_REF" --workflow-path ".github/workflows/academy-quality.yml" --output reports/provenance-evidence.json
-```
-The parser does not perform cryptographic verification; it consumes output from the successful constrained verifier.
+## 8. BUILD — Step-by-Step Tasks
 
-## 9. VALIDATE — Evidence
+### Task 1 — Verify provenance and extract normalized evidence into `practice/`
+
+- **Working directory:** repository root
+- **Target files:** `labs/L04-03-provenance-attestations/practice/release-evidence.json`, `release-policy.json` (create)
+
+1. Create your practice branch and verify the attestation using `gh attestation verify` (requires `contents: read`, `id-token: write`, `attestations: write` in CI):
+
+   ```bash
+   git checkout -b practice/L04-03
+   mkdir -p labs/L04-03-provenance-attestations/practice
+   gh attestation verify reports/securebank-image.tar \
+     --repo OWNER/REPOSITORY \
+     --signer-workflow OWNER/REPOSITORY/.github/workflows/academy-quality.yml \
+     --source-ref "$GITHUB_REF" \
+     --format json > labs/L04-03-provenance-attestations/practice/provenance-verification.json
+   ```
+
+2. Parse the verified output and build `practice/release-evidence.json` + `practice/release-policy.json`:
+
+   ```bash
+   python3 scripts/module-04/attestation_evidence.py \
+     --report labs/L04-03-provenance-attestations/practice/provenance-verification.json \
+     --artifact reports/securebank-image.tar \
+     --repository "$GITHUB_REPOSITORY" \
+     --revision "$GITHUB_SHA" \
+     --ref "$GITHUB_REF" \
+     --workflow-path ".github/workflows/academy-quality.yml" \
+     --output labs/L04-03-provenance-attestations/practice/provenance-evidence.json
+   ```
+
+   The parser does not perform cryptographic verification; it consumes output from the successful constrained verifier.
+
+3. Build `practice/release-evidence.json` and `practice/release-policy.json`. Required schema (enforced by `scripts/module-04/release_policy.py`, which fails closed):
+
+   ```json
+   // release-evidence.json
+   {
+     "artifact":   {"digest": "sha256:<64-hex of reports/securebank-image.tar>"},
+     "source":     {"repository": "OWNER/REPOSITORY", "revision": "<40-hex commit>"},
+     "sboms":      {"cyclonedx_sha256": "<64-hex>", "spdx_sha256": "<64-hex>", "subject_digest": "sha256:<same artifact digest>"},
+     "signature":  {"verified": true, "subject_digest": "sha256:<same>", "signer_identity": "<exact CI identity>", "issuer": "https://token.actions.githubusercontent.com", "verifier": "cosign verify-blob", "verifier_version": "v3.1.6"},
+     "provenance": {"verified": true, "subject_digest": "sha256:<same>", "source_repository": "OWNER/REPOSITORY", "source_revision": "<commit>", "builder_identity": "<builder id from parser output>", "issuer": "https://token.actions.githubusercontent.com", "verifier": "gh attestation verify", "verifier_version": "<gh version>"}
+   }
+   // release-policy.json — one "expected" block the evidence must match exactly
+   {"expected": {"artifact_digest": "sha256:<same>", "source_repository": "OWNER/REPOSITORY", "source_revision": "<commit>", "signer_identity": "<same>", "builder_identity": "<same>", "issuer": "https://token.actions.githubusercontent.com"}}
+   ```
+
+   Populate `signature.*` from your L04-02 verification and `provenance.*` from `provenance-evidence.json` — never hand-claim a verification that did not run.
+
+### Offline lab VM path (no GitHub OIDC)
+
+On a clean VM `gh attestation verify` cannot run — keyless verification is a CI-only operation. Per section 18 the VM scope is the *parser mechanics and negative cases*:
+
+1. Write `practice/provenance-verification.json` as a **synthetic** report in the `gh attestation verify --format json` shape (a JSON array of `{"verificationResult": {"statement": {...SLSA v1...}}}` — see `tests/test_module04_attestation_evidence.py` for the exact structure), binding the statement subject digest to your real `reports/securebank-image.tar` SHA-256 and marking the file clearly as synthetic (e.g. a `_synthetic` field).
+2. Run `attestation_evidence.py` against it — it must match subject digest, source repo/commit, workflow path and builder identity exactly.
+3. Record in your evidence that this is a mechanics rehearsal, not a verified attestation.
+4. Exercise BREAK below: mutate subject digest or revision and confirm the parser rejects with `matched=0`.
+
+## 9. VALIDATE — Automated Self-Check
+
+Evaluate `practice/release-evidence.json` against `practice/release-policy.json` using the local grader:
+
+```bash
+python3 labs/L04-03-provenance-attestations/validation/verify.py --target practice
+```
+
+Expected output:
+
+```text
+[PASS] Task 1 — release_policy.py passes on practice/release-evidence.json & release-policy.json
+LAB SCORE: 1/1 PASS
+```
+
 Require one expected SLSA v1 statement, matching subject SHA-256, source repository/commit, workflow repository/ref/path and builder identity. Preserve verifier output, parser output, artifact hash, tool versions and exact commit.
 
 ## 10. BREAK — Controlled Failure
@@ -99,6 +155,12 @@ Remove temporary archives and reports after retaining sanitized evidence. Do not
 
 ## 18. Real VM Validation
 **Current gate: NOT RUN on clean Ubuntu 24.04 VM and Windows 11 + WSL2 + Docker Desktop snapshot.** Run the local artifact/hash and negative parser cases on both snapshots; keyless GitHub attestation remains a CI workflow operation. Record OS/build, exact commit, CLI versions, subject digest, verification constraints, negative tests, cleanup and hashed evidence. Do not infer WSL2 validation from Windows runner status.
+
+### Recorded run — 2026-12-07 (lab VM profile)
+
+**WS-LINUX-2604 (OVH `devsecops` VM, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB): PASS — grader 1/1 PASS on commit `9320386`.** Full learner path executed: install/config, build, run, test, grader, and controlled-failure recovery where defined. Command/output evidence: `~/evidence/L04-03/run-log.txt` on the lab host. Note: this is a persistent lab VM, not a restored clean snapshot — it satisfies the Linux-profile mechanics rehearsal but not the strict clean-snapshot gate.
+
+**WS-WIN11-WSL2: NOT RUN.** Lab remains BUILDING until the Windows 11 + WSL2 + Docker Desktop profile is executed.
 
 ## Definition of Done
 The provenance claim is cryptographically verified under exact identity constraints, all required subject/source/workflow fields match, negative cases fail closed and cleanup is verified.

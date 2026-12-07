@@ -34,6 +34,17 @@ lab-XX/
 17. Troubleshooting
 18. Real VM Validation — GitHub-hosted runtime profile, clean workstation profiles, exact commit, execution evidence, Break/Fix, recovery and cleanup result
 
+## 8. BUILD — implementation (Linux Foundation self-paced task standard)
+
+Every lab's `BUILD` section must guide a self-paced learner step-by-step without an instructor using numbered tasks (`### Task 1`, `### Task 2`, ...):
+
+- **Isolated workspace & Git branch:** Begin with explicit `git checkout -b practice/LXX-YY` and `practice/` setup commands so starter/reference files stay untouched.
+- **Explicit file operations:** State the working directory, exact target file path under `practice/`, and whether to create or edit it.
+- **Incremental Build → Test → Verify:** Each task ends with a verification command and realistic expected output (explicitly distinguishing dynamic SHAs/timestamps from deterministic markers).
+- **Recorded evidence per step:** Each Verify output and the final grader result must be saved under `practice/` (e.g. `... | tee practice/validation-evidence.txt`), so a learner produces an auditable trail, not just terminal scrollback.
+- **Progressive hints:** Use collapsible `??? tip "Hint — ..."` blocks so learners can unblock themselves without jumping to `solution/`.
+- **Local self-grader:** Provide `validation/verify.py` (cross-platform Python 3.12+ standard library) that grades `practice/` per task with actionable `[PASS]` / `[FAIL]` diagnostics.
+
 ## Validation gates
 
 | Gate | Required evidence | Does not prove |

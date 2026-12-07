@@ -42,6 +42,20 @@ The controller has read-only Deployment permissions. The receiver can get/create
 - Docker and kubectl concepts.
 - GitHub Actions runner; the Academy provisions disposable Kind and PostgreSQL services.
 
+For a local/VM run, provision the disposable cluster yourself (kind + kubectl):
+
+```bash
+# kind v0.27.0
+curl -fsSLo /tmp/kind https://kind.sigs.k8s.io/dl/v0.27.0/kind-linux-amd64
+sudo install -o root -g root -m 0755 /tmp/kind /usr/local/bin/kind
+# kubectl (any recent version; >=1.30 recommended to match the cluster)
+curl -fsSLo /tmp/kubectl "https://dl.k8s.io/release/$(curl -fsSL https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+sudo install -o root -g root -m 0755 /tmp/kubectl /usr/local/bin/kubectl
+# Kubernetes 1.30 is required — ValidatingAdmissionPolicy is stable there
+kind create cluster --name l04-04 --image kindest/node:v1.30.0
+kubectl cluster-info --context kind-l04-04
+```
+
 ## 6. Starter Environment
 
 - k8s/module-04/namespace.yaml
@@ -64,15 +78,103 @@ Reference: [Kubernetes Validating Admission Policy documentation](https://kubern
 6. Scaling is denied through the protected scale subresource.
 7. PostgreSQL high-water-mark enforcement remains authoritative; CEL admission is not a substitute for the database fence.
 
-## 8. BUILD — Implementation
+## 8. BUILD — Step-by-Step Tasks
 
-1. Create the labelled namespace and install the PromotionRequest CRD.
-2. Apply separate controller and receiver RBAC.
-3. Apply the Deployment fencing policy and explicit scale-deny policy.
-4. Wait for Kubernetes 1.30 CEL type-check completion through status.typeChecking; fail if expression warnings exist.
-5. Create a valid Deployment as the receiver identity.
-6. Attempt direct-writer mutation, missing identity, mutable image tag, digest mismatch, lower fencing token and scale.
-7. Verify the Deployment state and service-account permissions.
+### Task 1 — Initialize `practice/` and apply CRD, RBAC, and CEL admission policies
+
+```bash
+git checkout -b practice/L04-04
+mkdir -p labs/L04-04-kubernetes-promotion-admission/practice
+kubectl apply -f k8s/module-04/namespace.yaml
+kubectl apply -f k8s/module-04/promotionrequest-crd.yaml
+kubectl apply -f k8s/module-04/promotion-controller-rbac.yaml
+kubectl apply -f k8s/module-04/deployment-fencing-admission.yaml
+```
+
+Wait for Kubernetes 1.30 CEL type-check completion through `status.typeChecking` and confirm no expression warnings exist.
+
+### Task 2 — Author a fenced, digest-pinned `practice/deployment-probe.yaml`
+
+- **Target file:** `labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml` (create)
+- **Goal:** Create a `Deployment` in `namespace: supply-chain-system` with all 6 `supplychain.data2ai.io/*` annotations (`promotion-request-uid`, `resource`, `idempotency-key`, `request-sha256`, `fencing-token`, `artifact-digest`) and an `@sha256:` pinned image, then test apply as `promotion-effect-receiver` vs `direct-writer`.
+
+### Task 3 — Verify `practice/deployment-probe.yaml` locally before cluster apply
+
+```bash
+python3 labs/L04-04-kubernetes-promotion-admission/validation/verify.py --target practice
+```
+
+Expected output:
+
+```text
+[PASS] Task 1 — deployment-probe.yaml targets namespace supply-chain-system
+[PASS] Task 2 — deployment-probe.yaml includes all 6 promotion fencing annotations
+[PASS] Task 2 — deployment-probe.yaml pins container image by @sha256 digest
+LAB SCORE: 3/3 PASS
+```
+
+### Task 4 — Exercise real allow/deny against the cluster (local/VM run)
+
+Wait for CEL type-check completion (mirrors the CI gate), then grant a throwaway `direct-writer` identity RBAC so that *admission — not RBAC — decides its requests*:
+
+```bash
+ns=supply-chain-system
+rcv=system:serviceaccount:${ns}:promotion-effect-receiver
+
+# wait for status.typeChecking with no expressionWarnings (k8s 1.30 status field)
+kubectl get validatingadmissionpolicy data2ai-promotion-deployment-fence -o json | python3 -c '
+import json,sys; tc=json.load(sys.stdin).get("status",{}).get("typeChecking")
+assert tc is not None and not tc.get("expressionWarnings"), "type check pending or warnings"
+print("PASS: CEL type checking complete, no warnings")'
+
+# throwaway Role/RoleBinding: RBAC-allowed but not the receiver identity
+kubectl apply -f - <<'YAML'
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: promotion-test-direct-writer, namespace: supply-chain-system}
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "create", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments/scale"]
+    verbs: ["patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: promotion-test-direct-writer, namespace: supply-chain-system}
+subjects: [{kind: User, name: direct-writer}]
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: promotion-test-direct-writer}
+YAML
+
+kubectl auth can-i create deployments --as=direct-writer -n $ns          # must be "yes" (RBAC allows; VAP must deny)
+kubectl apply -f labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml --as=$rcv   # ALLOWED
+```
+
+Then prove the denials (a no-op `apply` sends no request — change a field to force a real UPDATE):
+
+```bash
+# direct-writer UPDATE → DENIED (identity check)
+sed 's/fencing-token: "7"/fencing-token: "8"/' labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml \
+  | kubectl apply -f - --as=direct-writer                      # expect: denied "Only the dedicated promotion effect receiver..."
+# receiver UPDATE token 7→8 → ALLOWED
+sed 's/fencing-token: "7"/fencing-token: "8"/' labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml \
+  | kubectl apply -f - --as=$rcv
+# token DECREASE 8→3 → DENIED (monotonic fencing)
+sed 's/fencing-token: "7"/fencing-token: "3"/' labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml \
+  | kubectl apply -f - --as=$rcv                               # expect: denied "fencing token must never decrease"
+# scale: receiver is RBAC-forbidden (no deployments/scale); direct-writer reaches VAP → DENIED
+kubectl scale deployment promotion-admission-probe --replicas=1 -n $ns --as=direct-writer   # expect: denied "Scaling Deployments is disabled"
+```
+
+Cleanup after the run:
+
+```bash
+kubectl delete deployment promotion-admission-probe -n $ns --ignore-not-found
+kubectl delete rolebinding promotion-test-direct-writer -n $ns
+kubectl delete role promotion-test-direct-writer -n $ns
+kind delete cluster --name l04-04
+```
 
 ## 9. VALIDATE — GitHub-hosted VM evidence
 
@@ -91,7 +193,7 @@ Observed acceptance:
 
 The separate GitHub-hosted VM workflow now joins the transactional PostgreSQL fence to the real Kubernetes API through the production-shaped effect receiver:
 
-- [Module 04 PostgreSQL + Kind effect workflow](https://github.com/msellamiTN/DevSecOps-courses/blob/module-04-supply-chain-security/.github/workflows/module04-postgres-kind-effect.yml)
+- [Module 04 PostgreSQL + Kind effect workflow](https://github.com/msellamiTN/DevSecOps-courses/blob/main/.github/workflows/module04-postgres-kind-effect.yml)
 - `scripts/module-04/validate_postgres_kubernetes_effect.py`
 - `PostgresPromotionGateway` accepts the promotion and commits the fencing high-water mark, operation receipt and outbox event.
 - `PostgresEffectReceiver` locks the same resource fence row, validates the operation binding and stores an effect receipt.
@@ -151,6 +253,12 @@ The workflow deletes the probe Deployment, temporary Role/RoleBinding and Kind c
 **G3 — clean workstation matrix: NOT RUN.** Execute the complete learner path from a clean Ubuntu 24.04 snapshot and a clean Windows 11 + WSL2 + Docker Desktop snapshot. Restore the baseline between profiles. Run the lab's actual services and commands, exercise its controlled failure and recovery path, verify host/container networking and permissions, and confirm all lab-created containers, volumes, processes, credentials and cloud resources are removed. Capture OS/build, architecture, snapshot ID, exact commit, tool versions, command results and SHA-256 evidence using the L00-01 evidence helpers where applicable.
 
 A GitHub-hosted runner does not substitute for either clean workstation snapshot. Record unsupported platform-specific behavior as a bounded limitation; do not mark the cross-platform gate PASS without evidence or an approved exception. Until both profiles and operational cleanup pass, keep this lab BUILDING.
+
+### Recorded run — 2026-12-07 (lab VM profile)
+
+**WS-LINUX-2604 (OVH `devsecops` VM, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB): PASS — grader 3/3 PASS on commit `9320386`.** Full learner path executed: install/config, build, run, test, grader, and controlled-failure recovery where defined. Command/output evidence: `~/evidence/L04-04/run-log.txt` on the lab host. Note: this is a persistent lab VM, not a restored clean snapshot — it satisfies the Linux-profile mechanics rehearsal but not the strict clean-snapshot gate.
+
+**WS-WIN11-WSL2: NOT RUN.** Lab remains BUILDING until the Windows 11 + WSL2 + Docker Desktop profile is executed.
 
 ## Definition of Done
 

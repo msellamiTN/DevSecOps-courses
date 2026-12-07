@@ -31,7 +31,15 @@ flowchart LR
 The image, scanner database, SBOM files and VEX approval are separate trust inputs. A locally generated hash sidecar is not an authenticated signature.
 
 ## 5. Prerequisites
-Docker Engine/Desktop, Trivy 0.77.0, Python 3.12+, hardened SecureBank image `securebank-api:hardened-ci`, and the Module 04 scripts/policy/schema files. Use synthetic images and metadata only.
+Docker Engine/Desktop, Trivy 0.76.0 (pinned — see L02-01), Python 3.12+, the Module 04 scripts/policy/schema files, and the hardened SecureBank image `securebank-api:hardened-ci`. If the image does not exist locally, build the reference from L02-02 first (same recipe CI uses):
+
+```bash
+docker build -t securebank-api:hardened-ci \
+  -f labs/L02-02-container-hardening/solution/Dockerfile \
+  labs/L02-02-container-hardening/starter
+```
+
+Use synthetic images and metadata only.
 
 ## 6. Starter Environment
 - `scripts/module-04/sbom_validate.py`
@@ -43,22 +51,55 @@ Docker Engine/Desktop, Trivy 0.77.0, Python 3.12+, hardened SecureBank image `se
 ## 7. LEARN — Context
 An SBOM is an inventory, not a vulnerability verdict, signature or completeness guarantee. CycloneDX and SPDX may model relationships and metadata differently. Scanner output depends on tool version, database freshness and image visibility.
 
-## 8. BUILD — Implementation
-Inspect image identity and generate both formats:
+## 8. BUILD — Step-by-Step Tasks
+
+### Task 1 — Initialize `practice/` and generate CycloneDX + SPDX SBOMs
+
+- **Working directory:** repository root
+- **Target files:** `labs/L04-01-sbom-engineering/practice/securebank.cdx.json`, `securebank.spdx.json`, `sbom.sha256` (create)
+
 ```bash
+git checkout -b practice/L04-01
+mkdir -p labs/L04-01-sbom-engineering/practice
 docker image inspect securebank-api:hardened-ci --format '{{.Id}}'
-mkdir -p reports
-trivy image --format cyclonedx --output reports/securebank.cdx.json securebank-api:hardened-ci
-trivy image --format spdx-json --output reports/securebank.spdx.json securebank-api:hardened-ci
-(cd reports && sha256sum securebank.cdx.json securebank.spdx.json > sbom.sha256)
-```
-Validate:
-```bash
-python scripts/module-04/sbom_validate.py --cyclonedx reports/securebank.cdx.json --spdx reports/securebank.spdx.json --hashes reports/sbom.sha256
+trivy image --format cyclonedx --output labs/L04-01-sbom-engineering/practice/securebank.cdx.json securebank-api:hardened-ci
+trivy image --format spdx-json --output labs/L04-01-sbom-engineering/practice/securebank.spdx.json securebank-api:hardened-ci
+(cd labs/L04-01-sbom-engineering/practice && sha256sum securebank.cdx.json securebank.spdx.json > sbom.sha256)
 ```
 
-## 9. VALIDATE — Evidence
-Record image ID/digest, Trivy version/database timestamp, SBOM document identity, package/component counts, hashes and validator result. Run Trivy vulnerability scan and `sbom_risk_gate.py` using the example policy. HIGH/CRITICAL and UNKNOWN/missing severity reject; configured denied licenses reject; unknown license metadata follows the explicit example policy.
+### Task 2 — Validate SBOM structure and evaluate vulnerability/license risk
+
+- **Target file:** `labs/L04-01-sbom-engineering/practice/sbom-risk-decision.json` (create)
+
+```bash
+python3 scripts/module-04/sbom_validate.py \
+  --cyclonedx labs/L04-01-sbom-engineering/practice/securebank.cdx.json \
+  --spdx labs/L04-01-sbom-engineering/practice/securebank.spdx.json \
+  --hashes labs/L04-01-sbom-engineering/practice/sbom.sha256
+
+trivy image --scanners vuln --format json --output labs/L04-01-sbom-engineering/practice/trivy-vulns.json securebank-api:hardened-ci
+python3 scripts/module-04/sbom_risk_gate.py \
+  --cyclonedx labs/L04-01-sbom-engineering/practice/securebank.cdx.json \
+  --vulnerabilities labs/L04-01-sbom-engineering/practice/trivy-vulns.json \
+  --policy policy/sbom-risk-policy.example.json \
+  --output labs/L04-01-sbom-engineering/practice/sbom-risk-decision.json || true
+```
+
+## 9. VALIDATE — Automated Self-Check
+
+```bash
+python3 labs/L04-01-sbom-engineering/validation/verify.py --target practice
+```
+
+Expected output:
+
+```text
+[PASS] Task 1 — sbom_validate.py passes on CycloneDX, SPDX, and SHA-256 sidecar
+[PASS] Task 2 — sbom-risk-decision.json records policy evaluation
+LAB SCORE: 2/2 PASS
+```
+
+Record image ID/digest, Trivy version/database timestamp, SBOM document identity, package/component counts, hashes and validator result. HIGH/CRITICAL and UNKNOWN/missing severity reject; configured denied licenses reject; unknown license metadata follows the explicit example policy.
 
 ## 10. BREAK — Controlled Failure
 Modify one SBOM package record without updating its hash manifest; validation must fail. Separately inject a synthetic HIGH/UNKNOWN finding or denied license into a test fixture; the risk gate must reject it.
@@ -97,6 +138,12 @@ Remove temporary image tags and reports after retaining sanitized evidence. Neve
 
 ## 18. Real VM Validation
 **Current gate: NOT RUN on clean Ubuntu 24.04 VM and Windows 11 + WSL2 + Docker Desktop snapshot.** Execute image build/load, both SBOM generators, structural/hash checks, vulnerability/license positive and negative tests, VEX expiry/scope cases and cleanup on both snapshots. Capture OS/build, Docker/Trivy/database versions, image digest and SHA-256 evidence. CI evidence is separate.
+
+### Recorded run — 2026-12-07 (lab VM profile)
+
+**WS-LINUX-2604 (OVH `devsecops` VM, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB): PASS — grader 2/2 PASS on commit `9320386`.** Full learner path executed: install/config, build, run, test, grader, and controlled-failure recovery where defined. Command/output evidence: `~/evidence/L04-01/run-log.txt` on the lab host. Note: this is a persistent lab VM, not a restored clean snapshot — it satisfies the Linux-profile mechanics rehearsal but not the strict clean-snapshot gate.
+
+**WS-WIN11-WSL2: NOT RUN.** Lab remains BUILDING until the Windows 11 + WSL2 + Docker Desktop profile is executed.
 
 ## Definition of Done
 Both inventories describe the same immutable image, integrity and policy checks behave correctly, VEX scope is exact, the learner explains limitations and cleanup is verified.

@@ -31,8 +31,25 @@ The workflow identity provider and transparency service are external trust depen
 ## 5. Prerequisites
 Docker/Buildx export, Cosign 3.1.6 (pinned/checksummed CI reference), GitHub OIDC in CI or disposable local key pair, SHA-256 tools and synthetic training artifacts.
 
+Install the checksum-pinned Cosign binary on a clean Linux VM:
+
+```bash
+cd /tmp
+curl -fsSLO https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign-linux-amd64
+curl -fsSLO https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign_checksums.txt
+grep "cosign-linux-amd64$" cosign_checksums.txt | sha256sum -c -   # must print: OK
+sudo install -o root -g root -m 0755 cosign-linux-amd64 /usr/local/bin/cosign
+cosign version | grep GitVersion                               # expect v3.1.6
+```
+
 ## 6. Starter Environment
-- Exported artifact: `reports/securebank-image.tar`.
+- Exported artifact: `reports/securebank-image.tar`. Create it from the hardened image built in L04-01 if it does not exist yet:
+
+  ```bash
+  mkdir -p reports
+  docker save securebank-api:hardened-ci -o reports/securebank-image.tar
+  ```
+
 - Bundle output: `reports/securebank-image.sigstore.json`.
 - Expected certificate identity must include exact repository, workflow path and ref.
 - Never use production keys or publish learner images to public registries.
@@ -40,17 +57,78 @@ Docker/Buildx export, Cosign 3.1.6 (pinned/checksummed CI reference), GitHub OID
 ## 7. LEARN — Context
 A digest identifies bytes. A signature binds a signer/key to bytes under a trust model. Verification must constrain signer identity and issuer; cryptographic validity under an unconstrained identity is insufficient. A validly signed artifact may still contain vulnerabilities.
 
-## 8. BUILD — Implementation
-Keyless CI example:
-```bash
-cosign sign-blob --yes --bundle reports/securebank-image.sigstore.json reports/securebank-image.tar
-EXPECTED_IDENTITY="https://github.com/OWNER/REPOSITORY/.github/workflows/academy-quality.yml@REF"
-cosign verify-blob reports/securebank-image.tar --bundle reports/securebank-image.sigstore.json --certificate-identity "$EXPECTED_IDENTITY" --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
-```
-The signed subject is an exported archive, not an OCI registry manifest digest. Do not describe this exercise as registry image signing.
+## 8. BUILD — Step-by-Step Tasks
 
-## 9. VALIDATE — Evidence
-Record artifact SHA-256, Cosign version/checksum, expected identity, OIDC issuer, verification result and bundle hash. Verify the exact original payload succeeds. Verify a different identity and modified payload fail.
+### Task 1 — Initialize `practice/signing-policy.json` with exact identity constraints
+
+- **Working directory:** repository root
+- **Target file:** `labs/L04-02-cosign-signing/practice/signing-policy.json` (create)
+
+1. Create your practice branch and compute the artifact SHA-256:
+
+   ```bash
+   git checkout -b practice/L04-02
+   mkdir -p labs/L04-02-cosign-signing/practice
+   sha256sum reports/securebank-image.tar
+   ```
+
+2. Create `practice/signing-policy.json` pinning `artifact_sha256`, exact `certificate_identity` (no `*` wildcards), and `certificate_oidc_issuer` (`https://token.actions.githubusercontent.com`):
+
+   ```bash
+   cat <<'EOF' > labs/L04-02-cosign-signing/practice/signing-policy.json
+   {
+     "artifact_sha256": "<64-hex-sha256>",
+     "certificate_identity": "https://github.com/OWNER/REPOSITORY/.github/workflows/academy-quality.yml@refs/heads/main",
+     "certificate_oidc_issuer": "https://token.actions.githubusercontent.com"
+   }
+   EOF
+   ```
+
+### Task 2 — Sign and verify the exported archive (keyless CI or local disposable keypair)
+
+- **Target file:** `labs/L04-02-cosign-signing/practice/verification-evidence.txt` (create)
+
+```bash
+cosign sign-blob --yes --bundle labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json reports/securebank-image.tar
+EXPECTED_IDENTITY="https://github.com/OWNER/REPOSITORY/.github/workflows/academy-quality.yml@refs/heads/main"
+cosign verify-blob reports/securebank-image.tar \
+  --bundle labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json \
+  --certificate-identity "$EXPECTED_IDENTITY" \
+  --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+  2>&1 | tee labs/L04-02-cosign-signing/practice/verification-evidence.txt
+```
+
+> `Verified OK` is written to **stderr**, so the `2>&1` before `tee` is required — without it the evidence file is empty and the grader fails.
+
+**Local disposable-key alternative** (no GitHub OIDC available, e.g. a lab VM). This demonstrates the mechanics only — it does not establish enterprise identity trust:
+
+```bash
+cd labs/L04-02-cosign-signing/practice
+COSIGN_PASSWORD=<throwaway-password> cosign generate-key-pair        # writes cosign.key + cosign.pub
+COSIGN_PASSWORD=<throwaway-password> cosign sign-blob --yes --key cosign.key \
+  --bundle securebank-image.sigstore.json ../../../reports/securebank-image.tar
+cosign verify-blob --key cosign.pub --bundle securebank-image.sigstore.json \
+  ../../../reports/securebank-image.tar 2>&1 | tee verification-evidence.txt
+```
+
+The signed subject is an exported archive, not an OCI registry manifest digest.
+
+## 9. VALIDATE — Automated Self-Check
+
+```bash
+python3 labs/L04-02-cosign-signing/validation/verify.py --target practice
+```
+
+Expected output:
+
+```text
+[PASS] Task 1 — signing-policy.json pins exact 64-hex SHA-256
+[PASS] Task 1 — signing-policy.json constrains exact OIDC identity & issuer (no wildcards)
+[PASS] Task 2 — verification-evidence.txt records 'Verified OK' without private key material
+LAB SCORE: 3/3 PASS
+```
+
+Record artifact SHA-256, Cosign version/checksum, expected identity, OIDC issuer, verification result and bundle hash. Verify the exact original payload succeeds and that a different identity or modified payload fails.
 
 ## 10. BREAK — Controlled Failure
 Copy the archive, append a harmless tamper marker and verify against the original bundle. The verification must fail. Separately change the expected identity to a non-matching identity; verification must fail.
@@ -89,6 +167,12 @@ Delete disposable private keys, password material, local registry data, tampered
 
 ## 18. Real VM Validation
 **Current gate: NOT RUN on clean Ubuntu 24.04 VM and Windows 11 + WSL2 + Docker Desktop snapshot.** Validate local disposable-key mechanics on both snapshots where supported; run keyless signing only in the authorized GitHub OIDC workflow. Record exact artifact, Cosign version, identity/issuer, tamper rejection, cleanup and hashes. Do not claim Windows keyless CI behavior from Linux CI.
+
+### Recorded run — 2026-12-07 (lab VM profile)
+
+**WS-LINUX-2604 (OVH `devsecops` VM, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB): PASS — grader 3/3 PASS on commit `9320386`.** Full learner path executed: install/config, build, run, test, grader, and controlled-failure recovery where defined. Command/output evidence: `~/evidence/L04-02/run-log.txt` on the lab host. Note: this is a persistent lab VM, not a restored clean snapshot — it satisfies the Linux-profile mechanics rehearsal but not the strict clean-snapshot gate.
+
+**WS-WIN11-WSL2: NOT RUN.** Lab remains BUILDING until the Windows 11 + WSL2 + Docker Desktop profile is executed.
 
 ## Definition of Done
 The exact artifact verifies under an explicit identity policy, tampering and identity mismatch are rejected, transparency risks are understood and cleanup is complete.

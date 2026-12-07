@@ -1,6 +1,6 @@
-> **Status:** BUILDING (CI passed; VM not run) · **Level:** Foundation · **Duration:** 30–45 minutes (to be measured)
+# L00-01 — Workstation Readiness and Docker Preflight
 
-> **Status:** BUILDING · **Level:** Foundation · **Duration:** 30–45 minutes (to be measured)
+> **Status:** BUILDING (CI passed; VM not run) · **Level:** Foundation · **Duration:** 30–45 minutes (to be measured)
 
 ## 1. Business Scenario
 
@@ -41,41 +41,164 @@ No cloud account, external target or production identity is required.
 - Docker Compose v2 plugin.
 - Repository cloned locally.
 
+> **Clean machine?** If Docker is not installed yet, start with **Task 0** below — it provisions Docker Engine and the Compose v2 plugin on a clean Ubuntu host, then continue with Task 1. If you already have a working Docker setup, skip Task 0.
+
 ## 6. Starter Environment
 
-From the repository root, inspect:
-- `README.md`
-- `COURSE.md`
-- `docs/prerequisites.md`
-- `validation/preflight.sh`
+Initialize a dedicated practice branch and inspect the starter files:
 
-Do not add credentials or personal data to the report.
+```bash
+git checkout -b practice/L00-01
+mkdir -p labs/L00-01-workstation-readiness/practice
+```
+
+Key files:
+- `validation/preflight.sh` — read-only baseline workstation check.
+- `practice/` — your working directory (`readiness-report.txt`, `preflight-custom.sh`).
+- `broken/simulate-missing-docker.sh` — controlled failure helper.
+- `validation/verify.py` — automated local self-grader.
+
+Do not add credentials or personal data to any report.
 
 ## 7. LEARN — Context
 
 A successful `docker --version` proves only that a CLI binary can be invoked. It does not prove that the daemon is running or that the current user can access it. This lab checks both the client and server sides.
 
-## 8. BUILD — Implementation
+## 8. BUILD — Step-by-Step Tasks
 
-Review `validation/preflight.sh`. Identify each prerequisite and the evidence collected. Run the script from the repository root:
+### Task 0 — Install and configure Docker Engine (clean Ubuntu only)
+
+- **Working directory:** any
+- **Target file:** none — this task configures the host
+- **Goal:** Install Docker Engine and the Compose v2 plugin from Docker's official apt repository, then grant your user daemon access without `sudo`.
+- **Skip when:** `docker info` already succeeds as your user (WSL2 learners using Docker Desktop: enable the WSL integration in Docker Desktop settings instead).
+
+1. Install the Docker apt repository and packages:
+
+   ```bash
+   sudo apt-get update
+   sudo apt-get install -y ca-certificates curl
+   sudo install -m 0755 -d /etc/apt/keyrings
+   sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+   sudo chmod a+r /etc/apt/keyrings/docker.asc
+   echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
+     | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+   sudo apt-get update
+   sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+   ```
+
+2. Allow your user to reach the daemon without `sudo` (group membership applies to new sessions only):
+
+   ```bash
+   sudo usermod -aG docker "$USER"
+   newgrp docker    # or log out and back in / open a new SSH session
+   ```
+
+3. **Verify Task 0:** Prove the daemon is reachable and Compose v2 is installed:
+
+   ```bash
+   docker info --format 'Server {{.ServerVersion}}'
+   docker compose version
+   docker run --rm hello-world
+   ```
+
+   Expected output:
+   ```text
+   Server 29.x.x
+   Docker Compose version v2.x.x  (or v5.x.x)
+   Hello from Docker!
+   ```
+
+??? tip "Hint — Windows and macOS workstations"
+    On Windows 11, install **Docker Desktop** and enable *Settings → Resources → WSL integration* for your Ubuntu distro, then run all lab commands inside WSL2. On macOS, install Docker Desktop or an equivalent engine. The apt steps above target the Ubuntu lab VM and Debian-family hosts only.
+
+### Task 1 — Run the baseline preflight and capture `practice/readiness-report.txt`
+
+- **Working directory:** repository root
+- **Target file:** `labs/L00-01-workstation-readiness/practice/readiness-report.txt` (create)
+- **Goal:** Verify Git, Docker client, Docker daemon, Docker Compose v2, and disk space, and save sanitized evidence.
+
+1. Run the preflight script and save its output:
+
+   ```bash
+   bash labs/L00-01-workstation-readiness/validation/preflight.sh \
+     | tee labs/L00-01-workstation-readiness/practice/readiness-report.txt
+   ```
+
+2. **Verify Task 1:** Confirm `PREFLIGHT: PASS` appears at the bottom of the file:
+
+   ```bash
+   tail -n 3 labs/L00-01-workstation-readiness/practice/readiness-report.txt
+   ```
+
+   Expected output:
+   ```text
+   == Result ==
+   PREFLIGHT: PASS
+   ```
+
+### Task 2 — Create a custom preflight check script in `practice/`
+
+- **Working directory:** `labs/L00-01-workstation-readiness/practice`
+- **Target file:** `labs/L00-01-workstation-readiness/practice/preflight-custom.sh` (create)
+- **Goal:** Add a non-invasive check for `python3` (or `python`) and `curl` that prints versions and exits non-zero if missing.
+
+1. Create `preflight-custom.sh`:
+
+   ```bash
+   cat <<'EOF' > labs/L00-01-workstation-readiness/practice/preflight-custom.sh
+   #!/usr/bin/env bash
+   set -Eeuo pipefail
+
+   for tool in curl openssl; do
+     if command -v "$tool" >/dev/null 2>&1; then
+       printf 'PASS  %s: %s\n' "$tool" "$("$tool" --version | head -n 1)"
+     else
+       printf 'FAIL  %s is missing from PATH\n' "$tool" >&2
+       exit 1
+     fi
+   done
+   printf 'CUSTOM PREFLIGHT: PASS\n'
+   EOF
+   chmod +x labs/L00-01-workstation-readiness/practice/preflight-custom.sh
+   ```
+
+2. **Verify Task 2:** Run your script:
+
+   ```bash
+   bash labs/L00-01-workstation-readiness/practice/preflight-custom.sh
+   ```
+
+   Expected output (versions vary by OS):
+   ```text
+   PASS  curl: curl 8.x.x ...
+   PASS  openssl: OpenSSL 3.x.x ...
+   CUSTOM PREFLIGHT: PASS
+   ```
+
+??? tip "Hint — PowerShell / Windows WSL2"
+    On Windows, run this inside your Ubuntu WSL2 shell so `bash`, `curl`, and `openssl` behave identically to Linux CI.
+
+## 9. VALIDATE — Automated Self-Check
+
+Run the local grader against your `practice/` directory:
 
 ```bash
-bash labs/L00-01-workstation-readiness/validation/preflight.sh
+python3 labs/L00-01-workstation-readiness/validation/verify.py --target practice \
+  | tee labs/L00-01-workstation-readiness/practice/validation-evidence.txt
 ```
 
-If it reports a failure, do not bypass the check. Diagnose the underlying condition.
+Expected output:
 
-## 9. VALIDATE — Evidence
+```text
+[PASS] Task 1 — readiness-report.txt exists and passed preflight
+[PASS] Task 1 — readiness-report.txt contains no sensitive tokens
+[PASS] Task 2 — preflight-custom.sh has shebang, tool check, and exit status
+LAB SCORE: 3/3 PASS
+```
 
-A successful run must show:
-- Git version.
-- Docker client version.
-- Docker server/daemon information.
-- Docker Compose version.
-- Operating system and architecture.
-- A final `PREFLIGHT: PASS` status.
-
-The script exits with code 0 on success and non-zero on a failed mandatory prerequisite.
+A successful run must also show in `readiness-report.txt`:
+- Git version, Docker client version, Docker server/daemon info, Docker Compose version, OS/architecture, and `PREFLIGHT: PASS`.
 
 ## 10. BREAK — Controlled Failure
 
@@ -169,6 +292,12 @@ Windows evidence command (from repository root in PowerShell):
 The Windows helper checks Windows 11, Git, Docker CLI, Compose v2, Docker daemon reachability and at least one WSL2 distribution. Run the Bash preflight inside that WSL2 distribution as well. Preserve the exact commit, snapshot ID, commands, results, cleanup proof and SHA-256 manifest. Review host metadata before sharing.
 
 **Acceptance:** both profiles must pass positive preflight, controlled failure, recovery and cleanup. A GitHub Actions runner does not substitute for either clean workstation snapshot. Record PASS/FAIL/BLOCKED/NOT RUN honestly; until both snapshots pass, this lab remains BUILDING.
+### Recorded run — 2026-12-07 (lab VM profile)
+
+**WS-LINUX-2604 (OVH `devsecops` VM, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB): PASS — grader 3/3 PASS on commit `9320386`.** Full learner path executed: install/config, build, run, test, grader, and controlled-failure recovery where defined. Command/output evidence: `~/evidence/L00-01/run-log.txt` on the lab host. Note: this is a persistent lab VM, not a restored clean snapshot — it satisfies the Linux-profile mechanics rehearsal but not the strict clean-snapshot gate.
+
+**WS-WIN11-WSL2: NOT RUN.** Lab remains BUILDING until the Windows 11 + WSL2 + Docker Desktop profile is executed.
+
 ## Definition of Done
 
 The learner proves workstation readiness, safely reproduces and diagnoses one controlled failure, restores the environment, completes the challenge and submits a redacted evidence report.

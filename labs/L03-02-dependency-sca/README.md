@@ -30,7 +30,7 @@ flowchart LR
 Dependency manifests and packages are external inputs. Advisory services are external intelligence sources whose data can change over time.
 
 ## 5. Prerequisites
-Python 3.12+, Git, pip, pip-audit 2.10.1 (CI reference), Trivy 0.77.0 for image-level SBOM generation, and network access to package/advisory sources. Use an isolated environment.
+Python 3.12+ with `python3-venv`, Git, pip, pip-audit 2.10.1 (CI reference), Trivy 0.76.0 for image-level SBOM generation (see L02-01 for the pinned install), and network access to package/advisory sources. Use an isolated environment.
 
 ## 6. Starter Environment
 - `fixtures/requirements.insecure.txt`: vulnerable urllib3 1.25.8 fixture.
@@ -40,20 +40,53 @@ Python 3.12+, Git, pip, pip-audit 2.10.1 (CI reference), Trivy 0.77.0 for image-
 ## 7. LEARN — Context
 SCA identifies known advisories associated with packages. Presence does not alone prove reachability or exploitability; absence does not prove safety. Record advisory source and update time because vulnerability intelligence is dynamic.
 
-## 8. BUILD — Implementation
-Create and activate a disposable environment, install the pinned scanner, then audit the vulnerable manifest:
+## 8. BUILD — Step-by-Step Tasks
+
+### Task 1 — Initialize `practice/requirements.txt` and audit the vulnerable baseline
+
+- **Working directory:** repository root
+- **Target file:** `labs/L03-02-dependency-sca/practice/requirements.txt` (create)
+
 ```bash
-python -m venv .venv
+git checkout -b practice/L03-02
+mkdir -p labs/L03-02-dependency-sca/practice
+cp labs/L03-02-dependency-sca/fixtures/requirements.insecure.txt labs/L03-02-dependency-sca/practice/requirements.txt
+
+python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install "pip-audit==2.10.1"
-pip-audit -r labs/L03-02-dependency-sca/fixtures/requirements.insecure.txt --format=json --output sca-insecure.json
-pip-audit -r labs/L03-02-dependency-sca/fixtures/requirements.baseline.txt --format=json --output sca-baseline.json
+python3 -m pip install --upgrade pip
+python3 -m pip install "pip-audit==2.10.1"
+pip-audit -r labs/L03-02-dependency-sca/practice/requirements.txt --format=json --output labs/L03-02-dependency-sca/practice/sca-before.json || true
 ```
+
 On PowerShell activate with `.venv\Scripts\Activate.ps1`. Never install vulnerable packages globally.
 
-## 9. VALIDATE — Evidence
-The vulnerable fixture must report at least one advisory; the patched fixture must produce valid JSON with no advisory for the fixture package. Do not assert a fixed CVE count. Record pip-audit version, advisory source/update time, package version, advisory ID, fixed version, direct/transitive status, report hashes and commit.
+### Task 2 — Remediate `practice/requirements.txt` and record triage
+
+- **Target files:** `labs/L03-02-dependency-sca/practice/requirements.txt` (edit), `practice/triage-record.md` (create)
+
+1. Update `practice/requirements.txt` to a patched pinned version (for example `urllib3==2.8.0`).
+2. Rerun `pip-audit -r labs/L03-02-dependency-sca/practice/requirements.txt --format=json --output labs/L03-02-dependency-sca/practice/sca-after.json` (must exit 0).
+3. Write `practice/triage-record.md` documenting package, advisory ID, reachability, fixed version, and report hashes.
+
+??? tip "Hint — Common finding gate"
+    You can also test your `sca-before.json` and `sca-after.json` through `python3 scripts/module-03/finding_gate.py`.
+
+## 9. VALIDATE — Automated Self-Check
+
+Run the local grader against `practice/`:
+
+```bash
+python3 labs/L03-02-dependency-sca/validation/verify.py --target practice
+```
+
+Expected output:
+
+```text
+[PASS] Task 1 — practice/requirements.txt uses exact == pins and replaces insecure pin
+[PASS] Task 2 — practice/triage-record.md documents SCA triage
+LAB SCORE: 2/2 PASS
+```
 
 ## 10. BREAK — Controlled Failure
 Pin the vulnerable version again after remediation or remove the lock constraint. The scanner should detect the regression. Keep this exercise inside the disposable environment.
@@ -91,6 +124,12 @@ Deactivate and remove the virtual environment, delete temporary reports after ha
 
 ## 18. Real VM Validation
 **Current gate: NOT RUN on clean Ubuntu 24.04 VM and Windows 11 + WSL2 + Docker Desktop snapshot.** Execute resolver-backed scans on both snapshots, record OS/build, Python/pip/pip-audit versions, advisory source/time, positive/negative outcomes, SBOM generation where supported, cleanup and hashed evidence. Network/advisory outages are BLOCKED, not PASS. GitHub Actions results remain separate.
+
+### Recorded run — 2026-12-07 (lab VM profile)
+
+**WS-LINUX-2604 (OVH `devsecops` VM, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB): PASS — grader 2/2 PASS on commit `9320386`.** Full learner path executed: install/config, build, run, test, grader, and controlled-failure recovery where defined. Command/output evidence: `~/evidence/L03-02/run-log.txt` on the lab host. Note: this is a persistent lab VM, not a restored clean snapshot — it satisfies the Linux-profile mechanics rehearsal but not the strict clean-snapshot gate.
+
+**WS-WIN11-WSL2: NOT RUN.** Lab remains BUILDING until the Windows 11 + WSL2 + Docker Desktop profile is executed.
 
 ## Definition of Done
 The learner provides reproducible positive/negative SCA results, a defensible triage decision, patched dependency evidence, an SBOM where required and verified cleanup.

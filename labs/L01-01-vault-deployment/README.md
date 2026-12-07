@@ -65,55 +65,75 @@ This lab deliberately uses development mode to minimize setup friction. It is no
 - the root token is a bootstrap convenience;
 - no production TLS, HA, durable storage or audit configuration is provided.
 
-## 8. BUILD — Implementation
+## 8. BUILD — Step-by-Step Tasks
 
-From the repository root:
+### Task 1 — Create your practice branch and start Vault
+
+- **Working directory:** repository root, then `labs/module-01-vault/`
+- **Target file:** `labs/L01-01-vault-deployment/practice/compose-check.txt` (create)
+
+1. Create a practice branch and workspace:
+
+   ```bash
+   git checkout -b practice/L01-01
+   mkdir -p labs/L01-01-vault-deployment/practice
+   ```
+
+2. Start the isolated Vault container and save the resolved Compose configuration:
+
+   ```bash
+   cd labs/module-01-vault
+   bash ./scripts/start.sh
+   docker compose config > ../L01-01-vault-deployment/practice/compose-check.txt
+   ```
+
+3. **Verify Task 1:** Confirm `127.0.0.1:8200` loopback binding:
+
+   ```bash
+   grep -n "127.0.0.1" ../L01-01-vault-deployment/practice/compose-check.txt
+   ```
+
+### Task 2 — Inspect Vault health, status, and `.env` isolation
+
+- **Working directory:** `labs/module-01-vault/`
+- **Target file:** `labs/L01-01-vault-deployment/practice/vault-status.txt` (create)
+
+1. Capture Vault status, container state, and `.env` ignore proof (do not copy `.env` contents):
+
+   ```bash
+   {
+     docker compose ps
+     docker compose exec -T vault vault status
+     git check-ignore -v .env
+   } > ../L01-01-vault-deployment/practice/vault-status.txt
+   ```
+
+2. Inspect the API health endpoint from the host:
+
+   ```bash
+   curl -i http://127.0.0.1:8200/v1/sys/health
+   ```
+
+??? tip "Hint — Redacting tokens from logs"
+    Vault development mode can emit the initial root token in startup output. Never publish container logs or copy `VAULT_DEV_ROOT_TOKEN_ID` into notes, chat, or Git.
+
+## 9. VALIDATE — Automated Self-Check
+
+Run the local grader from the repository root:
 
 ```bash
-cd labs/module-01-vault
-bash ./scripts/start.sh
+python3 labs/L01-01-vault-deployment/validation/verify.py --target practice
 ```
 
-Inspect container state:
+Expected output:
 
-```bash
-docker compose ps
+```text
+[PASS] Task 1 — compose-check.txt verifies loopback 127.0.0.1:8200 binding
+[PASS] Task 1 — compose-check.txt has no leaked root token
+[PASS] Task 2 — vault-status.txt confirms initialized=true, sealed=false, and .env ignored
+[PASS] Task 2 — vault-status.txt has no leaked root token
+LAB SCORE: 4/4 PASS
 ```
-
-Inspect Vault status:
-
-```bash
-docker compose exec -T vault vault status
-```
-
-Inspect the API health endpoint from the host:
-
-```bash
-curl -i http://127.0.0.1:8200/v1/sys/health
-```
-
-Vault development mode can emit the initial root token in startup output. Do not publish container logs or copy the token into notes, chat, screenshots or Git. If logs are required for diagnosis, inspect them locally and redact token values before sharing.
-
-## 9. VALIDATE — Evidence
-
-Expected evidence:
-- Vault container is running and healthy.
-- Vault status reports initialized and unsealed.
-- API health endpoint responds from the host.
-- Compose configuration binds the host port to `127.0.0.1:8200`.
-- `.env` exists locally and has restrictive permissions.
-- `.env` is not tracked by Git.
-
-Useful checks:
-
-```bash
-docker compose ps
-docker compose exec -T vault vault status
-git status --short
-git check-ignore -v .env
-```
-
-Do not submit the contents of `.env`.
 
 ## 10. BREAK — Controlled Failure
 
@@ -198,6 +218,12 @@ This removes the container, generated root token and local AppRole credentials.
 **G3 — clean workstation matrix: NOT RUN.** Execute the complete learner path from a clean Ubuntu 24.04 snapshot and a clean Windows 11 + WSL2 + Docker Desktop snapshot. Restore the baseline between profiles. Run the lab's actual services and commands, exercise its controlled failure and recovery path, verify host/container networking and permissions, and confirm all lab-created containers, volumes, processes, credentials and cloud resources are removed. Capture OS/build, architecture, snapshot ID, exact commit, tool versions, command results and SHA-256 evidence using the L00-01 evidence helpers where applicable.
 
 A GitHub-hosted runner does not substitute for either clean workstation snapshot. Record unsupported platform-specific behavior as a bounded limitation; do not mark the cross-platform gate PASS without evidence or an approved exception. Until both profiles and operational cleanup pass, keep this lab BUILDING.
+
+### Recorded run — 2026-12-07 (lab VM profile)
+
+**WS-LINUX-2604 (OVH `devsecops` VM, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB): PASS — grader 4/4 PASS on commit `9320386`.** Full learner path executed: install/config, build, run, test, grader, and controlled-failure recovery where defined. Command/output evidence: `~/evidence/L01-01/run-log.txt` on the lab host. Note: this is a persistent lab VM, not a restored clean snapshot — it satisfies the Linux-profile mechanics rehearsal but not the strict clean-snapshot gate.
+
+**WS-WIN11-WSL2: NOT RUN.** Lab remains BUILDING until the Windows 11 + WSL2 + Docker Desktop profile is executed.
 
 ## Definition of Done
 

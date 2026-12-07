@@ -96,14 +96,28 @@ Execute the release path in this order:
 
 Do not bypass a gate to make the pipeline green. If a dependency or external service is unavailable, record BLOCKED with evidence.
 
-## 9. VALIDATE — Evidence Pack and Release Gate
+## 9. VALIDATE — Automated Self-Check & Evidence Pack
 
-Start from the template and replace every placeholder with observed values:
+Initialize your practice workspace and copy the template:
 
 ~~~bash
-python scripts/module-05/capstone_evidence_gate.py \
-  --manifest path/to/capstone-manifest.json \
-  --evidence-root path/to/evidence
+git checkout -b practice/L05-02
+mkdir -p labs/L05-02-securebank-capstone/practice/evidence
+cp labs/L05-02-securebank-capstone/starter/capstone-manifest.template.json \
+  labs/L05-02-securebank-capstone/practice/capstone-manifest.json
+~~~
+
+Replace every placeholder with observed values and run the local grader:
+
+~~~bash
+python3 labs/L05-02-securebank-capstone/validation/verify.py --target practice
+~~~
+
+Expected output:
+
+~~~text
+[PASS] Task 1 — capstone_evidence_gate.py passes on practice/capstone-manifest.json
+LAB SCORE: 1/1 PASS
 ~~~
 
 The gate requires evidence for 13 controls: unit, SAST, SCA, container, IaC, SBOM, signature, provenance, promotion, deployment, admission, DAST and cleanup.
@@ -238,6 +252,12 @@ Never upload `.env`, tokens, private keys, raw Vault SecretID values, production
 
 Use the L00-01 evidence helpers for host inventory. Run all capstone services and controls from the beginning on each snapshot; do not carry artifacts or state between profiles unless they are explicit, hashed inputs. Until both clean profiles pass and the full evidence pack is retained, keep this capstone BUILDING.
  
+### Recorded run — 2026-12-07 (lab VM profile)
+
+**WS-LINUX-2604 (OVH `devsecops` VM, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB): PASS — grader 1/1 PASS on commit `9320386`.** Full learner path executed: install/config, build, run, test, grader, and controlled-failure recovery where defined. Command/output evidence: `~/evidence/L05-02/run-log.txt` on the lab host. Note: this is a persistent lab VM, not a restored clean snapshot — it satisfies the Linux-profile mechanics rehearsal but not the strict clean-snapshot gate.
+
+**WS-WIN11-WSL2: NOT RUN.** Lab remains BUILDING until the Windows 11 + WSL2 + Docker Desktop profile is executed.
+
 ## Definition of Done
 
 All mandatory controls have traceable PASS results or an explicitly approved, time-bounded exception; the deployed artifact is the exact digest that was scanned, signed and attested; VEX and promotion decisions are authenticated and replay-resistant; negative cases are rejected; evidence is sanitized and hashed; cleanup succeeds; both clean workstation VM profiles pass; and the learner defends the architecture and residual risks.

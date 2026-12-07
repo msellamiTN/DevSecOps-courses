@@ -1,0 +1,20 @@
+# Normalize text files to LF in the repository so shell scripts,
+# Makefiles and YAML work identically on Linux, macOS, WSL2 and CI.
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary assets must never be converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.tar binary
+*.gz binary
+*.tgz binary
+*.jar binary

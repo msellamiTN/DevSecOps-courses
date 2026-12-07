@@ -31,19 +31,34 @@ List operating system, tool versions, permissions, network requirements, resourc
 
 ## 6. Starter Environment
 
-Describe the starter files, fixtures, environment variables and initial state. Never include real secrets.
+Describe the starter files (`starter/`), working directory (`practice/`), broken fixtures (`broken/`), and local grader (`validation/verify.py`). Never include real secrets.
+
+```bash
+git checkout -b practice/LXX-YY
+```
 
 ## 7. LEARN — Context
 
 Provide the minimum concepts required to make engineering decisions. Explain terms and limitations.
 
-## 8. BUILD — Implementation
+## 8. BUILD — Step-by-Step Tasks
 
-Describe the task and expected files. Explain the intent of commands; do not turn the lab into unexplained copy/paste.
+Break implementation into numbered tasks (`### Task 1`, `### Task 2`, ...). For each task specify:
+- **Working directory & Target file:** exact path inside `practice/`.
+- **Create / Edit:** exact file content or diff and why each control matters.
+- **Configure / Build / Run:** exact command.
+- **Verify:** exact verification command and expected output.
+- **Hint:** collapsible `??? tip "Hint"` block.
 
-## 9. VALIDATE — Evidence
+## 9. VALIDATE — Automated Self-Check
 
-Provide exact commands, expected evidence, automated validation and interpretation criteria. Distinguish illustrative output from deterministic fixtures.
+Run the local lab grader against `practice/`:
+
+```bash
+python3 labs/LXX-YY-<name>/validation/verify.py --target practice | tee practice/validation-evidence.txt
+```
+
+Provide expected `[PASS]` markers and explain how to interpret failures. Distinguish illustrative output from deterministic fixtures. Recording the grader output under `practice/` keeps an auditable evidence trail for each step.
 
 ## 10. BREAK — Controlled Failure
 

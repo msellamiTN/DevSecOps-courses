@@ -1,6 +1,6 @@
-> **Status:** BUILDING (CI passed; VM not run) · **Level:** Foundation · **Duration:** 60–90 minutes (to be measured)
+# L00-02 — SecureBank Software Delivery Threat Modeling
 
-> **Status:** BUILDING · **Level:** Foundation · **Duration:** 60–90 minutes (to be measured)
+> **Status:** BUILDING (CI passed; VM not run) · **Level:** Foundation · **Duration:** 60–90 minutes (to be measured)
 
 ## 1. Business Scenario
 
@@ -41,11 +41,23 @@ Trust boundaries exist between untrusted contributor input and protected workflo
 
 ## 6. Starter Environment
 
+Initialize a practice branch and inspect the starter files:
+
+```bash
+git checkout -b practice/L00-02
+mkdir -p labs/L00-02-threat-modeling/practice
+cp labs/L00-02-threat-modeling/starter/threat-model.template.json \
+  labs/L00-02-threat-modeling/practice/threat-model.json
+```
+
+Files:
 - `starter/threat-model.template.json` — learner model template.
+- `practice/threat-model.json` — your editable threat model.
 - `challenge/README.md` — independent extension task.
-- `fixtures/securebank-threat-model.json` — complete illustrative model.
-- `fixtures/incomplete-threat-model.json` — intentionally defective model.
+- `fixtures/securebank-threat-model.json` — reference model (inspect only after passing `verify.py`).
+- `fixtures/incomplete-threat-model.json` — intentionally defective model for BREAK/FIX.
 - `scripts/module-00/threat_model_gate.py` — machine-readable validation gate.
+- `validation/verify.py` — automated local self-grader.
 
 ## 7. LEARN — STRIDE and risk
 
@@ -53,32 +65,54 @@ STRIDE categories are Spoofing, Tampering, Repudiation, Information Disclosure, 
 
 Risk score is `impact × likelihood`, each scored 1–5. Ratings are Low (1–4), Medium (5–9), High (10–16) and Critical (17–25). The score supports prioritization; it is not a probability or a substitute for expert judgment.
 
-## 8. BUILD — Create the model
+## 8. BUILD — Step-by-Step Tasks
 
-1. Copy `starter/threat-model.template.json` into your working area and replace all placeholders.
-2. Inventory assets and classify them.
-3. Draw trust boundaries and state what crosses each boundary.
-4. Map data flows between assets with protocol and data description.
-5. Identify at least one threat per relevant STRIDE category.
-6. Link each threat to known assets and trust boundaries.
-7. Add concrete mitigations, an accountable owner and residual risk.
-8. Calculate impact, likelihood, score and rating consistently.
+### Task 1 — Set system scope, assets, and trust boundaries
 
-## 9. VALIDATE — Evidence
+- **Working directory:** `labs/L00-02-threat-modeling/practice`
+- **Target file:** `labs/L00-02-threat-modeling/practice/threat-model.json` (edit)
+- **Goal:** Replace empty strings with `SecureBank Delivery Pipeline`, >= 2 classified `assets` (`A1`, `A2`, ...), and >= 2 `trust_boundaries` (`TB1`, `TB2`, ...).
 
-Validate the complete example:
+1. Edit `system_name`, `scope`, `assets`, and `trust_boundaries` in `practice/threat-model.json`.
+2. **Verify Task 1:** Confirm valid JSON syntax:
+
+   ```bash
+   python3 -m json.tool labs/L00-02-threat-modeling/practice/threat-model.json >/dev/null && echo "JSON: VALID"
+   ```
+
+### Task 2 — Map data flows and STRIDE threats
+
+- **Target file:** `labs/L00-02-threat-modeling/practice/threat-model.json` (edit)
+- **Goal:** Add `data_flows` referencing your asset IDs, and >= 2 `threats` across at least 2 distinct STRIDE categories, each with valid `asset_refs`, `boundary_refs`, `impact` (1–5), `likelihood` (1–5), consistent `risk_score = impact * likelihood`, `risk_rating`, concrete `mitigations`, `owner`, and `residual_risk`.
+
+??? tip "Hint — Risk rating thresholds"
+    `1–4` = `Low`, `5–9` = `Medium`, `10–16` = `High`, `17–25` = `Critical`. Any mismatch causes `threat_model_gate.py` to fail.
+
+## 9. VALIDATE — Automated Self-Check
+
+Run both the repository gate and the local lab grader against `practice/threat-model.json`:
 
 ```bash
-python scripts/module-00/threat_model_gate.py \
-  --model labs/L00-02-threat-modeling/fixtures/securebank-threat-model.json
+python3 scripts/module-00/threat_model_gate.py \
+  --model labs/L00-02-threat-modeling/practice/threat-model.json
+
+python3 labs/L00-02-threat-modeling/validation/verify.py --target practice
 ```
 
-Expected: `status=PASS`.
+Expected output:
 
-Validate the incomplete example; it must exit 1 and report missing/invalid references, mitigation, ownership and risk-score issues:
+```text
+[PASS] Task 1 — threat-model.json exists
+[PASS] Task 2 — at least 2 assets and 2 trust boundaries defined
+[PASS] Task 3 — at least 2 distinct STRIDE threat categories covered
+[PASS] Task 4 — threat_model_gate.py passes
+LAB SCORE: 4/4 PASS
+```
+
+Validate the incomplete example to verify negative detection (must exit 1):
 
 ```bash
-python scripts/module-00/threat_model_gate.py \
+python3 scripts/module-00/threat_model_gate.py \
   --model labs/L00-02-threat-modeling/fixtures/incomplete-threat-model.json
 ```
 
@@ -136,6 +170,12 @@ No cloud resources, credentials or external targets are used. Remove temporary m
 **G3 — clean workstation matrix: NOT RUN.** On both WS-LINUX-2404 and WS-WIN11-WSL2 snapshots, install/use the declared Python 3.12 environment, run the threat-model validator against the valid SecureBank model and intentionally incomplete model, verify the expected accept/reject outcomes, run the regression tests and hash the sanitized reports. Capture OS/build, architecture, Python version, exact commit, snapshot ID, commands, exit codes and cleanup. Windows PowerShell may invoke Python directly; no WSL2 behavior should be inferred unless the lab is executed inside WSL2.
 
 The GitHub-hosted workflow is G2 evidence only. Until both clean workstation profiles pass and evidence is retained, keep the lab BUILDING.
+### Recorded run — 2026-12-07 (lab VM profile)
+
+**WS-LINUX-2604 (OVH `devsecops` VM, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB): PASS — grader 4/4 PASS on commit `9320386`.** Full learner path executed: install/config, build, run, test, grader, and controlled-failure recovery where defined. Command/output evidence: `~/evidence/L00-02/run-log.txt` on the lab host. Note: this is a persistent lab VM, not a restored clean snapshot — it satisfies the Linux-profile mechanics rehearsal but not the strict clean-snapshot gate.
+
+**WS-WIN11-WSL2: NOT RUN.** Lab remains BUILDING until the Windows 11 + WSL2 + Docker Desktop profile is executed.
+
 ## Definition of Done
 
 The learner produces a complete threat model, demonstrates that the validator rejects inconsistent or untraceable threats, explains control placement and residual risk, and submits the validated model.

@@ -35,34 +35,70 @@ Docker Engine, Trivy pinned by the course toolchain, Python 3.12 and L02-01.
 
 Use supported minimal bases, digest pinning, multi-stage builds, non-root users, explicit writable paths and health checks. Keep secrets out of build args, environment variables and image layers. Non-root alone is not sufficient: consider capabilities, seccomp/AppArmor, network exposure, writable mounts and kernel attack surface.
 
-## BUILD
+## BUILD — Step-by-Step Tasks
 
-Inspect and build the intentionally weak starter:
+### Task 1 — Copy starter files to `practice/` and pin the base image by digest
+
+- **Working directory:** repository root
+- **Target file:** `labs/L02-02-container-hardening/practice/Dockerfile` (create & edit)
+
+1. Create your practice branch and copy starter files:
+
+   ```bash
+   git checkout -b practice/L02-02
+   mkdir -p labs/L02-02-container-hardening/practice
+   cp labs/L02-02-container-hardening/starter/Dockerfile labs/L02-02-container-hardening/practice/Dockerfile
+   cp labs/L02-02-container-hardening/starter/app.py labs/L02-02-container-hardening/practice/app.py
+   ```
+
+2. Pull `python:3.12-slim` and inspect its immutable digest, then update line 1 of `practice/Dockerfile` to `FROM python:3.12-slim@sha256:<digest>`:
+
+   ```bash
+   docker pull python:3.12-slim
+   docker inspect --format='{{index .RepoDigests 0}}' python:3.12-slim
+   ```
+
+### Task 2 — Configure non-root UID/GID (`10001:10001`) and explicit ownership
+
+- **Target file:** `labs/L02-02-container-hardening/practice/Dockerfile` (edit)
+- **Goal:** Add `ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1`, `COPY --chown=10001:10001 app.py /app/app.py`, and `USER 10001:10001`.
+
+### Task 3 — Add `HEALTHCHECK`, `ENTRYPOINT`, build, and run with restricted runtime
+
+- **Target file:** `labs/L02-02-container-hardening/practice/Dockerfile` (edit)
+
+1. Add `HEALTHCHECK` probing `http://127.0.0.1:8080/health` and switch `CMD` to `ENTRYPOINT ["python", "/app/app.py"]`.
+2. Build and test your `practice/Dockerfile` under restricted runtime flags:
+
+   ```bash
+   docker build -t securebank-api:practice -f labs/L02-02-container-hardening/practice/Dockerfile labs/L02-02-container-hardening/practice
+   docker image inspect securebank-api:practice --format '{{.Config.User}}'
+   docker run --rm -d --name sb-practice --read-only --tmpfs /tmp:rw,noexec,nosuid,size=16m --cap-drop ALL --security-opt no-new-privileges:true -p 127.0.0.1:8080:8080 securebank-api:practice
+   curl --fail http://127.0.0.1:8080/health
+   docker stop sb-practice
+   ```
+
+??? tip "Hint — Running `practice/` vs `broken/`"
+    To test the root regression in `BREAK`, build `labs/L02-02-container-hardening/broken/Dockerfile.root` and check `docker image inspect ... --format '{{.Config.User}}'`.
+
+## VALIDATE — Automated Self-Check
+
+Run the local grader against your `practice/Dockerfile` (do not inspect `solution/Dockerfile` until this passes):
 
 ```bash
-cat labs/L02-02-container-hardening/starter/Dockerfile
-docker build -t securebank-api:starter labs/L02-02-container-hardening/starter
+python3 labs/L02-02-container-hardening/validation/verify.py --target practice
 ```
 
-Review the instructor reference at `solution/Dockerfile` only after completing your own implementation. Required properties:
-- explicit reproducible base-image pinning strategy;
-- dedicated non-root UID/GID;
-- no compiler/package manager in runtime unless justified;
-- no embedded credentials;
-- explicit workdir and entrypoint;
-- only narrowly scoped writable paths.
+Expected output:
 
-## VALIDATE
-
-```bash
-docker build -t securebank-api:hardened -f labs/L02-02-container-hardening/solution/Dockerfile labs/L02-02-container-hardening/starter
-docker image inspect securebank-api:hardened --format '{{.Config.User}}'
-docker run --rm --read-only --tmpfs /tmp:rw,noexec,nosuid,size=16m --cap-drop ALL --security-opt no-new-privileges:true -p 127.0.0.1:8080:8080 securebank-api:hardened
+```text
+[PASS] Task 1 — Base image pinned by @sha256 digest
+[PASS] Task 2 — Non-root USER configured
+[PASS] Task 2 — COPY sets explicit non-root ownership (--chown)
+[PASS] Task 3 — HEALTHCHECK instruction defined
+[PASS] Task 3 — No embedded secret ENV/ARG values
+LAB SCORE: 5/5 PASS
 ```
-
-In another terminal: `curl --fail http://127.0.0.1:8080/health`.
-
-Record effective UID, image digest, health response and Trivy report. Add a writable mount only when the app demonstrably needs it.
 
 ## BREAK
 
@@ -112,6 +148,12 @@ Stop the container with Ctrl+C, then run `docker image rm securebank-api:starter
 **G3 — clean workstation matrix: NOT RUN.** Execute the complete learner path from a clean Ubuntu 24.04 snapshot and a clean Windows 11 + WSL2 + Docker Desktop snapshot. Restore the baseline between profiles. Run the lab's actual services and commands, exercise its controlled failure and recovery path, verify host/container networking and permissions, and confirm all lab-created containers, volumes, processes, credentials and cloud resources are removed. Capture OS/build, architecture, snapshot ID, exact commit, tool versions, command results and SHA-256 evidence using the L00-01 evidence helpers where applicable.
 
 A GitHub-hosted runner does not substitute for either clean workstation snapshot. Record unsupported platform-specific behavior as a bounded limitation; do not mark the cross-platform gate PASS without evidence or an approved exception. Until both profiles and operational cleanup pass, keep this lab BUILDING.
+
+### Recorded run — 2026-12-07 (lab VM profile)
+
+**WS-LINUX-2604 (OVH `devsecops` VM, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB): PASS — grader 5/5 PASS on commit `9320386`.** Full learner path executed: install/config, build, run, test, grader, and controlled-failure recovery where defined. Command/output evidence: `~/evidence/L02-02/run-log.txt` on the lab host. Note: this is a persistent lab VM, not a restored clean snapshot — it satisfies the Linux-profile mechanics rehearsal but not the strict clean-snapshot gate.
+
+**WS-WIN11-WSL2: NOT RUN.** Lab remains BUILDING until the Windows 11 + WSL2 + Docker Desktop profile is executed.
 
 ## Definition of Done
 

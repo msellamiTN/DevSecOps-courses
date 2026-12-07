@@ -1,6 +1,6 @@
-> **Status:** BUILDING (CI passed; VM not run) · **Level:** Practitioner · **Duration:** 90–120 minutes (to be measured)
+# L05-01 — Secure CI/CD Pipeline Baseline
 
-> **Status:** BUILDING · **Level:** Practitioner · **Duration:** 90–120 minutes (to be measured)
+> **Status:** BUILDING (CI passed; VM not run) · **Level:** Practitioner · **Duration:** 90–120 minutes (to be measured)
 
 ## 1. Business Scenario
 
@@ -50,25 +50,50 @@ Forked pull requests are untrusted input. They must not receive deployment crede
 
 Review the workflow permissions model, event trust, action supply-chain risk, secret contexts, environment protection and OIDC trust conditions. A job that only builds source should not receive package-write or deployment permissions.
 
-## 8. BUILD — Implementation
+## 8. BUILD — Step-by-Step Tasks
 
-1. Inspect the insecure starter workflow.
-2. Run the validator and classify each finding.
-3. Create a corrected workflow with explicit minimal permissions.
-4. Pin external actions to full commit SHAs.
-5. Set checkout credential persistence to false unless a later step explicitly requires a narrowly scoped token.
-6. Keep deployment and release permissions in a separate trusted job triggered only from protected refs. The policy gate checks that OIDC/attestation write permissions have a trusted-ref guard or a push-only workflow.
-7. Do not expose secrets to pull-request code.
+### Task 1 — Copy starter workflow to `practice/` and run baseline scan
 
-## 9. VALIDATE — Evidence
-
-Run:
+- **Working directory:** repository root
+- **Target file:** `labs/L05-01-secure-pipeline/practice/secure-pipeline.yml` (create from `starter/insecure-pipeline.yml`)
 
 ```bash
-python scripts/module-05/workflow_policy.py   --workflow labs/L05-01-secure-pipeline/starter/insecure-pipeline.yml   --policy labs/L05-01-secure-pipeline/policy/workflow-security-policy.json
+git checkout -b practice/L05-01
+mkdir -p labs/L05-01-secure-pipeline/practice
+cp labs/L05-01-secure-pipeline/starter/insecure-pipeline.yml labs/L05-01-secure-pipeline/practice/secure-pipeline.yml
+python3 scripts/module-05/workflow_policy.py \
+  --workflow labs/L05-01-secure-pipeline/practice/secure-pipeline.yml \
+  --policy labs/L05-01-secure-pipeline/policy/workflow-security-policy.json || true
 ```
 
-The insecure fixture must fail with actionable findings. Run the same validator against the secure fixture; it must pass. Academy Quality also runs the policy over every workflow under `.github/workflows/`, requiring SHA-pinned external actions, checkout credential persistence disabled, explicit least privilege and trusted OIDC job boundaries. Capture the JSON report and exit status.
+### Task 2 — Remediate triggers, permissions, action pinning, and secrets
+
+- **Target file:** `labs/L05-01-secure-pipeline/practice/secure-pipeline.yml` (edit)
+- **Goal:**
+  1. Replace `pull_request_target` with `pull_request` (or separate untrusted PR validation from protected release jobs).
+  2. Replace `permissions: write-all` with explicit least-privilege permissions (`contents: read`).
+  3. Pin every `uses:` external action to a full 40-char commit SHA and set `with: persist-credentials: false` on `actions/checkout`.
+  4. Remove `${{ secrets.* }}` interpolation inside `run:` shell commands.
+
+??? tip "Hint — Checking OIDC job boundaries"
+    If a job uses `id-token: write` or `attestations: write`, `workflow_policy.py` requires a trusted-ref `if:` guard or a push-only workflow.
+
+## 9. VALIDATE — Automated Self-Check
+
+Run the local grader against `practice/secure-pipeline.yml` (do not copy `fixtures/secure-pipeline.yml` until you pass):
+
+```bash
+python3 labs/L05-01-secure-pipeline/validation/verify.py --target practice
+```
+
+Expected output:
+
+```text
+[PASS] Task 1 — workflow_policy.py passes on practice/secure-pipeline.yml
+LAB SCORE: 1/1 PASS
+```
+
+Academy Quality also runs this policy over every workflow under `.github/workflows/`.
 
 ## 10. BREAK — Controlled Failure
 
@@ -121,6 +146,12 @@ No cloud resources or credentials are created. Remove temporary reports and loca
 **G3 — clean workstation matrix: NOT RUN.** On both WS-LINUX-2404 and WS-WIN11-WSL2 snapshots, run the workflow policy validator against the insecure starter and compliant fixture; require rejection and acceptance respectively. Inject one additional controlled policy violation and verify fail-closed rejection. Capture Python version, OS/build, exact commit, snapshot ID, JSON output, exit codes, remediation and SHA-256 evidence. No deployment credentials or real secrets are required.
 
 The Actions result is G2 evidence only. Keep this lab BUILDING until both clean workstation profiles pass and their sanitized evidence is retained.
+### Recorded run — 2026-12-07 (lab VM profile)
+
+**WS-LINUX-2604 (OVH `devsecops` VM, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB): PASS — grader 1/1 PASS on commit `9320386`.** Full learner path executed: install/config, build, run, test, grader, and controlled-failure recovery where defined. Command/output evidence: `~/evidence/L05-01/run-log.txt` on the lab host. Note: this is a persistent lab VM, not a restored clean snapshot — it satisfies the Linux-profile mechanics rehearsal but not the strict clean-snapshot gate.
+
+**WS-WIN11-WSL2: NOT RUN.** Lab remains BUILDING until the Windows 11 + WSL2 + Docker Desktop profile is executed.
+
 ## Definition of Done
 
 The learner submits a compliant workflow, a passing policy report, a rejected insecure variant, regression tests and a concise trust-boundary explanation.

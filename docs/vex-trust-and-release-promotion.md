@@ -344,11 +344,11 @@ for the outstanding WSL2 workstation pilot.
 The reference registry now supports one-time audit checkpoints:
 
 ```bash
-python scripts/module-04/vex_approval_registry.py create-checkpoint \
+python3 scripts/module-04/vex_approval_registry.py create-checkpoint \
   --database reports/vex-approvals.sqlite \
   --output reports/vex-audit-checkpoint.json
 
-python scripts/module-04/vex_approval_registry.py verify-checkpoint \
+python3 scripts/module-04/vex_approval_registry.py verify-checkpoint \
   --database reports/vex-approvals.sqlite \
   --checkpoint /secure-external-store/vex-audit-checkpoint.json
 ```
@@ -366,12 +366,12 @@ The registry now exposes `backup` and `restore` operations:
 
 ```bash
 # Quiesce registry writers, then create the consistent SQLite backup.
-python scripts/module-04/vex_approval_registry.py backup \
+python3 scripts/module-04/vex_approval_registry.py backup \
   --database reports/vex-approvals.sqlite \
   --output reports/vex-approvals-backup.sqlite
 
 # Restore only against a checkpoint retrieved from the independent trust domain.
-python scripts/module-04/vex_approval_registry.py restore \
+python3 scripts/module-04/vex_approval_registry.py restore \
   --database reports/vex-approvals-restored.sqlite \
   --backup reports/vex-approvals-backup.sqlite \
   --checkpoint /secure-external-store/vex-audit-checkpoint.json

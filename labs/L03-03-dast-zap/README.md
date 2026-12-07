@@ -36,21 +36,69 @@ Python 3.12+, Docker Engine or Docker Desktop, pinned ZAP stable image digest do
 ## 7. LEARN — Context
 DAST observes a running application from the outside. A passive baseline identifies selected issues but cannot prove absence of vulnerabilities or replace code review, SAST, SCA or manual validation.
 
-## 8. BUILD — Implementation
-Start the app:
+## 8. BUILD — Step-by-Step Tasks
+
+### Task 1 — Copy target server to `practice/server.py` and run baseline ZAP scan
+
+- **Working directory:** repository root
+- **Target file:** `labs/L03-03-dast-zap/practice/server.py` (create)
+
 ```bash
-python labs/L03-03-dast-zap/app/vulnerable_server.py
+git checkout -b practice/L03-03
+mkdir -p labs/L03-03-dast-zap/practice reports
+cp labs/L03-03-dast-zap/app/vulnerable_server.py labs/L03-03-dast-zap/practice/server.py
+python3 labs/L03-03-dast-zap/practice/server.py &
 curl -i http://127.0.0.1:8088/health
 ```
-The CI reference pins ZAP stable to Linux AMD64 manifest digest `sha256:5ca82326d46caeb263d64ace43af453219ba1c86375017d079b315680e24e2d7`. On Linux:
+
+Run the pinned ZAP passive baseline **against the profile endpoint** (Linux). The root path `/` returns 404, so scanning the bare host only exercises error pages — the meaningful before/after comparison needs the `200 OK` `/profile` response:
+
 ```bash
 docker pull zaproxy/zap-stable@sha256:5ca82326d46caeb263d64ace43af453219ba1c86375017d079b315680e24e2d7
-docker run --rm --network host -v "$PWD/reports:/zap/wrk:rw" zaproxy/zap-stable@sha256:5ca82326d46caeb263d64ace43af453219ba1c86375017d079b315680e24e2d7 zap-baseline.py -t http://127.0.0.1:8088 -J zap-report.json -I
+docker run --rm --network host -v "$PWD/reports:/zap/wrk:rw" \
+  zaproxy/zap-stable@sha256:5ca82326d46caeb263d64ace43af453219ba1c86375017d079b315680e24e2d7 \
+  zap-baseline.py -t "http://127.0.0.1:8088/profile?name=test" -J zap-before.json -I
 ```
-For Docker Desktop, do not assume Linux `--network host` semantics. Use an isolated Docker network or documented host gateway, verify connectivity, and retain the loopback-only target restriction.
 
-## 9. VALIDATE — Evidence
-Capture ZAP image digest/version, target URL, UTC time, report, policy decision and SHA-256. Confirm that only the local fixture was contacted. Review alert risk, confidence, evidence and affected route. The common gate blocks Critical, High and unknown/missing severity.
+Expected result: `WARN-NEW` alerts such as `Content Security Policy (CSP) Header Not Set`, `X-Content-Type-Options Header Missing`, `X-Frame-Options Header Not Set`. Also confirm the reflected XSS manually — a *passive* scan does not attack the app, so the unescaped `<script>` only shows via `curl`:
+
+```bash
+curl -s "http://127.0.0.1:8088/profile?name=<script>alert(1)</script>"
+# Vulnerable output contains the raw <script> tag.
+```
+
+For Docker Desktop, use an isolated Docker network or documented host gateway while keeping the loopback-only target restriction.
+
+### Task 2 — Remediate reflected XSS and missing security headers in `practice/server.py`
+
+- **Target file:** `labs/L03-03-dast-zap/practice/server.py` (edit)
+- **Goal:**
+  1. Keep `HTTPServer(("127.0.0.1", 8088), Handler)`.
+  2. Escape `name` with `html.escape(name, quote=True)`.
+  3. Add `X-Content-Type-Options: nosniff` and `X-Frame-Options: DENY` (or `Content-Security-Policy`) headers before `self.end_headers()`.
+  4. Restart `practice/server.py`, verify headers with `curl -i "http://127.0.0.1:8088/profile?name=test"`, and rerun ZAP to `zap-after.json`.
+
+??? tip "Hint — Verifying headers without ZAP"
+    `curl -sI "http://127.0.0.1:8088/profile?name=alice"` immediately shows whether `X-Content-Type-Options` and `X-Frame-Options` are returned.
+
+## 9. VALIDATE — Automated Self-Check
+
+Run the local grader against `practice/server.py`:
+
+```bash
+python3 labs/L03-03-dast-zap/validation/verify.py --target practice
+```
+
+Expected output:
+
+```text
+[PASS] Task 1 — practice/server.py compiles and stays bound to 127.0.0.1
+[PASS] Task 2 — practice/server.py escapes reflected input with html.escape
+[PASS] Task 2 — practice/server.py sends baseline security headers
+LAB SCORE: 3/3 PASS
+```
+
+Capture ZAP image digest/version, target URL, UTC time, before/after reports, policy decision and SHA-256. Confirm only the local fixture was contacted.
 
 ## 10. BREAK — Controlled Failure
 Remove the intended response header or reintroduce an unsafe response behavior. The passive baseline should surface the configured observable issue. Do not run active scans or change the target boundary.
@@ -89,6 +137,12 @@ Stop the API with Ctrl+C, remove the ZAP container and temporary reports after s
 
 ## 18. Real VM Validation
 **Current gate: NOT RUN on clean Ubuntu 24.04 VM and Windows 11 + WSL2 + Docker Desktop snapshot.** Run the complete learner path on both snapshots, prove loopback-only binding, Docker Desktop network reachability, passive scan, positive/negative finding gate, remediation, retest, port/container cleanup and hashed evidence. Do not claim Windows/WSL2 coverage from a Windows runner that did not execute WSL2 and Docker Desktop.
+
+### Recorded run — 2026-12-07 (lab VM profile)
+
+**WS-LINUX-2604 (OVH `devsecops` VM, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB): PASS — grader 3/3 PASS on commit `9320386`.** Full learner path executed: install/config, build, run, test, grader, and controlled-failure recovery where defined. Command/output evidence: `~/evidence/L03-03/run-log.txt` on the lab host. Note: this is a persistent lab VM, not a restored clean snapshot — it satisfies the Linux-profile mechanics rehearsal but not the strict clean-snapshot gate.
+
+**WS-WIN11-WSL2: NOT RUN.** Lab remains BUILDING until the Windows 11 + WSL2 + Docker Desktop profile is executed.
 
 ## Definition of Done
 The passive scan is safely scoped, findings are interpreted and remediated, the retest is reproducible, external targets remain untouched and cleanup is verified.

@@ -54,42 +54,70 @@ A secret should be retrieved at runtime through an authenticated and authorized 
 
 AppRole is used here to teach machine authentication. In production, prefer an identity-native mechanism such as Kubernetes auth, JWT/OIDC or cloud workload identity where appropriate. If AppRole is used, SecretID delivery, wrapping, storage, renewal and revocation must be engineered explicitly.
 
-## 8. BUILD — Implementation
+## 8. BUILD — Step-by-Step Tasks
 
-From `labs/module-01-vault/`:
+### Task 1 — Implement runtime Vault retrieval in `practice/app.py`
+
+- **Working directory:** repository root
+- **Target file:** `labs/L01-03-vault-app-integration/practice/app.py` (create from `starter/app.py.template`)
+- **Goal:** Authenticate via `/v1/auth/approle/login`, read `secret/data/securebank/db`, print `Database password: [REDACTED]`, and call `/v1/auth/token/revoke-self`.
+
+1. Create your practice branch and copy the skeleton:
+
+   ```bash
+   git checkout -b practice/L01-03
+   mkdir -p labs/L01-03-vault-app-integration/practice
+   cp labs/L01-03-vault-app-integration/starter/app.py.template \
+     labs/L01-03-vault-app-integration/practice/app.py
+   ```
+
+2. Edit `practice/app.py` to replace the three `# TODO` blocks with:
+   - AppRole login (`POST /v1/auth/approle/login`), printing `APPROLE_LOGIN: PASS`.
+   - KV v2 read (`GET /v1/{kv_path}` with `X-Vault-Token`), printing `KV_V2_READ: PASS`, `Database username: ...`, and `Database password: [REDACTED]`.
+   - Self-revocation (`POST /v1/auth/token/revoke-self`), printing `TOKEN_REVOKE: PASS`.
+
+3. **Verify syntax:**
+
+   ```bash
+   python3 -m py_compile labs/L01-03-vault-app-integration/practice/app.py
+   ```
+
+### Task 2 — Build and run the container with your `practice/app.py`
+
+- **Working directory:** `labs/module-01-vault/`
+- **Target file:** `labs/L01-03-vault-app-integration/practice/app-output.txt` (create)
+
+1. Build and run the non-root, read-only container:
+
+   ```bash
+   cd labs/module-01-vault
+   docker compose --profile application build app
+   docker compose --profile application run --rm \
+     -v "$PWD/../L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" \
+     app | tee ../L01-03-vault-app-integration/practice/app-output.txt
+   ```
+
+   The SecretID is configured for one use. To repeat the exercise, run `bash ./scripts/configure-approle.sh` to issue a fresh one-use SecretID.
+
+??? tip "Hint — Compare against reference only after trying"
+    If you get stuck on the urllib JSON payload, inspect `labs/module-01-vault/app/app.py` after attempting your implementation.
+
+## 9. VALIDATE — Automated Self-Check
+
+Run the local grader from the repository root:
 
 ```bash
-docker compose --profile application build app
-docker compose --profile application run --rm app
+python3 labs/L01-03-vault-app-integration/validation/verify.py --target practice
 ```
-
-The application:
-1. reads RoleID and SecretID from read-only mounted files;
-2. authenticates at `/v1/auth/approle/login`;
-3. receives a short-lived client token;
-4. reads `secret/data/securebank/db`;
-5. validates required fields;
-6. prints the username and redacts the password.
-
-The SecretID is configured for one use. After the application authenticates successfully, that SecretID cannot be reused. To repeat the exercise, run `bash ./scripts/configure-approle.sh` to rotate the local SecretID, then rerun the application.
-
-## 9. VALIDATE — Evidence
 
 Expected output:
 
 ```text
-APPROLE_LOGIN: PASS
-KV_V2_READ: PASS
-TOKEN_REVOKE: PASS
-Database username: app_reader
-Database password: [REDACTED]
+[PASS] Task 1 — practice/app.py compiles and implements AppRole login + revoke-self
+[PASS] Task 2 — app-output.txt records PASS markers and [REDACTED] password
+[PASS] Task 2 — app-output.txt contains no leaked token or password
+LAB SCORE: 3/3 PASS
 ```
-
-Additional checks:
-- inspect the image configuration and confirm non-root execution;
-- inspect Compose configuration and confirm the credentials mount is read-only;
-- verify the root token is not present in the application environment;
-- verify the application does not print the password or client token.
 
 ## 10. BREAK — Controlled Failure
 
@@ -169,6 +197,12 @@ The script attempts to revoke the local SecretID, removes containers, and delete
 **G3 — clean workstation matrix: NOT RUN.** Execute the complete learner path from a clean Ubuntu 24.04 snapshot and a clean Windows 11 + WSL2 + Docker Desktop snapshot. Restore the baseline between profiles. Run the lab's actual services and commands, exercise its controlled failure and recovery path, verify host/container networking and permissions, and confirm all lab-created containers, volumes, processes, credentials and cloud resources are removed. Capture OS/build, architecture, snapshot ID, exact commit, tool versions, command results and SHA-256 evidence using the L00-01 evidence helpers where applicable.
 
 A GitHub-hosted runner does not substitute for either clean workstation snapshot. Record unsupported platform-specific behavior as a bounded limitation; do not mark the cross-platform gate PASS without evidence or an approved exception. Until both profiles and operational cleanup pass, keep this lab BUILDING.
+
+### Recorded run — 2026-12-07 (lab VM profile)
+
+**WS-LINUX-2604 (OVH `devsecops` VM, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB): PASS — grader 3/3 PASS on commit `9320386`.** Full learner path executed: install/config, build, run, test, grader, and controlled-failure recovery where defined. Command/output evidence: `~/evidence/L01-03/run-log.txt` on the lab host. Note: this is a persistent lab VM, not a restored clean snapshot — it satisfies the Linux-profile mechanics rehearsal but not the strict clean-snapshot gate.
+
+**WS-WIN11-WSL2: NOT RUN.** Lab remains BUILDING until the Windows 11 + WSL2 + Docker Desktop profile is executed.
 
 ## Definition of Done
 
