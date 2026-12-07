@@ -69,8 +69,8 @@ def grade(target_dir: Path) -> int:
     revocation_text = revocation.read_text(encoding="utf-8", errors="replace") if revocation.is_file() else ""
     normalized_revocation = re.sub(r"\s+", "", revocation_text).lower()
     safe_revocation = (
-        re.search(r'dropownedby"?\\{\\{name\\}\\}"?', normalized_revocation) is not None
-        and re.search(r'droprole"?\\{\\{name\\}\\}"?', normalized_revocation) is not None
+        re.search(r'dropownedby"?\{\{name\}\}"?', normalized_revocation) is not None
+        and re.search(r'droprole"?\{\{name\}\}"?', normalized_revocation) is not None
     )
 
     read_only = (
