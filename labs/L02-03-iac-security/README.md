@@ -1,211 +1,80 @@
-# L02-03 — Scan Terraform and Kubernetes IaC
+# L02 03 IAC SECURITY — Scanner et corriger l'IaC Terraform et Kubernetes
 
-> **Status:** BUILDING (CI passed; VM not run) · **Practitioner** · **150 minutes**
+| Fiche | |
+|---|---|
+| Durée indicative | 150 min |
+| Difficulté | ★★☆ |
+| Prérequis | Trivy 0.76.0 ; Terraform ; kubectl ; Python 3 |
+| Outils et versions | Trivy ; Terraform ; kubectl ; YAML |
+| Point de reprise | L02-01 |
+| Services à démarrer | Aucun cluster requis pour le scan statique |
+| Corrigé | Document formateur séparé — ne pas consulter avant remise |
 
-## 1. Business Scenario
+## Objectifs
 
-SecureBank's infrastructure repository contains broad network exposure and a workload configured with excessive privileges. An `0.0.0.0/0` ingress rule and a `privileged: true` pod spec are typical code-review escapes that a scanner catches before deployment.
+Les fixtures SecureBank contiennent `0.0.0.0/0` et `privileged: true`. Corriger avant déploiement.
 
-> **Release project — Phase 2/5 — Build & harden.** The image is only half the blast radius: the Terraform network (`0.0.0.0/0`) and privileged pod must meet the same bar before deploy. **In:** insecure TF + K8s fixtures. **Out:** remediated `main.tf` + `deployment.yaml` — the manifests Phase 4's cluster will enforce. See the [full project story](../../docs/scenario-based-labs.md).
+## Contexte
 
-## 2. Mission
+Phase 2 — Construction et durcissement. Scanner Terraform/Kubernetes ; réduire exposition réseau ; durcir pod ; distinguer statique et runtime.
 
-Use Trivy configuration scanning on local synthetic fixtures, remediate the Terraform and Kubernetes definitions and prove the intended properties.
+## Étapes
 
-> **You will produce:** `practice/terraform/main.tf` + `practice/kubernetes/deployment.yaml` (remediated IaC), `practice/validation-evidence.txt` (grader output), plus before/after scan reports.
+1. Vérifier `trivy --version`, `terraform version`, `kubectl version --client`.
+2. Copier fixtures dans `practice/terraform/main.tf` et `practice/kubernetes/deployment.yaml`.
+3. Scanner avant : `trivy config --format json --output labs/L02-03-iac-security/practice/before.json labs/L02-03-iac-security/practice`.
+4. Restreindre CIDR/ports ; supprimer privileged ; ajouter non-root, read-only rootfs, `allowPrivilegeEscalation: false`, `capabilities.drop: [ALL]`.
+5. Rescanner vers `after.json`, lancer grader. Ne pas faire `terraform apply` sur un cloud réel.
 
-> **Depends on:** L02-01 (Trivy v0.76.0). Feeds: the admission model these controls approximate is enforced live in L04-04.
+## Critères de réussite
 
-## 3. Learning Objectives
+- [ ] Findings initiaux 
+- [ ] réseau restreint 
+- [ ] pod non privilégié 
+- [ ] rescan/grader cohérents 
+- [ ] aucune ressource cloud.
 
-- Explain IaC scanning and its limits.
-- Scan Terraform and Kubernetes before deployment.
-- Remediate public network exposure and privileged workloads.
-- Apply Kubernetes pod security context controls.
-- Distinguish static findings from runtime posture.
+## Erreurs fréquentes : pistes
 
-## 4. Architecture and Trust Boundaries
+- Fichier non détecté : chemin.
+- Terraform init cloud : ne pas apply.
+- YAML invalide : indentation.
+- Finding persistant : lire ligne/règle..
 
-```mermaid
-flowchart TD
-  Git[Git repository] --> TF[Terraform]
-  Git --> K8S[Kubernetes manifests]
-  TF --> Scan[Trivy config scan]
-  K8S --> Scan
-  Scan --> Report[JSON and table]
-  Report --> Review[Security review]
-  Review --> Fix[Remediation]
-  Fix --> ReScan[Rescan and assertions]
-  ReScan --> Gate{Policy passed?}
-```
+## Challenge
 
-## 5. Prerequisites
+Ajouter OPA/Conftest ou policy Trivy en CI.
 
-- Trivy pinned to the course toolchain (see L02-01 prerequisites — v0.76.0).
-- **Terraform CLI** from the official HashiCorp apt repository:
+## Questions
 
-  ```bash
-  sudo apt-get install -y gnupg software-properties-common
-  curl -fsSL https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
-  echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(. /etc/os-release && echo "$VERSION_CODENAME") main" \
-    | sudo tee /etc/apt/sources.list.d/hashicorp.list
-  sudo apt-get update && sudo apt-get install -y terraform
-  terraform version   # verified with v1.17.x
-  ```
+1. Pourquoi scanner avant déploiement ?
+2. Pourquoi statique ≠ runtime ?
+3. Risques privileged ?
 
-- **kubectl client** (used only as a manifest sanity tool — no cluster needed):
+## Aller plus loin (optionnel)
 
-  ```bash
-  curl -fsSL "https://dl.k8s.io/release/$(curl -fsSL https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl" -o /tmp/kubectl
-  sudo install -o root -g root -m 0755 /tmp/kubectl /usr/local/bin/kubectl
-  kubectl version --client
-  ```
+Comparer Trivy config, Checkov et OPA.
 
-- Local synthetic fixtures only. No cloud credentials or cluster are required.
+## Validation et preuves
 
-## 6. Starter Environment
-
-- `starter/terraform/main.tf` — security group with `0.0.0.0/0` ingress.
-- `starter/kubernetes/deployment.yaml` — privileged, non-root-less workload.
-- `practice/` — your working copies.
-- `solution/` — instructor reference (inspect only after the grader passes).
-- `validation/verify.py` — local self-grader.
-
-## 7. LEARN — Context
-
-Static scanners inspect declared configuration. They do not prove effective cloud permissions, runtime reachability, admission-controller behavior or drift. A scan does not replace plan review, cloud policy or runtime posture management.
-
-## 8. BUILD — Step-by-Step Tasks
-
-### Task 1 — Copy starter IaC to `practice/` and scan baseline
-
-- **Working directory:** repository root
-- **Target files:** `labs/L02-03-iac-security/practice/terraform/main.tf`, `practice/kubernetes/deployment.yaml` (create from `starter/`)
+Depuis la racine du dépôt :
 
 ```bash
-git checkout -b practice/L02-03
-mkdir -p labs/L02-03-iac-security/practice
-cp -r labs/L02-03-iac-security/starter/terraform labs/L02-03-iac-security/practice/
-cp -r labs/L02-03-iac-security/starter/kubernetes labs/L02-03-iac-security/practice/
-trivy config --format table labs/L02-03-iac-security/practice
-```
-
-### Task 2 — Remediate `practice/terraform/main.tf`
-
-- **Target file:** `labs/L02-03-iac-security/practice/terraform/main.tf` (edit)
-- **Goal:** Replace `0.0.0.0/0` ingress with a narrow private CIDR (e.g. `10.20.0.0/16`) and ensure `terraform fmt -check -recursive` + `terraform validate` pass.
-
-### Task 3 — Remediate `practice/kubernetes/deployment.yaml`
-
-- **Target file:** `labs/L02-03-iac-security/practice/kubernetes/deployment.yaml` (edit)
-- **Goal:** Set `runAsNonRoot: true`, `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, drop `ALL` capabilities, remove `privileged: true`, and define `resources.requests` and `resources.limits`.
-
-??? tip "Hint — Validating Terraform locally without cloud credentials"
-    Run `terraform -chdir=labs/L02-03-iac-security/practice/terraform init -backend=false` before `terraform validate`. No cloud account is needed.
-
-## 9. VALIDATE — Automated Self-Check
-
-**Knowledge check** — answer before grading:
-1. `terraform validate` passed — why does that not prove the configuration is secure?
-2. Which pod `securityContext` field stops a compromised process from gaining root?
-
-Run the local grader, Terraform validation, and Trivy rescan against `practice/`:
-
-```bash
-python3 labs/L02-03-iac-security/validation/verify.py --target practice   | tee labs/L02-03-iac-security/practice/validation-evidence.txt
-terraform -chdir=labs/L02-03-iac-security/practice/terraform fmt -check -recursive
-trivy config --format table labs/L02-03-iac-security/practice
-```
-
-Expected grader output:
-
-```text
-[PASS] Task 1 — Terraform main.tf removes 0.0.0.0/0 public ingress
-[PASS] Task 2 — Kubernetes Deployment enforces runAsNonRoot & no privilege escalation
-[PASS] Task 2 — Kubernetes Deployment enforces readOnlyRootFilesystem & resource limits
-LAB SCORE: 3/3 PASS
-```
-
-## 10. BREAK — Controlled Failure
-
-Work on a copy so your remediated files stay intact, then reintroduce one weakness at a time:
-
-```bash
-cp -r labs/L02-03-iac-security/practice /tmp/iac-broken
-
-# Break A — broad CIDR back to world-open:
-sed -i 's#10.20.0.0/16#0.0.0.0/0#' /tmp/iac-broken/terraform/main.tf
-
-# Break B — re-elevate the pod:
-sed -i 's/privileged: false/privileged: true/; s/runAsNonRoot: true/runAsNonRoot: false/'   /tmp/iac-broken/kubernetes/deployment.yaml
-
-trivy config --format table /tmp/iac-broken; echo "exit=$?"
-```
-
-Expected: HIGH/CRITICAL findings reappear (public ingress AVD-*, privileged container KSV-*). Rule coverage varies by release; if no scanner rule detects a condition, document the gap and add a static assertion. Never claim detection without report evidence.
-
-## 11. FIX — Diagnosis and Remediation
-
-**SYMPTOM → EVIDENCE → DIAGNOSIS → ROOT CAUSE → FIX → VALIDATION → PREVENTION**
-
-Restore each control (copy your remediated `practice/` back over `/tmp/iac-broken/` or fix the copy in place), rescan, and compare before/after:
-
-```bash
-cp -r labs/L02-03-iac-security/practice/* /tmp/iac-broken/
-trivy config --format table /tmp/iac-broken   # expect: 0 HIGH/CRITICAL
 python3 labs/L02-03-iac-security/validation/verify.py --target practice
 ```
 
-Retain broken and fixed reports.
+Consignez commandes, versions, résultats positifs/négatifs et hashes des preuves assainies. Une CI verte ne prouve pas à elle seule la validation de tous les postes.
 
-## 12. EXPLAIN — Engineering Reasoning
+- Ubuntu 26.04 sur VM persistante : exécution des 17 ateliers rapportée le 07/12/2026 ; ce n'est pas un snapshot propre.
+- Ubuntu 24.04 propre : ne pas déclarer PASS sans preuve dédiée.
+- Windows 11 + WSL2 + Docker Desktop : ne pas déclarer PASS sans preuve dédiée.
 
-Explain why Terraform validate is not security validation, why static scan cannot prove runtime exposure, how admission controls complement repository scanning, and how exceptions avoid suppressing unrelated findings.
+Conserver le statut **BUILDING** jusqu'à satisfaction des profils requis et archivage des preuves.
 
-## 13. CHALLENGE — Independent Engineering
+## Nettoyage
 
-Design a secure Terraform network rule and Kubernetes workload for a new service. State trust boundary, ingress requirement, identity, runtime context, resource limits and evidence required before deployment. Include positive and negative tests.
+Aucun apply ; supprimer fixtures/rapports après archivage.
 
-## 14. SOLUTION — Reference Implementation
+## Définition de terminé
 
-Instructor reference Terraform and Kubernetes files are under `solution/`; complete the challenge independently before inspecting them.
-
-## 15. CLEANUP
-
-No cloud resources are created. Remove generated files and local state: `rm -rf reports labs/L02-03-iac-security/solution/terraform/.terraform`.
-
-## 16. Evidence Checklist
-
-- [ ] Trivy version and DB metadata.
-- [ ] Starter scan and remediated scan reports.
-- [ ] Terraform formatting and validation.
-- [ ] Kubernetes security-context review.
-- [ ] Break/Fix and scanner coverage-gap evidence.
-- [ ] Cleanup verified.
-
-## 17. Troubleshooting
-
-| Symptom | Likely cause | Response |
-|---|---|---|
-| No findings | Rule coverage or parser differs | Inspect supported file types; use static assertions |
-| Terraform validation fails | Providers not initialized or syntax invalid | Init with backend disabled; inspect diagnostics |
-| Kubernetes schema warning | API version/field mismatch | Verify API schema |
-| Scan fails | DB/network issue | Approved DB cache and provenance |
-
-## 18. Real VM Validation — GitHub-hosted and clean workstation profiles
-
-**G2 — GitHub-hosted runtime:** Use the relevant Academy Quality or module integration workflow linked from `docs/lab-catalogue.md`. Record the exact workflow run, commit SHA, runner image, tool versions, positive/negative execution, operational state and cleanup evidence. Treat this as GitHub-hosted runtime evidence only.
-
-**G3 — clean workstation matrix: NOT RUN.** Execute the complete learner path from a clean Ubuntu 24.04 snapshot and a clean Windows 11 + WSL2 + Docker Desktop snapshot. Restore the baseline between profiles. Run the lab's actual services and commands, exercise its controlled failure and recovery path, verify host/container networking and permissions, and confirm all lab-created containers, volumes, processes, credentials and cloud resources are removed. Capture OS/build, architecture, snapshot ID, exact commit, tool versions, command results and SHA-256 evidence using the L00-01 evidence helpers where applicable.
-
-A GitHub-hosted runner does not substitute for either clean workstation snapshot. Record unsupported platform-specific behavior as a bounded limitation; do not mark the cross-platform gate PASS without evidence or an approved exception. Until both profiles and operational cleanup pass, keep this lab BUILDING.
-
-### Recorded run — 2026-12-07 (lab VM profile)
-
-**WS-LINUX-2604 (OVH `devsecops` VM, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB): PASS — grader 3/3 PASS on commit `9320386`.** Full learner path executed: install/config, build, run, test, grader, and controlled-failure recovery where defined. Command/output evidence: `~/evidence/L02-03/run-log.txt` on the lab host. Note: this is a persistent lab VM, not a restored clean snapshot — it satisfies the Linux-profile mechanics rehearsal but not the strict clean-snapshot gate.
-
-**WS-WIN11-WSL2: NOT RUN.** Lab remains BUILDING until the Windows 11 + WSL2 + Docker Desktop profile is executed.
-
-## Definition of Done
-
-Learner identifies insecure IaC, remediates controls, validates scanner output and independent assertions, and explains static-scan limitations.
+Critères cochés, cas négatifs compris, correction retestée, preuves assainies et ressources temporaires supprimées.
