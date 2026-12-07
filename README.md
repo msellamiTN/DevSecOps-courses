@@ -35,8 +35,8 @@ A completed lab requires evidence, not merely a successful command.
 | 00 | Academy & Security Engineering Foundations | Workstation, Git, containers, threat modeling | BUILDING — L00-01/L00-02 validated on GitHub VM |
 | 01 | Secrets Management | Vault, identity, policies, rotation, workload integration | VALIDATED — GitHub ubuntu-24.04 |
 | 02 | Container & IaC Security | Trivy, image hardening, configuration scanning | VALIDATED — GitHub ubuntu-24.04 |
-| 03 | Application Security Engineering | Semgrep, pip-audit, ZAP, finding policy, CycloneDX/SPDX SBOM | VALIDATED — GitHub ubuntu-24.04 |
-| 04 | Software Supply Chain Security | SBOM, Trivy risk policy, Cosign signing, SLSA provenance, Kubernetes admission and RBAC | VALIDATED — GitHub ubuntu-24.04 / Kind Kubernetes 1.30 |
+| 03 | Application Security Engineering | Semgrep, pip-audit, ZAP, finding policy, CycloneDX/SPDX SBOM | BUILDING (CI passed; clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop VM validation not run) |
+| 04 | Software Supply Chain Security | SBOM, Trivy risk policy, Cosign signing, SLSA provenance, Kubernetes admission and RBAC | BUILDING (CI passed; clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop VM validation not run) |
 | 05 | Secure CI/CD & Capstone | Security gates, policy, evidence, release controls | BUILDING — L05-01/L05-02 evidence gates validated; integrated capstone in progress |
 
 See [the curriculum](docs/curriculum.md), [course specification](docs/course-specification.md), [learning architecture](docs/learning-architecture.md), and [assessment plan](docs/assessment-plan.md).
@@ -53,7 +53,7 @@ See [the curriculum](docs/curriculum.md), [course specification](docs/course-spe
 
 ## Learner quick start
 
-The course is under active construction. GitHub-hosted ephemeral Actions VMs are the automated runtime validation environment; no self-hosted runner or learner-owned VM is required. Do not assume all labs or cloud integrations are ready until their individual status is explicitly marked VALIDATED or READY.
+The course is under active construction. GitHub Actions CI/runtime evidence is tracked separately. Clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop VM snapshots remain NOT RUN; do not infer these results from Actions. Do not assume all labs or cloud integrations are ready until their individual status is explicitly marked VALIDATED or READY.
 
 1. Read [course prerequisites](docs/prerequisites.md).
 2. Review the [lab standard](docs/lab-standard.md).
@@ -65,7 +65,7 @@ The course is under active construction. GitHub-hosted ephemeral Actions VMs are
 
 - **SCAFFOLD** — specification or documentation exists; executable delivery is incomplete.
 - **BUILDING** — implementation and tests are in progress.
-- **VALIDATED** — executable implementation, automated checks and operational scenarios pass on the declared GitHub-hosted VM profile with retained, sanitized evidence.
+- **VALIDATED** — executable implementation, automated checks and operational scenarios pass on every explicitly required VM profile, with retained, sanitized evidence. GitHub-hosted runner results are reported separately.
 - **READY** — learner, instructor, security, Break/Fix, Challenge, cleanup and publication gates pass.
 
 No course or lab is READY based on documentation or syntax checks alone.
