@@ -1,5 +1,7 @@
 # L03-03 — Dynamic Application Security Testing with OWASP ZAP
 
+> 🌐 Language: **English** · [Lire la version française](README-fr.md)
+
 > **Status:** BUILDING (CI passed; VM not run) · Practitioner · 120 minutes
 
 ## 1. Business Scenario
