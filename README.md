@@ -36,7 +36,7 @@ A completed lab requires evidence, not merely a successful command.
 | 01 | Secrets Management | Vault, identity, policies, rotation, workload integration | VALIDATED — GitHub ubuntu-24.04 |
 | 02 | Container & IaC Security | Trivy, image hardening, configuration scanning | VALIDATED — GitHub ubuntu-24.04 |
 | 03 | Application Security Engineering | Semgrep, pip-audit, ZAP, finding policy, CycloneDX/SPDX SBOM | VALIDATED — GitHub ubuntu-24.04 |
-| 04 | Software Supply Chain Security | SBOM, Trivy risk policy, Cosign signing, SLSA provenance and attestations | BUILDING — Kubernetes admission repeatability under revalidation |
+| 04 | Software Supply Chain Security | SBOM, Trivy risk policy, Cosign signing, SLSA provenance, Kubernetes admission and RBAC | VALIDATED — GitHub ubuntu-24.04 / Kind Kubernetes 1.30 |
 | 05 | Secure CI/CD & Capstone | Security gates, policy, evidence, release controls | BUILDING — L05-01/L05-02 evidence gates validated; integrated capstone in progress |
 
 See [the curriculum](docs/curriculum.md), [course specification](docs/course-specification.md), [learning architecture](docs/learning-architecture.md), and [assessment plan](docs/assessment-plan.md).
