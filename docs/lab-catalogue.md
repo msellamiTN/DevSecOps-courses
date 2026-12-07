@@ -28,7 +28,7 @@ The authoritative lab specifications and executable assets live in the repositor
 - [L03-01 — SAST with Semgrep](../labs/L03-01-sast-semgrep)
 - [L03-02 — Dependency and SCA review](../labs/L03-02-dependency-sca)
 - [L03-03 — DAST with OWASP ZAP](../labs/L03-03-dast-zap)
-- [Instructor guide](../instructor/module-03-facilitator-guide.md)
+- [Instructor guide](https://github.com/msellamiTN/DevSecOps-courses/blob/main/instructor/module-03-facilitator-guide.md)
 
 ## Module 04 — BUILDING (CI passed; clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop VM validation not run)
 
@@ -39,7 +39,7 @@ The authoritative lab specifications and executable assets live in the repositor
 - [L04-01 — SBOM generation and validation](../labs/L04-01-sbom-engineering)
 - [L04-02 — Cosign signing and verification](../labs/L04-02-cosign-signing)
 - [L04-03 — Provenance and attestations](../labs/L04-03-provenance-attestations)
-- [Instructor guide](../instructor/module-04-facilitator-guide.md)
+- [Instructor guide](https://github.com/msellamiTN/DevSecOps-courses/blob/main/instructor/module-04-facilitator-guide.md)
 
 ## Module 05 — BUILDING
 
