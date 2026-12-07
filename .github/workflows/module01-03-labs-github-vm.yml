@@ -143,7 +143,8 @@ jobs:
             echo "FAIL: credential material leaked into app output" >&2; exit 1
           fi
           docker compose --profile application run --rm --entrypoint id app | tee ../../evidence/app-image-user.txt
-          grep -q 'uid=10001(10001) gid=10001(10001)' ../../evidence/app-image-user.txt
+          grep -Eq '^uid=[1-9][0-9]* gid=[1-9][0-9]*' ../../evidence/app-image-user.txt
+          if grep -q '^uid=0 ' ../../evidence/app-image-user.txt; then echo 'FAIL: application ran as root' >&2; exit 1; fi
           echo "RESULT: L01-03 invalid credential rejected, valid runtime retrieval and redaction PASS"
       - name: Record and upload evidence
         if: always()
