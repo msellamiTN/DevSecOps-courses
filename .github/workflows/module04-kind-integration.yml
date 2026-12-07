@@ -130,7 +130,7 @@ jobs:
 
           # RBAC permits the parent patch verb; the dedicated scale admission policy denies the effect.
           expect_reject "Scaling Deployments is disabled" \
-            kubectl --as="$receiver" scale deployment promotion-admission-probe -n "$namespace" --replicas=1
+            kubectl scale deployment promotion-admission-probe -n "$namespace" --replicas=1
 
           echo "RESULT: KIND REAL API ADMISSION ALLOW/DENY SCENARIOS PASS"
 
@@ -161,7 +161,7 @@ jobs:
           expect no patch deployments
           expect no update deployments
           expect no delete deployments
-          expect no patch deployments/scale
+          expect no patch deployments --subresource=scale
 
           identity="$receiver"
           expect yes get deployments
@@ -169,9 +169,7 @@ jobs:
           expect yes patch deployments
           expect no update deployments
           expect no delete deployments
-          # The parent deployments patch grant also authorizes the scale subresource at RBAC.
-          # A dedicated ValidatingAdmissionPolicy must deny the actual scale request.
-          expect yes patch deployments/scale
+          expect no patch deployments --subresource=scale
           expect no get secrets
           expect no create pods
 
