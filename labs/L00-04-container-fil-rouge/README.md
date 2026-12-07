@@ -85,8 +85,11 @@ Expect `uid=10001` — not `uid=0` — and `{"status":"ok"}` / `healthy`.
 - **Target file:** `practice/run-evidence.txt`
 
 ```bash
-docker rm -f d2-app | tee -a labs/L00-04-container-fil-rouge/practice/run-evidence.txt
+(set -x; docker rm -f d2-app) 2>&1 | tee -a labs/L00-04-container-fil-rouge/practice/run-evidence.txt
 ```
+
+??? tip "Why `set -x`?"
+    `docker rm` prints only the container name — the *command* never reaches the evidence file. `set -x` echoes each command (`+ docker rm -f d2-app`), which is what a reviewer needs to replay the run.
 
 ## 9. VALIDATE — Automated Self-Check
 ```bash
