@@ -1,84 +1,416 @@
-# L00 01 WORKSTATION READINESS — Préparer et vérifier le poste de travail
+# L00-01 — Préparation du poste de travail et prévalidation Docker
 
-> 🌐 Langue : **Français** · [Read the English version](README.md)
+> 🌐 Langue : **Français** · [Lire la version anglaise](README.md)
 
-| Fiche | |
-|---|---|
-| Durée indicative | 30–45 min |
-| Difficulté | ★☆☆ |
-| Prérequis | Linux/macOS ou Windows+WSL2 ; Bash ; Git ; Docker |
-| Outils et versions | Git ; Docker Engine/Desktop ; Compose v2 ; Python 3.12 |
-| Point de reprise | aucun |
-| Services à démarrer | Docker Engine/Desktop |
-| Corrigé | Document formateur séparé — ne pas consulter avant remise |
+> **Statut :** BUILDING (CI réussie ; validation VM incomplète) · **Niveau :** Fondations · **Durée :** 30–45 minutes (à mesurer)
 
-## Objectifs
+## 1. Scénario métier
 
-Avant les outils de sécurité, SecureBank exige un poste reproductible. `docker --version` ne prouve pas que le daemon fonctionne.
+Vous rejoignez une équipe d'ingénierie DevSecOps. Avant d'exécuter les outils de sécurité, l'équipe exige un environnement de travail reproductible. Un poste partiellement fonctionnel ou non documenté peut produire des résultats de sécurité trompeurs et faire perdre du temps pendant les ateliers.
 
-## Contexte
+> 🚀 **Projet de release — Phase 0/5 — Fondations.** Premier jour dans l'équipe SecureBank : avant le lancement du moindre outil de sécurité, votre poste doit constituer une base documentée et reproductible. **Inclus :** une installation propre du système d'exploitation. **Livrable :** `readiness-report.txt`, qui prouve le fonctionnement du client CLI **et** l'accessibilité du daemon. Cette base sera utilisée par toutes les phases suivantes. Consultez le [scénario complet du projet](../../docs/scenario-based-labs.md).
 
-Phase 0 — Fondations. Vérifier Git, client Docker, daemon, Compose et espace disque ; produire un rapport assaini ; diagnostiquer deux pannes non persistantes.
+## 2. Mission
 
-## Étapes
+Inspecter le poste local, prouver que les outils en ligne de commande requis sont disponibles, vérifier que le daemon Docker est joignable et produire un rapport de préparation.
 
-1. Vérifier `git --version`, `docker --version`, `docker compose version`, `python3 --version`.
-2. Sur Ubuntu, installer Docker Engine depuis le dépôt officiel ; sous Windows, activer WSL2 et l'intégration Docker Desktop.
-3. Lancer `bash labs/L00-01-workstation-readiness/validation/preflight.sh | tee labs/L00-01-workstation-readiness/practice/readiness-report.txt`.
-4. Créer `practice/preflight-custom.sh` pour vérifier `curl` et `openssl` avec versions et codes de sortie.
-5. Simuler PATH incomplet : `PATH=/usr/local/sbin bash labs/L00-01-workstation-readiness/validation/preflight.sh`.
-6. Simuler daemon inaccessible : `DOCKER_HOST=unix:///nonexistent.sock docker info`.
-7. Exécuter `python3 labs/L00-01-workstation-readiness/validation/verify.py --target practice`.
+> 📦 **Livrables attendus :**
+> - `practice/readiness-report.txt` — preuves de prévalidation assainies ;
+> - `practice/preflight-custom.sh` — votre propre script de vérification des outils ;
+> - `practice/validation-evidence.txt` — sortie enregistrée du correcteur automatique.
 
-## Critères de réussite
+Ne placez aucun identifiant, secret ou donnée personnelle dans les rapports.
 
-- [ ] `PREFLIGHT: PASS` 
-- [ ] CLI/daemon distincts 
-- [ ] Compose disponible 
-- [ ] pannes comprises 
-- [ ] aucun secret dans les rapports.
+## 3. Objectifs pédagogiques
 
-## Erreurs fréquentes : pistes
+À la fin de cet atelier, vous serez capable de :
 
-- CLI absent : PATH/installation.
-- Daemon inaccessible : service ou socket.
-- Compose absent : plugin v2.
-- Permission : renouveler la session, ne pas ouvrir globalement le socket..
+- distinguer l'installation du client Docker CLI de l'accessibilité réelle du daemon Docker ;
+- vérifier la disponibilité de Git et de Docker Compose ;
+- collecter des preuves sur l'environnement sans exposer de secrets ;
+- diagnostiquer un exécutable absent ou un service Docker indisponible ;
+- expliquer pourquoi les contrôles préalables doivent précéder les exercices de sécurité.
 
-## Challenge
+## 4. Architecture
 
-Ajouter un contrôle OS non invasif avec message clair et code de sortie fiable.
-
-## Questions
-
-1. Pourquoi `docker --version` ne suffit-il pas ?
-2. Quelles données faut-il exclure du rapport ?
-3. Pourquoi limiter les pannes à une invocation ?
-
-## Aller plus loin (optionnel)
-
-Comparer Docker natif et Docker Desktop/WSL2.
-
-## Validation et preuves
-
-Depuis la racine du dépôt :
-
-```bash
-python3 labs/L00-01-workstation-readiness/validation/verify.py --target practice
+```mermaid
+flowchart LR
+  Learner[Poste de travail de l'apprenant] --> Shell[Shell / Terminal]
+  Shell --> Git[Git CLI]
+  Shell --> DockerCLI[Client Docker CLI]
+  DockerCLI --> Daemon[Moteur Docker / Daemon]
+  Shell --> Report[Rapport de préparation]
 ```
 
-Consignez commandes, versions, résultats positifs/négatifs et hashes des preuves assainies. Une CI verte ne prouve pas à elle seule la validation de tous les postes.
+Aucun compte cloud, aucune cible externe et aucune identité de production ne sont nécessaires.
 
-- Ubuntu 26.04 sur VM persistante : exécution des 17 ateliers rapportée le 07/12/2026 ; ce n'est pas un snapshot propre.
-- Ubuntu 24.04 propre : ne pas déclarer PASS sans preuve dédiée.
-- Windows 11 + WSL2 + Docker Desktop : ne pas déclarer PASS sans preuve dédiée.
+## 5. Prérequis
 
-Conserver le statut **BUILDING** jusqu'à satisfaction des profils requis et archivage des preuves.
+- Un environnement de laboratoire pris en charge — recommandé : **`env/vagrant/` (machine invitée Ubuntu 24.04 sur Windows Hyper-V)** ; alternatives : WSL2, Linux ou macOS.
+- Bash 4+ ou un shell compatible.
+- Git installé.
+- Docker Engine ou Docker Desktop avec les conteneurs Linux.
+- Le plugin Docker Compose v2.
+- Le dépôt du cours cloné localement.
 
-## Nettoyage
+> 💡 **Machine vierge ?** Si Docker n'est pas encore installé, commencez par la **Tâche 0** ci-dessous. Elle installe Docker Engine et le plugin Compose v2 sur un hôte Ubuntu vierge. Continuez ensuite avec la Tâche 1. Si Docker fonctionne déjà, ignorez la Tâche 0.
 
-Nettoyer les conteneurs de test et variables temporaires.
+## 6. Environnement de départ
 
-## Définition de terminé
+Créez une branche de travail dédiée et inspectez les fichiers de départ :
 
-Critères cochés, cas négatifs compris, correction retestée, preuves assainies et ressources temporaires supprimées.
+```bash
+git checkout -b practice/L00-01
+mkdir -p labs/L00-01-workstation-readiness/practice
+```
+
+**Explication des commandes :**
+- `git checkout -b practice/L00-01` crée puis active une branche isolée pour votre travail ; elle évite de modifier directement la branche principale.
+- `mkdir -p` crée le répertoire de travail et ses parents si nécessaire, sans échouer si le répertoire existe déjà.
+
+Fichiers importants :
+
+- `validation/preflight.sh` — contrôle de référence, en lecture seule, du poste.
+- `practice/` — répertoire de travail contenant notamment `readiness-report.txt` et `preflight-custom.sh`.
+- `broken/simulate-missing-docker.sh` — utilitaire de simulation contrôlée d'une panne.
+- `validation/verify.py` — correcteur automatique local.
+
+⚠️ N'ajoutez aucun identifiant, secret ou donnée personnelle aux rapports.
+
+## 7. LEARN — Comprendre le contexte
+
+Une commande `docker --version` réussie prouve uniquement qu'un binaire client peut être exécuté. Elle ne prouve pas que le daemon est démarré ni que l'utilisateur courant peut y accéder. Cet atelier vérifie donc les deux côtés : le client et le serveur Docker.
+
+## 8. BUILD — Travaux étape par étape
+
+### Tâche 0 — Installer et configurer Docker Engine (Ubuntu vierge uniquement)
+
+- **Répertoire de travail :** n'importe lequel.
+- **Fichier cible :** aucun — cette tâche configure l'hôte.
+- **Objectif :** installer Docker Engine et le plugin Compose v2 depuis le dépôt APT officiel de Docker, puis autoriser l'utilisateur courant à accéder au daemon sans `sudo`.
+- **À ignorer si :** `docker info` fonctionne déjà avec votre utilisateur. Pour WSL2 avec Docker Desktop, activez plutôt l'intégration WSL dans les paramètres Docker Desktop.
+
+1. **Installer le dépôt APT Docker et les paquets.**
+
+   ```bash
+   sudo apt-get update
+   sudo apt-get install -y ca-certificates curl
+   sudo install -m 0755 -d /etc/apt/keyrings
+   sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+   sudo chmod a+r /etc/apt/keyrings/docker.asc
+   echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
+     | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+   sudo apt-get update
+   sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+   ```
+
+   **Rôle des commandes :**
+   - `apt-get update` actualise l'index local des paquets.
+   - `ca-certificates` et `curl` fournissent les certificats et le client HTTP nécessaires.
+   - `install -d` crée le répertoire de clés APT avec les permissions demandées.
+   - `curl` récupère la clé de signature officielle ; `chmod a+r` la rend lisible par APT.
+   - La commande `echo ... | tee` enregistre le dépôt Docker en utilisant l'architecture et le nom de version Ubuntu détectés automatiquement.
+   - Le dernier `apt-get install` installe le moteur, le client, containerd, Buildx et Compose v2.
+
+   🔐 **Note sécurité :** le dépôt est configuré avec une clé dédiée dans `/etc/apt/keyrings` et l'option `signed-by`. Ne désactivez pas la vérification des signatures APT.
+
+2. **Autoriser l'utilisateur à joindre le daemon sans `sudo`.**
+
+   ```bash
+   sudo usermod -aG docker "$USER"
+   newgrp docker    # ou déconnectez-vous puis ouvrez une nouvelle session SSH/terminal
+   ```
+
+   **Explication :**
+   - `usermod -aG docker` ajoute l'utilisateur courant au groupe `docker` sans remplacer ses autres groupes.
+   - L'appartenance au groupe est appliquée aux nouvelles sessions. `newgrp docker` ouvre un shell avec le nouveau groupe ; une déconnexion/reconnexion produit le même effet.
+
+   ⚠️ **Attention :** l'appartenance au groupe `docker` confère des privilèges très élevés sur l'hôte, comparables dans de nombreux scénarios à ceux de root. Ne l'accordez qu'à un utilisateur de confiance sur une machine de laboratoire maîtrisée.
+
+3. **Vérifier la Tâche 0.** Prouvez que le daemon est accessible et que Compose v2 est installé :
+
+   ```bash
+   docker info --format 'Server {{.ServerVersion}}'
+   docker compose version
+   docker run --rm hello-world
+   ```
+
+   **Explication :**
+   - `docker info` interroge le serveur ; le format limite la sortie à sa version.
+   - `docker compose version` vérifie la présence du plugin Compose v2.
+   - `docker run --rm hello-world` télécharge si nécessaire et exécute le conteneur de test, puis le supprime à la fin.
+
+   Sortie attendue (les versions exactes varient) :
+
+   ```text
+   Server 29.x.x
+   Docker Compose version v2.x.x  (ou v5.x.x)
+   Hello from Docker!
+   ```
+
+??? tip "💡 Astuce — postes Windows et macOS"
+    Sous Windows 11, installez **Docker Desktop**, activez *Settings → Resources → WSL integration* pour votre distribution Ubuntu, puis exécutez les commandes de l'atelier dans WSL2. Sous macOS, installez Docker Desktop ou un moteur équivalent. Les commandes APT ci-dessus ciblent la VM Ubuntu du laboratoire et les hôtes de la famille Debian uniquement.
+
+### Tâche 1 — Exécuter la prévalidation et créer `practice/readiness-report.txt`
+
+- **Répertoire de travail :** racine du dépôt.
+- **Fichier cible :** `labs/L00-01-workstation-readiness/practice/readiness-report.txt` (à créer).
+- **Objectif :** vérifier Git, le client Docker, le daemon Docker, Docker Compose v2 et l'espace disque, puis enregistrer des preuves assainies.
+
+1. **Lancer le script de prévalidation et enregistrer sa sortie.**
+
+   ```bash
+   bash labs/L00-01-workstation-readiness/validation/preflight.sh \
+     | tee labs/L00-01-workstation-readiness/practice/readiness-report.txt
+   ```
+
+   **Explication :**
+   - `bash .../preflight.sh` exécute le script de référence.
+   - Le tube `|` transmet sa sortie standard à `tee`.
+   - `tee` affiche la sortie à l'écran et l'enregistre dans le fichier de rapport.
+   - Le rapport doit rester assaini : n'y ajoutez pas de tokens, mots de passe ou variables secrètes.
+
+2. **Vérifier la Tâche 1.** Confirmez que `PREFLIGHT: PASS` apparaît à la fin du fichier :
+
+   ```bash
+   tail -n 3 labs/L00-01-workstation-readiness/practice/readiness-report.txt
+   ```
+
+   **Explication :** `tail -n 3` affiche les trois dernières lignes pour vérifier rapidement le résultat final sans relire tout le rapport.
+
+   Sortie attendue :
+
+   ```text
+   == Result ==
+   PREFLIGHT: PASS
+   ```
+
+### Tâche 2 — Créer un script de prévalidation personnalisé dans `practice/`
+
+- **Répertoire de travail :** `labs/L00-01-workstation-readiness/practice`.
+- **Fichier cible :** `labs/L00-01-workstation-readiness/practice/preflight-custom.sh` (à créer).
+- **Objectif :** ajouter un contrôle non intrusif de `curl` et `openssl), afficher leurs versions et retourner un code non nul si un outil manque.
+
+1. **Créer `preflight-custom.sh`.**
+
+   Depuis la racine du dépôt, exécutez :
+
+   ```bash
+   cat <<'EOF' > labs/L00-01-workstation-readiness/practice/preflight-custom.sh
+   #!/usr/bin/env bash
+   set -Eeuo pipefail
+
+   for tool in curl openssl; do
+     if command -v "$tool" >/dev/null 2>&1; then
+       printf 'PASS  %s: %s\\n' "$tool" "$("$tool" --version | head -n 1)"
+     else
+       printf 'FAIL  %s is missing from PATH\\n' "$tool" >&2
+       exit 1
+     fi
+   done
+   printf 'CUSTOM PREFLIGHT: PASS\\n'
+   EOF
+   chmod +x labs/L00-01-workstation-readiness/practice/preflight-custom.sh
+   ```
+
+   **Explication :**
+   - `cat <<'EOF' > fichier` crée le fichier à partir du bloc texte. Les quotes autour de `EOF` empêchent l'expansion prématurée des variables.
+   - `#!/usr/bin/env bash` indique l'interpréteur.
+   - `set -Eeuo pipefail` rend le script strict : arrêt sur erreur, erreur dans un pipeline et variables non définies.
+   - `command -v` vérifie si l'exécutable est accessible via `PATH`.
+   - `>/dev/null 2>&1` masque la sortie de la recherche ; le résultat est testé dans le `if`.
+   - `--version | head -n 1` conserve la première ligne de version.
+   - `>&2` envoie le message d'échec sur la sortie d'erreur ; `exit 1` signale l'échec au processus appelant.
+   - `chmod +x` ajoute le droit d'exécution au fichier.
+
+2. **Vérifier la Tâche 2.** Exécutez votre script :
+
+   ```bash
+   bash labs/L00-01-workstation-readiness/practice/preflight-custom.sh
+   ```
+
+   Sortie attendue (les versions dépendent du système) :
+
+   ```text
+   PASS  curl: curl 8.x.x ...
+   PASS  openssl: OpenSSL 3.x.x ...
+   CUSTOM PREFLIGHT: PASS
+   ```
+
+??? tip "💡 Astuce — PowerShell / Windows WSL2"
+    Sous Windows, exécutez cette étape dans votre shell Ubuntu WSL2 afin que `bash`, `curl` et `openssl` se comportent comme dans l'environnement Linux de la CI.
+
+## 9. VALIDATE — Auto-évaluation automatisée
+
+**Questions de compréhension — répondez avant la correction :**
+
+1. Que prouve `docker --version`, et que ne prouve-t-il pas ?
+2. Quelle ligne de `readiness-report.txt` distingue un client fonctionnel d'un daemon accessible ?
+
+Lancez le correcteur local sur votre répertoire `practice/` :
+
+```bash
+python3 labs/L00-01-workstation-readiness/validation/verify.py --target practice \
+  | tee labs/L00-01-workstation-readiness/practice/validation-evidence.txt
+```
+
+**Explication :**
+- `python3 .../verify.py` exécute le correcteur de l'atelier.
+- `--target practice` indique le répertoire contenant vos livrables.
+- `tee` conserve une copie de la sortie pour constituer une preuve de validation.
+
+Sortie attendue :
+
+```text
+[PASS] Task 1 — readiness-report.txt exists and passed preflight
+[PASS] Task 1 — readiness-report.txt contains no sensitive tokens
+[PASS] Task 2 — preflight-custom.sh has shebang, tool check, and exit status
+LAB SCORE: 3/3 PASS
+```
+
+Une exécution réussie doit également laisser apparaître dans `readiness-report.txt` :
+
+- la version Git ;
+- la version du client Docker ;
+- les informations du serveur/daemon Docker ;
+- la version Docker Compose ;
+- le système d'exploitation et l'architecture ;
+- le résultat `PREFLIGHT: PASS`.
+
+## 10. BREAK — Panne contrôlée
+
+### Break A — Client CLI absent (PATH uniquement, opération sans danger)
+
+Exécutez la prévalidation avec un `PATH` limité à un répertoire vide pour cette seule invocation :
+
+```bash
+PATH="/usr/local/sbin" bash labs/L00-01-workstation-readiness/validation/preflight.sh; echo "exit=$?"
+```
+
+**Résultat attendu :** le script signale que `docker`, `git` et/ou `curl` sont introuvables et retourne un code non nul. Votre shell habituel n'est pas modifié : le nouveau `PATH` ne s'applique qu'à cette commande.
+
+### Break B — Client présent, daemon inaccessible
+
+Configurez le client pour utiliser un socket inexistant. Cette opération ne touche pas au moteur Docker réel :
+
+```bash
+DOCKER_HOST=unix:///nonexistent.sock docker info 2>&1 | tail -3; echo "exit=$?"
+```
+
+**Résultat attendu :**
+
+```text
+Cannot connect to the Docker daemon at unix:///nonexistent.sock. Is the docker daemon running?
+```
+
+Il s'agit du cas *client présent / moteur inaccessible*, différent du Break A.
+
+⚠️ Ne désinstallez pas Docker, ne modifiez pas les services système et ne changez pas les permissions de l'hôte pour cet exercice.
+
+## 11. FIX — Diagnostic et remédiation
+
+Appliquez obligatoirement la chaîne de diagnostic :
+
+**SYMPTÔME → PREUVE → DIAGNOSTIC → CAUSE RACINE → CORRECTION → VALIDATION → PRÉVENTION**
+
+Exemples :
+
+- `docker: command not found` indique un problème d'installation du client ou de `PATH`.
+- Une erreur de connexion au daemon indique que le client existe, mais que le moteur est indisponible ou inaccessible.
+- Une sous-commande Compose absente indique que le plugin Compose v2 n'est pas installé ou n'est pas détecté.
+
+Les deux pannes précédentes sont limitées à l'invocation : aucune modification persistante n'est à annuler. Prouvez le retour à l'état normal en relançant les contrôles dans votre shell habituel :
+
+```bash
+unset DOCKER_HOST   # si la variable a été définie dans votre session
+docker info --format 'Server {{.ServerVersion}}'
+bash labs/L00-01-workstation-readiness/validation/preflight.sh | tail -3   # résultat attendu : PREFLIGHT: PASS
+```
+
+**Pourquoi ces commandes ?** `unset` retire une éventuelle variable persistante de la session ; la commande `docker info` vérifie le serveur réel ; le dernier pipeline confirme le résultat du contrôle complet.
+
+## 12. EXPLAIN — Raisonnement d'ingénierie
+
+Dans votre rapport, expliquez :
+
+1. Pourquoi `docker --version` ne prouve-t-il pas que Docker est opérationnel ?
+2. Quelle différence existe entre le client Docker et le daemon ?
+3. Pourquoi une équipe de formation doit-elle collecter les preuves de l'environnement avant le démarrage d'un atelier ?
+4. Quelles informations d'environnement faut-il enregistrer, et quelles informations sensibles faut-il exclure ?
+
+## 13. CHALLENGE — Ingénierie autonome
+
+Étendez le rapport de prévalidation avec un contrôle supplémentaire, non intrusif et adapté à votre système d'exploitation. Cette extension doit :
+
+- échouer avec un message explicite si le prérequis est absent ;
+- afficher la version ou l'état détecté lorsqu'il est disponible ;
+- éviter d'imprimer des secrets d'environnement ;
+- préserver des codes de sortie significatifs ;
+- inclure une courte explication dans votre rapport.
+
+Ne modifiez pas la solution de référence avant d'avoir remis votre propre implémentation.
+
+## 14. SOLUTION — Implémentation de référence
+
+Le script de référence est `validation/preflight.sh`. La solution du challenge indépendant appartient au formateur et n'est pas fournie dans le parcours apprenant.
+
+## 15. CLEANUP — Nettoyage
+
+Cet atelier ne crée aucune ressource cloud, aucun conteneur, aucune image et aucun identifiant. Supprimez toute surcharge temporaire de `PATH` et revenez à votre session shell normale.
+
+## 16. Liste de contrôle des preuves
+
+- [ ] Système d'exploitation et architecture enregistrés.
+- [ ] Version Git enregistrée.
+- [ ] Client Docker et serveur/daemon vérifiés.
+- [ ] Docker Compose v2 vérifié.
+- [ ] Panne contrôlée reproduite sans risque.
+- [ ] Cause racine et remédiation documentées.
+- [ ] Extension indépendante réalisée.
+- [ ] Aucun identifiant ni secret dans les preuves.
+
+## 17. Dépannage
+
+| Symptôme | Preuve | Cause probable | Action suivante |
+|---|---|---|---|
+| Client Docker absent | `command -v docker` ne retourne rien | Docker non installé ou problème de PATH | Installer une distribution Docker prise en charge ou corriger PATH |
+| Connexion au daemon impossible | `docker info` signale une erreur de connexion | Moteur arrêté ou accès indisponible | Démarrer Docker Engine/Desktop puis réessayer |
+| Compose absent | `docker compose version` échoue | Plugin Compose v2 indisponible | Installer/activer Compose v2 |
+| Permission refusée | Erreur d'accès au socket du daemon | Session/utilisateur sans accès | Suivre les recommandations Docker de la plateforme ; ne pas appliquer de permissions trop larges |
+
+## 18. Validation sur VM réelle — GitHub-hosted et profils de postes propres
+
+**G2 — Environnement hébergé GitHub :** [Run #47828759642](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759642) a exécuté la prévalidation sur le moteur Docker du runner, reproduit les scénarios de panne contrôlée et de récupération, puis téléversé des preuves assainies. Ce résultat valide uniquement le profil GitHub-hosted enregistré.
+
+**G3 — Matrice de postes propres : NON EXÉCUTÉE.** Exécutez l'atelier sur les deux snapshots propres :
+
+| Profil | Exécution requise |
+|---|---|
+| WS-LINUX-2404 | Exécuter `bash labs/L00-01-workstation-readiness/validation/preflight.sh`, les tests de panne contrôlée/récupération, puis `capture-vm-evidence.sh`. |
+| WS-WIN11-WSL2 | Exécuter `capture-vm-evidence.ps1` depuis PowerShell ; ouvrir la distribution WSL2 et lancer la prévalidation Bash ainsi que les tests de panne/récupération contre le moteur Docker Desktop. |
+
+**Commande de collecte Linux :**
+
+```bash
+bash labs/L00-01-workstation-readiness/validation/capture-vm-evidence.sh /tmp/data2ai-evidence/L00-01/WS-LINUX-2404
+```
+
+**Commande de collecte Windows** (depuis la racine du dépôt, dans PowerShell) :
+
+```powershell
+.\labs\L00-01-workstation-readiness\validation\capture-vm-evidence.ps1 -OutputDirectory "$env:TEMP\data2ai-evidence\L00-01\WS-WIN11-WSL2"
+```
+
+L'utilitaire Windows vérifie Windows 11, Git, le client Docker, Compose v2, l'accessibilité du daemon Docker et la présence d'au moins une distribution WSL2. Exécutez également la prévalidation Bash à l'intérieur de cette distribution WSL2. Conservez le commit exact, l'identifiant du snapshot, les commandes, les résultats, la preuve de nettoyage et le manifeste SHA-256. Examinez les métadonnées de l'hôte avant tout partage.
+
+**Critère d'acceptation :** les deux profils doivent réussir la prévalidation positive, la panne contrôlée, la récupération et le nettoyage. Un runner GitHub Actions ne remplace aucun des deux snapshots propres. Enregistrez honnêtement PASS/FAIL/BLOCKED/NOT RUN ; tant que les deux snapshots n'ont pas réussi, l'atelier reste **BUILDING**.
+
+### Exécution enregistrée — 07/12/2026 (profil VM de laboratoire)
+
+**WS-LINUX-2604 (VM OVH `devsecops`, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB) : PASS — correcteur 3/3 PASS sur le commit `9320386`.** Le parcours apprenant complet a été exécuté : installation/configuration, build, exécution, tests, correcteur et récupération après panne contrôlée lorsque définie. Les preuves de commandes et sorties sont disponibles dans `~/evidence/L00-01/run-log.txt` sur l'hôte de laboratoire. Attention : il s'agit d'une VM persistante, pas d'un snapshot propre restauré. Cette exécution valide la répétition mécanique du profil Linux, mais pas le critère strict du snapshot propre.
+
+**WS-WIN11-WSL2 : NON EXÉCUTÉ.** L'atelier reste **BUILDING** jusqu'à l'exécution du profil Windows 11 + WSL2 + Docker Desktop.
+
+## Définition de terminé (Definition of Done)
+
+L'apprenant prouve que son poste est prêt, reproduit et diagnostique sans danger une panne contrôlée, restaure l'environnement, termine le challenge et remet un rapport de preuves expurgé de toute donnée sensible.
