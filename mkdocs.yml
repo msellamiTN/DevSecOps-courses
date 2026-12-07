@@ -78,6 +78,7 @@ nav:
   - Learner:
       - Prerequisites: prerequisites.md
       - Lab Standard: lab-standard.md
+      - Real VM Validation: real-environment-validation.md
   - Engineering:
       - Threat Model: threat-model.md
       - Quality Gates: quality-gates.md
