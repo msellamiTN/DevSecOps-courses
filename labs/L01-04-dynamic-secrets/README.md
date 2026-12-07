@@ -219,7 +219,7 @@ test "$ROLE_COUNT" = "0"
 cat > labs/L01-04-dynamic-secrets/practice/revoke-evidence.txt <<'EOF'
 LEASE_REVOKE=PASS
 POST_REVOKE_AUTH=DENIED
-POSTGRES_ERROR=FATAL: role [REDACTED] does not exist
+POSTGRES_ERROR=AUTHENTICATION_DENIED
 ROLE_REMOVED=PASS
 EOF
 ```
