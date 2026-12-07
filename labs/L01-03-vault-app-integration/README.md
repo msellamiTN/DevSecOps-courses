@@ -1,6 +1,6 @@
 # L01-03 — Integrate a Containerized Application with Vault
 
-> **Status:** BUILDING · **Level:** Practitioner · **Target duration:** 105 minutes
+> **Status:** BUILDING (CI passed; VM not run) · **Level:** Practitioner · **Target duration:** 105 minutes
 
 ## 1. Business Scenario
 
@@ -161,6 +161,14 @@ The script attempts to revoke the local SecretID, removes containers, and delete
 | KV read denied | Policy does not grant the requested path | Inspect the KV v2 data path and policy |
 | Credential file permission denied | Mount or file mode issue | Check local directory/file permissions and read-only mount |
 | Application exits with missing fields | Wrong secret schema or KV path | Inspect the key names without printing secret values |
+
+## 18. Real VM Validation — GitHub-hosted and clean workstation profiles
+
+**G2 — GitHub-hosted runtime:** Use the relevant Academy Quality or module integration workflow linked from `docs/lab-catalogue.md`. Record the exact workflow run, commit SHA, runner image, tool versions, positive/negative execution, operational state and cleanup evidence. Treat this as GitHub-hosted runtime evidence only.
+
+**G3 — clean workstation matrix: NOT RUN.** Execute the complete learner path from a clean Ubuntu 24.04 snapshot and a clean Windows 11 + WSL2 + Docker Desktop snapshot. Restore the baseline between profiles. Run the lab's actual services and commands, exercise its controlled failure and recovery path, verify host/container networking and permissions, and confirm all lab-created containers, volumes, processes, credentials and cloud resources are removed. Capture OS/build, architecture, snapshot ID, exact commit, tool versions, command results and SHA-256 evidence using the L00-01 evidence helpers where applicable.
+
+A GitHub-hosted runner does not substitute for either clean workstation snapshot. Record unsupported platform-specific behavior as a bounded limitation; do not mark the cross-platform gate PASS without evidence or an approved exception. Until both profiles and operational cleanup pass, keep this lab BUILDING.
 
 ## Definition of Done
 
