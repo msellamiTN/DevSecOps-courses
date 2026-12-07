@@ -1,5 +1,7 @@
 # Module 01 — Shared Vault Lab Environment
 
+> 🌐 Language: **English** · [Lire la version française](README-fr.md)
+
 This directory contains the shared local environment used by L01-01, L01-02 and L01-03.
 
 ## Environment contract
