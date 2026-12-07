@@ -113,6 +113,8 @@ jobs:
           while IFS= read -r -d '' script; do
             bash -n "$script"
           done < <(find labs -type f -name '*.sh' -print0)
+          bash labs/L00-01-workstation-readiness/validation/test-preflight.sh
+          bash labs/L00-01-workstation-readiness/validation/test-capture-vm-evidence.sh
           python -m py_compile labs/module-01-vault/app/app.py
           python -m py_compile labs/L02-02-container-hardening/starter/app.py
           python -m py_compile labs/L03-01-sast-semgrep/fixtures/vulnerable_app.py
