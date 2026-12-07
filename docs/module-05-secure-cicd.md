@@ -32,6 +32,9 @@ Deliver a fictional banking transaction API through a pipeline that retrieves se
 
 ## GitHub-hosted execution
 
+- [L05-01 policy validation — successful GitHub VM run #47822956795](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47822956795).
+- Academy Quality statically validates every workflow in `.github/workflows/` against the Module 05 policy.
+
 The course uses disposable GitHub-hosted Actions VMs as the real automated runtime environment. Linux runners execute Docker, Vault, scanners, PostgreSQL and Kind integration; Windows runners execute Windows-specific checks. No self-hosted runner or learner-owned VM is required. Record exact runner labels, OS images, commit SHAs, workflow URLs and sanitized artifacts.
 
 ## Evidence
