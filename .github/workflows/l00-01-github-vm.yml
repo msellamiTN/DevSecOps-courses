@@ -47,7 +47,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           bash labs/L00-01-workstation-readiness/validation/preflight.sh | tee evidence/preflight.txt
-          docker run --rm alpine:3.20 sh -c 'printf "DOCKER_RUNTIME: PASS\\n"; id; uname -s'
+          docker run --rm alpine:3.20 sh -c 'printf "DOCKER_RUNTIME: PASS\n"; id; uname -s'
           docker compose version
           echo "RESULT: L00-01 POSITIVE RUNTIME PATH PASS" | tee evidence/runtime-state.txt
 
