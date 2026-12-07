@@ -46,7 +46,7 @@ The root token is not mounted into the application container. The application re
 - `labs/module-01-vault/app/app.py`
 - `labs/module-01-vault/compose.yaml`
 
-The Python sample uses only the standard library. The image runs as UID/GID 10001, read-only filesystem, dropped Linux capabilities, no-new-privileges and a small temporary filesystem.
+The Python sample uses only the standard library. The image defaults to UID/GID 10001. Compose overrides this with the non-root host UID/GID recorded in the ignored `.env` file so mounted credential files remain readable without broadening their permissions. The container still uses a read-only filesystem, dropped Linux capabilities, no-new-privileges and a small temporary filesystem.
 
 ## 7. LEARN — Context
 
