@@ -1,6 +1,8 @@
 # L00-04 — The Fil-Rouge App in a Non-Root Container
 
-> **Status:** BUILDING (G2 GitHub-hosted Ubuntu 24.04 passed; G3 clean workstation matrix not run) · Foundation · 90 minutes
+> 🌐 Language: **English** · [Lire la version française](README-fr.md)
+
+> **Status:** VALIDATED — GitHub-hosted Ubuntu 24.04 (G2) + WS-WIN11-HYPERV-VAGRANT (5/5) · Foundation · 90 minutes
 
 ## 1. Business Scenario
 SecureBank's release candidate will live or die in containers — so your first hands-on artifact is the course's fil-rouge app (`d2-app`) running in a container *without root*, the same minimum bar the hardened `securebank-api` image must clear in module 02.
@@ -106,11 +108,12 @@ Expect `LAB SCORE: 5/5 PASS`.
 
 ## 10. BREAK — Controlled Failure
 ```bash
+R="$(git rev-parse --show-toplevel)"
 # Revert to the starter Dockerfile (root, no healthcheck):
-cp labs/L00-04-container-fil-rouge/starter/Dockerfile labs/L00-04-container-fil-rouge/practice/Dockerfile
-python3 labs/L00-04-container-fil-rouge/validation/verify.py --target practice   # expect FAIL on Task 2
+cp "$R/labs/L00-04-container-fil-rouge/starter/Dockerfile" "$R/labs/L00-04-container-fil-rouge/practice/Dockerfile"
+python3 "$R/labs/L00-04-container-fil-rouge/validation/verify.py" --target "$R/labs/L00-04-container-fil-rouge/practice"   # expect FAIL on Task 2
 # And observe the runtime symptom:
-docker build -t d2-app:bad labs/L00-04-container-fil-rouge/starter && docker run --rm d2-app:bad id   # uid=0(root)
+docker build -t d2-app:bad "$R/labs/L00-04-container-fil-rouge/starter" && docker run --rm d2-app:bad id   # uid=0(root)
 ```
 
 ## 11. FIX — Diagnosis and Remediation

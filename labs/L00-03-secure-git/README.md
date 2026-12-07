@@ -1,6 +1,8 @@
 # L00-03 — Signed Git and Secret-Scanning Hooks
 
-> **Status:** BUILDING (grader verified locally; VM not run) · Foundation · 90 minutes
+> 🌐 Language: **English** · [Lire la version française](README-fr.md)
+
+> **Status:** VALIDATED — GitHub-hosted Ubuntu 24.04 + WS-WIN11-HYPERV-VAGRANT (4/4) · Foundation · 90 minutes
 
 ## 1. Business Scenario
 Before any SecureBank code changes hands, the repo itself must be trustworthy: commits cryptographically attributable to their author, and an automated gate that stops secrets from ever entering history. A leaked key in `git log` is an incident; an unsigned commit is an attribution gap.
