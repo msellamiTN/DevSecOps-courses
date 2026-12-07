@@ -37,7 +37,8 @@ Git 2.34+, `gpg` (ships with Git Bash and Ubuntu) or an SSH key for SSH signing,
 
 ## 6. Starter Environment
 - `fixtures/planted-secret/app.config`: contains a training-only fake secret (`D2AI-TRAINING-SECRET-…`, `AKIAIOSFODNN7EXAMPLE` — AWS's documented example key, not real).
-- `starter/pre-commit-config.yaml`: ready-made gitleaks hook config.
+- `starter/pre-commit-config.yaml`: pinned pre-commit gitleaks hook config.
+- `starter/.gitleaks.toml`: default Gitleaks rules plus a deterministic rule for the synthetic `D2AI-TRAINING-SECRET-<12 chars>` fixture token.
 - `solution/`: example evidence files showing expected shape.
 
 ## 7. LEARN — Context
@@ -54,7 +55,7 @@ Commit signing binds authorship to a private key — anyone can set `user.name`;
 ```bash
 git checkout -b practice/L00-03
 cp labs/L00-03-secure-git/starter/pre-commit-config.yaml labs/L00-03-secure-git/practice/pre-commit-config.yaml
-# If you have pre-commit installed:  pre-commit install --config ... / run it.
+# If you have pre-commit installed:  pre-commit install --config labs/L00-03-secure-git/starter/pre-commit-config.yaml
 # Equivalent manual hook also acceptable: .git/hooks/pre-commit calling `gitleaks protect --staged`
 ```
 
@@ -85,10 +86,11 @@ git commit --allow-empty -m "test: signed commit"
 - **Target file:** `practice/gitleaks-report.txt`
 
 ```bash
-gitleaks detect --source labs/L00-03-secure-git/fixtures/planted-secret --no-git -v \
+gitleaks dir --config labs/L00-03-secure-git/starter/.gitleaks.toml --redact \
+  labs/L00-03-secure-git/fixtures/planted-secret \
   2>&1 | tee labs/L00-03-secure-git/practice/gitleaks-report.txt
 # Docker alternative:
-# docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest detect --source /repo/labs/L00-03-secure-git/fixtures/planted-secret --no-git -v
+# Docker alternative: mount the repo and pass --config /repo/labs/L00-03-secure-git/starter/.gitleaks.toml
 ```
 
 Expect the report to name `AKIAIOSFODNN7EXAMPLE` (or the `D2AI-TRAINING-SECRET` token) in `app.config`.
@@ -100,7 +102,8 @@ Expect the report to name `AKIAIOSFODNN7EXAMPLE` (or the `D2AI-TRAINING-SECRET` 
 ```bash
 cp labs/L00-03-secure-git/fixtures/planted-secret/app.config /tmp/app.config
 sed -i '/api_key/d; /aws_access_key_id/d' /tmp/app.config
-gitleaks dir /tmp -v 2>&1 | tee labs/L00-03-secure-git/practice/gitleaks-clean.txt
+gitleaks dir --config labs/L00-03-secure-git/starter/.gitleaks.toml --redact /tmp \
+  2>&1 | tee labs/L00-03-secure-git/practice/gitleaks-clean.txt
 ```
 
 ## 9. VALIDATE — Automated Self-Check
