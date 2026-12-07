@@ -1,232 +1,81 @@
-# L01-03 — Integrate a Containerized Application with Vault
+# L01 03 VAULT APP INTEGRATION — Intégrer une application conteneurisée avec Vault
 
-> **Status:** BUILDING (CI passed; VM not run) · **Level:** Practitioner · **Target duration:** 105 minutes
+| Fiche | |
+|---|---|
+| Durée indicative | 105 min |
+| Difficulté | ★★☆ |
+| Prérequis | L01-01/L01-02 ; Vault actif ; AppRole ; Docker BuildKit/Compose |
+| Outils et versions | Python 3.12 ; Docker ; Vault API ; KV v2 |
+| Point de reprise | L01-02 |
+| Services à démarrer | Vault et conteneur applicatif |
+| Corrigé | Document formateur séparé — ne pas consulter avant remise |
 
-## 1. Business Scenario
+## Objectifs
 
-SecureBank's transaction API needs a database credential at runtime. The platform team prohibits secrets in source code, container layers, committed environment files and application logs.
+L'API SecureBank récupère le secret DB à l'exécution ; aucun secret dans code, image, fichier versionné ou logs.
 
-> **Release project — Phase 1/5 — Secrets at runtime.** Close the loop: the containerized app authenticates with its AppRole, reads the DB credential, redacts it from output and revokes its own token. **In:** policy + AppRole files (L01-02). **Out:** `app.py` + `app-output.txt` showing runtime retrieval with `[REDACTED]` — the pattern every SecureBank service follows. See the [full project story](../../docs/scenario-based-labs.md).
+## Contexte
 
-## 2. Mission
+Phase 1 — Secrets à l'exécution. Authentifier AppRole, lire KV v2, masquer la valeur, monter credentials read-only et révoquer le token.
 
-Run a minimal containerized application that authenticates to Vault using AppRole, retrieves a KV v2 database record at runtime, and proves that the password is not displayed in application output.
+## Étapes
 
-> **You will produce:** `practice/app.py` (working AppRole client), `practice/app-output.txt` (run evidence with redacted secret), `practice/validation-evidence.txt` (grader output).
+1. Copier `starter/app.py.template` vers `practice/app.py`.
+2. Lire RoleID/SecretID depuis les fichiers locaux montés read-only.
+3. Appeler `/v1/auth/approle/login`, puis `/v1/secret/data/securebank/db`.
+4. Afficher uniquement `[REDACTED]` et appeler `/v1/auth/token/revoke-self`.
+5. Construire et exécuter le conteneur non-root, rootfs read-only, `cap_drop: ALL`, `no-new-privileges`, tmpfs limité.
+6. Consigner `practice/app-output.txt` et lancer le grader.
 
-## 3. Learning Objectives
+## Critères de réussite
 
-- Explain the difference between build-time and runtime secrets.
-- Authenticate an application through AppRole.
-- Retrieve a KV v2 secret using the Vault HTTP API.
-- Keep application credentials outside the image and mount them read-only.
-- Run the application with a non-root identity and reduced container privileges.
-- Explain the limitations of a file-delivered SecretID and propose a production workload identity alternative.
+- [ ] Login/lecture autorisés 
+- [ ] secret masqué 
+- [ ] credentials absents de l'image 
+- [ ] non-root 
+- [ ] token révoqué.
 
-## 4. Architecture and Trust Boundaries
+## Erreurs fréquentes : pistes
 
-```mermaid
-flowchart LR
-  Creds[Local AppRole credential files] -->|read-only mount| App[SecureBank Python container]
-  App -->|AppRole login| Vault[Vault API]
-  Vault -->|short-lived token| App
-  App -->|KV v2 read| Vault
-  Vault -->|username + password| App
-  App -->|redacted output only| Evidence[Lab evidence]
-```
+- 401 : vérifier SecretID/TTL.
+- 403 : revoir ACL.
+- Mount refusé : contrôler UID/GID.
+- Secret visible : arrêter, expurger et renouveler..
 
-The root token is not mounted into the application container. The application receives only its RoleID and one-use SecretID.
+## Challenge
 
-## 5. Prerequisites
+Étendre avec Vault Agent sidecar, auto-auth, rendu de template et renouvellement.
 
-- L01-01 and L01-02 completed.
-- Vault container is running.
-- `.app-credentials/role_id` and `.app-credentials/secret_id` exist.
-- Docker BuildKit / Docker Compose plugin available.
+## Questions
 
-## 6. Starter Environment
+1. Pourquoi pas de secret au build ?
+2. Pourquoi revoke-self ?
+3. Risques d'un SecretID fichier ?
 
-- `labs/module-01-vault/app/Dockerfile`
-- `labs/module-01-vault/app/app.py`
-- `labs/module-01-vault/compose.yaml`
+## Aller plus loin (optionnel)
 
-The Python sample uses only the standard library. The image defaults to UID/GID 10001. Compose overrides this with the non-root host UID/GID recorded in the ignored `.env` file so mounted credential files remain readable without broadening their permissions. The container still uses a read-only filesystem, dropped Linux capabilities, no-new-privileges and a small temporary filesystem.
+Comparer client Vault direct et Vault Agent.
 
-## 7. LEARN — Context
+## Validation et preuves
 
-A secret should be retrieved at runtime through an authenticated and authorized channel. Building a secret into an image makes it available to anyone who can inspect image layers or build metadata. Passing secrets through command-line arguments or logs can also expose them.
-
-AppRole is used here to teach machine authentication. In production, prefer an identity-native mechanism such as Kubernetes auth, JWT/OIDC or cloud workload identity where appropriate. If AppRole is used, SecretID delivery, wrapping, storage, renewal and revocation must be engineered explicitly.
-
-> **Deck variant (lab 01.4):** the deck extends this integration with **Vault Agent** (sidecar that authenticates, renders the secret to a file and renews the token so the app never handles auth itself). Here the app calls Vault directly so you see the full AppRole login → read → revoke-self lifecycle; Vault Agent rotation is a planned follow-on lab.
-
-## 8. BUILD — Step-by-Step Tasks
-
-### Task 1 — Implement runtime Vault retrieval in `practice/app.py`
-
-- **Working directory:** repository root
-- **Target file:** `labs/L01-03-vault-app-integration/practice/app.py` (create from `starter/app.py.template`)
-- **Goal:** Authenticate via `/v1/auth/approle/login`, read `secret/data/securebank/db`, print `Database password: [REDACTED]`, and call `/v1/auth/token/revoke-self`.
-
-1. Create your practice branch and copy the skeleton:
-
-   ```bash
-   git checkout -b practice/L01-03
-   mkdir -p labs/L01-03-vault-app-integration/practice
-   cp labs/L01-03-vault-app-integration/starter/app.py.template \
-     labs/L01-03-vault-app-integration/practice/app.py
-   ```
-
-2. Edit `practice/app.py` to replace the three `# TODO` blocks with:
-   - AppRole login (`POST /v1/auth/approle/login`), printing `APPROLE_LOGIN: PASS`.
-   - KV v2 read (`GET /v1/{kv_path}` with `X-Vault-Token`), printing `KV_V2_READ: PASS`, `Database username: ...`, and `Database password: [REDACTED]`.
-   - Self-revocation (`POST /v1/auth/token/revoke-self`), printing `TOKEN_REVOKE: PASS`.
-
-3. **Verify syntax:**
-
-   ```bash
-   python3 -m py_compile labs/L01-03-vault-app-integration/practice/app.py
-   ```
-
-### Task 2 — Build and run the container with your `practice/app.py`
-
-- **Working directory:** `labs/module-01-vault/`
-- **Target file:** `labs/L01-03-vault-app-integration/practice/app-output.txt` (create)
-
-1. Build and run the non-root, read-only container:
-
-   ```bash
-   cd labs/module-01-vault
-   docker compose --profile application build app
-   docker compose --profile application run --rm \
-     -v "$PWD/../L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" \
-     app | tee ../L01-03-vault-app-integration/practice/app-output.txt
-   ```
-
-   The SecretID is configured for one use. To repeat the exercise, run `bash ./scripts/configure-approle.sh` to issue a fresh one-use SecretID.
-
-??? tip "Hint — Compare against reference only after trying"
-    If you get stuck on the urllib JSON payload, inspect `labs/module-01-vault/app/app.py` after attempting your implementation.
-
-## 9. VALIDATE — Automated Self-Check
-
-**Knowledge check** — answer before grading:
-1. Why is a *runtime* Vault read safer than baking the secret into the image at build time?
-2. What proves in `app-output.txt` that the password was retrieved but not leaked?
-
-Run the local grader from the repository root:
+Depuis la racine du dépôt :
 
 ```bash
-python3 labs/L01-03-vault-app-integration/validation/verify.py --target practice \
-  | tee labs/L01-03-vault-app-integration/practice/validation-evidence.txt
+python3 labs/L01-03-vault-app-integration/validation/verify.py --target practice
 ```
 
-Expected output:
+Consignez commandes, versions, résultats positifs/négatifs et hashes des preuves assainies. Une CI verte ne prouve pas à elle seule la validation de tous les postes.
 
-```text
-[PASS] Task 1 — practice/app.py compiles and implements AppRole login + revoke-self
-[PASS] Task 2 — app-output.txt records PASS markers and [REDACTED] password
-[PASS] Task 2 — app-output.txt contains no leaked token or password
-LAB SCORE: 3/3 PASS
-```
+- Ubuntu 26.04 sur VM persistante : exécution des 17 ateliers rapportée le 07/12/2026 ; ce n'est pas un snapshot propre.
+- Ubuntu 24.04 propre : ne pas déclarer PASS sans preuve dédiée.
+- Windows 11 + WSL2 + Docker Desktop : ne pas déclarer PASS sans preuve dédiée.
 
-## 10. BREAK — Controlled Failure
+Conserver le statut **BUILDING** jusqu'à satisfaction des profils requis et archivage des preuves.
 
-Hide the SecretID file (do not delete it — rename so you can restore if needed):
+## Nettoyage
 
-```bash
-cd labs/module-01-vault
-mv .app-credentials/secret_id .app-credentials/secret_id.bak
-docker compose --profile application run --rm \
-  -v "$PWD/../L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" app 2>&1 | tail -5; echo "exit=$?"
-```
+Arrêter conteneurs, révoquer identifiants, supprimer credentials.
 
-Expected: the app fails at `APPROLE_LOGIN` (missing/invalid credentials, HTTP 400/403). Do not print or paste the real SecretID into the terminal transcript or evidence.
+## Définition de terminé
 
-Alternative break — consume the one-use SecretID once, then run again without regenerating: the second run is rejected because the SecretID was already consumed.
-
-## 11. FIX — Diagnosis and Remediation
-
-Restore credentials by rerunning (regenerates a fresh one-use SecretID):
-
-```bash
-cd labs/module-01-vault
-mv .app-credentials/secret_id.bak .app-credentials/secret_id 2>/dev/null || true
-bash ./scripts/configure-approle.sh
-docker compose --profile application run --rm \
-  -v "$PWD/../L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" app | tail -5   # expect APPROLE_LOGIN/KV_V2_READ/TOKEN_REVOKE: PASS
-```
-
-Use the troubleshooting chain and explain whether the failure occurred before authentication, during authentication or during secret authorization.
-
-## 12. EXPLAIN — Engineering Reasoning
-
-1. Why is a read-only mount preferable to copying credentials into the image?
-2. Why does the application not need the root token?
-3. What risks remain when a SecretID is delivered as a local file?
-4. Why is redacting the password from logs necessary but not sufficient?
-5. How would Kubernetes auth or cloud workload identity change the bootstrap process?
-
-## 13. CHALLENGE — Independent Engineering
-
-Modify the sample application to retrieve a second, separately authorized configuration value without printing its value. Prove that an identity without the required policy cannot retrieve it.
-
-Acceptance criteria:
-- no secret in source, Dockerfile, image build arguments or logs;
-- no root token in application environment;
-- minimum required policy capabilities;
-- negative authorization test;
-- redacted evidence and documented residual risk.
-
-## 14. SOLUTION — Reference Implementation
-
-The baseline application and Dockerfile are in `labs/module-01-vault/app/`. The independent challenge solution is instructor-owned.
-
-## 15. CLEANUP
-
-From `labs/module-01-vault/`:
-
-```bash
-bash ./scripts/cleanup.sh
-```
-
-The script attempts to revoke the local SecretID, removes containers, and deletes local credentials and the generated development token.
-
-## 16. Evidence Checklist
-
-- [ ] Application image built.
-- [ ] Runtime AppRole login succeeded.
-- [ ] KV v2 read succeeded.
-- [ ] Password and token were not printed.
-- [ ] Non-root and read-only controls inspected.
-- [ ] Controlled authentication failure reproduced.
-- [ ] Independent challenge completed.
-- [ ] Cleanup verified.
-
-## 17. Troubleshooting
-
-| Symptom | Likely cause | Action |
-|---|---|---|
-| Application cannot reach Vault | Service name or container network issue | Use `http://vault:8200` inside the Compose network |
-| AppRole login rejected | SecretID missing, expired or already consumed | Reconfigure AppRole to generate a new one-use SecretID |
-| KV read denied | Policy does not grant the requested path | Inspect the KV v2 data path and policy |
-| Credential file permission denied | Mount or file mode issue | Check local directory/file permissions and read-only mount |
-| Application exits with missing fields | Wrong secret schema or KV path | Inspect the key names without printing secret values |
-
-## 18. Real VM Validation — GitHub-hosted and clean workstation profiles
-
-**G2 — GitHub-hosted runtime:** Use the relevant Academy Quality or module integration workflow linked from `docs/lab-catalogue.md`. Record the exact workflow run, commit SHA, runner image, tool versions, positive/negative execution, operational state and cleanup evidence. Treat this as GitHub-hosted runtime evidence only.
-
-**G3 — clean workstation matrix: NOT RUN.** Execute the complete learner path from a clean Ubuntu 24.04 snapshot and a clean Windows 11 + WSL2 + Docker Desktop snapshot. Restore the baseline between profiles. Run the lab's actual services and commands, exercise its controlled failure and recovery path, verify host/container networking and permissions, and confirm all lab-created containers, volumes, processes, credentials and cloud resources are removed. Capture OS/build, architecture, snapshot ID, exact commit, tool versions, command results and SHA-256 evidence using the L00-01 evidence helpers where applicable.
-
-A GitHub-hosted runner does not substitute for either clean workstation snapshot. Record unsupported platform-specific behavior as a bounded limitation; do not mark the cross-platform gate PASS without evidence or an approved exception. Until both profiles and operational cleanup pass, keep this lab BUILDING.
-
-### Recorded run — 2026-12-07 (lab VM profile)
-
-**WS-LINUX-2604 (OVH `devsecops` VM, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB): PASS — grader 3/3 PASS on commit `9320386`.** Full learner path executed: install/config, build, run, test, grader, and controlled-failure recovery where defined. Command/output evidence: `~/evidence/L01-03/run-log.txt` on the lab host. Note: this is a persistent lab VM, not a restored clean snapshot — it satisfies the Linux-profile mechanics rehearsal but not the strict clean-snapshot gate.
-
-**WS-WIN11-WSL2: NOT RUN.** Lab remains BUILDING until the Windows 11 + WSL2 + Docker Desktop profile is executed.
-
-## Definition of Done
-
-Learner integrates the application with Vault, proves runtime authentication and least-privilege secret retrieval, diagnoses an authentication failure, explains residual risks and cleans up.
+Critères cochés, cas négatifs compris, correction retestée, preuves assainies et ressources temporaires supprimées.
