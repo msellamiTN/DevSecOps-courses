@@ -1,6 +1,6 @@
 # L04-02 — Cosign Artifact Signing and Verification
 
-> **Status:** BUILDING (CI passed; clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop VM validation not run) · Practitioner · 90 minutes
+> **Status:** BUILDING (CI passed; VM not run) · Practitioner · 90 minutes
 
 ## 1. Business Scenario
 SecureBank must prove that the exact release artifact has a signature from an identity trusted by the release policy, while recognizing that a signature does not prove the artifact is harmless.
