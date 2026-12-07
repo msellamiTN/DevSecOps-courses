@@ -145,7 +145,7 @@ This lab creates no cloud resources, containers, images or credentials. Remove a
 
 ## 18. GitHub-hosted VM execution and evidence
 
-Latest successful execution: [Run #47827900754](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47827900754). The workflow uses an ephemeral Ubuntu 24.04 VM, exercises the real Docker Engine, executes the controlled failure/recovery checks and uploads sanitized evidence.
+Latest successful execution: [Run #47828241933](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828241933). The workflow uses an ephemeral Ubuntu 24.04 VM, exercises the real Docker Engine, executes the controlled failure/recovery checks and uploads sanitized evidence.
 
 
 Run this lab on the disposable GitHub-hosted VM workflow L00-01 GitHub VM validation. The workflow uses ubuntu-24.04, executes the actual preflight against the runner's Docker daemon, runs the controlled failure tests, captures runtime state and uploads a sanitized evidence artifact. Record the workflow run URL and full repository commit SHA. No learner-owned VM or self-hosted runner is required.
