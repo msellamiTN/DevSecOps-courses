@@ -1,6 +1,6 @@
 # Module 05 — Secure CI/CD and Integrated Capstone
 
-> **Status:** BUILDING · **Target duration:** 7 hours · **Level:** Practitioner / Advanced
+> **Status:** BUILDING (CI passed; VM not run) · **Target duration:** 7 hours · **Level:** Practitioner / Advanced
 
 ## Mission
 
@@ -36,7 +36,7 @@ Deliver a fictional banking transaction API through a pipeline that retrieves se
 - [L05-02 capstone evidence gate — GitHub VM run #47828759617](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759617).
 - Academy Quality statically validates every workflow in `.github/workflows/` against the Module 05 policy.
 
-The course uses disposable GitHub-hosted Actions VMs as the real automated runtime environment. Linux runners execute Docker, Vault, scanners, PostgreSQL and Kind integration; Windows runners execute Windows-specific checks. No self-hosted runner or learner-owned VM is required. Record exact runner labels, OS images, commit SHAs, workflow URLs and sanitized artifacts.
+The course uses disposable GitHub-hosted Actions VMs as the real automated runtime environment. Linux runners execute Docker, Vault, scanners, PostgreSQL and Kind integration; Windows runners execute Windows-specific checks. GitHub-hosted Actions runners provide G2 runtime evidence; the clean Ubuntu 24.04 and Windows 11 + WSL2 + Docker Desktop G3 workstation matrix is also required before VALIDATED. Record exact runner labels, OS images, commit SHAs, workflow URLs and sanitized artifacts.
 
 ## Evidence
 
