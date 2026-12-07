@@ -44,26 +44,38 @@
       "status": "NOT_RUN",
       "evidence_file": null,
       "evidence_sha256": null,
-      "artifact_digest": "sha256:<same-artifact-digest>"
+      "artifact_digest": "sha256:<same-artifact-digest>",
+      "verified": false,
+      "signer_identity": "",
+      "issuer": ""
     },
     "provenance": {
       "status": "NOT_RUN",
       "evidence_file": null,
       "evidence_sha256": null,
       "artifact_digest": "sha256:<same-artifact-digest>",
-      "source_revision": "<same-source-commit-sha>"
+      "source_revision": "<same-source-commit-sha>",
+      "verified": false,
+      "builder_identity": "",
+      "source_repository": "Data2AI-SARL/securebank"
     },
     "promotion": {
       "status": "NOT_RUN",
       "evidence_file": null,
       "evidence_sha256": null,
-      "artifact_digest": "sha256:<same-artifact-digest>"
+      "artifact_digest": "sha256:<same-artifact-digest>",
+      "promotion_request_uid": "",
+      "idempotency_key": "",
+      "fencing_token": 0
     },
     "deployment": {
       "status": "NOT_RUN",
       "evidence_file": null,
       "evidence_sha256": null,
-      "artifact_digest": "sha256:<same-artifact-digest>"
+      "artifact_digest": "sha256:<same-artifact-digest>",
+      "namespace": "",
+      "deployment_name": "",
+      "image_digest": "sha256:<same-artifact-digest>"
     },
     "admission": {
       "status": "NOT_RUN",
@@ -75,7 +87,10 @@
       "status": "NOT_RUN",
       "evidence_file": null,
       "evidence_sha256": null,
-      "artifact_digest": "sha256:<same-artifact-digest>"
+      "artifact_digest": "sha256:<same-artifact-digest>",
+      "target": "",
+      "tested_artifact_digest": "sha256:<same-artifact-digest>",
+      "result": "NOT_RUN"
     },
     "cleanup": {
       "status": "NOT_RUN",
