@@ -75,11 +75,18 @@ A one-use SecretID is appropriate for this controlled demonstration, but its del
    ```bash
    git checkout -b practice/L01-02
    mkdir -p labs/L01-02-vault-approle-policy/practice
-   cat <<'EOF' > labs/L01-02-vault-approle-policy/practice/app-read.hcl
+   ```
+
+   Create `practice/app-read.hcl` — copy this code:
+
+   ```hcl
    path "secret/data/securebank/db" {
      capabilities = ["read"]
    }
-   EOF
+   ```
+
+   ```bash
+   nano labs/L01-02-vault-approle-policy/practice/app-read.hcl   # paste → Ctrl+X → Y → Enter
    ```
 
 2. Apply your policy to the running Vault container and configure AppRole:

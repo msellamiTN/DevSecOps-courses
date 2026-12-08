@@ -83,29 +83,39 @@ Vault's TTL controls the lease lifecycle. PostgreSQL's `VALID UNTIL` is a second
 From the repository root:
 
 ```bash
-mkdir -p labs/L01-04-dynamic-secrets/practice
-cp labs/L01-04-dynamic-secrets/starter/database-role.sql \
-  labs/L01-04-dynamic-secrets/practice/database-role.sql
-cp labs/L01-04-dynamic-secrets/starter/revocation-statements.sql labs/L01-04-dynamic-secrets/practice/revocation-statements.sql
+mkdir -p labs/L01-04-dynamic-secrets/practice    # run from the repository root
 ```
 
-The CREATE ROLE statement must include all three Vault variables and PostgreSQL expiry:
+Create `practice/database-role.sql` — copy this code (all three Vault variables + PostgreSQL expiry):
 
 ```sql
+-- Vault substitutes name, password and expiration when issuing a lease.
 CREATE ROLE "{{name}}" WITH LOGIN PASSWORD '{{password}}' VALID UNTIL '{{expiration}}';
 GRANT SELECT ON TABLE accounts TO "{{name}}";
 ```
 
-Do not grant INSERT, UPDATE, DELETE, ALL, CREATEDB or CREATEROLE.
+```bash
+nano labs/L01-04-dynamic-secrets/practice/database-role.sql    # paste → Ctrl+X → Y → Enter
+```
 
-Complete `practice/revocation-statements.sql` with dependency-safe cleanup:
+Create `practice/revocation-statements.sql` — copy this code (dependency-safe cleanup):
 
 ```sql
+-- Remove grants and owned objects in the current database before dropping the role.
 DROP OWNED BY "{{name}}";
 DROP ROLE "{{name}}";
 ```
 
-PostgreSQL rejects `DROP ROLE` while grants or owned objects still depend on that role. `DROP OWNED BY` removes those dependencies in the current database before the role is dropped.
+```bash
+nano labs/L01-04-dynamic-secrets/practice/revocation-statements.sql    # paste → Ctrl+X → Y → Enter
+```
+
+??? "Shortcut — copy the ready-made files instead of pasting"
+    ```bash
+    cp labs/L01-04-dynamic-secrets/starter/database-role.sql        labs/L01-04-dynamic-secrets/starter/revocation-statements.sql        labs/L01-04-dynamic-secrets/practice/
+    ```
+
+Do not grant INSERT, UPDATE, DELETE, ALL, CREATEDB or CREATEROLE. PostgreSQL rejects `DROP ROLE` while grants or owned objects still depend on that role — `DROP OWNED BY` removes those dependencies in the current database before the role is dropped.
 
 ### Task 2 — Start PostgreSQL on the same private network as Vault
 

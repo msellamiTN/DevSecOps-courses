@@ -72,18 +72,64 @@ AppRole est utilisé ici pour enseigner l'authentification machine. En productio
 - **Fichier cible :** `labs/L01-03-vault-app-integration/practice/app.py` (à créer à partir de `starter/app.py.template`).
 - **Objectif :** s'authentifier via `/v1/auth/approle/login`, lire `secret/data/securebank/db`, afficher `Database password: [REDACTED]` et appeler `/v1/auth/token/revoke-self`.
 
-1. **Créer votre branche et copier le squelette.**
+1. **Créer votre branche et `practice/app.py`** — copiez ce squelette :
 
    ```bash
    git checkout -b practice/L01-03
    mkdir -p labs/L01-03-vault-app-integration/practice
-   cp labs/L01-03-vault-app-integration/starter/app.py.template \
-     labs/L01-03-vault-app-integration/practice/app.py
    ```
 
-   **Explication :** la branche isole votre travail ; `mkdir -p` prépare le répertoire ; `cp` copie le squelette afin de préserver le modèle de départ.
+   ```python
+   #!/usr/bin/env python3
+   """L01-03: complete the TODO sections below."""
+   from __future__ import annotations
 
-2. **Modifier `practice/app.py`.** Remplacez les trois blocs `# TODO` par les opérations suivantes :
+   import json
+   import os
+   import urllib.request
+   from pathlib import Path
+
+
+   def vault_request(url: str, method: str = "GET", payload: dict | None = None, token: str | None = None) -> dict:
+       headers = {"Content-Type": "application/json"}
+       if token:
+           headers["X-Vault-Token"] = token
+       data = json.dumps(payload).encode("utf-8") if payload is not None else None
+       req = urllib.request.Request(url, data=data, headers=headers, method=method)
+       with urllib.request.urlopen(req, timeout=5) as resp:
+           body = resp.read().decode("utf-8")
+           return json.loads(body) if body else {}
+
+
+   def main() -> int:
+       vault_addr = os.environ["VAULT_ADDR"].rstrip("/")
+       kv_path = os.environ["VAULT_KV_PATH"].lstrip("/")
+       role_id = Path(os.environ["VAULT_ROLE_ID_FILE"]).read_text(encoding="utf-8").strip()
+       secret_id = Path(os.environ["VAULT_SECRET_ID_FILE"]).read_text(encoding="utf-8").strip()
+
+       # TODO Task 1: POST to f"{vault_addr}/v1/auth/approle/login" with role_id and secret_id
+       # TODO Task 2: GET f"{vault_addr}/v1/{kv_path}" using X-Vault-Token
+       # TODO Task 3: POST to f"{vault_addr}/v1/auth/token/revoke-self"
+       raise NotImplementedError("Complete Tasks 1-3 in practice/app.py")
+
+
+   if __name__ == "__main__":
+       raise SystemExit(main())
+   ```
+
+   ```bash
+   nano labs/L01-03-vault-app-integration/practice/app.py   # collez → Ctrl+X → Y → Entrée
+   ```
+
+   ??? "Raccourci — copier le squelette prêt à l'emploi au lieu de coller"
+       ```bash
+       cp labs/L01-03-vault-app-integration/starter/app.py.template \
+         labs/L01-03-vault-app-integration/practice/app.py
+       ```
+
+   **Explication :** la branche isole votre travail ; `mkdir -p` prépare le répertoire ; le squelette fournit `vault_request()` pour ne réécrire que les trois opérations.
+
+2. **Modifier `practice/app.py`** (`nano` à nouveau). Remplacez les trois blocs `# TODO` par les opérations suivantes :
 
    - Connexion AppRole (`POST /v1/auth/approle/login`) et affichage de `APPROLE_LOGIN: PASS`.
    - Lecture KV v2 (`GET /v1/{kv_path}` avec l'en-tête `X-Vault-Token`) et affichage de `KV_V2_READ: PASS`, `Database username: ...` et `Database password: [REDACTED]`.

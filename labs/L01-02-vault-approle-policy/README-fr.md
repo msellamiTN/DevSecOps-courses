@@ -85,17 +85,24 @@ Un SecretID à usage unique convient à cette démonstration contrôlée, mais s
    ```bash
    git checkout -b practice/L01-02
    mkdir -p labs/L01-02-vault-approle-policy/practice
-   cat <<'EOF' > labs/L01-02-vault-approle-policy/practice/app-read.hcl
+   ```
+
+   Créez `practice/app-read.hcl` — copiez ce code :
+
+   ```hcl
    path "secret/data/securebank/db" {
      capabilities = ["read"]
    }
-   EOF
+   ```
+
+   ```bash
+   nano labs/L01-02-vault-approle-policy/practice/app-read.hcl   # collez → Ctrl+X → Y → Entrée
    ```
 
    **Explication :**
    - La branche isole votre exercice.
    - `mkdir -p` crée le répertoire de livrables.
-   - Le heredoc écrit une politique HCL dans le fichier.
+   - La politique HCL n'accorde que `read` sur `secret/data/securebank/db`.
    - Le bloc `path` cible exactement le chemin de données du secret DB.
    - `capabilities = ["read"]` n'accorde que la lecture ; aucune écriture, suppression, liste ou administration n'est accordée.
 
