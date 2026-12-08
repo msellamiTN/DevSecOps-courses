@@ -87,64 +87,14 @@ AppRole est utilisé ici pour enseigner l'authentification machine. En productio
 - **Fichier cible :** `labs/L01-03-vault-app-integration/practice/app.py` (à créer à partir de `starter/app.py.template`).
 - **Objectif :** s'authentifier via `/v1/auth/approle/login`, lire `secret/data/securebank/db`, afficher `Database password: [REDACTED]` et appeler `/v1/auth/token/revoke-self`.
 
-1. **Créer votre branche et `practice/app.py`** — copiez ce squelette :
+1. **Créer votre branche et le répertoire :**
 
    ```bash
    git checkout -b practice/L01-03
    mkdir -p "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice"
    ```
 
-   ```python
-   #!/usr/bin/env python3
-   """L01-03: complete the TODO sections below."""
-   from __future__ import annotations
-
-   import json
-   import os
-   import urllib.request
-   from pathlib import Path
-
-
-   def vault_request(url: str, method: str = "GET", payload: dict | None = None, token: str | None = None) -> dict:
-       headers = {"Content-Type": "application/json"}
-       if token:
-           headers["X-Vault-Token"] = token
-       data = json.dumps(payload).encode("utf-8") if payload is not None else None
-       req = urllib.request.Request(url, data=data, headers=headers, method=method)
-       with urllib.request.urlopen(req, timeout=5) as resp:
-           body = resp.read().decode("utf-8")
-           return json.loads(body) if body else {}
-
-
-   def main() -> int:
-       vault_addr = os.environ["VAULT_ADDR"].rstrip("/")
-       kv_path = os.environ["VAULT_KV_PATH"].lstrip("/")
-       role_id = Path(os.environ["VAULT_ROLE_ID_FILE"]).read_text(encoding="utf-8").strip()
-       secret_id = Path(os.environ["VAULT_SECRET_ID_FILE"]).read_text(encoding="utf-8").strip()
-
-       # TODO Task 1: POST to f"{vault_addr}/v1/auth/approle/login" with role_id and secret_id
-       # TODO Task 2: GET f"{vault_addr}/v1/{kv_path}" using X-Vault-Token
-       # TODO Task 3: POST to f"{vault_addr}/v1/auth/token/revoke-self"
-       raise NotImplementedError("Complete Tasks 1-3 in practice/app.py")
-
-
-   if __name__ == "__main__":
-       raise SystemExit(main())
-   ```
-
-   ```bash
-   code "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"   # VS Code : collez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py")
-   ```
-
-   ??? "Raccourci — copier le squelette prêt à l'emploi au lieu de coller"
-       ```bash
-       cp "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/starter/app.py.template" \
-         "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"
-       ```
-
-   **Explication :** la branche isole votre travail ; `mkdir -p` prépare le répertoire ; le squelette fournit `vault_request()` pour ne réécrire que les trois opérations.
-
-2. **Modifier `practice/app.py`** (`code` à nouveau). Remplacez les trois blocs `# TODO` par l'implémentation complète ci-dessous — connexion AppRole, lecture KV v2, révocation du token. Le mot de passe n'est jamais affiché, seulement `[REDACTED]` :
+2. **Créer `practice/app.py`** — collez l'implémentation **complète** ci-dessous (connexion AppRole → lecture KV v2 → révocation ; le mot de passe n'est jamais affiché, seulement `[REDACTED]`). Collez le fichier **entier** — ne le fusionnez pas avec un squelette partiel :
 
    ```python
    #!/usr/bin/env python3
@@ -207,6 +157,14 @@ AppRole est utilisé ici pour enseigner l'authentification machine. En productio
    code "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"   # VS Code : collez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py")
    ```
 
+   ??? "Défi — implémenter depuis le squelette TODO vous-même"
+       `starter/app.py.template` fournit le même fichier avec `raise NotImplementedError` à l'emplacement des trois appels API. Copiez-le et écrivez les appels vous-même :
+       ```bash
+       cp "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/starter/app.py.template" \
+         "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"
+       ```
+       Le correcteur exige `/v1/auth/approle/login` et `/v1/auth/token/revoke-self` dans le source et aucun marqueur TODO restant.
+
    ??? "Référence — la baseline vit dans labs/module-01-vault/app/app.py"
        L'image du conteneur embarque le même flux dans `labs/module-01-vault/app/app.py`. Comparez le vôtre — les marqueurs requis sont `APPROLE_LOGIN`, `KV_V2_READ`, `TOKEN_REVOKE`, `Database username:` et `Database password: [REDACTED]`.
 
@@ -240,6 +198,11 @@ AppRole est utilisé ici pour enseigner l'authentification machine. En productio
    - `tee` affiche et enregistre la sortie dans le fichier de preuve.
 
    Le SecretID est configuré pour une seule utilisation. Pour répéter l'exercice, exécutez `bash ./scripts/configure-approle.sh` afin d'émettre un nouveau SecretID à usage unique.
+
+   Dépannage :
+   - `NotImplementedError` → `practice/app.py` contient encore le squelette — recollez le fichier complet de la tâche 1.
+   - `SyntaxError` → un collage partiel a laissé des lignes parasites ; réécrivez le fichier en entier, jamais en fusion.
+   - `HTTP Error 400` sur `APPROLE_LOGIN` → le SecretID à usage unique a été consommé ou est absent ; relancez `bash ./scripts/configure-approle.sh`, puis réessayez.
 
 ??? tip "💡 Astuce — consulter la référence uniquement après votre tentative"
     Si vous êtes bloqué sur le payload JSON `urllib`, inspectez `labs/module-01-vault/app/app.py` après avoir tenté votre propre implémentation. Ne copiez pas de credentials dans votre code.
