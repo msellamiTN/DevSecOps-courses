@@ -44,6 +44,8 @@ Every lab's `BUILD` section must guide a self-paced learner step-by-step without
 - **Incremental Build → Test → Verify:** Each task ends with a verification command and realistic expected output (explicitly distinguishing dynamic SHAs/timestamps from deterministic markers).
 - **Recorded evidence per step:** Each Verify output and the final grader result must be saved under `practice/` (e.g. `... | tee practice/validation-evidence.txt`), so a learner produces an auditable trail, not just terminal scrollback.
 - **Progressive hints:** Use collapsible `??? tip "Hint — ..."` blocks so learners can unblock themselves without jumping to `solution/`.
+- **Self-contained file creation:** Every file a learner must create or edit shows its **full content inline** in a fenced code block, followed by the exact editor invocation and save keys (`nano file` → paste → `Ctrl+X` → `Y` → `Enter`). Learners never have to open `starter/` or `solution/` to get code — folder copies (`cp ../starter/...`) belong in collapsed `??? "Shortcut"` fallbacks only. The `solution/` directory remains for instructor reference, not learner navigation.
+- **Grader-aligned task numbers:** `### Task N` numbering must match the task numbers `validation/verify.py` reports (`Task 2 — ...` check labels), so a `[FAIL]` line maps 1:1 to the step the learner must redo.
 - **Local self-grader:** Provide `validation/verify.py` (cross-platform Python 3.12+ standard library) that grades `practice/` per task with actionable `[PASS]` / `[FAIL]` diagnostics.
 
 ## Validation gates

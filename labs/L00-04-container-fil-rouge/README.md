@@ -59,27 +59,98 @@ sudo service docker restart
 newgrp docker    # reload group membership in THIS shell — or log out/in
 ```
 
-### Task 1 — Stage the app and Dockerfile
+### Task 1 — Create the working dir + starter files (copy each code block)
 
-- **Working directory:** `labs/L00-04-container-fil-rouge/practice`
-- **Target files:** `practice/Dockerfile`, `practice/app.py`
+- **Target files:** `practice/app.py`, `practice/Dockerfile`
 
 ```bash
-git checkout -b practice/L00-04   # run all lab commands from anywhere inside the repo —
-                                  # cd lines below anchor to the repo root via git rev-parse
-cp "$(git rev-parse --show-toplevel)/labs/L00-04-container-fil-rouge/starter/app.py" \
-   "$(git rev-parse --show-toplevel)/labs/L00-04-container-fil-rouge/starter/Dockerfile" \
-   "$(git rev-parse --show-toplevel)/labs/L00-04-container-fil-rouge/practice/"
+git checkout -b practice/L00-04
+cd "$(git rev-parse --show-toplevel)/labs/L00-04-container-fil-rouge"
+mkdir -p practice && cd practice     # stay here for the whole lab
 ```
 
-### Task 2 — Harden the Dockerfile: non-root, EXPOSE, HEALTHCHECK
+Create `app.py` — copy this code:
+
+```python
+"""d2-app — the fil-rouge application for module 00."""
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+
+class App(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == "/health":
+            body, code = b'{"status":"ok"}', 200
+        else:
+            body, code = b'{"app":"d2-notes","version":"0.1"}', 200
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *_args):
+        pass
+
+
+if __name__ == "__main__":
+    HTTPServer(("0.0.0.0", 8080), App).serve_forever()
+```
+
+```bash
+nano app.py    # paste the code → Ctrl+X → Y → Enter to save
+```
+
+??? "Shortcut — copy the ready-made files instead of pasting"
+    ```bash
+    cp ../starter/app.py ../starter/Dockerfile .
+    ```
+
+Now create `Dockerfile` — copy this **starter** version first (runs as root, no healthcheck — you fix it in Task 2):
+
+```dockerfile
+FROM python:3.12-slim
+WORKDIR /app
+COPY app.py .
+CMD ["python", "app.py"]
+```
+
+```bash
+nano Dockerfile    # paste the code → Ctrl+X → Y → Enter to save
+```
+
+### Task 2 — Harden the Dockerfile — replace it with this code
 
 - **Target file:** `practice/Dockerfile`
 
-Add a dedicated user (`useradd -u 10001`), `USER 10001`, `EXPOSE 8080`, and a `HEALTHCHECK` hitting `/health`. Optionally pin the base by digest (see L02-02 for the pin workflow).
+```dockerfile
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+WORKDIR /app
+RUN groupadd -r app && useradd -r -g app -u 10001 app
+COPY app.py .
+USER 10001
+EXPOSE 8080
+HEALTHCHECK --interval=5s --start-period=2s --timeout=3s --retries=6 CMD python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8080/health')"
+CMD ["python", "app.py"]
+```
+
+```bash
+nano Dockerfile    # select-all + delete → paste the hardened code → Ctrl+X → Y → Enter
+```
+
+**What each hardening line does** — the controls you just applied:
+
+| Line | Control |
+|---|---|
+| `FROM ...@sha256:...` | Pins the base image by digest — the image you audited is the image you run (L02-02 covers pinning fully) |
+| `RUN groupadd ... useradd ... -u 10001` | Creates a dedicated non-root user *inside* the image |
+| `USER 10001` | The container process never runs as root |
+| `EXPOSE 8080` | Documents the listening port |
+| `HEALTHCHECK ... /health` | The engine itself reports "alive" — `docker inspect` shows `healthy`/`unhealthy` |
 
 ??? tip "Why a numeric UID?"
     Kubernetes `runAsNonRoot` verifies a *numeric* UID. `USER app` (a name) doesn't satisfy admission policies; `USER 10001` does.
+
+??? "Compare with the unhardened starter"
+    The starter `Dockerfile` from Task 1 runs the same app as **root** with no healthcheck — the §10 BREAK rebuilds it (`d2-app:bad`) to prove the difference at runtime.
 
 ### Task 3 — Build, run, prove identity + health
 

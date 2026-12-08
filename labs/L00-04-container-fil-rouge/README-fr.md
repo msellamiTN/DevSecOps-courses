@@ -67,27 +67,98 @@ sudo service docker restart
 newgrp docker    # recharge le groupe dans CE shell — ou déconnexion/reconnexion
 ```
 
-### Tâche 1 — Préparer l'application et le Dockerfile
+### Tâche 1 — Créer le dossier + les fichiers de départ (copiez chaque bloc de code)
 
-- **Répertoire de travail :** `labs/L00-04-container-fil-rouge/practice`
-- **Fichiers cibles :** `practice/Dockerfile`, `practice/app.py`
+- **Fichiers cibles :** `practice/app.py`, `practice/Dockerfile`
 
 ```bash
-R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
-git checkout -B practice/L00-04        # -B réinitialise si la branche existe déjà
-cp "$R/labs/L00-04-container-fil-rouge/starter/app.py" \
-   "$R/labs/L00-04-container-fil-rouge/starter/Dockerfile" \
-   "$R/labs/L00-04-container-fil-rouge/practice/"
+git checkout -B practice/L00-04      # -B réinitialise si la branche existe déjà
+cd "$(git rev-parse --show-toplevel)/labs/L00-04-container-fil-rouge"
+mkdir -p practice && cd practice     # restez ici pour tout l'atelier
 ```
 
-### Tâche 2 — Durcir le Dockerfile : non-root, EXPOSE, HEALTHCHECK
+Créez `app.py` — copiez ce code :
+
+```python
+"""d2-app — the fil-rouge application for module 00."""
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+
+class App(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == "/health":
+            body, code = b'{"status":"ok"}', 200
+        else:
+            body, code = b'{"app":"d2-notes","version":"0.1"}', 200
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *_args):
+        pass
+
+
+if __name__ == "__main__":
+    HTTPServer(("0.0.0.0", 8080), App).serve_forever()
+```
+
+```bash
+nano app.py    # collez le code → Ctrl+X → Y → Entrée pour enregistrer
+```
+
+??? "Raccourci — copier les fichiers prêts à l'emploi au lieu de coller"
+    ```bash
+    cp ../starter/app.py ../starter/Dockerfile .
+    ```
+
+Créez maintenant `Dockerfile` — copiez d'abord cette version **de départ** (tourne en root, sans healthcheck — vous la corrigerez en Tâche 2) :
+
+```dockerfile
+FROM python:3.12-slim
+WORKDIR /app
+COPY app.py .
+CMD ["python", "app.py"]
+```
+
+```bash
+nano Dockerfile    # collez le code → Ctrl+X → Y → Entrée pour enregistrer
+```
+
+### Tâche 2 — Durcir le Dockerfile — remplacez-le par ce code
 
 - **Fichier cible :** `practice/Dockerfile`
 
-Ajoutez un utilisateur dédié (`useradd -u 10001`), `USER 10001`, `EXPOSE 8080` et un `HEALTHCHECK` interrogeant `/health`. Épinglez éventuellement la base par digest (voir L02-02 pour la procédure d'épinglage).
+```dockerfile
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+WORKDIR /app
+RUN groupadd -r app && useradd -r -g app -u 10001 app
+COPY app.py .
+USER 10001
+EXPOSE 8080
+HEALTHCHECK --interval=5s --start-period=2s --timeout=3s --retries=6 CMD python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8080/health')"
+CMD ["python", "app.py"]
+```
+
+```bash
+nano Dockerfile    # tout sélectionner + supprimer → collez le code durci → Ctrl+X → Y → Entrée
+```
+
+**Rôle de chaque ligne de durcissement** — les contrôles que vous venez d'appliquer :
+
+| Ligne | Contrôle |
+|---|---|
+| `FROM ...@sha256:...` | Épingle l'image de base par digest — l'image auditée est celle exécutée (L02-02 traite l'épinglage en entier) |
+| `RUN groupadd ... useradd ... -u 10001` | Crée un utilisateur non-root dédié *dans* l'image |
+| `USER 10001` | Le processus du conteneur ne tourne jamais en root |
+| `EXPOSE 8080` | Documente le port d'écoute |
+| `HEALTHCHECK ... /health` | Le moteur rapporte lui-même « vivant » — `docker inspect` affiche `healthy`/`unhealthy` |
 
 ??? tip "Pourquoi un UID numérique ?"
     Kubernetes `runAsNonRoot` vérifie un UID *numérique*. `USER app` (un nom) ne satisfait pas les politiques d'admission ; `USER 10001` oui.
+
+??? "Comparez avec le Dockerfile de départ non durci"
+    Le `Dockerfile` de départ de la Tâche 1 fait tourner la même application en **root** sans healthcheck — le BREAK du §10 le reconstruit (`d2-app:bad`) pour prouver la différence à l'exécution.
 
 ### Tâche 3 — Build, run, prouver identité + santé
 
