@@ -18,6 +18,10 @@ OUT="${1:-$LAB_DIR/practice/dynamic-creds.json}"
 cd "$MODULE_DIR"
 set -a; . ./.env; set +a
 
+echo "==> Revoking any previous leases for this role (drops stale generated roles)..." >&2
+docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault \
+    vault lease revoke -prefix database/creds/app-readonly >/dev/null 2>&1 || true
+
 echo "==> Minting a dynamic credential from database/creds/app-readonly ..." >&2
 umask 077
 docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault \

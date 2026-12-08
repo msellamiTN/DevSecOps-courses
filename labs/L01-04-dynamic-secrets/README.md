@@ -137,7 +137,7 @@ code "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/revo
 <summary>Shortcut — copy the ready-made files instead of pasting</summary>
 
 ```bash
-cp "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/starter/database-role.sql"        "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/starter/revocation-statements.sql"        "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice"/
+cp "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/solution/database-role.sql"        "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/solution/revocation-statements.sql"        "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice"/
 ```
 
 </details>

@@ -136,8 +136,8 @@ code "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/revo
 <summary>Raccourci — copier les fichiers prêts à l'emploi au lieu de coller</summary>
 
 ```bash
-cp "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/starter/database-role.sql" \
-   "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/starter/revocation-statements.sql" \
+cp "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/solution/database-role.sql" \
+   "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/solution/revocation-statements.sql" \
    "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice"/
 ```
 
