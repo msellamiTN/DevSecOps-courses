@@ -291,10 +291,12 @@ Exécutez la prévalidation avec un `PATH` limité à un répertoire vide pour c
 
 ```bash
 R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
-PATH="/usr/local/sbin" bash "$R/labs/L00-01-workstation-readiness/validation/preflight.sh;" echo "exit=$?"
+PATH="/usr/local/sbin" /usr/bin/bash "$R/labs/L00-01-workstation-readiness/validation/preflight.sh"; echo "exit=$?"
 ```
 
-**Résultat attendu :** le script signale que `docker`, `git` et/ou `curl` sont introuvables et retourne un code non nul. Votre shell habituel n'est pas modifié : le nouveau `PATH` ne s'applique qu'à cette commande.
+Appelez `bash` par son chemin absolu : avec `PATH=... bash`, la résolution de `bash` utilise le nouveau `PATH` et échoue (code 127) avant même que le script ne démarre.
+
+**Résultat attendu :** le script s'exécute sous le `PATH` dégradé, signale que `git`, `docker` (et d'autres outils) sont introuvables, puis retourne un code non nul (`PREFLIGHT: FAIL`). Votre shell habituel n'est pas modifié : le nouveau `PATH` ne s'applique qu'à cette commande.
 
 ### Break B — Client présent, daemon inaccessible
 

@@ -215,10 +215,12 @@ A successful run must also show in `readiness-report.txt`:
 **Break A — missing CLI (PATH-only, fully safe).** Run the preflight with an empty-directory PATH for that one invocation only:
 
 ```bash
-PATH="/usr/local/sbin" bash labs/L00-01-workstation-readiness/validation/preflight.sh; echo "exit=$?"
+PATH="/usr/local/sbin" /usr/bin/bash labs/L00-01-workstation-readiness/validation/preflight.sh; echo "exit=$?"
 ```
 
-Expected: the script reports `docker`/`git`/`curl` as missing and exits non-zero. Your own shell is unaffected — PATH changed only for that command.
+Invoke bash by absolute path: with `PATH=... bash` the lookup of `bash` itself uses the new PATH and fails (exit 127) before the script runs.
+
+Expected: the script runs under the broken PATH, reports `git`/`docker` (and other tools) as missing and exits non-zero (`PREFLIGHT: FAIL`). Your own shell is unaffected — PATH changed only for that command.
 
 **Break B — CLI present, daemon unreachable.** Point the client at a nonexistent socket (does not touch the real engine):
 
