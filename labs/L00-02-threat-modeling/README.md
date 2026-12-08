@@ -68,9 +68,10 @@ cd "$R/labs/L00-02-threat-modeling/practice"   # stay here for the whole lab
 docker start data2ai-portainer 2>/dev/null || docker run -d --name data2ai-portainer --restart unless-stopped \
   -p 127.0.0.1:9000:9000 -v /var/run/docker.sock:/var/run/docker.sock:ro -v portainer-data:/data \
   portainer/portainer-ce:lts --http-enabled
+  docker logs data2ai-portainer 2>&1 | grep setup_token   # required at first login
 ```
 
-Open `http://localhost:9000` in the VM browser — first visit creates the local admin password. Every lab container is under **Home -> local**.
+Open `https://localhost:9443` (self-signed — accept the warning) or `http://localhost:9000`. At first login, paste the `setup_token` printed above, then create the admin password. Every lab container is under **Home -> local**.
 
 </details>
 

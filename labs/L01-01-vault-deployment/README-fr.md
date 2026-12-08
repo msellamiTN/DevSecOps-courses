@@ -140,9 +140,10 @@ Cet atelier utilise volontairement le mode développement pour réduire les diff
 
    ```bash
    docker compose ps portainer   # doit afficher "running"
+   docker logs data2ai-portainer 2>&1 | grep setup_token   # requis à la première connexion
    ```
 
-   Dans le navigateur de la VM, ouvrez **`http://localhost:9000`** — la première visite crée le mot de passe admin local (choisissez librement, il ne quitte jamais la VM du lab). Puis **Home → local** liste `data2ai-vault-lab` : cliquez dessus pour l'état, les logs et les stats en direct. Gardez cet onglet — les conteneurs de tous les labs suivants y apparaîtront aussi.
+   Dans le navigateur de la VM, ouvrez **`https://localhost:9443`** (certificat auto-signé — acceptez l'avertissement) ou **`http://localhost:9000`**. À la première visite, collez le `setup_token` affiché par la commande ci-dessus, puis créez le mot de passe admin local (il ne quitte jamais la VM du lab). Ensuite **Home → local** liste `data2ai-vault-lab` : cliquez dessus pour l'état, les logs et les stats en direct. Gardez cet onglet — les conteneurs de tous les labs suivants y apparaîtront aussi.
 
 ### Tâche 2 — Inspecter la santé de Vault, son statut et l'isolation de `.env`
 

@@ -119,9 +119,10 @@ Un SecretID à usage unique convient à cette démonstration contrôlée, mais s
    docker start data2ai-portainer 2>/dev/null || docker run -d --name data2ai-portainer --restart unless-stopped \
      -p 127.0.0.1:9000:9000 -v /var/run/docker.sock:/var/run/docker.sock:ro -v portainer-data:/data \
      portainer/portainer-ce:lts --http-enabled
+     docker logs data2ai-portainer 2>&1 | grep setup_token   # requis a la premiere connexion
    ```
    
-   Ouvrez `http://localhost:9000` dans le navigateur de la VM — la première visite crée le mot de passe admin local. Tous les conteneurs du lab sont sous **Home -> local**.
+   Ouvrez `https://localhost:9443` (certificat auto-signé — acceptez l'avertissement) ou `http://localhost:9000`. À la première connexion, collez le `setup_token` affiché ci-dessus, puis créez le mot de passe admin. Tous les conteneurs du lab sont sous **Home -> local**.
    
    </details>
 
