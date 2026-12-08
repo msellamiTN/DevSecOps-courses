@@ -80,6 +80,7 @@ Dans WSL2, le même script `install.sh` fonctionne si `sudo` est disponible. Pr�
 - `labs/L02-02-container-hardening/starter/Dockerfile` — image à tester, construite localement à la Tâche 1.
 - `practice/` — votre répertoire de travail.
 - `validation/verify.py` — correcteur local.
+- `scripts/` — assistants à l'épreuve du copier-coller : `scan-image.sh`, `scan-filesystem.sh`, `scan-secret-fixture.sh`, `write-triage-summary.sh`.
 
 ## 7. LEARN — Comprendre le contexte
 
@@ -142,12 +143,22 @@ Trivy peut inspecter les paquets d'une image, les dépendances d'un système de 
 2. **Construire l'image de départ et lancer les scans Trivy image et filesystem.**
 
    ```bash
+   bash "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/scripts/scan-image.sh"
+   bash "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/scripts/scan-filesystem.sh"
+   ```
+
+   <details>
+   <summary>Les commandes brutes exécutées par les scripts</summary>
+
+   ```bash
    trivy --version
    trivy image --download-db-only
    docker build -t securebank-api:training -f "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/starter/Dockerfile" "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/starter"
    trivy image --scanners vuln --format json --output "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/practice/image-vulnerabilities.json" securebank-api:training
    trivy fs --scanners vuln,secret,misconfig --format json --output "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/practice/filesystem.json" .
    ```
+
+   </details>
 
    **Explication commande par commande :**
    - `trivy --version` consigne la version réellement exécutée.
@@ -159,11 +170,20 @@ Trivy peut inspecter les paquets d'une image, les dépendances d'un système de 
 3. **Scanner également la fixture de secret synthétique.**
 
    ```bash
+   bash "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/scripts/scan-secret-fixture.sh"
+   ```
+
+   <details>
+   <summary>La commande brute exécutée par le script</summary>
+
+   ```bash
    trivy fs --secret-config "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/trivy-secret.yaml" \
      --scanners secret --format json \
      --output "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/practice/secret-fixture.json" \
      "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/secret-fixture.conf"
    ```
+
+   </details>
 
    **Explication :** `--secret-config` charge les règles dédiées ; `--scanners secret` limite ce passage à la détection de secrets ; `--output` enregistre le résultat JSON ; le dernier argument cible uniquement le fichier de fixture synthétique.
 
@@ -173,6 +193,13 @@ Trivy peut inspecter les paquets d'une image, les dépendances d'un système de 
 - **Objectif :** enregistrer le digest de l'image, la version Trivy et les métadonnées de la base, les principaux résultats par sévérité/paquet, la disponibilité d'un correctif et confirmer qu'aucune valeur brute de secret n'est copiée.
 
 Votre analyse doit distinguer un signal technique du scanner d'une décision de risque. Pour chaque résultat important, documentez l'applicabilité, l'exposition réelle, le correctif éventuel et la justification de la décision.
+
+Générez une synthèse pré-remplie à partir des vrais chiffres de votre scan, puis relisez et modifiez la ligne **Décision** — c'est votre analyse :
+
+```bash
+bash "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/scripts/write-triage-summary.sh"
+code "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/practice/triage-summary.md"   # relisez + modifiez (ou : nano …)
+```
 
 <details>
 <summary>💡 Astuce — inspecter rapidement les résultats JSON avec Python</summary>
@@ -209,9 +236,18 @@ LAB SCORE: 3/3 PASS
 **Étape 1 — Scannez la fixture contenant un faux token synthétique** (ce n'est pas un identifiant valide, mais le scanner doit tout de même le détecter) :
 
 ```bash
+bash "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/scripts/scan-secret-fixture.sh" --table
+```
+
+<details>
+<summary>La commande brute exécutée par le script</summary>
+
+```bash
 trivy fs --secret-config "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/trivy-secret.yaml" \
   --scanners secret --format table "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/secret-fixture.conf"
 ```
+
+</details>
 
 **Résultat attendu :** un résultat de type `secret` qui nomme le fichier fixture. Capturez le résultat sans recopier sa valeur dans les preuves.
 
@@ -231,8 +267,7 @@ sed -i 's/=.*/=<removed>/' /tmp/clean.conf
 **Étape 2 — Rescannez la copie propre — le résultat doit disparaître :**
 
 ```bash
-trivy fs --secret-config "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/trivy-secret.yaml" \
-  --scanners secret --format table /tmp/clean.conf
+bash "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/scripts/scan-secret-fixture.sh" /tmp/clean.conf --table
 ```
 
 **Attendu :** aucun secret détecté.

@@ -70,6 +70,7 @@ Inside WSL2, the same install.sh works if you have `sudo`. Prefer installing Tri
 - `labs/L02-02-container-hardening/starter/Dockerfile` — the image under test (built locally in Task 1).
 - `practice/` — your working directory.
 - `validation/verify.py` — local self-grader.
+- `scripts/` — paste-proof helpers: `scan-image.sh`, `scan-filesystem.sh`, `scan-secret-fixture.sh`, `write-triage-summary.sh`.
 
 ## 7. LEARN — Context
 
@@ -130,6 +131,14 @@ Trivy can inspect image packages, filesystem dependencies, secrets and configura
 2. Build the starter image and run Trivy image + filesystem scans into `practice/`:
 
    ```bash
+   bash "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/scripts/scan-image.sh"
+   bash "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/scripts/scan-filesystem.sh"
+   ```
+
+   <details>
+   <summary>The raw commands the scripts run</summary>
+
+   ```bash
    trivy --version
    trivy image --download-db-only
    docker build -t securebank-api:training -f "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/starter/Dockerfile" "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/starter"
@@ -137,7 +146,16 @@ Trivy can inspect image packages, filesystem dependencies, secrets and configura
    trivy fs --scanners vuln,secret,misconfig --format json --output "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/practice/filesystem.json" .
    ```
 
+   </details>
+
 3. Also scan the synthetic secret fixture:
+
+   ```bash
+   bash "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/scripts/scan-secret-fixture.sh"
+   ```
+
+   <details>
+   <summary>The raw command the script runs</summary>
 
    ```bash
    trivy fs --secret-config "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/trivy-secret.yaml" \
@@ -146,10 +164,19 @@ Trivy can inspect image packages, filesystem dependencies, secrets and configura
      "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/secret-fixture.conf"
    ```
 
+   </details>
+
 ### Task 2 — Document triage in `practice/triage-summary.md`
 
 - **Target file:** `labs/L02-01-container-scanning/practice/triage-summary.md` (create)
 - **Goal:** Record image digest, Trivy version/DB metadata, top findings by severity/package, fix availability, and confirm no raw secret value is copied.
+
+Generate a pre-filled summary from your real scan numbers, then review and edit the **Decision** line — it is your analysis:
+
+```bash
+bash "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/scripts/write-triage-summary.sh"
+code "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/practice/triage-summary.md"   # review + edit (or: nano …)
+```
 
 <details>
 <summary>Hint — Inspect JSON findings quickly with Python</summary>
@@ -183,9 +210,18 @@ LAB SCORE: 3/3 PASS
 **Step 1 — Scan the synthetic fake-token fixture** (it is not a valid credential, but the scanner must still report it):
 
 ```bash
+bash "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/scripts/scan-secret-fixture.sh" --table
+```
+
+<details>
+<summary>The raw command the script runs</summary>
+
+```bash
 trivy fs --secret-config "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/trivy-secret.yaml" \
   --scanners secret --format table "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/secret-fixture.conf"
 ```
+
+</details>
 
 Expected: a `secret` finding naming the fixture file. Capture the finding without copying its value into evidence. A second controlled break: point `--format json` at a nonexistent path and note the difference between *scanner error* and *clean scan*.
 
@@ -203,8 +239,7 @@ sed -i 's/=.*/=<removed>/' /tmp/clean.conf
 **Step 2 — Rescan the clean copy — the finding must disappear:**
 
 ```bash
-trivy fs --secret-config "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/trivy-secret.yaml" \
-  --scanners secret --format table /tmp/clean.conf
+bash "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/scripts/scan-secret-fixture.sh" /tmp/clean.conf --table
 ```
 
 Expected: no secret findings.
