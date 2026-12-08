@@ -200,6 +200,8 @@ rm -rf /tmp/leaky /tmp/app.config
 ## 18. GitHub-Hosted VM Validation
 **Recorded run — 2026-12-08 (authoring):** grader verified locally — empty `practice/` fails (0/4), `solution/` passes 4/4. VM run: **NOT RUN** — requires gpg/gitleaks on the learner workstation.
 
+**Recorded run — 2026-12-08 (M2I-VM verbatim): PASS — grader 4/4 on commit `d1555c5`.** M2i Guacamole guest `devsec`, `practice/L00-03` branch. README commands run verbatim: config copied, manual hook `exec gitleaks protect --staged -v` installed+exec'd, KEYID `9FD238FA2F91ABDF` extracted, `user.signingkey`/`commit.gpgsign` set, signed empty commit `d6445e4`, evidence teed, `detect --no-git` found both planted secrets (`data2ai-training-secret`, `aws-access-token` AKIAIOSFODNN7EXAMPLE) in `app.config`, sed-scrubbed rescan `no leaks found`. BREAK verified: `/tmp/leaky` scratch repo + hook → commit **rejected**, finding naming `AKIAIOSFODNN7EXAMPLE`.
+
 **Recorded run — 2026-12-07 (WS-WIN11-HYPERV-VAGRANT): PASS — grader 4/4 PASS on commit `3c1a7ae`.** M2i formateur host, Windows + Hyper-V + Vagrant 2.4.9, `boxen/ubuntu-24.04` guest `devsec` (4 vCPU/8 GB). Full learner path in-guest: `apt install gitleaks` (8.16), ed25519 keypair generated, KEYID extracted via `gpg --list-secret-keys`, signed commit verified (`Good signature`), gitleaks detected planted `AKIAIOSFODNN7EXAMPLE`, scrubbed rescan `no leaks found`. First-run defects found+fixed: `<KEYID>` placeholder → real extraction command; `gitleaks dir` → `detect --no-git` (8.16 compat); cwd anchoring. Substitutes for WSL2 profile per `docs/real-environment-validation.md` G3.
 
 ## Definition of Done
