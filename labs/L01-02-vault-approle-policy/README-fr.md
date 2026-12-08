@@ -198,29 +198,30 @@ path "secret/data/securebank/db" {
 }
 ```
 
-Vers un chemin volontairement incorrect, par exemple `secret/data/securebank/database`. Rechargez la politique et exécutez le validateur :
+Vers un chemin volontairement incorrect, par exemple `secret/data/securebank/database` (modifiez `practice/app-read.hcl` avec `code`/`nano`, changez uniquement la ligne `path`). Puis téléversez **votre fichier modifié** et exécutez le validateur :
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
-docker compose exec -T -e "VAULT_TOKEN=$(sed -n 's/^VAULT_DEV_ROOT_TOKEN_ID=//p' .env)" vault \
-  vault policy write app-read /vault/policies/app-read.hcl
+docker compose exec -T vault sh -c 'export VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID"; exec vault policy write app-read -' \
+  < "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl"
 bash ./scripts/validate-approle.sh; echo "exit=$?"
 ```
 
+> Téléverser `/vault/policies/app-read.hcl` (la copie intacte du conteneur) ne peut rien casser — le refus n'apparaît que si *votre* fichier modifié est téléversé.
+
 **Explication :**
-- `sed -n 's/^VAULT_DEV_ROOT_TOKEN_ID=//p' .env` extrait localement la valeur du token depuis le fichier ignoré par Git.
-- `docker compose exec -e` transmet cette variable au processus dans le conteneur.
-- `vault policy write` recharge la politique modifiée.
+- `vault policy write ... -` lit la politique sur stdin depuis votre fichier `practice/`.
 - Le validateur tente ensuite l'accès attendu et expose le refus.
 
 **Résultat attendu :** l'étape de lecture KV indique `permission denied`. Il s'agit d'un *refus de politique*, et non d'un secret inexistant. N'élargissez pas la politique à `secret/*` pour contourner le problème.
 
 ## 11. FIX — Diagnostic et remédiation
 
-Restaurez le chemin exact des données DB et rechargez la politique :
+Restaurez le chemin exact des données DB dans `practice/app-read.hcl`, retéléversez votre fichier et revalidez :
 
 ```bash
-docker compose exec -T -e "VAULT_TOKEN=$(sed -n 's/^VAULT_DEV_ROOT_TOKEN_ID=//p' .env)" vault vault policy write app-read /vault/policies/app-read.hcl
+docker compose exec -T vault sh -c 'export VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID"; exec vault policy write app-read -' \
+  < "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl"
 bash ./scripts/validate-approle.sh
 ```
 

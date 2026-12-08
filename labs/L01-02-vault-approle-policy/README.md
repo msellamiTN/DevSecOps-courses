@@ -167,23 +167,26 @@ path "secret/data/securebank/db" {
 }
 ```
 
-to a deliberately incorrect path such as `secret/data/securebank/database`. Reload the policy and run the validator:
+to a deliberately incorrect path such as `secret/data/securebank/database` (edit `practice/app-read.hcl` with `code`/`nano`, change only the `path` line). Then upload **your modified file** and run the validator:
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
-docker compose exec -T -e "VAULT_TOKEN=$(sed -n 's/^VAULT_DEV_ROOT_TOKEN_ID=//p' .env)" vault \
-  vault policy write app-read /vault/policies/app-read.hcl
+docker compose exec -T vault sh -c 'export VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID"; exec vault policy write app-read -' \
+  < "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl"
 bash ./scripts/validate-approle.sh; echo "exit=$?"
 ```
+
+> Uploading `/vault/policies/app-read.hcl` (the container's pristine copy) cannot break anything — the denial only appears when *your* edited file is uploaded.
 
 Expected: the KV read step reports `permission denied` — a *policy denial*, not a missing secret. Do not broaden the policy to `secret/*` as a shortcut.
 
 ## 11. FIX — Diagnosis and Remediation
 
-Restore the exact database data path and reload the policy:
+Restore the exact database data path in `practice/app-read.hcl`, re-upload your file and re-validate:
 
 ```bash
-docker compose exec -T -e "VAULT_TOKEN=$(sed -n 's/^VAULT_DEV_ROOT_TOKEN_ID=//p' .env)" vault vault policy write app-read /vault/policies/app-read.hcl
+docker compose exec -T vault sh -c 'export VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID"; exec vault policy write app-read -' \
+  < "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl"
 bash ./scripts/validate-approle.sh
 ```
 
