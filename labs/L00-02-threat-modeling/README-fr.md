@@ -53,8 +53,7 @@ Initialisez une branche de travail et inspectez les fichiers de départ :
 R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
 git checkout -B practice/L00-02
 mkdir -p "$R/labs/L00-02-threat-modeling/practice"
-cp "$R/labs/L00-02-threat-modeling/starter/threat-model.template.json" \
-  "$R/labs/L00-02-threat-modeling/practice/threat-model.json"
+cd "$R/labs/L00-02-threat-modeling/practice"   # restez ici pour tout l'atelier
 ```
 
 **Explication des commandes :**
@@ -106,7 +105,52 @@ Ce score sert à prioriser les actions. Il ne représente pas une probabilité e
 - **Fichier cible :** `labs/L00-02-threat-modeling/practice/threat-model.json` (à modifier).
 - **Objectif :** remplacer les chaînes vides par `SecureBank Delivery Pipeline`, déclarer au moins deux `assets` classifiés (`A1`, `A2`, ...) et au moins deux `trust_boundaries` (`TB1`, `TB2`, ...).
 
-1. Modifiez `system_name`, `scope`, `assets` et `trust_boundaries` dans `practice/threat-model.json`. Décrivez le périmètre du pipeline analysé, identifiez les actifs importants et attribuez-leur des identifiants uniques. Définissez les frontières où des identités, privilèges ou niveaux de confiance différents se rencontrent.
+Créez `threat-model.json` — collez ce gabarit, enregistrez, puis remplissez les champs pas à pas :
+
+```json
+{
+  "system_name": "",
+  "scope": "",
+  "assets": [
+    { "id": "A1", "name": "", "classification": "Public|Internal|Confidential|Restricted" }
+  ],
+  "trust_boundaries": [
+    { "id": "TB1", "description": "", "crossing": "" }
+  ],
+  "data_flows": [
+    { "source": "A1", "destination": "A2", "data": "", "protocol": "" }
+  ],
+  "threats": [
+    {
+      "id": "T1",
+      "stride": "Spoofing|Tampering|Repudiation|Information Disclosure|Denial of Service|Elevation of Privilege",
+      "scenario": "",
+      "asset_refs": ["A1"],
+      "boundary_refs": ["TB1"],
+      "impact": 1,
+      "likelihood": 1,
+      "risk_score": 1,
+      "risk_rating": "Low",
+      "mitigations": [""],
+      "owner": "",
+      "residual_risk": ""
+    }
+  ]
+}
+```
+
+```bash
+nano threat-model.json    # collez le gabarit → Ctrl+X → Y → Entrée pour enregistrer
+```
+
+??? "Raccourci — copier le gabarit prêt à l'emploi au lieu de coller"
+    `starter/threat-model.template.json` est le même fichier plus un en-tête `_instructions` que vous pouvez supprimer :
+
+    ```bash
+    cp ../starter/threat-model.template.json threat-model.json
+    ```
+
+1. Modifiez `system_name`, `scope`, `assets` et `trust_boundaries` dans `threat-model.json` (`nano threat-model.json` pour rouvrir). Décrivez le périmètre du pipeline analysé, identifiez les actifs importants et attribuez-leur des identifiants uniques. Définissez les frontières où des identités, privilèges ou niveaux de confiance différents se rencontrent.
 2. **Vérifier la Tâche 1 :** confirmez que la syntaxe JSON est valide :
 
    ```bash

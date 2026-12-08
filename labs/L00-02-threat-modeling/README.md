@@ -53,8 +53,7 @@ Initialize a practice branch and inspect the starter files:
 R="$(git rev-parse --show-toplevel)"   # anchor: works from any directory inside the repo
 git checkout -B practice/L00-02        # -B resets if the branch already exists
 mkdir -p "$R/labs/L00-02-threat-modeling/practice"
-cp "$R/labs/L00-02-threat-modeling/starter/threat-model.template.json" \
-   "$R/labs/L00-02-threat-modeling/practice/threat-model.json"
+cd "$R/labs/L00-02-threat-modeling/practice"   # stay here for the whole lab
 ```
 
 Files:
@@ -82,7 +81,52 @@ Risk score is `impact × likelihood`, each scored 1–5. Ratings are Low (1–4)
 - **Target file:** `labs/L00-02-threat-modeling/practice/threat-model.json` (edit)
 - **Goal:** Replace empty strings with `SecureBank Delivery Pipeline`, >= 2 classified `assets` (`A1`, `A2`, ...), and >= 2 `trust_boundaries` (`TB1`, `TB2`, ...).
 
-Open `practice/threat-model.json` in your editor (VS Code: `code practice/threat-model.json`, or File → Open). The template ships **placeholder** values — the grader fails until every one is replaced by real content. Work top to bottom:
+Create `threat-model.json` — paste this template, save, then fill the placeholders step by step below:
+
+```json
+{
+  "system_name": "",
+  "scope": "",
+  "assets": [
+    { "id": "A1", "name": "", "classification": "Public|Internal|Confidential|Restricted" }
+  ],
+  "trust_boundaries": [
+    { "id": "TB1", "description": "", "crossing": "" }
+  ],
+  "data_flows": [
+    { "source": "A1", "destination": "A2", "data": "", "protocol": "" }
+  ],
+  "threats": [
+    {
+      "id": "T1",
+      "stride": "Spoofing|Tampering|Repudiation|Information Disclosure|Denial of Service|Elevation of Privilege",
+      "scenario": "",
+      "asset_refs": ["A1"],
+      "boundary_refs": ["TB1"],
+      "impact": 1,
+      "likelihood": 1,
+      "risk_score": 1,
+      "risk_rating": "Low",
+      "mitigations": [""],
+      "owner": "",
+      "residual_risk": ""
+    }
+  ]
+}
+```
+
+```bash
+nano threat-model.json    # paste the template → Ctrl+X → Y → Enter to save
+```
+
+??? "Shortcut — copy the ready-made template instead of pasting"
+    `starter/threat-model.template.json` is the same file plus a `_instructions` header you may delete:
+
+    ```bash
+    cp ../starter/threat-model.template.json threat-model.json
+    ```
+
+The template ships **placeholder** values — the grader fails until every one is replaced by real content. Work top to bottom (`nano threat-model.json` again to edit):
 
 **Step 1 — `system_name` and `scope`.** Name the system and describe its boundary in one sentence:
 

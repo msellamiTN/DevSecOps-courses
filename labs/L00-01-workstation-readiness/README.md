@@ -202,10 +202,9 @@ A successful `docker --version` proves only that a CLI binary can be invoked. It
 - **Target file:** `labs/L00-01-workstation-readiness/practice/preflight-custom.sh` (create)
 - **Goal:** Add a non-invasive check for `python3` (or `python`) and `curl` that prints versions and exits non-zero if missing.
 
-1. Create `preflight-custom.sh`:
+1. Create `preflight-custom.sh` — copy this code:
 
    ```bash
-   cat <<'EOF' > labs/L00-01-workstation-readiness/practice/preflight-custom.sh
    #!/usr/bin/env bash
    set -Eeuo pipefail
 
@@ -218,9 +217,26 @@ A successful `docker --version` proves only that a CLI binary can be invoked. It
      fi
    done
    printf 'CUSTOM PREFLIGHT: PASS\n'
-   EOF
+   ```
+
+   ```bash
+   nano labs/L00-01-workstation-readiness/practice/preflight-custom.sh   # paste → Ctrl+X → Y → Enter
    chmod +x labs/L00-01-workstation-readiness/practice/preflight-custom.sh
    ```
+
+   ??? "Paste-free alternative — one-shot heredoc"
+       ```bash
+       cat <<'EOF' > labs/L00-01-workstation-readiness/practice/preflight-custom.sh
+       #!/usr/bin/env bash
+       set -Eeuo pipefail
+       for tool in curl openssl; do
+         command -v "$tool" >/dev/null 2>&1 || { printf 'FAIL  %s missing\n' "$tool" >&2; exit 1; }
+         printf 'PASS  %s: %s\n' "$tool" "$("$tool" --version | head -n 1)"
+       done
+       printf 'CUSTOM PREFLIGHT: PASS\n'
+       EOF
+       chmod +x labs/L00-01-workstation-readiness/practice/preflight-custom.sh
+       ```
 
 2. **Verify Task 2:** Run your script:
 

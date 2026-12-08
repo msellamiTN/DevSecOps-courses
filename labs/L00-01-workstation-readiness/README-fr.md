@@ -241,30 +241,44 @@ R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe que
 
 - **Répertoire de travail :** `labs/L00-01-workstation-readiness/practice`.
 - **Fichier cible :** `labs/L00-01-workstation-readiness/practice/preflight-custom.sh` (à créer).
-- **Objectif :** ajouter un contrôle non intrusif de `curl` et `openssl), afficher leurs versions et retourner un code non nul si un outil manque.
+- **Objectif :** ajouter un contrôle non intrusif de `curl` et `openssl`, afficher leurs versions et retourner un code non nul si un outil manque.
 
-1. **Créer `preflight-custom.sh`.**
-
-   Depuis la racine du dépôt, exécutez :
+1. **Créer `preflight-custom.sh`** — copiez ce code :
 
    ```bash
-R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
-   cat <<'EOF' > "$R/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"
    #!/usr/bin/env bash
    set -Eeuo pipefail
 
    for tool in curl openssl; do
      if command -v "$tool" >/dev/null 2>&1; then
-       printf 'PASS  %s: %s\\n' "$tool" "$("$tool" --version | head -n 1)"
+       printf 'PASS  %s: %s\n' "$tool" "$("$tool" --version | head -n 1)"
      else
-       printf 'FAIL  %s is missing from PATH\\n' "$tool" >&2
+       printf 'FAIL  %s is missing from PATH\n' "$tool" >&2
        exit 1
      fi
    done
-   printf 'CUSTOM PREFLIGHT: PASS\\n'
-   EOF
+   printf 'CUSTOM PREFLIGHT: PASS\n'
+   ```
+
+   ```bash
+   R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
+   nano "$R/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"   # collez → Ctrl+X → Y → Entrée
    chmod +x "$R/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"
    ```
+
+   ??? "Alternative sans collage — heredoc en une fois"
+       ```bash
+       cat <<'EOF' > "$R/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"
+       #!/usr/bin/env bash
+       set -Eeuo pipefail
+       for tool in curl openssl; do
+         command -v "$tool" >/dev/null 2>&1 || { printf 'FAIL  %s missing\n' "$tool" >&2; exit 1; }
+         printf 'PASS  %s: %s\n' "$tool" "$("$tool" --version | head -n 1)"
+       done
+       printf 'CUSTOM PREFLIGHT: PASS\n'
+       EOF
+       chmod +x "$R/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"
+       ```
 
    **Explication :**
    - `cat <<'EOF' > fichier` crée le fichier à partir du bloc texte. Les quotes autour de `EOF` empêchent l'expansion prématurée des variables.

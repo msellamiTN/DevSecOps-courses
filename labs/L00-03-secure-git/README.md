@@ -57,20 +57,43 @@ Commit signing binds authorship to a private key — anyone can set `user.name`;
 ```bash
 R="$(git rev-parse --show-toplevel)"   # anchor: works from any directory inside the repo
 git checkout -B practice/L00-03        # -B resets if the branch already exists
-cp "$R/labs/L00-03-secure-git/starter/pre-commit-config.yaml" \
-   "$R/labs/L00-03-secure-git/practice/pre-commit-config.yaml"
-# If you have pre-commit installed:  pre-commit install --config "$R/labs/L00-03-secure-git/starter/pre-commit-config.yaml"
-# Equivalent manual hook also acceptable: .git/hooks/pre-commit calling `gitleaks protect --staged`
+cd "$R/labs/L00-03-secure-git" && mkdir -p practice
 ```
 
-If `pre-commit` is not installed (`command -v pre-commit`), install the equivalent manual hook in your repo:
+Create `practice/pre-commit-config.yaml` — copy this code:
+
+```yaml
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.24.3
+    hooks:
+      - id: gitleaks
+```
 
 ```bash
-cat > "$(git rev-parse --show-toplevel)/.git/hooks/pre-commit" <<'EOF'
+nano practice/pre-commit-config.yaml    # paste → Ctrl+X → Y → Enter to save
+```
+
+??? "Shortcut — copy the ready-made file instead of pasting"
+    ```bash
+    cp starter/pre-commit-config.yaml practice/pre-commit-config.yaml
+    # With the pre-commit framework installed:
+    #   pre-commit install --config practice/pre-commit-config.yaml
+    ```
+
+Then install the equivalent manual hook in the repo — `nano` this file:
+
+```bash
+nano "$R/.git/hooks/pre-commit"    # paste the 2 lines below → Ctrl+X → Y → Enter
+```
+
+```bash
 #!/usr/bin/env bash
 exec gitleaks protect --staged -v
-EOF
-chmod +x "$(git rev-parse --show-toplevel)/.git/hooks/pre-commit"
+```
+
+```bash
+chmod +x "$R/.git/hooks/pre-commit"
 ```
 
 If `gitleaks` is not yet on your PATH (`command -v gitleaks`), install it first — inside the `devsec` Vagrant guest use `~/formation/scripts/installer.sh gitsec`; on plain Ubuntu `sudo apt install gitleaks` also works.

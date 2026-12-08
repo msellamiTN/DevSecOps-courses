@@ -4,7 +4,7 @@
     "system_name + scope: name the system and state its boundary in one sentence.",
     "assets (need >= 2): id (A1, A2, ...), name, classification — one of Public|Internal|Confidential|Restricted.",
     "trust_boundaries (need >= 2): id (TB1, TB2, ...), description (where the boundary sits), crossing (how data crosses it).",
-    "data_flows (need >= 1): source/destination reference your asset or boundary IDs; data + protocol describe what crosses and how.",
+    "data_flows (need >= 1): source/destination must be ASSET ids only (A1, A2, ...) — boundary ids like TB1 are rejected by the gate; data + protocol describe what crosses and how.",
     "threats (need >= 2, each a DIFFERENT stride): duplicate the T1 block for T2.",
     "threat.stride: exactly one of Spoofing|Tampering|Repudiation|Information Disclosure|Denial of Service|Elevation of Privilege.",
     "threat.asset_refs / boundary_refs: only IDs declared above — unknown refs are rejected.",
@@ -31,7 +31,7 @@
   "data_flows": [
     {
       "source": "A1",
-      "destination": "TB1",
+      "destination": "A2",
       "data": "",
       "protocol": ""
     }

@@ -65,20 +65,43 @@ La signature de commit lie la paternité à une clé privée — n'importe qui p
 ```bash
 R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
 git checkout -B practice/L00-03        # -B réinitialise si la branche existe déjà
-cp "$R/labs/L00-03-secure-git/starter/pre-commit-config.yaml" \
-   "$R/labs/L00-03-secure-git/practice/pre-commit-config.yaml"
-# Si pre-commit est installé :  pre-commit install --config "$R/labs/L00-03-secure-git/starter/pre-commit-config.yaml"
-# Hook manuel équivalent accepté : .git/hooks/pre-commit appelant `gitleaks protect --staged`
+cd "$R/labs/L00-03-secure-git" && mkdir -p practice
 ```
 
-Si `pre-commit` n'est pas installé (`command -v pre-commit`), installez le hook manuel équivalent dans votre dépôt :
+Créez `practice/pre-commit-config.yaml` — copiez ce code :
+
+```yaml
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.24.3
+    hooks:
+      - id: gitleaks
+```
 
 ```bash
-cat > "$(git rev-parse --show-toplevel)/.git/hooks/pre-commit" <<'EOF'
+nano practice/pre-commit-config.yaml    # collez → Ctrl+X → Y → Entrée pour enregistrer
+```
+
+??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"
+    ```bash
+    cp starter/pre-commit-config.yaml practice/pre-commit-config.yaml
+    # Avec le framework pre-commit installé :
+    #   pre-commit install --config practice/pre-commit-config.yaml
+    ```
+
+Puis installez le hook manuel équivalent dans le dépôt — `nano` ce fichier :
+
+```bash
+nano "$R/.git/hooks/pre-commit"    # collez les 2 lignes ci-dessous → Ctrl+X → Y → Entrée
+```
+
+```bash
 #!/usr/bin/env bash
 exec gitleaks protect --staged -v
-EOF
-chmod +x "$(git rev-parse --show-toplevel)/.git/hooks/pre-commit"
+```
+
+```bash
+chmod +x "$R/.git/hooks/pre-commit"
 ```
 
 Si `gitleaks` n'est pas encore dans votre PATH (`command -v gitleaks`), installez-le d'abord — dans la VM `devsec` Vagrant utilisez `~/formation/scripts/installer.sh gitsec` ; sur un Ubuntu standard `sudo apt install gitleaks` fonctionne aussi.
