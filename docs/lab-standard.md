@@ -40,7 +40,9 @@ Every lab's `BUILD` section must guide a self-paced learner step-by-step without
 
 - **Isolated workspace & Git branch:** Begin with explicit main-sync + branch commands so starter/reference files stay untouched and the learner always starts on the latest content:
   ```bash
-  cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull
+  cd "$(git rev-parse --show-toplevel)"
+  git stash push -m "wip: stray tracked edits"   # parks accidental edits (no-op if clean)
+  git checkout main && git pull
   git switch -c practice/LXX-YY 2>/dev/null || git switch practice/LXX-YY
   git merge main --no-edit
   ```
