@@ -166,6 +166,23 @@ Trivy can inspect image packages, filesystem dependencies, secrets and configura
 
    </details>
 
+### Reading your results — before you write triage
+
+A scan number is a *signal*, not a verdict. Read yours against this frame:
+
+| What you see | What it actually means | What to do with it |
+|---|---|---|
+| `251 vulnerabilities` | Matches between installed packages and **today's CVE DB snapshot** — not 251 incidents | Never quote the raw count alone; always attach the DB timestamp |
+| `HIGH 54, MEDIUM 87, LOW 90` | Severity = upstream CVSS score of the *package CVE*, not your exposure | Rank by severity × fixability, not severity alone |
+| `UNKNOWN 20` | CVEs recorded but **not yet severity-scored** | Re-check after the next DB refresh; do not silently drop them |
+| Top pkgs: `libc`, `openssl`, `sqlite` | ~70% of findings live in the **base image** (`python:3.12-slim`/debian), not in your code | The main remediation is *changing the base image*, not patching `app.py` |
+| `Fixable: 64/251` | Only ~25% have a `FixedVersion` (a real upgrade path) | Gate on *fixable* HIGH/CRITICAL; document accepted risk for the rest |
+
+**Two traps to name in your summary:**
+
+- *Scanner exit 0 ≠ clean.* A scan proves the scan ran — an empty result can mean coverage gaps or a failed target, not safety.
+- *"Zero vulnerabilities" is not a realistic gate* on a Debian-based image. A defensible gate sounds like: **block promotion on findings that have a fix; record accepted risk for the rest.**
+
 ### Task 2 — Document triage in `practice/triage-summary.md`
 
 - **Target file:** `labs/L02-01-container-scanning/practice/triage-summary.md` (create)

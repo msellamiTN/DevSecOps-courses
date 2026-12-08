@@ -187,6 +187,23 @@ Trivy peut inspecter les paquets d'une image, les dépendances d'un système de 
 
    **Explication :** `--secret-config` charge les règles dédiées ; `--scanners secret` limite ce passage à la détection de secrets ; `--output` enregistre le résultat JSON ; le dernier argument cible uniquement le fichier de fixture synthétique.
 
+### Lire vos résultats — avant de rédiger le triage
+
+Un chiffre de scan est un *signal*, pas un verdict. Relisez le vôtre avec cette grille :
+
+| Ce que vous voyez | Ce que ça signifie vraiment | Quoi en faire |
+|---|---|---|
+| `251 vulnerabilities` | Correspondances entre les paquets installés et la **base CVE du jour** — pas 251 incidents | Ne citez jamais le total brut seul ; attachez toujours la date de la DB |
+| `HIGH 54, MEDIUM 87, LOW 90` | Sévérité = score CVSS amont du *CVE du paquet*, pas votre exposition | Classez par sévérité × corrigibilité, pas par sévérité seule |
+| `UNKNOWN 20` | CVEs répertoriés mais **pas encore notés** | Revérifiez après la prochaine maj de la DB ; ne les écartez pas silencieusement |
+| Top paquets : `libc`, `openssl`, `sqlite` | ~70 % des résultats vivent dans l'**image de base** (`python:3.12-slim`/debian), pas dans votre code | La remédiation principale est *changer d'image de base*, pas patcher `app.py` |
+| `Fixable : 64/251` | Seuls ~25 % ont un `FixedVersion` (un vrai chemin de mise à jour) | Gate sur les HIGH/CRITICAL *corrigibles* ; risque accepté documenté pour le reste |
+
+**Deux pièges à nommer dans votre synthèse :**
+
+- *Code de sortie 0 ≠ propre.* Un scan prouve que le scan a tourné — un résultat vide peut signifier un trou de couverture ou une cible en échec, pas l'absence de risque.
+- *« Zéro vulnérabilité » n'est pas un gate réaliste* sur une image Debian. Un gate défendable sonne comme : **bloquer la promotion sur les résultats ayant un correctif ; documenter le risque accepté pour le reste.**
+
 ### Tâche 2 — Documenter le triage dans `practice/triage-summary.md`
 
 - **Fichier cible :** `labs/L02-01-container-scanning/practice/triage-summary.md` (à créer).
