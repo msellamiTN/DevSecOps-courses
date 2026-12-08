@@ -96,10 +96,15 @@ Vault gère le TTL et l'état du lease. PostgreSQL fournit une seconde barrière
 
 ### Tâche 1 — Compléter les instructions de création
 
-Depuis la racine du dépôt :
+Depuis la racine du dépôt — synchronisez `main`, basculez sur votre branche, puis créez le dossier :
 
 ```bash
-mkdir -p "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice"    # depuis la racine du dépôt
+cd "$(git rev-parse --show-toplevel)"
+git stash push -m "wip: modifications accidentelles"   # neutralise les modifications accidentelles pour ne pas bloquer le checkout (sans effet si propre)
+git checkout main && git pull   # synchronise le contenu du cours à jour
+git switch -c practice/L01-04 2>/dev/null || git switch practice/L01-04   # crée ou reprend votre branche
+git merge main --no-edit   # y reporte les derniers correctifs
+mkdir -p "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice"
 ```
 
 Créez `practice/database-role.sql` — copiez ce code (les trois variables Vault + expiration PostgreSQL) :

@@ -97,10 +97,15 @@ Vault's TTL controls the lease lifecycle. PostgreSQL's `VALID UNTIL` is a second
 
 ### Task 1 — Complete the role's creation statements
 
-From the repository root:
+From the repository root — sync `main`, switch to your branch, then create the directory:
 
 ```bash
-mkdir -p "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice"    # run from the repository root
+cd "$(git rev-parse --show-toplevel)"
+git stash push -m "wip: stray tracked edits"   # parks accidental edits so checkout cannot abort (no-op if clean)
+git checkout main && git pull   # sync the latest course content
+git switch -c practice/L01-04 2>/dev/null || git switch practice/L01-04   # create or reuse your branch
+git merge main --no-edit   # carry the latest fixes onto it
+mkdir -p "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice"
 ```
 
 Create `practice/database-role.sql` — copy this code (all three Vault variables + PostgreSQL expiry):
