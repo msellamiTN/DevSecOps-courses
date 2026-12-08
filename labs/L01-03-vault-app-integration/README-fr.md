@@ -168,7 +168,7 @@ AppRole est utilisé ici pour enseigner l'authentification machine. En productio
 1. **Construire et exécuter le conteneur non-root et en lecture seule.**
 
    ```bash
-   cd labs/module-01-vault
+   cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
    docker compose --profile application build app
    docker compose --profile application run --rm \
      -v "$PWD/../L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" \
@@ -214,7 +214,7 @@ LAB SCORE: 3/3 PASS
 Masquez le fichier SecretID. Ne le supprimez pas : renommez-le afin de pouvoir le restaurer :
 
 ```bash
-cd labs/module-01-vault
+cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 mv .app-credentials/secret_id .app-credentials/secret_id.bak
 docker compose --profile application run --rm \
   -v "$PWD/../L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" app 2>&1 | tail -5; echo "exit=$?"
@@ -231,7 +231,7 @@ docker compose --profile application run --rm \
 Restaurez les identifiants en relançant la configuration, qui génère un nouveau SecretID à usage unique :
 
 ```bash
-cd labs/module-01-vault
+cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 mv .app-credentials/secret_id.bak .app-credentials/secret_id 2>/dev/null || true
 bash ./scripts/configure-approle.sh
 docker compose --profile application run --rm \

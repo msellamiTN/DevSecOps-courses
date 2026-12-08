@@ -129,7 +129,7 @@ Un SecretID à usage unique convient à cette démonstration contrôlée, mais s
 2. **Appliquer la politique à Vault et configurer AppRole.**
 
    ```bash
-   cd labs/module-01-vault
+   cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
    bash ./scripts/configure-approle.sh
    docker compose exec -T vault sh -c 'export VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID"; exec vault policy write app-read -' \
      < ../L01-02-vault-approle-policy/practice/app-read.hcl
@@ -201,7 +201,7 @@ path "secret/data/securebank/db" {
 Vers un chemin volontairement incorrect, par exemple `secret/data/securebank/database`. Rechargez la politique et exécutez le validateur :
 
 ```bash
-cd labs/module-01-vault
+cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 docker compose exec -T -e "VAULT_TOKEN=$(sed -n 's/^VAULT_DEV_ROOT_TOKEN_ID=//p' .env)" vault \
   vault policy write app-read /vault/policies/app-read.hcl
 bash ./scripts/validate-approle.sh; echo "exit=$?"

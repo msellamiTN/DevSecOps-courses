@@ -351,7 +351,7 @@ Supprimez toutes les ressources du capstone, consignez le nettoyage, puis complÃ
 ~~~bash
 kind delete cluster --name l04-04 2>/dev/null
 docker rm -f capstone-target
-cd labs/L05-02-securebank-capstone/practice/evidence
+cd "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/evidence"
 sha256sum *
 cd -
 ~~~

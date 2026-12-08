@@ -199,7 +199,7 @@ cosign verify-blob reports/securebank-image.tar \
 À utiliser si GitHub OIDC n'est pas disponible, par exemple sur une VM de laboratoire. Ce parcours démontre les mécanismes cryptographiques, mais ne crée pas une identité d'entreprise de confiance.
 
 ```bash
-cd labs/L04-02-cosign-signing/practice
+cd "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice"
 COSIGN_PASSWORD=<throwaway-password> cosign generate-key-pair
 COSIGN_PASSWORD=<throwaway-password> cosign sign-blob --yes --key cosign.key \
   --bundle securebank-image.sigstore.json ../../../reports/securebank-image.tar

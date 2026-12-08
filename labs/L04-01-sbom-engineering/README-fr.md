@@ -169,7 +169,7 @@ Un hash SHA-256 prouve une cohérence avec une valeur de référence, mais ne pr
 5. **Créer le sidecar SHA-256.**
 
    ```bash
-   (cd labs/L04-01-sbom-engineering/practice && sha256sum securebank.cdx.json securebank.spdx.json > sbom.sha256)
+   (cd "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice" && sha256sum securebank.cdx.json securebank.spdx.json > sbom.sha256)
    ```
 
    **Explication :**
@@ -321,7 +321,7 @@ Pour réparer la panne de hash, régénérez le SBOM à partir de l'image exacte
 
 ```bash
 trivy image --format cyclonedx --output labs/L04-01-sbom-engineering/practice/securebank.cdx.json securebank-api:hardened-ci
-(cd labs/L04-01-sbom-engineering/practice && sha256sum securebank.cdx.json securebank.spdx.json > sbom.sha256)
+(cd "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice" && sha256sum securebank.cdx.json securebank.spdx.json > sbom.sha256)
 python3 scripts/module-04/sbom_validate.py --cyclonedx labs/L04-01-sbom-engineering/practice/securebank.cdx.json \
   --spdx labs/L04-01-sbom-engineering/practice/securebank.spdx.json \
   --hashes labs/L04-01-sbom-engineering/practice/sbom.sha256

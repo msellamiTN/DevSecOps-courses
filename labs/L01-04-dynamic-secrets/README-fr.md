@@ -142,7 +142,7 @@ PostgreSQL refuse `DROP ROLE` tant que des privilèges ou objets dépendent enco
 Démarrer l'environnement Vault partagé et récupérer son réseau Compose :
 
 ```bash
-cd labs/module-01-vault
+cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 bash scripts/start.sh
 set -a; . ./.env; set +a
 VAULT_CID="$(docker compose ps -q vault)"
@@ -164,7 +164,7 @@ until docker exec lab-pg pg_isready -U postgres -d appdb; do sleep 1; done
 Configurer le moteur Database Secrets. L'alias `lab-pg` est résolu par Vault à travers le réseau Docker partagé :
 
 ```bash
-cd labs/module-01-vault
+cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 set -a; . ./.env; set +a
 DB_ROOT_PASSWORD="$(cat ../L01-04-dynamic-secrets/.postgres-root-password)"
 
@@ -190,7 +190,7 @@ cd ../..
 La réponse brute de Vault est un secret. La stocker localement avec des permissions restrictives, sans l'afficher, la committer ou la téléverser :
 
 ```bash
-cd labs/module-01-vault
+cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 set -a; . ./.env; set +a
 umask 077
 docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault read -format=json database/creds/app-readonly \
@@ -232,7 +232,7 @@ PY
 ### Tâche 4 — Révoquer le lease et prouver la suppression
 
 ```bash
-cd labs/module-01-vault
+cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 set -a; . ./.env; set +a
 docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault lease revoke -sync "$LEASE_ID"
 cd ../..
@@ -304,7 +304,7 @@ Aucun identifiant réel n'est fourni dans la solution. Les lease IDs et mots de 
 ## 15. CLEANUP — Nettoyage
 
 ```bash
-cd labs/module-01-vault
+cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 set -a; . ./.env; set +a
 docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault secrets disable database || true
 cd ../..

@@ -256,7 +256,7 @@ Remove all capstone resources, write the cleanup record, then fill `capstone-man
 
 ```bash
 kind delete cluster --name l04-04 2>/dev/null; docker rm -f capstone-target
-cd labs/L05-02-securebank-capstone/practice/evidence && sha256sum * && cd -
+cd "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/evidence" && sha256sum * && cd -
 ```
 
 ## 9. VALIDATE — Automated Self-Check & Evidence Pack

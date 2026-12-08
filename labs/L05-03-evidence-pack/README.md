@@ -114,7 +114,7 @@ nano labs/L05-03-evidence-pack/practice/evidence-index.json   # paste → Ctrl+X
 Compute real digests and fill every entry: `lab`, `file`, `sha256` (lowercase 64-hex), `description`.
 
 ```bash
-cd labs/L05-03-evidence-pack/practice/evidence && sha256sum *
+cd "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/practice/evidence" && sha256sum *
 ```
 
 ??? tip "Digest discipline"

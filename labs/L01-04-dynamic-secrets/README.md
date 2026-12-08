@@ -139,7 +139,7 @@ Do not grant INSERT, UPDATE, DELETE, ALL, CREATEDB or CREATEROLE. PostgreSQL rej
 Start the shared Vault sandbox and discover its Compose network:
 
 ```bash
-cd labs/module-01-vault
+cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 bash scripts/start.sh
 set -a; . ./.env; set +a
 VAULT_CID="$(docker compose ps -q vault)"
@@ -161,7 +161,7 @@ until docker exec lab-pg pg_isready -U postgres -d appdb; do sleep 1; done
 Configure the Vault database engine. The `lab-pg` DNS alias is the address Vault can resolve from its container:
 
 ```bash
-cd labs/module-01-vault
+cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 set -a; . ./.env; set +a
 DB_ROOT_PASSWORD="$(cat ../L01-04-dynamic-secrets/.postgres-root-password)"
 
@@ -187,7 +187,7 @@ cd ../..
 The raw Vault response is a secret. Store it locally with restrictive permissions; do not print it, commit it or upload it:
 
 ```bash
-cd labs/module-01-vault
+cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 set -a; . ./.env; set +a
 umask 077
 docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault read -format=json database/creds/app-readonly \
@@ -238,7 +238,7 @@ DB_ROOT_PASSWORD="$(cat labs/L01-04-dynamic-secrets/.postgres-root-password)"
 ```
 
 ```bash
-cd labs/module-01-vault
+cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 set -a; . ./.env; set +a
 docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault lease revoke -sync "$LEASE_ID"
 cd ../..
@@ -310,7 +310,7 @@ The solution contains no live credentials. Real lease IDs and passwords must nev
 ## 15. CLEANUP
 
 ```bash
-cd labs/module-01-vault
+cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 set -a; . ./.env; set +a
 docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault secrets disable database || true
 cd ../..

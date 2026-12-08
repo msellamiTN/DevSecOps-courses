@@ -89,7 +89,7 @@ mkdir -p labs/L04-01-sbom-engineering/practice
 docker image inspect securebank-api:hardened-ci --format '{{.Id}}'
 trivy image --format cyclonedx --output labs/L04-01-sbom-engineering/practice/securebank.cdx.json securebank-api:hardened-ci
 trivy image --format spdx-json --output labs/L04-01-sbom-engineering/practice/securebank.spdx.json securebank-api:hardened-ci
-(cd labs/L04-01-sbom-engineering/practice && sha256sum securebank.cdx.json securebank.spdx.json > sbom.sha256)
+(cd "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice" && sha256sum securebank.cdx.json securebank.spdx.json > sbom.sha256)
 ```
 
 ### Task 2 — Validate SBOM structure and evaluate vulnerability/license risk
@@ -162,7 +162,7 @@ Regenerate the SBOM from the exact image, regenerate hashes and rerun validation
 
 ```bash
 trivy image --format cyclonedx --output labs/L04-01-sbom-engineering/practice/securebank.cdx.json securebank-api:hardened-ci
-(cd labs/L04-01-sbom-engineering/practice && sha256sum securebank.cdx.json securebank.spdx.json > sbom.sha256)
+(cd "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice" && sha256sum securebank.cdx.json securebank.spdx.json > sbom.sha256)
 python3 scripts/module-04/sbom_validate.py --cyclonedx labs/L04-01-sbom-engineering/practice/securebank.cdx.json \
   --spdx labs/L04-01-sbom-engineering/practice/securebank.spdx.json \
   --hashes labs/L04-01-sbom-engineering/practice/sbom.sha256   # expect PASS

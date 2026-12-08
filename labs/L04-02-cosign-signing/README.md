@@ -134,7 +134,7 @@ cosign verify-blob reports/securebank-image.tar \
 **Local disposable-key alternative** (no GitHub OIDC available, e.g. a lab VM). This demonstrates the mechanics only — it does not establish enterprise identity trust:
 
 ```bash
-cd labs/L04-02-cosign-signing/practice
+cd "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice"
 COSIGN_PASSWORD=<throwaway-password> cosign generate-key-pair        # writes cosign.key + cosign.pub
 COSIGN_PASSWORD=<throwaway-password> cosign sign-blob --yes --key cosign.key \
   --bundle securebank-image.sigstore.json ../../../reports/securebank-image.tar

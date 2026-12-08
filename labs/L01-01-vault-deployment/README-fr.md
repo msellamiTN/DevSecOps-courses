@@ -113,7 +113,7 @@ Cet atelier utilise volontairement le mode développement pour réduire les diff
 2. **Démarrer le conteneur Vault isolé et enregistrer la configuration Compose résolue.**
 
    ```bash
-   cd labs/module-01-vault
+   cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"   # anchored — works from any directory
    bash ./scripts/start.sh
    docker compose config > ../L01-01-vault-deployment/practice/compose-check.txt
    ```
