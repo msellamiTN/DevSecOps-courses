@@ -20,7 +20,9 @@ echo "==> Issuing a fresh one-use SecretID..."
 bash ./scripts/configure-approle.sh >/dev/null
 echo "==> Building the application image..."
 docker compose --profile application build app
+# keep the last run's container inspectable in Portainer (Exited) — remove the previous one first
+docker compose rm -sf app >/dev/null 2>&1 || true
 echo "==> Running the application container..."
-docker compose --profile application run --rm \
+docker compose --profile application run \
     -v "$PRACTICE_APP:/app/app.py:ro" \
     app | tee "$OUTPUT_FILE"

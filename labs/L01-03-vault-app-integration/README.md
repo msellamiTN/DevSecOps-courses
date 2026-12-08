@@ -247,7 +247,7 @@ AppRole is used here to teach machine authentication. In production, prefer an i
    cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
    bash ./scripts/configure-approle.sh   # fresh one-use SecretID — consumed on every run
    docker compose --profile application build app
-   docker compose --profile application run --rm \
+   docker compose --profile application run \
      -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" \
      app | tee "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app-output.txt"
    ```
@@ -302,11 +302,11 @@ mv .app-credentials/secret_id .app-credentials/secret_id.bak
 **Step 2 — Run the app and observe the login failure.** Use the raw compose command — `run-app.sh` would regenerate the SecretID and mask the fault:
 
 ```bash
-docker compose --profile application run --rm \
+docker compose --profile application run \
   -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" app 2>&1 | tail -5; echo "exit=$?"
 ```
 
-Expected: the app exits non-zero with `Missing credential file: /run/credentials/secret_id` (the app's own hint line, not a traceback). Do not print or paste the real SecretID into the terminal transcript or evidence.
+Expected: the app exits non-zero with `Missing credential file: /run/credentials/secret_id` (the app's own hint line, not a traceback). The failed container stays `Exited` — inspect it in Portainer (**Home → local**), a real post-mortem use case. Do not print or paste the real SecretID into the terminal transcript or evidence.
 
 Alternative break — consume the one-use SecretID once, then run again without regenerating: the second run is rejected because the SecretID was already consumed.
 

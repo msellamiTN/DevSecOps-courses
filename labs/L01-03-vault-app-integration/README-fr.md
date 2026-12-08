@@ -251,12 +251,12 @@ AppRole est utilisé ici pour enseigner l'authentification machine. En productio
    cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
    bash ./scripts/configure-approle.sh   # SecretID à usage unique — consommé à chaque exécution
    docker compose --profile application build app
-   docker compose --profile application run --rm \
+   docker compose --profile application run \
      -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" \
      app | tee "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app-output.txt"
    ```
    - `docker compose --profile application build app` active le profil applicatif et construit l'image du service `app`.
-   - `run --rm` lance un conteneur ponctuel et le supprime après son arrêt.
+   - `run` lance un conteneur ponctuel ; il reste visible en état `Exited` dans Portainer (vrai cas d'usage : inspection post-mortem). `run-app.sh` supprime le précédent avant chaque run pour éviter l'accumulation.
    - `-v ...:/app/app.py:ro` monte votre fichier Python dans le conteneur en lecture seule (`ro`).
    - `tee` affiche et enregistre la sortie dans le fichier de preuve.
 
@@ -311,13 +311,13 @@ mv .app-credentials/secret_id .app-credentials/secret_id.bak
 **Étape 2 — Lancez l'application et observez l'échec de connexion.** Utilisez la commande compose brute — `run-app.sh` régénérerait le SecretID et masquerait la panne :
 
 ```bash
-docker compose --profile application run --rm \
+docker compose --profile application run \
   -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" app 2>&1 | tail -5; echo "exit=$?"
 ```
 
 **Explication :** `mv` retire temporairement le fichier attendu de son emplacement ; le montage de credentials ne fournit donc plus le SecretID. Le pipeline affiche les dernières lignes de l'erreur pour identifier l'étape défaillante.
 
-**Résultat attendu :** l'application sort en erreur avec `Missing credential file: /run/credentials/secret_id` (la ligne d'indice de l'app elle-même, pas un traceback). N'affichez et ne copiez jamais le vrai SecretID dans la transcription du terminal ou les preuves.
+**Résultat attendu :** l'application sort en erreur avec `Missing credential file: /run/credentials/secret_id` (la ligne d'indice de l'app elle-même, pas un traceback). Le conteneur en échec reste en état `Exited` — inspectez-le dans Portainer (**Home → local**), vrai cas d'usage post-mortem. N'affichez et ne copiez jamais le vrai SecretID dans la transcription du terminal ou les preuves.
 
 **Autre panne possible :** consommez le SecretID à usage unique une première fois, puis relancez l'application sans en générer un nouveau. La deuxième exécution doit être rejetée puisque le SecretID a déjà été consommé.
 
