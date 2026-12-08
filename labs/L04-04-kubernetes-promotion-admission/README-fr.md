@@ -242,6 +242,49 @@ spec:
 
 Dans un environnement réel, remplacez les valeurs synthétiques par les valeurs issues de la demande de promotion et du digest validé en L04-01 à L04-03. Ne réutilisez pas les valeurs de démonstration en production.
 
+<details>
+<summary>Raccourci — écrire un probe valide sans éditeur (valeurs calculées pour vous)</summary>
+
+```bash
+DIGEST="$(sha256sum "$(git rev-parse --show-toplevel)/reports/securebank-image.tar" | cut -d' ' -f1)"
+REQ_SHA="$(printf 'L04-04 promotion request %s' "$(date +%s)" | sha256sum | cut -d' ' -f1)"
+cat > "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml" <<EOF
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: securebank-api-probe
+  namespace: supply-chain-system
+  annotations:
+    supplychain.data2ai.io/promotion-request-uid: "pr-$(date +%s)"
+    supplychain.data2ai.io/resource: "securebank-api"
+    supplychain.data2ai.io/idempotency-key: "idem-$(date +%s)"
+    supplychain.data2ai.io/request-sha256: "sha256:$REQ_SHA"
+    supplychain.data2ai.io/fencing-token: "1"
+    supplychain.data2ai.io/artifact-digest: "sha256:$DIGEST"
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: promotion-admission-probe
+  template:
+    metadata:
+      labels:
+        app: promotion-admission-probe
+    spec:
+      containers:
+        - name: api
+          image: "securebank-api@sha256:$DIGEST"
+          ports:
+            - containerPort: 8080
+EOF
+```
+
+</details>
+
+```bash
+code "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml"   # VS Code : relisez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml")
+```
+
 ### Tâche 3 — Vérifier le manifeste localement avant l'application au cluster
 
 Depuis la racine du dépôt :

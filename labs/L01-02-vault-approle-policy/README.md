@@ -132,6 +132,19 @@ A one-use SecretID is appropriate for this controlled demonstration, but its del
    code "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl")
    ```
 
+   <details>
+   <summary>Shortcut — write the file without an editor</summary>
+
+   ```bash
+   cat > "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl" <<'EOF'
+   path "secret/data/securebank/db" {
+     capabilities = ["read"]
+   }
+   EOF
+   ```
+
+   </details>
+
 2. Apply your policy to the running Vault container and configure AppRole:
 
    ```bash

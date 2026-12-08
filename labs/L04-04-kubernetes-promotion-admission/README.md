@@ -152,6 +152,49 @@ Wait for Kubernetes 1.30 CEL type-check completion through `status.typeChecking`
 - **Target file:** `labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml` (create)
 - **Goal:** Create a `Deployment` in `namespace: supply-chain-system` with all 6 `supplychain.data2ai.io/*` annotations (`promotion-request-uid`, `resource`, `idempotency-key`, `request-sha256`, `fencing-token`, `artifact-digest`) and an `@sha256:` pinned image, then test apply as `promotion-effect-receiver` vs `direct-writer`.
 
+The admission CEL requires: `fencing-token` a positive integer (`^[1-9][0-9]*$`, non-decreasing on update), `request-sha256` and `artifact-digest` matching `sha256:[a-f0-9]{64}`, and the container image ending in `@` + the `artifact-digest` value:
+
+<details>
+<summary>Shortcut — write a valid probe without an editor (values computed for you)</summary>
+
+```bash
+DIGEST="$(sha256sum "$(git rev-parse --show-toplevel)/reports/securebank-image.tar" | cut -d' ' -f1)"
+REQ_SHA="$(printf 'L04-04 promotion request %s' "$(date +%s)" | sha256sum | cut -d' ' -f1)"
+cat > "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml" <<EOF
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: promotion-admission-probe
+  namespace: supply-chain-system
+  annotations:
+    supplychain.data2ai.io/promotion-request-uid: "pr-$(date +%s)"
+    supplychain.data2ai.io/resource: "securebank-api"
+    supplychain.data2ai.io/idempotency-key: "idem-$(date +%s)"
+    supplychain.data2ai.io/request-sha256: "sha256:$REQ_SHA"
+    supplychain.data2ai.io/fencing-token: "1"
+    supplychain.data2ai.io/artifact-digest: "sha256:$DIGEST"
+spec:
+  replicas: 0   # probe only: admission validates the pod template without running it
+  selector:
+    matchLabels:
+      app: promotion-admission-probe
+  template:
+    metadata:
+      labels:
+        app: promotion-admission-probe
+    spec:
+      containers:
+        - name: api
+          image: "securebank-api@sha256:$DIGEST"
+EOF
+```
+
+</details>
+
+```bash
+code "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml"   # VS Code: review → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml")
+```
+
 ### Task 3 — Verify `practice/deployment-probe.yaml` locally before cluster apply
 
 ```bash

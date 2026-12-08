@@ -138,6 +138,22 @@ A digest identifies bytes. A signature binds a signer/key to bytes under a trust
    code "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/signing-policy.json"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/signing-policy.json")
    ```
 
+   <details>
+   <summary>Shortcut — write the file without an editor (digest computed for you)</summary>
+
+   ```bash
+   DIGEST="$(sha256sum "$(git rev-parse --show-toplevel)/reports/securebank-image.tar" | cut -d' ' -f1)"
+   cat > "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/signing-policy.json" <<EOF
+   {
+     "artifact_sha256": "$DIGEST",
+     "certificate_identity": "https://github.com/OWNER/REPOSITORY/.github/workflows/academy-quality.yml@refs/heads/main",
+     "certificate_oidc_issuer": "https://token.actions.githubusercontent.com"
+   }
+   EOF
+   ```
+
+   </details>
+
 ### Task 2 — Sign and verify the exported archive (keyless CI or local disposable keypair)
 
 - **Target file:** `labs/L04-02-cosign-signing/practice/verification-evidence.txt` (create)

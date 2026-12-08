@@ -118,6 +118,24 @@ On PowerShell activate with `.venv\Scripts\Activate.ps1`. Never install vulnerab
 2. Rerun `pip-audit -r `labs/L03-02-dependency-sca/practice/requirements.txt` --format=json --output `labs/L03-02-dependency-sca/practice/sca-after.json` (must exit 0).
 3. Write `practice/triage-record.md` documenting package, advisory ID, reachability, fixed version, and report hashes.
 
+   <details>
+   <summary>Shortcut — scaffold the record without an editor</summary>
+
+   ```bash
+   cat > "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/practice/triage-record.md" <<'EOF'
+   # Triage Record — L03-02 dependency SCA
+
+   - **Package:** urllib3
+   - **Advisory:** <GHSA/CVE id from sca-before.json>
+   - **Reachability:** <is the vulnerable code path actually called?>
+   - **Fixed version:** urllib3==2.8.0
+   - **Report hashes:** sca-before.json sha256=<…> · sca-after.json sha256=<…>
+   - **Decision:** <why the bump is safe / accepted risk if not bumped>
+   EOF
+   ```
+
+   </details>
+
 <details>
 <summary>Hint — Common finding gate</summary>
 

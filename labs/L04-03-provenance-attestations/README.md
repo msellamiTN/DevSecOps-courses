@@ -138,6 +138,20 @@ An attestation is a signed statement about a subject and predicate. Provenance d
 
    Populate `signature.*` from your L04-02 verification and `provenance.*` from `provenance-evidence.json` — never hand-claim a verification that did not run.
 
+   <details>
+   <summary>Shortcut — scaffold `release-policy.json` without an editor (digest + commit computed for you)</summary>
+
+   ```bash
+   DIGEST="sha256:$(sha256sum "$(git rev-parse --show-toplevel)/reports/securebank-image.tar" | cut -d' ' -f1)"
+   COMMIT="$(git rev-parse HEAD)"
+   cat > "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/release-policy.json" <<EOF
+   {"expected": {"artifact_digest": "$DIGEST", "source_repository": "OWNER/REPOSITORY", "source_revision": "$COMMIT", "signer_identity": "<exact CI identity>", "builder_identity": "<builder id from parser output>", "issuer": "https://token.actions.githubusercontent.com"}}
+   EOF
+   code "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/release-policy.json"   # replace OWNER/REPOSITORY + the two <…> placeholders
+   ```
+
+   </details>
+
 ### Offline lab VM path (no GitHub OIDC)
 
 On a clean VM `gh attestation verify` cannot run — keyless verification is a CI-only operation. Per section 18 the VM scope is the *parser mechanics and negative cases*:

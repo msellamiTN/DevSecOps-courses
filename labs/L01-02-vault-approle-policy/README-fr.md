@@ -142,6 +142,19 @@ Un SecretID à usage unique convient à cette démonstration contrôlée, mais s
    code "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl"   # VS Code : collez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl")
    ```
 
+   <details>
+   <summary>Raccourci — écrire le fichier sans éditeur</summary>
+
+   ```bash
+   cat > "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl" <<'EOF'
+   path "secret/data/securebank/db" {
+     capabilities = ["read"]
+   }
+   EOF
+   ```
+
+   </details>
+
    **Explication :**
    - La branche isole votre exercice.
    - `mkdir -p` crée le répertoire de livrables.

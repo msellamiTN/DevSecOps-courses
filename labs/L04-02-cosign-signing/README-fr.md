@@ -183,6 +183,22 @@ Une signature valide ne prouve pas que l'artefact ne contient aucune vulnérabil
    code "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/signing-policy.json"   # VS Code : collez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/signing-policy.json")
    ```
 
+   <details>
+   <summary>Raccourci — écrire le fichier sans éditeur (digest calculé pour vous)</summary>
+
+   ```bash
+   DIGEST="$(sha256sum "$(git rev-parse --show-toplevel)/reports/securebank-image.tar" | cut -d' ' -f1)"
+   cat > "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/signing-policy.json" <<EOF
+   {
+     "artifact_sha256": "$DIGEST",
+     "certificate_identity": "https://github.com/OWNER/REPOSITORY/.github/workflows/academy-quality.yml@refs/heads/main",
+     "certificate_oidc_issuer": "https://token.actions.githubusercontent.com"
+   }
+   EOF
+   ```
+
+   </details>
+
    **Explication :**
    - Remplacez `<64-hex-sha256>` par la valeur réellement calculée.
    - Remplacez `OWNER/REPOSITORY` par le dépôt autorisé.

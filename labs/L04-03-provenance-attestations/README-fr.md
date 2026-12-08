@@ -216,6 +216,20 @@ Une provenance est une déclaration dont la confiance dépend du mécanisme de s
    }
    ~~~
 
+   <details>
+   <summary>Raccourci — générer `release-policy.json` sans éditeur (digest + commit calculés pour vous)</summary>
+
+   ```bash
+   DIGEST="sha256:$(sha256sum "$(git rev-parse --show-toplevel)/reports/securebank-image.tar" | cut -d' ' -f1)"
+   COMMIT="$(git rev-parse HEAD)"
+   cat > "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/release-policy.json" <<EOF
+   {"expected": {"artifact_digest": "$DIGEST", "source_repository": "OWNER/REPOSITORY", "source_revision": "$COMMIT", "signer_identity": "<exact CI identity>", "builder_identity": "<builder id from parser output>", "issuer": "https://token.actions.githubusercontent.com"}}
+   EOF
+   code "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/release-policy.json"   # remplacez OWNER/REPOSITORY + les deux <…>
+   ```
+
+   </details>
+
    **Règles de construction :**
    - Renseignez signature.* à partir de la vérification L04-02.
    - Renseignez provenance.* à partir de provenance-evidence.json.

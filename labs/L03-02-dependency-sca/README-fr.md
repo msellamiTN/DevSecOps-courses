@@ -224,6 +224,24 @@ Consignez la source des avis et l'heure de mise à jour des données, car le ren
    - la source et l'heure des données d'avis ;
    - les hashes des rapports avant et après correction.
 
+   <details>
+   <summary>Raccourci — générer le gabarit sans éditeur</summary>
+
+   ```bash
+   cat > "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/practice/triage-record.md" <<'EOF'
+   # Registre de triage — L03-02 SCA dépendances
+
+   - **Paquet :** urllib3
+   - **Avis :** <identifiant GHSA/CVE depuis sca-before.json>
+   - **Atteignabilité :** <le chemin de code vulnérable est-il réellement appelé ?>
+   - **Version corrigée :** urllib3==2.8.0
+   - **Hashes des rapports :** sca-before.json sha256=<…> · sca-after.json sha256=<…>
+   - **Décision :** <pourquoi la mise à niveau est sûre / risque accepté sinon>
+   EOF
+   ```
+
+   </details>
+
 <details>
 <summary>💡 Astuce — tester le gate commun de findings</summary>
 
