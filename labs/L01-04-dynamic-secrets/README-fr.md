@@ -321,10 +321,14 @@ Questions :
 
 ## 10. BREAK — Défaillance contrôlée
 
-**Étape 1 — Reconfigurez le rôle avec le SQL starter affaibli** (sans `VALID UNTIL`) — le script le copie dans le conteneur Vault et réécrit le rôle :
+**Étape 1 — Affaiblissez le livrable, puis reconfigurez le rôle** — sauvegardez votre fichier corrigé, écrasez-le avec le starter (sans `VALID UNTIL`), puis poussez-le vers Vault :
 
 ```bash
-bash "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/scripts/reconfigure-role.sh" starter/database-role.sql
+cp "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/database-role.sql" \
+   "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/database-role.sql.bak"
+cp "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/starter/database-role.sql" \
+   "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/database-role.sql"
+bash "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/scripts/reconfigure-role.sh"
 ```
 
 <details>
@@ -333,7 +337,7 @@ bash "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/scripts/recon
 ```bash
 cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 set -a; . ./.env; set +a
-docker cp "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/starter/database-role.sql" "$(docker compose ps -q vault)":/tmp/database-role.sql
+docker cp "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/database-role.sql" "$(docker compose ps -q vault)":/tmp/database-role.sql
 docker cp "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/revocation-statements.sql" "$(docker compose ps -q vault)":/tmp/revocation-statements.sql
 docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault write database/roles/app-readonly \
   db_name=appdb \
@@ -380,9 +384,11 @@ python3 "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/validation
 
 ## 11. FIX — Diagnostic et remédiation
 
-**Étape 1 — Recopiez votre SQL corrigé et reconfigurez le rôle** (sans argument = fichiers practice) :
+**Étape 1 — Restaurez votre fichier corrigé et reconfigurez le rôle :**
 
 ```bash
+mv "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/database-role.sql.bak" \
+   "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/database-role.sql"
 bash "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/scripts/reconfigure-role.sh"
 ```
 
