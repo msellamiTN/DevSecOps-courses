@@ -144,13 +144,71 @@ AppRole est utilisé ici pour enseigner l'authentification machine. En productio
 
    **Explication :** la branche isole votre travail ; `mkdir -p` prépare le répertoire ; le squelette fournit `vault_request()` pour ne réécrire que les trois opérations.
 
-2. **Modifier `practice/app.py`** (`code` à nouveau). Remplacez les trois blocs `# TODO` par les opérations suivantes :
+2. **Modifier `practice/app.py`** (`code` à nouveau). Remplacez les trois blocs `# TODO` par l'implémentation complète ci-dessous — connexion AppRole, lecture KV v2, révocation du token. Le mot de passe n'est jamais affiché, seulement `[REDACTED]` :
 
-   - Connexion AppRole (`POST /v1/auth/approle/login`) et affichage de `APPROLE_LOGIN: PASS`.
-   - Lecture KV v2 (`GET /v1/{kv_path}` avec l'en-tête `X-Vault-Token`) et affichage de `KV_V2_READ: PASS`, `Database username: ...` et `Database password: [REDACTED]`.
-   - Révocation du token courant (`POST /v1/auth/token/revoke-self`) et affichage de `TOKEN_REVOKE: PASS`.
+   ```python
+   #!/usr/bin/env python3
+   """L01-03: AppRole login + KV v2 read + token self-revocation (stdlib only)."""
+   from __future__ import annotations
 
-   **Conseils d'implémentation :** utiliser le module `urllib` de la bibliothèque standard pour les appels HTTP ; encoder les payloads en JSON ; lire RoleID et SecretID depuis les fichiers montés ; ne jamais afficher le contenu du SecretID, du token client ou du mot de passe.
+   import json
+   import os
+   import urllib.request
+   from pathlib import Path
+
+
+   def vault_request(url: str, method: str = "GET", payload: dict | None = None, token: str | None = None) -> dict:
+       headers = {"Content-Type": "application/json"}
+       if token:
+           headers["X-Vault-Token"] = token
+       data = json.dumps(payload).encode("utf-8") if payload is not None else None
+       req = urllib.request.Request(url, data=data, headers=headers, method=method)
+       with urllib.request.urlopen(req, timeout=5) as resp:
+           body = resp.read().decode("utf-8")
+           return json.loads(body) if body else {}
+
+
+   def main() -> int:
+       vault_addr = os.environ["VAULT_ADDR"].rstrip("/")
+       kv_path = os.environ["VAULT_KV_PATH"].lstrip("/")
+       role_id = Path(os.environ["VAULT_ROLE_ID_FILE"]).read_text(encoding="utf-8").strip()
+       secret_id = Path(os.environ["VAULT_SECRET_ID_FILE"]).read_text(encoding="utf-8").strip()
+
+       login = vault_request(
+           f"{vault_addr}/v1/auth/approle/login",
+           method="POST",
+           payload={"role_id": role_id, "secret_id": secret_id},
+       )
+       client_token = login.get("auth", {}).get("client_token")
+       if not client_token:
+           raise RuntimeError("AppRole login response contained no client token")
+       print("APPROLE_LOGIN: PASS")
+
+       secret = vault_request(f"{vault_addr}/v1/{kv_path}", token=client_token)
+       fields = secret.get("data", {}).get("data", {})
+       username = fields.get("username")
+       password = fields.get("password")
+       if not username or not password:
+           raise RuntimeError("Expected database fields missing from KV v2 response")
+       print("KV_V2_READ: PASS")
+       print(f"Database username: {username}")
+       print("Database password: [REDACTED]")
+
+       vault_request(f"{vault_addr}/v1/auth/token/revoke-self", method="POST", payload={}, token=client_token)
+       print("TOKEN_REVOKE: PASS")
+       return 0
+
+
+   if __name__ == "__main__":
+       raise SystemExit(main())
+   ```
+
+   ```bash
+   code "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"   # VS Code : collez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py")
+   ```
+
+   ??? "Référence — la baseline vit dans labs/module-01-vault/app/app.py"
+       L'image du conteneur embarque le même flux dans `labs/module-01-vault/app/app.py`. Comparez le vôtre — les marqueurs requis sont `APPROLE_LOGIN`, `KV_V2_READ`, `TOKEN_REVOKE`, `Database username:` et `Database password: [REDACTED]`.
 
 3. **Vérifier la syntaxe Python.**
 

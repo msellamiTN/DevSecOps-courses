@@ -108,7 +108,7 @@ code "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/pol
 
 - **Target file:** `practice/policy/securebank.rego`
 
-Complete the two TODOs — mirror the existing rule's shape:
+Complete the two TODOs — paste both rules after the existing `runAsNonRoot` rule:
 
 ```rego
 deny contains msg if {
@@ -116,7 +116,15 @@ deny contains msg if {
 	not contains(c.image, "@sha256:")
 	msg := sprintf("container %q image %q must be pinned by digest (@sha256:)", [c.name, c.image])
 }
+
+deny contains msg if {
+	some c in input.spec.template.spec.containers
+	c.securityContext.privileged
+	msg := sprintf("container %q must not set securityContext.privileged=true", [c.name])
+}
 ```
+
+The second rule catches `privileged: true` in the insecure fixture — three violations total on Task 3.
 
 ??? tip "Rego version note"
     `deny contains msg if` is Rego v1 syntax (conftest ≥0.49, default). On older conftest use `deny[msg] { ... }`. Check `conftest --version` if rules silently don't fire.

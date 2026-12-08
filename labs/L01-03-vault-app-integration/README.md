@@ -140,10 +140,71 @@ AppRole is used here to teach machine authentication. In production, prefer an i
          "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"
        ```
 
-2. Edit `practice/app.py` (`code` again) to replace the three `# TODO` blocks with:
-   - AppRole login (`POST /v1/auth/approle/login`), printing `APPROLE_LOGIN: PASS`.
-   - KV v2 read (`GET /v1/{kv_path}` with `X-Vault-Token`), printing `KV_V2_READ: PASS`, `Database username: ...`, and `Database password: [REDACTED]`.
-   - Self-revocation (`POST /v1/auth/token/revoke-self`), printing `TOKEN_REVOKE: PASS`.
+2. Replace the three `# TODO` blocks in `main()` with the completed implementation below — AppRole login (`POST /v1/auth/approle/login`), KV v2 read (`GET /v1/{kv_path}` with `X-Vault-Token`), self-revocation (`POST /v1/auth/token/revoke-self`). The password is never printed — only `[REDACTED]`:
+
+   ```python
+   #!/usr/bin/env python3
+   """L01-03: AppRole login + KV v2 read + token self-revocation (stdlib only)."""
+   from __future__ import annotations
+
+   import json
+   import os
+   import urllib.request
+   from pathlib import Path
+
+
+   def vault_request(url: str, method: str = "GET", payload: dict | None = None, token: str | None = None) -> dict:
+       headers = {"Content-Type": "application/json"}
+       if token:
+           headers["X-Vault-Token"] = token
+       data = json.dumps(payload).encode("utf-8") if payload is not None else None
+       req = urllib.request.Request(url, data=data, headers=headers, method=method)
+       with urllib.request.urlopen(req, timeout=5) as resp:
+           body = resp.read().decode("utf-8")
+           return json.loads(body) if body else {}
+
+
+   def main() -> int:
+       vault_addr = os.environ["VAULT_ADDR"].rstrip("/")
+       kv_path = os.environ["VAULT_KV_PATH"].lstrip("/")
+       role_id = Path(os.environ["VAULT_ROLE_ID_FILE"]).read_text(encoding="utf-8").strip()
+       secret_id = Path(os.environ["VAULT_SECRET_ID_FILE"]).read_text(encoding="utf-8").strip()
+
+       login = vault_request(
+           f"{vault_addr}/v1/auth/approle/login",
+           method="POST",
+           payload={"role_id": role_id, "secret_id": secret_id},
+       )
+       client_token = login.get("auth", {}).get("client_token")
+       if not client_token:
+           raise RuntimeError("AppRole login response contained no client token")
+       print("APPROLE_LOGIN: PASS")
+
+       secret = vault_request(f"{vault_addr}/v1/{kv_path}", token=client_token)
+       fields = secret.get("data", {}).get("data", {})
+       username = fields.get("username")
+       password = fields.get("password")
+       if not username or not password:
+           raise RuntimeError("Expected database fields missing from KV v2 response")
+       print("KV_V2_READ: PASS")
+       print(f"Database username: {username}")
+       print("Database password: [REDACTED]")
+
+       vault_request(f"{vault_addr}/v1/auth/token/revoke-self", method="POST", payload={}, token=client_token)
+       print("TOKEN_REVOKE: PASS")
+       return 0
+
+
+   if __name__ == "__main__":
+       raise SystemExit(main())
+   ```
+
+   ```bash
+   code "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py")
+   ```
+
+   ??? "Reference — the baseline lives in labs/module-01-vault/app/app.py"
+       The container image ships the same flow at `labs/module-01-vault/app/app.py`. Compare yours — the required markers are `APPROLE_LOGIN`, `KV_V2_READ`, `TOKEN_REVOKE`, `Database username:` and `Database password: [REDACTED]`.
 
 3. **Verify syntax:**
 

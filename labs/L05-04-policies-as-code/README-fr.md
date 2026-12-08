@@ -117,7 +117,7 @@ code "$R/labs/L05-04-policies-as-code/practice/policy/securebank.rego"   # VS Co
 
 - **Fichier cible :** `practice/policy/securebank.rego`
 
-Complétez les deux TODOs — calquez la forme de la règle existante :
+Complétez les deux TODOs — collez les deux règles après la règle `runAsNonRoot` existante :
 
 ```rego
 deny contains msg if {
@@ -125,7 +125,15 @@ deny contains msg if {
 	not contains(c.image, "@sha256:")
 	msg := sprintf("container %q image %q must be pinned by digest (@sha256:)", [c.name, c.image])
 }
+
+deny contains msg if {
+	some c in input.spec.template.spec.containers
+	c.securityContext.privileged
+	msg := sprintf("container %q must not set securityContext.privileged=true", [c.name])
+}
 ```
+
+La seconde règle capture `privileged: true` dans la fixture non sécurisée — trois violations au total à la tâche 3.
 
 ??? tip "Note de version Rego"
     `deny contains msg if` est la syntaxe Rego v1 (conftest ≥0.49, défaut). Sur un conftest plus ancien utilisez `deny[msg] { ... }`. Vérifiez `conftest --version` si les règles ne se déclenchent pas silencieusement.
