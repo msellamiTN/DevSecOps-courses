@@ -82,27 +82,41 @@ Vault gère le TTL et l'état du lease. PostgreSQL fournit une seconde barrière
 Depuis la racine du dépôt :
 
 ```bash
-mkdir -p labs/L01-04-dynamic-secrets/practice
-cp labs/L01-04-dynamic-secrets/starter/database-role.sql \
-  labs/L01-04-dynamic-secrets/practice/database-role.sql
-cp labs/L01-04-dynamic-secrets/starter/revocation-statements.sql labs/L01-04-dynamic-secrets/practice/revocation-statements.sql
+mkdir -p labs/L01-04-dynamic-secrets/practice    # depuis la racine du dépôt
 ```
 
-La commande CREATE ROLE doit utiliser les trois variables Vault et appliquer l'expiration PostgreSQL :
+Créez `practice/database-role.sql` — copiez ce code (les trois variables Vault + expiration PostgreSQL) :
 
 ```sql
+-- Vault substitutes name, password and expiration when issuing a lease.
 CREATE ROLE "{{name}}" WITH LOGIN PASSWORD '{{password}}' VALID UNTIL '{{expiration}}';
 GRANT SELECT ON TABLE accounts TO "{{name}}";
 ```
 
-Ne pas accorder INSERT, UPDATE, DELETE, ALL, CREATEDB ou CREATEROLE.
+```bash
+nano labs/L01-04-dynamic-secrets/practice/database-role.sql    # collez → Ctrl+X → Y → Entrée
+```
 
-Compléter `practice/revocation-statements.sql` avec une séquence de suppression sûre :
+Créez `practice/revocation-statements.sql` — copiez ce code (suppression sûre des dépendances) :
 
 ```sql
+-- Remove grants and owned objects in the current database before dropping the role.
 DROP OWNED BY "{{name}}";
 DROP ROLE "{{name}}";
 ```
+
+```bash
+nano labs/L01-04-dynamic-secrets/practice/revocation-statements.sql    # collez → Ctrl+X → Y → Entrée
+```
+
+??? "Raccourci — copier les fichiers prêts à l'emploi au lieu de coller"
+    ```bash
+    cp labs/L01-04-dynamic-secrets/starter/database-role.sql \
+       labs/L01-04-dynamic-secrets/starter/revocation-statements.sql \
+       labs/L01-04-dynamic-secrets/practice/
+    ```
+
+Ne pas accorder INSERT, UPDATE, DELETE, ALL, CREATEDB ou CREATEROLE.
 
 PostgreSQL refuse `DROP ROLE` tant que des privilèges ou objets dépendent encore du rôle. `DROP OWNED BY` supprime ces dépendances dans la base courante avant la suppression du rôle.
 
