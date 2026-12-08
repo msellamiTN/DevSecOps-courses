@@ -171,8 +171,8 @@ AppRole est utilisé ici pour enseigner l'authentification machine. En productio
    cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
    docker compose --profile application build app
    docker compose --profile application run --rm \
-     -v "$PWD/../L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" \
-     app | tee ../L01-03-vault-app-integration/practice/app-output.txt
+     -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" \
+     app | tee "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app-output.txt"
    ```
 
    **Explication :**
@@ -217,7 +217,7 @@ Masquez le fichier SecretID. Ne le supprimez pas : renommez-le afin de pouvoir l
 cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 mv .app-credentials/secret_id .app-credentials/secret_id.bak
 docker compose --profile application run --rm \
-  -v "$PWD/../L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" app 2>&1 | tail -5; echo "exit=$?"
+  -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" app 2>&1 | tail -5; echo "exit=$?"
 ```
 
 **Explication :** `mv` retire temporairement le fichier attendu de son emplacement ; le montage de credentials ne fournit donc plus le SecretID. Le pipeline affiche les dernières lignes de l'erreur pour identifier l'étape défaillante.
@@ -235,7 +235,7 @@ cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 mv .app-credentials/secret_id.bak .app-credentials/secret_id 2>/dev/null || true
 bash ./scripts/configure-approle.sh
 docker compose --profile application run --rm \
-  -v "$PWD/../L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" app | tail -5   # attendre APPROLE_LOGIN/KV_V2_READ/TOKEN_REVOKE: PASS
+  -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" app | tail -5   # attendre APPROLE_LOGIN/KV_V2_READ/TOKEN_REVOKE: PASS
 ```
 
 Utilisez la chaîne de dépannage et expliquez si l'échec se produit avant l'authentification, pendant l'authentification ou lors de l'autorisation de lecture du secret.

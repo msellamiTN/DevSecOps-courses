@@ -132,7 +132,7 @@ Un SecretID à usage unique convient à cette démonstration contrôlée, mais s
    cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
    bash ./scripts/configure-approle.sh
    docker compose exec -T vault sh -c 'export VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID"; exec vault policy write app-read -' \
-     < ../L01-02-vault-approle-policy/practice/app-read.hcl
+     < "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl"
    ```
 
    **Explication :**
@@ -152,7 +152,7 @@ Un SecretID à usage unique convient à cette démonstration contrôlée, mais s
 1. **Lancer le validateur AppRole et enregistrer sa sortie assainie.**
 
    ```bash
-   bash ./scripts/validate-approle.sh | tee ../L01-02-vault-approle-policy/practice/validation-output.txt
+   bash ./scripts/validate-approle.sh | tee "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/validation-output.txt"
    ```
 
    Le validateur crée un SecretID temporaire distinct pour son propre test, puis le détruit. Il préserve ainsi le SecretID à usage unique de l'application qui sera consommé dans L01-03.

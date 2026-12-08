@@ -105,13 +105,13 @@ This lab deliberately uses development mode to minimize setup friction. It is no
    ```bash
    cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"   # anchored — works from any directory
    bash ./scripts/start.sh
-   docker compose config > ../L01-01-vault-deployment/practice/compose-check.txt
+   docker compose config > "$(git rev-parse --show-toplevel)/labs/L01-01-vault-deployment/practice/compose-check.txt"
    ```
 
 3. **Verify Task 1:** Confirm `127.0.0.1:8200` loopback binding:
 
    ```bash
-   grep -n "127.0.0.1" ../L01-01-vault-deployment/practice/compose-check.txt
+   grep -n "127.0.0.1" "$(git rev-parse --show-toplevel)/labs/L01-01-vault-deployment/practice/compose-check.txt"
    ```
 
 ### Task 2 — Inspect Vault health, status, and `.env` isolation
@@ -126,7 +126,7 @@ This lab deliberately uses development mode to minimize setup friction. It is no
      docker compose ps
      docker compose exec -T vault vault status
      git check-ignore -v .env
-   } > ../L01-01-vault-deployment/practice/vault-status.txt
+   } > "$(git rev-parse --show-toplevel)/labs/L01-01-vault-deployment/practice/vault-status.txt"
    ```
 
 2. Inspect the API health endpoint from the host:

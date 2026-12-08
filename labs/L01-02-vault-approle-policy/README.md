@@ -115,7 +115,7 @@ A one-use SecretID is appropriate for this controlled demonstration, but its del
    cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
    bash ./scripts/configure-approle.sh
    docker compose exec -T vault sh -c 'export VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID"; exec vault policy write app-read -' \
-     < ../L01-02-vault-approle-policy/practice/app-read.hcl
+     < "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl"
    ```
 
 ### Task 2 — Validate positive and negative authorization
@@ -126,7 +126,7 @@ A one-use SecretID is appropriate for this controlled demonstration, but its del
 1. Run the AppRole validator and capture its sanitized output:
 
    ```bash
-   bash ./scripts/validate-approle.sh | tee ../L01-02-vault-approle-policy/practice/validation-output.txt
+   bash ./scripts/validate-approle.sh | tee "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/validation-output.txt"
    ```
 
    The validator creates a separate temporary SecretID for its own test, then destroys it, preserving the application's one-use SecretID for L01-03.

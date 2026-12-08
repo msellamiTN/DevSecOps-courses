@@ -115,7 +115,7 @@ Cet atelier utilise volontairement le mode développement pour réduire les diff
    ```bash
    cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"   # anchored — works from any directory
    bash ./scripts/start.sh
-   docker compose config > ../L01-01-vault-deployment/practice/compose-check.txt
+   docker compose config > "$(git rev-parse --show-toplevel)/labs/L01-01-vault-deployment/practice/compose-check.txt"
    ```
 
    **Explication :**
@@ -127,7 +127,7 @@ Cet atelier utilise volontairement le mode développement pour réduire les diff
 3. **Vérifier la Tâche 1 :** confirmer la liaison loopback `127.0.0.1:8200`.
 
    ```bash
-   grep -n "127.0.0.1" ../L01-01-vault-deployment/practice/compose-check.txt
+   grep -n "127.0.0.1" "$(git rev-parse --show-toplevel)/labs/L01-01-vault-deployment/practice/compose-check.txt"
    ```
 
    **Explication :** `grep -n` recherche la chaîne et affiche le numéro de ligne. La configuration doit montrer une publication sur `127.0.0.1`, pas sur toutes les interfaces.
@@ -144,7 +144,7 @@ Cet atelier utilise volontairement le mode développement pour réduire les diff
      docker compose ps
      docker compose exec -T vault vault status
      git check-ignore -v .env
-   } > ../L01-01-vault-deployment/practice/vault-status.txt
+   } > "$(git rev-parse --show-toplevel)/labs/L01-01-vault-deployment/practice/vault-status.txt"
    ```
 
    **Explication :**

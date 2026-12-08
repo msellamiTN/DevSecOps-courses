@@ -163,7 +163,7 @@ Configure the Vault database engine. The `lab-pg` DNS alias is the address Vault
 ```bash
 cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 set -a; . ./.env; set +a
-DB_ROOT_PASSWORD="$(cat ../L01-04-dynamic-secrets/.postgres-root-password)"
+DB_ROOT_PASSWORD="$(cat "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/.postgres-root-password")"
 
 docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault secrets enable database
 docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault write database/config/appdb \
@@ -172,8 +172,8 @@ docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault wri
   connection_url='postgresql://{{username}}:{{password}}@lab-pg:5432/appdb?sslmode=disable' \
   username=postgres password="$DB_ROOT_PASSWORD"
 
-docker cp ../L01-04-dynamic-secrets/practice/database-role.sql "$(docker compose ps -q vault)":/tmp/database-role.sql
-docker cp ../L01-04-dynamic-secrets/practice/revocation-statements.sql "$(docker compose ps -q vault)":/tmp/revocation-statements.sql
+docker cp "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/database-role.sql" "$(docker compose ps -q vault)":/tmp/database-role.sql
+docker cp "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/revocation-statements.sql" "$(docker compose ps -q vault)":/tmp/revocation-statements.sql
 docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault write database/roles/app-readonly \
   db_name=appdb \
   creation_statements=@/tmp/database-role.sql \
@@ -191,8 +191,8 @@ cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 set -a; . ./.env; set +a
 umask 077
 docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault read -format=json database/creds/app-readonly \
-  > ../L01-04-dynamic-secrets/practice/dynamic-creds.json
-chmod 600 ../L01-04-dynamic-secrets/practice/dynamic-creds.json
+  > "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/dynamic-creds.json"
+chmod 600 "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/dynamic-creds.json"
 cd ../..
 
 DYNAMIC_USERNAME="$(python3 -c "import json;print(json.load(open('labs/L01-04-dynamic-secrets/practice/dynamic-creds.json'))['data']['username'])")"

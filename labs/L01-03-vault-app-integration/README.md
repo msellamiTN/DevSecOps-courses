@@ -162,8 +162,8 @@ AppRole is used here to teach machine authentication. In production, prefer an i
    cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
    docker compose --profile application build app
    docker compose --profile application run --rm \
-     -v "$PWD/../L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" \
-     app | tee ../L01-03-vault-app-integration/practice/app-output.txt
+     -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" \
+     app | tee "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app-output.txt"
    ```
 
    The SecretID is configured for one use. To repeat the exercise, run `bash ./scripts/configure-approle.sh` to issue a fresh one-use SecretID.
@@ -201,7 +201,7 @@ Hide the SecretID file (do not delete it — rename so you can restore if needed
 cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 mv .app-credentials/secret_id .app-credentials/secret_id.bak
 docker compose --profile application run --rm \
-  -v "$PWD/../L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" app 2>&1 | tail -5; echo "exit=$?"
+  -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" app 2>&1 | tail -5; echo "exit=$?"
 ```
 
 Expected: the app fails at `APPROLE_LOGIN` (missing/invalid credentials, HTTP 400/403). Do not print or paste the real SecretID into the terminal transcript or evidence.
@@ -217,7 +217,7 @@ cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 mv .app-credentials/secret_id.bak .app-credentials/secret_id 2>/dev/null || true
 bash ./scripts/configure-approle.sh
 docker compose --profile application run --rm \
-  -v "$PWD/../L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" app | tail -5   # expect APPROLE_LOGIN/KV_V2_READ/TOKEN_REVOKE: PASS
+  -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" app | tail -5   # expect APPROLE_LOGIN/KV_V2_READ/TOKEN_REVOKE: PASS
 ```
 
 Use the troubleshooting chain and explain whether the failure occurred before authentication, during authentication or during secret authorization.
