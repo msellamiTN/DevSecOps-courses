@@ -126,6 +126,8 @@ R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe que
 
 **Conseil de modélisation :** un flux de données doit relier des composants ou actifs identifiés. Une menace doit référencer des identifiants existants, pas des descriptions libres qui ne peuvent pas être contrôlées automatiquement. Décrivez une situation concrète : acteur, capacité, cible, frontière franchie, impact et contrôle.
 
+> ⚠️ **`data_flows` : les deux extrémités doivent être des identifiants d'actifs déclarés** (`A1`, `A2`, `A3`, ...) — les identifiants de frontière (`TB1`, ...) sont rejetés avec l'erreur `FLOW-002`. Une frontière décrit *où* la confiance change ; un flux décrit *quels actifs* échangent des données — les champs `data`/`protocol` du flux peuvent mentionner la frontière franchie. Ajoutez un troisième actif si votre flux a besoin d'une destination.
+
 ## 9. VALIDATE — Auto-évaluation automatisée
 
 **Questions de compréhension — répondez avant la correction :**

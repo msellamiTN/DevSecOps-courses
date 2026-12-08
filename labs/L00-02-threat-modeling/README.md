@@ -96,7 +96,8 @@ Open `practice/threat-model.json` in your editor (VS Code: `code practice/threat
 ```json
 "assets": [
   { "id": "A1", "name": "Source code repository", "classification": "Confidential" },
-  { "id": "A2", "name": "Production deployment credentials", "classification": "Restricted" }
+  { "id": "A2", "name": "Production deployment credentials", "classification": "Restricted" },
+  { "id": "A3", "name": "Deployable build artifact", "classification": "Internal" }
 ],
 ```
 
@@ -126,12 +127,12 @@ JSON: VALID
 - **Target file:** `labs/L00-02-threat-modeling/practice/threat-model.json` (edit)
 - **Goal:** Add `data_flows` referencing your asset IDs, and >= 2 `threats` across at least 2 distinct STRIDE categories, each with valid `asset_refs`, `boundary_refs`, `impact` (1–5), `likelihood` (1–5), consistent `risk_score = impact * likelihood`, `risk_rating`, concrete `mitigations`, `owner`, and `residual_risk`.
 
-**Step 1 — `data_flows` (need >= 1, aim for 2).** Each flow names `source` and `destination` — use your asset/boundary IDs (`A1`, `TB2`, ...) — plus `data` and `protocol`:
+**Step 1 — `data_flows` (need >= 1, aim for 2).** Each flow names `source` and `destination` — **both must be declared asset IDs** (`A1`, `A2`, `A3`, ...); boundary IDs (`TB1`, ...) are rejected with `FLOW-002`. Boundaries describe *where* trust changes; flows describe *which assets* exchange data — a flow's `data`/`protocol` can mention the boundary it crosses. Add a third asset if your flow needs a destination:
 
 ```json
 "data_flows": [
-  { "source": "A1", "destination": "TB1", "data": "Source code commits", "protocol": "HTTPS/SSH" },
-  { "source": "A2", "destination": "TB2", "data": "Deploy credentials", "protocol": "TLS API" }
+  { "source": "A1", "destination": "A3", "data": "Source code commits built into artifact (crosses TB1)", "protocol": "HTTPS/SSH" },
+  { "source": "A2", "destination": "A3", "data": "Deploy credentials used for artifact promotion (crosses TB2)", "protocol": "TLS API" }
 ],
 ```
 
