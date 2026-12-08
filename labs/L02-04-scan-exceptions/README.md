@@ -55,7 +55,35 @@ A scanner's CRITICAL is not your CRITICAL: severity is computed without reachabi
 
 ```bash
 git checkout -b practice/L02-04
-cp labs/L02-04-scan-exceptions/starter/exceptions.json labs/L02-04-scan-exceptions/practice/exceptions.json
+mkdir -p labs/L02-04-scan-exceptions/practice
+```
+
+Create `practice/exceptions.json` — copy this code (intentionally incomplete — you fix every field in Task 2):
+
+```json
+{
+  "register": "securebank scan exceptions",
+  "exceptions": [
+    {
+      "id": "CVE-2026-10001",
+      "justification": "",
+      "expires": "2025-01-01",
+      "approver": ""
+    }
+  ]
+}
+```
+
+```bash
+nano labs/L02-04-scan-exceptions/practice/exceptions.json   # paste → Ctrl+X → Y → Enter
+```
+
+??? "Shortcut — copy the ready-made file instead of pasting"
+    ```bash
+    cp labs/L02-04-scan-exceptions/starter/exceptions.json labs/L02-04-scan-exceptions/practice/exceptions.json
+    ```
+
+```bash
 cat labs/L02-04-scan-exceptions/fixtures/scan-report.json | python3 -c "import json,sys; [print(f['id'], f['severity'], '-', f['note']) for f in json.load(sys.stdin)['findings']]" | tee practice-review.txt
 ```
 

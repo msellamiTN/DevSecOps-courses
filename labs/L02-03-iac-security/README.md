@@ -86,9 +86,84 @@ Static scanners inspect declared configuration. They do not prove effective clou
 
 ```bash
 git checkout -b practice/L02-03
-mkdir -p labs/L02-03-iac-security/practice
-cp -r labs/L02-03-iac-security/starter/terraform labs/L02-03-iac-security/practice/
-cp -r labs/L02-03-iac-security/starter/kubernetes labs/L02-03-iac-security/practice/
+mkdir -p labs/L02-03-iac-security/practice/terraform labs/L02-03-iac-security/practice/kubernetes
+```
+
+Create `practice/terraform/main.tf` — copy this code (intentionally insecure — you scan, then fix it):
+
+```hcl
+terraform {
+  required_version = ">= 1.5.0"
+}
+
+# Intentionally insecure training fixture. Never apply this configuration.
+resource "aws_security_group" "training_api" {
+  name        = "securebank-training-api"
+  description = "Intentionally insecure local scanning fixture"
+  vpc_id      = "vpc-00000000"
+
+  ingress {
+    description = "SSH exposed to the internet (training anti-pattern)"
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+```
+
+```bash
+nano labs/L02-03-iac-security/practice/terraform/main.tf   # paste → Ctrl+X → Y → Enter
+```
+
+Create `practice/kubernetes/deployment.yaml` — copy this code (privileged container — you fix it in Task 3):
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: securebank-training-api
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: securebank-training-api
+  template:
+    metadata:
+      labels:
+        app: securebank-training-api
+    spec:
+      containers:
+        - name: api
+          image: securebank-api:training
+          securityContext:
+            privileged: true
+            allowPrivilegeEscalation: true
+            runAsUser: 0
+          ports:
+            - name: http
+              containerPort: 8080
+```
+
+```bash
+nano labs/L02-03-iac-security/practice/kubernetes/deployment.yaml   # paste → Ctrl+X → Y → Enter
+```
+
+??? "Shortcut — copy the ready-made fixtures instead of pasting"
+    ```bash
+    cp -r labs/L02-03-iac-security/starter/terraform labs/L02-03-iac-security/practice/
+    cp -r labs/L02-03-iac-security/starter/kubernetes labs/L02-03-iac-security/practice/
+    ```
+
+```bash
 trivy config --format table labs/L02-03-iac-security/practice
 ```
 

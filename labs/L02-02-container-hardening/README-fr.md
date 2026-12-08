@@ -72,11 +72,56 @@ Le mode non-root ne suffit pas à lui seul : examinez aussi les capacités Linux
    ```bash
    git checkout -b practice/L02-02
    mkdir -p labs/L02-02-container-hardening/practice
-   cp labs/L02-02-container-hardening/starter/Dockerfile labs/L02-02-container-hardening/practice/Dockerfile
-   cp labs/L02-02-container-hardening/starter/app.py labs/L02-02-container-hardening/practice/app.py
    ```
 
-   **Explication :** la branche isole vos changements ; `mkdir -p` crée le répertoire de travail ; les deux commandes `cp` copient le Dockerfile et l'application sans modifier les fichiers de départ.
+   Créez `practice/Dockerfile` — copiez ce code :
+
+   ```dockerfile
+   FROM python:3.12-slim
+   WORKDIR /app
+   COPY app.py /app/app.py
+   EXPOSE 8080
+   CMD ["python", "/app/app.py"]
+   ```
+
+   ```bash
+   nano labs/L02-02-container-hardening/practice/Dockerfile   # collez → Ctrl+X → Y → Entrée
+   ```
+
+   Créez `practice/app.py` — copiez ce code :
+
+   ```python
+   from http.server import BaseHTTPRequestHandler, HTTPServer
+
+   class Handler(BaseHTTPRequestHandler):
+       def do_GET(self):
+           if self.path != "/health":
+               self.send_error(404)
+               return
+           body = b'{"status":"ok"}'
+           self.send_response(200)
+           self.send_header("Content-Type", "application/json")
+           self.send_header("Content-Length", str(len(body)))
+           self.end_headers()
+           self.wfile.write(body)
+
+       def log_message(self, fmt, *args):
+           # Keep the training service's access logs free of request content.
+           return
+
+   if __name__ == "__main__":
+       HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+   ```
+
+   ```bash
+   nano labs/L02-02-container-hardening/practice/app.py   # collez → Ctrl+X → Y → Entrée
+   ```
+
+   ??? "Raccourci — copier les fichiers prêts à l'emploi au lieu de coller"
+       ```bash
+       cp labs/L02-02-container-hardening/starter/Dockerfile labs/L02-02-container-hardening/practice/Dockerfile
+       cp labs/L02-02-container-hardening/starter/app.py labs/L02-02-container-hardening/practice/app.py
+       ```
 
 2. **Télécharger `python:3.12-slim`, inspecter son digest immuable et modifier la première ligne de `practice/Dockerfile`.**
 

@@ -64,8 +64,36 @@ Un CRITICAL du scanner n'est pas votre CRITICAL : la sévérité est calculée s
 ```bash
 R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
 git checkout -B practice/L02-04        # -B réinitialise si la branche existe déjà
-cp "$R/labs/L02-04-scan-exceptions/starter/exceptions.json" \
-   "$R/labs/L02-04-scan-exceptions/practice/exceptions.json"
+mkdir -p "$R/labs/L02-04-scan-exceptions/practice"
+```
+
+Créez `practice/exceptions.json` — copiez ce code (volontairement incomplet — vous corrigez chaque champ en Tâche 2) :
+
+```json
+{
+  "register": "securebank scan exceptions",
+  "exceptions": [
+    {
+      "id": "CVE-2026-10001",
+      "justification": "",
+      "expires": "2025-01-01",
+      "approver": ""
+    }
+  ]
+}
+```
+
+```bash
+nano "$R/labs/L02-04-scan-exceptions/practice/exceptions.json"   # collez → Ctrl+X → Y → Entrée
+```
+
+??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"
+    ```bash
+    cp "$R/labs/L02-04-scan-exceptions/starter/exceptions.json" \
+       "$R/labs/L02-04-scan-exceptions/practice/exceptions.json"
+    ```
+
+```bash
 cat "$R/labs/L02-04-scan-exceptions/fixtures/scan-report.json" | python3 -c "import json,sys; [print(f['id'], f['severity'], '-', f['note']) for f in json.load(sys.stdin)['findings']]" | tee practice-review.txt
 ```
 

@@ -65,14 +65,61 @@ Use supported minimal bases, digest pinning, multi-stage builds, non-root users,
 - **Working directory:** repository root
 - **Target file:** `labs/L02-02-container-hardening/practice/Dockerfile` (create & edit)
 
-1. Create your practice branch and copy starter files:
+1. Create your practice branch and working dir:
 
    ```bash
    git checkout -b practice/L02-02
    mkdir -p labs/L02-02-container-hardening/practice
-   cp labs/L02-02-container-hardening/starter/Dockerfile labs/L02-02-container-hardening/practice/Dockerfile
-   cp labs/L02-02-container-hardening/starter/app.py labs/L02-02-container-hardening/practice/app.py
    ```
+
+   Create `practice/Dockerfile` — copy this code:
+
+   ```dockerfile
+   FROM python:3.12-slim
+   WORKDIR /app
+   COPY app.py /app/app.py
+   EXPOSE 8080
+   CMD ["python", "/app/app.py"]
+   ```
+
+   ```bash
+   nano labs/L02-02-container-hardening/practice/Dockerfile   # paste → Ctrl+X → Y → Enter
+   ```
+
+   Create `practice/app.py` — copy this code:
+
+   ```python
+   from http.server import BaseHTTPRequestHandler, HTTPServer
+
+   class Handler(BaseHTTPRequestHandler):
+       def do_GET(self):
+           if self.path != "/health":
+               self.send_error(404)
+               return
+           body = b'{"status":"ok"}'
+           self.send_response(200)
+           self.send_header("Content-Type", "application/json")
+           self.send_header("Content-Length", str(len(body)))
+           self.end_headers()
+           self.wfile.write(body)
+
+       def log_message(self, fmt, *args):
+           # Keep the training service's access logs free of request content.
+           return
+
+   if __name__ == "__main__":
+       HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+   ```
+
+   ```bash
+   nano labs/L02-02-container-hardening/practice/app.py   # paste → Ctrl+X → Y → Enter
+   ```
+
+   ??? "Shortcut — copy the ready-made files instead of pasting"
+       ```bash
+       cp labs/L02-02-container-hardening/starter/Dockerfile labs/L02-02-container-hardening/practice/Dockerfile
+       cp labs/L02-02-container-hardening/starter/app.py labs/L02-02-container-hardening/practice/app.py
+       ```
 
 2. Pull `python:3.12-slim` and inspect its immutable digest, then update line 1 of `practice/Dockerfile` to `FROM python:3.12-slim@sha256:<digest>`:
 
