@@ -97,11 +97,14 @@ path "sys/*" {
 code "$R/labs/L06-02-agent-identity/practice/agent-reviewer.hcl"   # VS Code : collez → Ctrl+S (ou : nano "$R/labs/L06-02-agent-identity/practice/agent-reviewer.hcl")
 ```
 
-??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"
-    ```bash
-    cp "$R/labs/L06-02-agent-identity/starter/agent-reviewer.hcl" "$R/labs/L06-02-agent-identity/practice/agent-reviewer.hcl"
-    ```
+<details>
+<summary>Raccourci — copier le fichier prêt à l'emploi au lieu de coller</summary>
 
+```bash
+cp "$R/labs/L06-02-agent-identity/starter/agent-reviewer.hcl" "$R/labs/L06-02-agent-identity/practice/agent-reviewer.hcl"
+```
+
+</details>
 
 Remplacez les deux blocs wildcard par exactement un :
 
@@ -124,8 +127,12 @@ vault policy write agent-reviewer "$R/labs/L06-02-agent-identity/practice/agent-
   | tee "$R/labs/L06-02-agent-identity/practice/approle-config.txt"
 ```
 
-??? tip "Pourquoi 15 minutes ?"
-    Le TTL borne la fenêtre de dégâts d'un jeton divulgué — et le jeton d'un agent peut être divulgué par sa propre sortie. Le renouvellement se fait sous l'identité AppRole, pas par réémission d'identifiants.
+<details>
+<summary>Pourquoi 15 minutes ?</summary>
+
+Le TTL borne la fenêtre de dégâts d'un jeton divulgué — et le jeton d'un agent peut être divulgué par sa propre sortie. Le renouvellement se fait sous l'identité AppRole, pas par réémission d'identifiants.
+
+</details>
 
 ### Tâche 3 — S'authentifier comme l'agent
 

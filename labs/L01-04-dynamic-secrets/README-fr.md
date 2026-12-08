@@ -126,12 +126,16 @@ DROP ROLE "{{name}}";
 code "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/revocation-statements.sql"   # VS Code : collez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/revocation-statements.sql")
 ```
 
-??? "Raccourci — copier les fichiers prêts à l'emploi au lieu de coller"
-    ```bash
-    cp "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/starter/database-role.sql" \
-       "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/starter/revocation-statements.sql" \
-       "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice"/
-    ```
+<details>
+<summary>Raccourci — copier les fichiers prêts à l'emploi au lieu de coller</summary>
+
+```bash
+cp "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/starter/database-role.sql" \
+   "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/starter/revocation-statements.sql" \
+   "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice"/
+```
+
+</details>
 
 Ne pas accorder INSERT, UPDATE, DELETE, ALL, CREATEDB ou CREATEROLE.
 

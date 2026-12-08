@@ -95,12 +95,16 @@ repos:
 code practice/pre-commit-config.yaml   # VS Code: paste → Ctrl+S (or: nano practice/pre-commit-config.yaml)
 ```
 
-??? "Shortcut — copy the ready-made file instead of pasting"
-    ```bash
-    cp starter/pre-commit-config.yaml practice/pre-commit-config.yaml
-    # With the pre-commit framework installed:
-    #   pre-commit install --config practice/pre-commit-config.yaml
-    ```
+<details>
+<summary>Shortcut — copy the ready-made file instead of pasting</summary>
+
+```bash
+cp starter/pre-commit-config.yaml practice/pre-commit-config.yaml
+# With the pre-commit framework installed:
+#   pre-commit install --config practice/pre-commit-config.yaml
+```
+
+</details>
 
 Then install the equivalent manual hook in the repo — `code` this file:
 
@@ -152,8 +156,12 @@ git commit --allow-empty -m "test: signed commit"
 
 Expected: `git log --show-signature -1` prints `gpg: Signature made ...` + `gpg: Good signature from "Lab Learner <learner@example.com>"`. If it shows the commit with **no** `gpg:` lines, the commit is unsigned — the config wasn't set; fix step 3 then re-commit with `git commit --amend -S --no-edit`.
 
-??? tip "SSH signing alternative"
-    If GPG is awkward, Git 2.34+ signs with SSH keys: `git config gpg.format ssh`, `git config user.signingkey ~/.ssh/id_ed25519.pub`, `commit.gpgsign true`. `git log --show-signature` then shows "Good SSH signature".
+<details>
+<summary>SSH signing alternative</summary>
+
+If GPG is awkward, Git 2.34+ signs with SSH keys: `git config gpg.format ssh`, `git config user.signingkey ~/.ssh/id_ed25519.pub`, `commit.gpgsign true`. `git log --show-signature` then shows "Good SSH signature".
+
+</details>
 
 ### Task 3 — Scan the planted-secret fixture and capture detection
 
@@ -183,8 +191,12 @@ gitleaks detect --source /tmp/app.config --no-git \
   2>&1 | tee "$R/labs/L00-03-secure-git/practice/gitleaks-clean.txt"
 ```
 
-!!! note "`gitleaks dir` vs `detect`"
-    `gitleaks dir` only exists in gitleaks >= 8.18; the Ubuntu package (8.16) and older releases accept `detect --source <path> --no-git` for both files and directories — that form is used here so it works on every version.
+<details open>
+<summary>`gitleaks dir` vs `detect`</summary>
+
+`gitleaks dir` only exists in gitleaks >= 8.18; the Ubuntu package (8.16) and older releases accept `detect --source <path> --no-git` for both files and directories — that form is used here so it works on every version.
+
+</details>
 
 ## 9. VALIDATE — Automated Self-Check
 ```bash

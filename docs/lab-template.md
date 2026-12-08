@@ -48,7 +48,7 @@ Break implementation into numbered tasks (`### Task 1`, `### Task 2`, ...). For 
 - **Create / Edit:** exact file content or diff and why each control matters.
 - **Configure / Build / Run:** exact command.
 - **Verify:** exact verification command and expected output.
-- **Hint:** collapsible `??? tip "Hint"` block.
+- **Hint:** collapsible `<details><summary>Hint — ...</summary>` block (never mkdocs `???` — lab READMEs render on GitHub).
 
 ## 9. VALIDATE — Automated Self-Check
 

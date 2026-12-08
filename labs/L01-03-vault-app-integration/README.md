@@ -167,23 +167,35 @@ AppRole is used here to teach machine authentication. In production, prefer an i
    code "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py")
    ```
 
-   ??? "Terminal shortcut — copy the finished file instead of pasting"
-       ```bash
-       cp "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/solution/app.py" \
-         "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"
-       ```
-       One command, no editor, no merge — the file is complete and compiles. Still read the code above: §12 asks you to explain it.
+   <details>
+   <summary>Terminal shortcut — copy the finished file instead of pasting</summary>
 
-   ??? "Challenge yourself — implement it from the TODO skeleton instead"
-       `starter/app.py.template` ships the same file with `raise NotImplementedError` where the three API calls belong. Copy it and write the calls yourself:
-       ```bash
-       cp "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/starter/app.py.template" \
-         "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"
-       ```
-       The grader requires `/v1/auth/approle/login` and `/v1/auth/token/revoke-self` in the source and no remaining TODO markers.
+   ```bash
+   cp "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/solution/app.py" \
+     "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"
+   ```
+   One command, no editor, no merge — the file is complete and compiles. Still read the code above: §12 asks you to explain it.
 
-   ??? "Reference — the baseline lives in labs/module-01-vault/app/app.py"
-       The container image ships the same flow at `labs/module-01-vault/app/app.py`. Compare yours — the required markers are `APPROLE_LOGIN`, `KV_V2_READ`, `TOKEN_REVOKE`, `Database username:` and `Database password: [REDACTED]`.
+   </details>
+
+   <details>
+   <summary>Challenge yourself — implement it from the TODO skeleton instead</summary>
+
+   `starter/app.py.template` ships the same file with `raise NotImplementedError` where the three API calls belong. Copy it and write the calls yourself:
+   ```bash
+   cp "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/starter/app.py.template" \
+     "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"
+   ```
+   The grader requires `/v1/auth/approle/login` and `/v1/auth/token/revoke-self` in the source and no remaining TODO markers.
+
+   </details>
+
+   <details>
+   <summary>Reference — the baseline lives in labs/module-01-vault/app/app.py</summary>
+
+   The container image ships the same flow at `labs/module-01-vault/app/app.py`. Compare yours — the required markers are `APPROLE_LOGIN`, `KV_V2_READ`, `TOKEN_REVOKE`, `Database username:` and `Database password: [REDACTED]`.
+
+   </details>
 
 3. **Verify syntax:**
 
@@ -205,15 +217,19 @@ AppRole is used here to teach machine authentication. In production, prefer an i
 
    Expected: `APPROLE_LOGIN: PASS` → `KV_V2_READ: PASS` → `TOKEN_REVOKE: PASS` and `Database password: [REDACTED]`, saved to `practice/app-output.txt`. Safe to repeat — the SecretID is regenerated on every run, so re-runs never fail with HTTP 400.
 
-   ??? "Manual equivalent — the three stages run-app.sh performs"
-       ```bash
-       cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
-       bash ./scripts/configure-approle.sh   # fresh one-use SecretID — consumed on every run
-       docker compose --profile application build app
-       docker compose --profile application run --rm \
-         -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" \
-         app | tee "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app-output.txt"
-       ```
+   <details>
+   <summary>Manual equivalent — the three stages run-app.sh performs</summary>
+
+   ```bash
+   cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
+   bash ./scripts/configure-approle.sh   # fresh one-use SecretID — consumed on every run
+   docker compose --profile application build app
+   docker compose --profile application run --rm \
+     -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" \
+     app | tee "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app-output.txt"
+   ```
+
+   </details>
 
    Troubleshooting (the app itself prints a fix hint for each of these):
    - `NotImplementedError` → `practice/app.py` still holds the skeleton — repaste the complete file from Task 1.
@@ -222,8 +238,12 @@ AppRole is used here to teach machine authentication. In production, prefer an i
    - `Missing credential file` / `FileNotFoundError` → same cure: `bash ./scripts/run-app.sh`.
    - `Vault unreachable` → `cd labs/module-01-vault && docker compose up -d`, then re-run the script.
 
-??? tip "Hint — Compare against reference only after trying"
-    If you get stuck on the urllib JSON payload, inspect `labs/module-01-vault/app/app.py` after attempting your implementation.
+<details>
+<summary>Hint — Compare against reference only after trying</summary>
+
+If you get stuck on the urllib JSON payload, inspect `labs/module-01-vault/app/app.py` after attempting your implementation.
+
+</details>
 
 ## 9. VALIDATE — Automated Self-Check
 

@@ -101,10 +101,14 @@ Create `practice/findings-register.json` — copy this code:
 code "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/practice/findings-register.json"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/practice/findings-register.json")
 ```
 
-??? "Shortcut — copy the ready-made file instead of pasting"
-    ```bash
-    cp "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/starter/findings-register.json" "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/practice/findings-register.json"
-    ```
+<details>
+<summary>Shortcut — copy the ready-made file instead of pasting</summary>
+
+```bash
+cp "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/starter/findings-register.json" "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/practice/findings-register.json"
+```
+
+</details>
 
 ```bash
 for f in "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/fixtures/*.json"; do
@@ -124,8 +128,12 @@ All 6 fixture ids must appear in the register — none missing, none invented. D
 
 Per entry set: `source` (`sast`/`sca`/`dast`), `asvs` (format `Vx[.y[.z]]`, e.g. `V5.3.3` output encoding, `V5.3.4` SQL injection, `V14.2.1` dependency hygiene, `V14.4.3` security headers), `decision` (`fix`/`mitigate`/`accept`/`exception`), `evidence` (the file/command proving the disposition).
 
-??? tip "Choosing an ASVS requirement"
-    Look up the finding's *weakness class*, not its tool severity: injection/XSS → V5.3.x, vulnerable components → V14.2.x, missing security headers → V14.4.x. Section-level ids like `V5.3` are accepted when a specific control isn't obvious.
+<details>
+<summary>Choosing an ASVS requirement</summary>
+
+Look up the finding's *weakness class*, not its tool severity: injection/XSS → V5.3.x, vulnerable components → V14.2.x, missing security headers → V14.4.x. Section-level ids like `V5.3` are accepted when a specific control isn't obvious.
+
+</details>
 
 ### Task 4 — Justify any accept/exception decision
 

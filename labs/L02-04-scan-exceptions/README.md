@@ -96,10 +96,14 @@ Create `practice/exceptions.json` — copy this code (intentionally incomplete �
 code "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/practice/exceptions.json"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/practice/exceptions.json")
 ```
 
-??? "Shortcut — copy the ready-made file instead of pasting"
-    ```bash
-    cp "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/starter/exceptions.json" "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/practice/exceptions.json"
-    ```
+<details>
+<summary>Shortcut — copy the ready-made file instead of pasting</summary>
+
+```bash
+cp "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/starter/exceptions.json" "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/practice/exceptions.json"
+```
+
+</details>
 
 ```bash
 cat "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/fixtures/scan-report.json" | python3 -c "import json,sys; [print(f['id'], f['severity'], '-', f['note']) for f in json.load(sys.stdin)['findings']]" | tee practice-review.txt
@@ -111,8 +115,12 @@ cat "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/fixtures/scan-
 
 For each exception set: `id` (CVE-xxxx-nnnn), `justification` (>=20 chars, reachability-based), `expires` (`YYYY-MM-DD`, future), `approver`. The starter entry is intentionally broken — fix it rather than extending it.
 
-??? tip "What makes a justification defensible?"
-    It must explain *why the finding is not exploitable in this deployment* (e.g. "TLS terminates at ingress; the service never parses client certificates") — not "low priority" or "will fix later". A third party reading only the justification should be able to verify the claim.
+<details>
+<summary>What makes a justification defensible?</summary>
+
+It must explain *why the finding is not exploitable in this deployment* (e.g. "TLS terminates at ingress; the service never parses client certificates") — not "low priority" or "will fix later". A third party reading only the justification should be able to verify the claim.
+
+</details>
 
 ### Task 3 — Set expiry so stale risk acceptance fails closed
 

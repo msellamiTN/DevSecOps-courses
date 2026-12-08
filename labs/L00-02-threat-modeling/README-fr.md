@@ -162,12 +162,16 @@ Créez `threat-model.json` — collez ce gabarit, enregistrez, puis remplissez l
 code threat-model.json   # VS Code : collez → Ctrl+S (ou : nano threat-model.json)
 ```
 
-??? "Raccourci — copier le gabarit prêt à l'emploi au lieu de coller"
-    `starter/threat-model.template.json` est le même fichier plus un en-tête `_instructions` que vous pouvez supprimer :
+<details>
+<summary>Raccourci — copier le gabarit prêt à l'emploi au lieu de coller</summary>
 
-    ```bash
-    cp ../starter/threat-model.template.json threat-model.json
-    ```
+`starter/threat-model.template.json` est le même fichier plus un en-tête `_instructions` que vous pouvez supprimer :
+
+```bash
+cp ../starter/threat-model.template.json threat-model.json
+```
+
+</details>
 
 1. Modifiez `system_name`, `scope`, `assets` et `trust_boundaries` dans `threat-model.json` (`code threat-model.json` pour rouvrir). Décrivez le périmètre du pipeline analysé, identifiez les actifs importants et attribuez-leur des identifiants uniques. Définissez les frontières où des identités, privilèges ou niveaux de confiance différents se rencontrent.
 2. **Vérifier la Tâche 1 :** confirmez que la syntaxe JSON est valide :
@@ -184,8 +188,12 @@ R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe que
 - **Fichier cible :** `labs/L00-02-threat-modeling/practice/threat-model.json` (à modifier).
 - **Objectif :** ajouter des `data_flows` faisant référence aux identifiants des actifs et au moins deux `threats` couvrant au moins deux catégories STRIDE distinctes. Chaque menace doit contenir des `asset_refs` et `boundary_refs` valides, un `impact` (1–5), une `likelihood` (1–5), un `risk_score = impact * likelihood` cohérent, un `risk_rating`, des `mitigations` concrètes, un `owner` et un `residual_risk`.
 
-??? tip "💡 Astuce — seuils de classification du risque"
-    `1–4` = `Low`, `5–9` = `Medium`, `10–16` = `High`, `17–25` = `Critical`. Les valeurs attendues par le validateur sont ces libellés exacts en anglais. Toute incohérence fait échouer `threat_model_gate.py`.
+<details>
+<summary>💡 Astuce — seuils de classification du risque</summary>
+
+`1–4` = `Low`, `5–9` = `Medium`, `10–16` = `High`, `17–25` = `Critical`. Les valeurs attendues par le validateur sont ces libellés exacts en anglais. Toute incohérence fait échouer `threat_model_gate.py`.
+
+</details>
 
 **Conseil de modélisation :** un flux de données doit relier des composants ou actifs identifiés. Une menace doit référencer des identifiants existants, pas des descriptions libres qui ne peuvent pas être contrôlées automatiquement. Décrivez une situation concrète : acteur, capacité, cible, frontière franchie, impact et contrôle.
 

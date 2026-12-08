@@ -208,8 +208,12 @@ Pour chaque règle, documentez :
 - un exemple négatif qui ne doit pas la déclencher ;
 - les limites connues et les faux positifs possibles.
 
-??? tip "💡 Astuce — vérifier la syntaxe Python avant Semgrep"
-    Exécutez `python3 -m py_compile `labs/L03-01-sast-semgrep/practice/app.py` pour détecter immédiatement les erreurs de syntaxe. Cette commande compile le fichier sans lancer l'application.
+<details>
+<summary>💡 Astuce — vérifier la syntaxe Python avant Semgrep</summary>
+
+Exécutez `python3 -m py_compile `labs/L03-01-sast-semgrep/practice/app.py` pour détecter immédiatement les erreurs de syntaxe. Cette commande compile le fichier sans lancer l'application.
+
+</details>
 
 ## 9. VALIDATE — Auto-évaluation automatisée
 

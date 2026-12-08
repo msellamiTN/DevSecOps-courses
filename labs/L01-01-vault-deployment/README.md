@@ -135,8 +135,12 @@ This lab deliberately uses development mode to minimize setup friction. It is no
    curl -i http://127.0.0.1:8200/v1/sys/health
    ```
 
-??? tip "Hint — Redacting tokens from logs"
-    Vault development mode can emit the initial root token in startup output. Never publish container logs or copy `VAULT_DEV_ROOT_TOKEN_ID` into notes, chat, or Git.
+<details>
+<summary>Hint — Redacting tokens from logs</summary>
+
+Vault development mode can emit the initial root token in startup output. Never publish container logs or copy `VAULT_DEV_ROOT_TOKEN_ID` into notes, chat, or Git.
+
+</details>
 
 ## 9. VALIDATE — Automated Self-Check
 

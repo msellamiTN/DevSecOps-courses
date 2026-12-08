@@ -101,11 +101,14 @@ Create `practice/evidence-index.json` — copy this code:
 code "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/practice/evidence-index.json"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/practice/evidence-index.json")
 ```
 
-??? "Shortcut — copy the ready-made file instead of pasting"
-    ```bash
-    cp "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/starter/evidence-index.json" "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/practice/evidence-index.json"
-    ```
+<details>
+<summary>Shortcut — copy the ready-made file instead of pasting</summary>
 
+```bash
+cp "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/starter/evidence-index.json" "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/practice/evidence-index.json"
+```
+
+</details>
 
 ### Task 2 — Complete the index fields
 
@@ -117,8 +120,12 @@ Compute real digests and fill every entry: `lab`, `file`, `sha256` (lowercase 64
 cd "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/practice/evidence" && sha256sum *
 ```
 
-??? tip "Digest discipline"
-    Paste `sha256sum` output verbatim — retyping a hash always fails verification. The whole point is machine-checkable binding.
+<details>
+<summary>Digest discipline</summary>
+
+Paste `sha256sum` output verbatim — retyping a hash always fails verification. The whole point is machine-checkable binding.
+
+</details>
 
 ### Task 3 — Verify each hash actually matches the file
 

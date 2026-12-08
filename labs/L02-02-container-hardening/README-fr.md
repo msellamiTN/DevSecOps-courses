@@ -134,11 +134,15 @@ Le mode non-root ne suffit pas à lui seul : examinez aussi les capacités Linux
    code "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/app.py"   # VS Code : collez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/app.py")
    ```
 
-   ??? "Raccourci — copier les fichiers prêts à l'emploi au lieu de coller"
-       ```bash
-       cp "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/starter/Dockerfile" "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile"
-       cp "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/starter/app.py" "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/app.py"
-       ```
+   <details>
+   <summary>Raccourci — copier les fichiers prêts à l'emploi au lieu de coller</summary>
+
+   ```bash
+   cp "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/starter/Dockerfile" "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile"
+   cp "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/starter/app.py" "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/app.py"
+   ```
+
+   </details>
 
 2. **Télécharger `python:3.12-slim`, inspecter son digest immuable et modifier la première ligne de `practice/Dockerfile`.**
 
@@ -200,8 +204,12 @@ Le mode non-root ne suffit pas à lui seul : examinez aussi les capacités Linux
    - `curl --fail` vérifie que l'endpoint répond avec un code HTTP de succès.
    - `docker stop` arrête le conteneur de test.
 
-??? tip "💡 Astuce — tester la régression dans `broken/`"
-    Pour tester la régression root dans BREAK, construisez `labs/L02-02-container-hardening/broken/Dockerfile.root`, puis vérifiez `docker image inspect ... --format '{{.Config.User}}'`.
+<details>
+<summary>💡 Astuce — tester la régression dans `broken/`</summary>
+
+Pour tester la régression root dans BREAK, construisez `labs/L02-02-container-hardening/broken/Dockerfile.root`, puis vérifiez `docker image inspect ... --format '{{.Config.User}}'`.
+
+</details>
 
 ## 9. VALIDATE — Auto-évaluation automatisée
 

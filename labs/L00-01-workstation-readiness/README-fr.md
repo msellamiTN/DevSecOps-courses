@@ -168,32 +168,36 @@ Une commande `docker --version` réussie prouve uniquement qu'un binaire client 
    docker ps                          # doit répondre sans sudo maintenant
    ```
 
-   ??? "Pas de `~/formation/scripts/installer.sh` ? Équivalent manuel sur tout hôte Ubuntu vierge"
-       ```bash
-       sudo apt-get update
-       sudo apt-get install -y ca-certificates curl
-       sudo install -m 0755 -d /etc/apt/keyrings
-       sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-       sudo chmod a+r /etc/apt/keyrings/docker.asc
-       echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
-         | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
-       sudo apt-get update
-       sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-       sudo usermod -aG docker "$USER"
-       newgrp docker
-       ```
+   <details>
+   <summary>Pas de `~/formation/scripts/installer.sh` ? Équivalent manuel sur tout hôte Ubuntu vierge</summary>
 
-       **Rôle des commandes :**
-       - `apt-get update` actualise l'index local des paquets.
-       - `ca-certificates` et `curl` fournissent les certificats et le client HTTP nécessaires.
-       - `install -d` crée le répertoire de clés APT avec les permissions demandées.
-       - `curl` récupère la clé de signature officielle ; `chmod a+r` la rend lisible par APT.
-       - La commande `echo ... | tee` enregistre le dépôt Docker en utilisant l'architecture et le nom de version Ubuntu détectés automatiquement.
-       - Le dernier `apt-get install` installe le moteur, le client, containerd, Buildx et Compose v2 ; `usermod -aG docker` ajoute l'utilisateur au groupe `docker` (appliqué aux nouvelles sessions).
+   ```bash
+   sudo apt-get update
+   sudo apt-get install -y ca-certificates curl
+   sudo install -m 0755 -d /etc/apt/keyrings
+   sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+   sudo chmod a+r /etc/apt/keyrings/docker.asc
+   echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
+     | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+   sudo apt-get update
+   sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+   sudo usermod -aG docker "$USER"
+   newgrp docker
+   ```
 
-       🔐 **Note sécurité :** le dépôt est configuré avec une clé dédiée dans `/etc/apt/keyrings` et l'option `signed-by`. Ne désactivez pas la vérification des signatures APT.
+   **Rôle des commandes :**
+   - `apt-get update` actualise l'index local des paquets.
+   - `ca-certificates` et `curl` fournissent les certificats et le client HTTP nécessaires.
+   - `install -d` crée le répertoire de clés APT avec les permissions demandées.
+   - `curl` récupère la clé de signature officielle ; `chmod a+r` la rend lisible par APT.
+   - La commande `echo ... | tee` enregistre le dépôt Docker en utilisant l'architecture et le nom de version Ubuntu détectés automatiquement.
+   - Le dernier `apt-get install` installe le moteur, le client, containerd, Buildx et Compose v2 ; `usermod -aG docker` ajoute l'utilisateur au groupe `docker` (appliqué aux nouvelles sessions).
 
-       ⚠️ **Attention :** l'appartenance au groupe `docker` confère des privilèges très élevés sur l'hôte, comparables dans de nombreux scénarios à ceux de root. Ne l'accordez qu'à un utilisateur de confiance sur une machine de laboratoire maîtrisée.
+   🔐 **Note sécurité :** le dépôt est configuré avec une clé dédiée dans `/etc/apt/keyrings` et l'option `signed-by`. Ne désactivez pas la vérification des signatures APT.
+
+   ⚠️ **Attention :** l'appartenance au groupe `docker` confère des privilèges très élevés sur l'hôte, comparables dans de nombreux scénarios à ceux de root. Ne l'accordez qu'à un utilisateur de confiance sur une machine de laboratoire maîtrisée.
+
+   </details>
 
 2. **Vérifier la Tâche 0.** Prouvez que le daemon est accessible et que Compose v2 est installé :
 
@@ -216,8 +220,12 @@ Une commande `docker --version` réussie prouve uniquement qu'un binaire client 
    Hello from Docker!
    ```
 
-??? tip "💡 Astuce — postes Windows et macOS"
-    Sous Windows 11, installez **Docker Desktop**, activez *Settings → Resources → WSL integration* pour votre distribution Ubuntu, puis exécutez les commandes de l'atelier dans WSL2. Sous macOS, installez Docker Desktop ou un moteur équivalent. Les commandes APT ci-dessus ciblent la VM Ubuntu du laboratoire et les hôtes de la famille Debian uniquement.
+<details>
+<summary>💡 Astuce — postes Windows et macOS</summary>
+
+Sous Windows 11, installez **Docker Desktop**, activez *Settings → Resources → WSL integration* pour votre distribution Ubuntu, puis exécutez les commandes de l'atelier dans WSL2. Sous macOS, installez Docker Desktop ou un moteur équivalent. Les commandes APT ci-dessus ciblent la VM Ubuntu du laboratoire et les hôtes de la famille Debian uniquement.
+
+</details>
 
 ### Tâche 1 — Exécuter la prévalidation et créer `practice/readiness-report.txt`
 
@@ -284,19 +292,23 @@ R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe que
    chmod +x "$R/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"
    ```
 
-   ??? "Alternative sans collage — heredoc en une fois"
-       ```bash
-       cat <<'EOF' > "$R/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"
-       #!/usr/bin/env bash
-       set -Eeuo pipefail
-       for tool in curl openssl; do
-         command -v "$tool" >/dev/null 2>&1 || { printf 'FAIL  %s missing\n' "$tool" >&2; exit 1; }
-         printf 'PASS  %s: %s\n' "$tool" "$("$tool" --version | head -n 1)"
-       done
-       printf 'CUSTOM PREFLIGHT: PASS\n'
-       EOF
-       chmod +x "$R/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"
-       ```
+   <details>
+   <summary>Alternative sans collage — heredoc en une fois</summary>
+
+   ```bash
+   cat <<'EOF' > "$R/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"
+   #!/usr/bin/env bash
+   set -Eeuo pipefail
+   for tool in curl openssl; do
+     command -v "$tool" >/dev/null 2>&1 || { printf 'FAIL  %s missing\n' "$tool" >&2; exit 1; }
+     printf 'PASS  %s: %s\n' "$tool" "$("$tool" --version | head -n 1)"
+   done
+   printf 'CUSTOM PREFLIGHT: PASS\n'
+   EOF
+   chmod +x "$R/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"
+   ```
+
+   </details>
 
    **Explication :**
    - `cat <<'EOF' > fichier` crée le fichier à partir du bloc texte. Les quotes autour de `EOF` empêchent l'expansion prématurée des variables.
@@ -323,8 +335,12 @@ R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe que
    CUSTOM PREFLIGHT: PASS
    ```
 
-??? tip "💡 Astuce — PowerShell / Windows WSL2"
-    Sous Windows, exécutez cette étape dans votre shell Ubuntu WSL2 afin que `bash`, `curl` et `openssl` se comportent comme dans l'environnement Linux de la CI.
+<details>
+<summary>💡 Astuce — PowerShell / Windows WSL2</summary>
+
+Sous Windows, exécutez cette étape dans votre shell Ubuntu WSL2 afin que `bash`, `curl` et `openssl` se comportent comme dans l'environnement Linux de la CI.
+
+</details>
 
 ## 9. VALIDATE — Auto-évaluation automatisée
 

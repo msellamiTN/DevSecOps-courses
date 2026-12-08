@@ -157,8 +157,12 @@ Un SecretID à usage unique convient à cette démonstration contrôlée, mais s
 
    Le validateur crée un SecretID temporaire distinct pour son propre test, puis le détruit. Il préserve ainsi le SecretID à usage unique de l'application qui sera consommé dans L01-03.
 
-??? tip "💡 Astuce — chemin de politique KV v2"
-    KV v2 stocke les données secrètes sous `secret/data/...` et les métadonnées sous `secret/metadata/...`. Une politique définie sur `path "secret/securebank/db"` sera refusée avec `403 permission denied`, car le chemin API de données est incorrect.
+<details>
+<summary>💡 Astuce — chemin de politique KV v2</summary>
+
+KV v2 stocke les données secrètes sous `secret/data/...` et les métadonnées sous `secret/metadata/...`. Une politique définie sur `path "secret/securebank/db"` sera refusée avec `403 permission denied`, car le chemin API de données est incorrect.
+
+</details>
 
 ## 9. VALIDATE — Auto-évaluation automatisée
 

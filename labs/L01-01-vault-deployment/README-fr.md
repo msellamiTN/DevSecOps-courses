@@ -161,8 +161,12 @@ Cet atelier utilise volontairement le mode développement pour réduire les diff
 
    **Explication :** `curl -i` envoie une requête HTTP GET et affiche les en-têtes ainsi que le corps de réponse. Le point `/v1/sys/health` expose l'état de santé Vault. Vérifiez le code HTTP et interprétez-le avec l'état du serveur.
 
-??? tip "💡 Astuce — masquer les tokens dans les journaux"
-    Le mode développement Vault peut afficher le token root initial dans la sortie de démarrage. Ne publiez jamais les journaux du conteneur et ne copiez jamais `VAULT_DEV_ROOT_TOKEN_ID` dans des notes, une conversation ou Git. Les preuves de cet atelier doivent être assainies.
+<details>
+<summary>💡 Astuce — masquer les tokens dans les journaux</summary>
+
+Le mode développement Vault peut afficher le token root initial dans la sortie de démarrage. Ne publiez jamais les journaux du conteneur et ne copiez jamais `VAULT_DEV_ROOT_TOKEN_ID` dans des notes, une conversation ou Git. Les preuves de cet atelier doivent être assainies.
+
+</details>
 
 ## 9. VALIDATE — Auto-évaluation automatisée
 

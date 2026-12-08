@@ -216,11 +216,15 @@ Créez `practice/capstone-manifest.json` — copiez le gabarit ci-dessous (vous 
 code "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/capstone-manifest.json"   # VS Code : collez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/capstone-manifest.json")
 ```
 
-??? "Raccourci — copier le gabarit prêt à l'emploi au lieu de coller"
-    ```bash
-    cp "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/starter/capstone-manifest.template.json" \
-      "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/capstone-manifest.json"
-    ```
+<details>
+<summary>Raccourci — copier le gabarit prêt à l'emploi au lieu de coller</summary>
+
+```bash
+cp "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/starter/capstone-manifest.template.json" \
+  "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/capstone-manifest.json"
+```
+
+</details>
 
 **Explication :**
 - git checkout -b crée la branche de pratique.

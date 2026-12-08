@@ -92,10 +92,14 @@ default allow := true
 code "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/practice/tools.rego"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/practice/tools.rego")
 ```
 
-??? "Shortcut — copy the ready-made file instead of pasting"
-    ```bash
-    cp "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/starter/tools.rego" "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/practice/tools.rego"
-    ```
+<details>
+<summary>Shortcut — copy the ready-made file instead of pasting</summary>
+
+```bash
+cp "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/starter/tools.rego" "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/practice/tools.rego"
+```
+
+</details>
 
 ### Task 2 — Default deny
 
@@ -115,8 +119,12 @@ allowed := {
 allow if { input.tool in allowed[input.task] }
 ```
 
-??? tip "Evaluate locally"
-    `echo '{"task":"review-pr","tool":"vault_read"}' | opa eval -d practice/tools.rego -I 'data.agent.tools.allow'` → `false`.
+<details>
+<summary>Evaluate locally</summary>
+
+`echo '{"task":"review-pr","tool":"vault_read"}' | opa eval -d practice/tools.rego -I 'data.agent.tools.allow'` → `false`.
+
+</details>
 
 ### Task 4 — Log every decision
 

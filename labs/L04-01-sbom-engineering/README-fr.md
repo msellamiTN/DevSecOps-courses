@@ -232,8 +232,12 @@ Un hash SHA-256 prouve une cohérence avec une valeur de référence, mais ne pr
 
    La politique d'exemple bloque les sévérités HIGH et CRITICAL, refuse certaines licences configurées et traite les licences inconnues selon `unknown_license_action`. Le gate rejette également une sévérité UNKNOWN ; une sévérité absente ou non reconnue provoque une erreur fail-closed.
 
-??? tip "💡 Astuce — le gate peut retourner REJECT sur une image fraîchement construite"
-    Une image Debian de base peut légitimement contenir des CVE HIGH ainsi que des composants portant des licences GPL-3.0. Le résultat **REJECT** peut donc être le comportement fail-closed correct, et non un défaut du SBOM. Le correcteur vérifie que le fichier de décision existe et enregistre une évaluation ; il n'exige pas artificiellement un résultat PASS.
+<details>
+<summary>💡 Astuce — le gate peut retourner REJECT sur une image fraîchement construite</summary>
+
+Une image Debian de base peut légitimement contenir des CVE HIGH ainsi que des composants portant des licences GPL-3.0. Le résultat **REJECT** peut donc être le comportement fail-closed correct, et non un défaut du SBOM. Le correcteur vérifie que le fichier de décision existe et enregistre une évaluation ; il n'exige pas artificiellement un résultat PASS.
+
+</details>
 
 ### Gouvernance VEX — comprendre le périmètre de l'exemple
 

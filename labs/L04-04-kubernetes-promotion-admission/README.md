@@ -183,8 +183,12 @@ kubectl auth can-i create deployments --as=direct-writer -n $ns          # must 
 kubectl apply -f "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml" --as=$rcv   # ALLOWED
 ```
 
-??? tip "Hint — `apply` returning `unchanged` sends no admission request"
-    If the second `apply` of an identical object prints `unchanged`, no UPDATE reached the API server — it proves nothing. Change a field (e.g. bump `fencing-token`) to force a real request before interpreting a result.
+<details>
+<summary>Hint — `apply` returning `unchanged` sends no admission request</summary>
+
+If the second `apply` of an identical object prints `unchanged`, no UPDATE reached the API server — it proves nothing. Change a field (e.g. bump `fencing-token`) to force a real request before interpreting a result.
+
+</details>
 
 Then prove the denials (a no-op `apply` sends no request — change a field to force a real UPDATE):
 

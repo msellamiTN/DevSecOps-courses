@@ -127,10 +127,14 @@ DROP ROLE "{{name}}";
 code "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/revocation-statements.sql"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/revocation-statements.sql")
 ```
 
-??? "Shortcut — copy the ready-made files instead of pasting"
-    ```bash
-    cp "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/starter/database-role.sql"        "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/starter/revocation-statements.sql"        "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice"/
-    ```
+<details>
+<summary>Shortcut — copy the ready-made files instead of pasting</summary>
+
+```bash
+cp "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/starter/database-role.sql"        "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/starter/revocation-statements.sql"        "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice"/
+```
+
+</details>
 
 Do not grant INSERT, UPDATE, DELETE, ALL, CREATEDB or CREATEROLE. PostgreSQL rejects `DROP ROLE` while grants or owned objects still depend on that role — `DROP OWNED BY` removes those dependencies in the current database before the role is dropped.
 

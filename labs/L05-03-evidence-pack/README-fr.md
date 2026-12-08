@@ -110,11 +110,14 @@ Créez `practice/evidence-index.json` — copiez ce code :
 code "$R/labs/L05-03-evidence-pack/practice/evidence-index.json"   # VS Code : collez → Ctrl+S (ou : nano "$R/labs/L05-03-evidence-pack/practice/evidence-index.json")
 ```
 
-??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"
-    ```bash
-    cp "$R/labs/L05-03-evidence-pack/starter/evidence-index.json" "$R/labs/L05-03-evidence-pack/practice/evidence-index.json"
-    ```
+<details>
+<summary>Raccourci — copier le fichier prêt à l'emploi au lieu de coller</summary>
 
+```bash
+cp "$R/labs/L05-03-evidence-pack/starter/evidence-index.json" "$R/labs/L05-03-evidence-pack/practice/evidence-index.json"
+```
+
+</details>
 
 ### Tâche 2 — Compléter les champs de l'index
 
@@ -126,8 +129,12 @@ Calculez les vrais digests et remplissez chaque entrée : `lab`, `file`, `sha256
 cd "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/practice/evidence" && sha256sum *
 ```
 
-??? tip "Discipline du digest"
-    Collez la sortie de `sha256sum` telle quelle — retaper un haché fait toujours échouer la vérification. Tout l'enjeu est la liaison vérifiable par machine.
+<details>
+<summary>Discipline du digest</summary>
+
+Collez la sortie de `sha256sum` telle quelle — retaper un haché fait toujours échouer la vérification. Tout l'enjeu est la liaison vérifiable par machine.
+
+</details>
 
 ### Tâche 3 — Vérifier que chaque haché correspond au fichier
 

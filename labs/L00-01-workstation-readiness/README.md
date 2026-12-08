@@ -156,20 +156,24 @@ A successful `docker --version` proves only that a CLI binary can be invoked. It
    docker ps                          # must answer without sudo now
    ```
 
-   ??? "No `~/formation/scripts/installer.sh`? Manual equivalent on any clean Ubuntu host"
-       ```bash
-       sudo apt-get update
-       sudo apt-get install -y ca-certificates curl
-       sudo install -m 0755 -d /etc/apt/keyrings
-       sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-       sudo chmod a+r /etc/apt/keyrings/docker.asc
-       echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
-         | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
-       sudo apt-get update
-       sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-       sudo usermod -aG docker "$USER"
-       newgrp docker
-       ```
+   <details>
+   <summary>No `~/formation/scripts/installer.sh`? Manual equivalent on any clean Ubuntu host</summary>
+
+   ```bash
+   sudo apt-get update
+   sudo apt-get install -y ca-certificates curl
+   sudo install -m 0755 -d /etc/apt/keyrings
+   sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+   sudo chmod a+r /etc/apt/keyrings/docker.asc
+   echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
+     | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+   sudo apt-get update
+   sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+   sudo usermod -aG docker "$USER"
+   newgrp docker
+   ```
+
+   </details>
 
 2. **Verify Task 0:** Prove the daemon is reachable and Compose v2 is installed:
 
@@ -186,8 +190,12 @@ A successful `docker --version` proves only that a CLI binary can be invoked. It
    Hello from Docker!
    ```
 
-??? tip "Hint — Windows and macOS workstations"
-    On Windows 11, install **Docker Desktop** and enable *Settings → Resources → WSL integration* for your Ubuntu distro, then run all lab commands inside WSL2. On macOS, install Docker Desktop or an equivalent engine. The apt steps above target the Ubuntu lab VM and Debian-family hosts only.
+<details>
+<summary>Hint — Windows and macOS workstations</summary>
+
+On Windows 11, install **Docker Desktop** and enable *Settings → Resources → WSL integration* for your Ubuntu distro, then run all lab commands inside WSL2. On macOS, install Docker Desktop or an equivalent engine. The apt steps above target the Ubuntu lab VM and Debian-family hosts only.
+
+</details>
 
 ### Task 1 — Run the baseline preflight and capture `practice/readiness-report.txt`
 
@@ -242,19 +250,23 @@ A successful `docker --version` proves only that a CLI binary can be invoked. It
    chmod +x "$(git rev-parse --show-toplevel)/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"
    ```
 
-   ??? "Paste-free alternative — one-shot heredoc"
-       ```bash
-       cat <<'EOF' > "$(git rev-parse --show-toplevel)/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"
-       #!/usr/bin/env bash
-       set -Eeuo pipefail
-       for tool in curl openssl; do
-         command -v "$tool" >/dev/null 2>&1 || { printf 'FAIL  %s missing\n' "$tool" >&2; exit 1; }
-         printf 'PASS  %s: %s\n' "$tool" "$("$tool" --version | head -n 1)"
-       done
-       printf 'CUSTOM PREFLIGHT: PASS\n'
-       EOF
-       chmod +x "$(git rev-parse --show-toplevel)/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"
-       ```
+   <details>
+   <summary>Paste-free alternative — one-shot heredoc</summary>
+
+   ```bash
+   cat <<'EOF' > "$(git rev-parse --show-toplevel)/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"
+   #!/usr/bin/env bash
+   set -Eeuo pipefail
+   for tool in curl openssl; do
+     command -v "$tool" >/dev/null 2>&1 || { printf 'FAIL  %s missing\n' "$tool" >&2; exit 1; }
+     printf 'PASS  %s: %s\n' "$tool" "$("$tool" --version | head -n 1)"
+   done
+   printf 'CUSTOM PREFLIGHT: PASS\n'
+   EOF
+   chmod +x "$(git rev-parse --show-toplevel)/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"
+   ```
+
+   </details>
 
 2. **Verify Task 2:** Run your script:
 
@@ -269,8 +281,12 @@ A successful `docker --version` proves only that a CLI binary can be invoked. It
    CUSTOM PREFLIGHT: PASS
    ```
 
-??? tip "Hint — PowerShell / Windows WSL2"
-    On Windows, run this inside your Ubuntu WSL2 shell so `bash`, `curl`, and `openssl` behave identically to Linux CI.
+<details>
+<summary>Hint — PowerShell / Windows WSL2</summary>
+
+On Windows, run this inside your Ubuntu WSL2 shell so `bash`, `curl`, and `openssl` behave identically to Linux CI.
+
+</details>
 
 ## 9. VALIDATE — Automated Self-Check
 

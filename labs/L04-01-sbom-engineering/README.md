@@ -111,8 +111,12 @@ python3 scripts/module-04/sbom_risk_gate.py \
   --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom-risk-decision.json" || true
 ```
 
-??? tip "Hint — `sbom_risk_gate.py` REJECTs on a clean build"
-    A fresh Debian base legitimately carries HIGH CVEs plus GPL-3.0 license flags — REJECT is the *correct* fail-closed outcome, not a bug in your SBOM. The grader only requires the decision file to exist and record the evaluation.
+<details>
+<summary>Hint — `sbom_risk_gate.py` REJECTs on a clean build</summary>
+
+A fresh Debian base legitimately carries HIGH CVEs plus GPL-3.0 license flags — REJECT is the *correct* fail-closed outcome, not a bug in your SBOM. The grader only requires the decision file to exist and record the evaluation.
+
+</details>
 
 ## 9. VALIDATE — Automated Self-Check
 

@@ -103,12 +103,16 @@ repos:
 code practice/pre-commit-config.yaml   # VS Code : collez → Ctrl+S (ou : nano practice/pre-commit-config.yaml)
 ```
 
-??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"
-    ```bash
-    cp starter/pre-commit-config.yaml practice/pre-commit-config.yaml
-    # Avec le framework pre-commit installé :
-    #   pre-commit install --config practice/pre-commit-config.yaml
-    ```
+<details>
+<summary>Raccourci — copier le fichier prêt à l'emploi au lieu de coller</summary>
+
+```bash
+cp starter/pre-commit-config.yaml practice/pre-commit-config.yaml
+# Avec le framework pre-commit installé :
+#   pre-commit install --config practice/pre-commit-config.yaml
+```
+
+</details>
 
 Puis installez le hook manuel équivalent dans le dépôt — `code` ce fichier :
 
@@ -160,8 +164,12 @@ git commit --allow-empty -m "test: signed commit"
 
 Attendu : `git log --show-signature -1` affiche `gpg: Signature made ...` + `gpg: Good signature from "Lab Learner <learner@example.com>"`. S'il affiche le commit **sans** lignes `gpg:`, le commit n'est pas signé — la configuration n'a pas été prise ; corrigez l'étape 3 puis re-committez avec `git commit --amend -S --no-edit`.
 
-??? tip "Alternative : signature SSH"
-    Si GPG est pénible, Git 2.34+ signe avec des clés SSH : `git config gpg.format ssh`, `git config user.signingkey ~/.ssh/id_ed25519.pub`, `commit.gpgsign true`. `git log --show-signature` affiche alors « Good SSH signature ».
+<details>
+<summary>Alternative : signature SSH</summary>
+
+Si GPG est pénible, Git 2.34+ signe avec des clés SSH : `git config gpg.format ssh`, `git config user.signingkey ~/.ssh/id_ed25519.pub`, `commit.gpgsign true`. `git log --show-signature` affiche alors « Good SSH signature ».
+
+</details>
 
 ### Tâche 3 — Analyser le fixture planté et capturer la détection
 
@@ -191,8 +199,12 @@ gitleaks detect --source /tmp/app.config --no-git \
   2>&1 | tee "$R/labs/L00-03-secure-git/practice/gitleaks-clean.txt"
 ```
 
-!!! note "`gitleaks dir` vs `detect`"
-    `gitleaks dir` n'existe que dans gitleaks >= 8.18 ; le paquet Ubuntu (8.16) et les versions antérieures acceptent `detect --source <chemin> --no-git` pour fichiers et répertoires — cette forme est utilisée ici pour fonctionner sur toutes les versions.
+<details open>
+<summary>`gitleaks dir` vs `detect`</summary>
+
+`gitleaks dir` n'existe que dans gitleaks >= 8.18 ; le paquet Ubuntu (8.16) et les versions antérieures acceptent `detect --source <chemin> --no-git` pour fichiers et répertoires — cette forme est utilisée ici pour fonctionner sur toutes les versions.
+
+</details>
 
 ## 9. VALIDATE — Auto-contrôle automatisé
 

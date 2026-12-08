@@ -107,12 +107,15 @@ Create `practice/CODEOWNERS` — copy this code:
 code "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice/CODEOWNERS"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice/CODEOWNERS")
 ```
 
-??? "Shortcut — copy the ready-made files instead of pasting"
-    ```bash
-    cp "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/starter/agent-pr.yml" "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice/agent-pr.yml"
-    cp "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/starter/CODEOWNERS" "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice/CODEOWNERS"
-    ```
+<details>
+<summary>Shortcut — copy the ready-made files instead of pasting</summary>
 
+```bash
+cp "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/starter/agent-pr.yml" "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice/agent-pr.yml"
+cp "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/starter/CODEOWNERS" "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice/CODEOWNERS"
+```
+
+</details>
 
 ### Task 2 — Gate on the `agent-generated` label
 
@@ -120,8 +123,12 @@ code "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice/COD
 
 Add the job condition: `if: contains(github.event.pull_request.labels.*.name, 'agent-generated')`.
 
-??? tip "Why a label gate?"
-    Human PRs shouldn't pay for scans designed for machine output; unlabeled PRs shouldn't silently skip them either — the bot must label its own PRs (or a triage step does).
+<details>
+<summary>Why a label gate?</summary>
+
+Human PRs shouldn't pay for scans designed for machine output; unlabeled PRs shouldn't silently skip them either — the bot must label its own PRs (or a triage step does).
+
+</details>
 
 ### Task 3 — Enforce all three scans
 

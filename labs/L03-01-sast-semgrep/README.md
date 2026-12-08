@@ -109,8 +109,12 @@ semgrep scan --config "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep
 - **Target file:** `labs/L03-01-sast-semgrep/practice/python-security.yml` (edit)
 - **Goal:** Add a second rule (e.g. detecting `subprocess.run(..., shell=True)` or `eval(...)`) under `rules:` in your copied file. The starter `paths.include` already covers `**/app.py`, so your new rule must declare its own scope or share the include list.
 
-??? tip "Hint — Validating Python syntax before running Semgrep"
-    Run `python3 -m py_compile `labs/L03-01-sast-semgrep/practice/app.py` to catch typos immediately.
+<details>
+<summary>Hint — Validating Python syntax before running Semgrep</summary>
+
+Run `python3 -m py_compile `labs/L03-01-sast-semgrep/practice/app.py` to catch typos immediately.
+
+</details>
 
 ## 9. VALIDATE — Automated Self-Check
 

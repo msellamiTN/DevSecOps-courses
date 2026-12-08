@@ -124,8 +124,12 @@ On a clean VM `gh attestation verify` cannot run — keyless verification is a C
 3. Record in your evidence that this is a mechanics rehearsal, not a verified attestation.
 4. Exercise BREAK below: mutate subject digest or revision and confirm the parser rejects with `matched=0`.
 
-??? tip "Hint — keep the synthetic marker inside the JSON"
-    Add `"_synthetic": "LAB VM REHEARSAL — no cryptographic verification performed"` as a field of the report object. `attestation_evidence.py` walks the tree looking for `statement` keys, so extra top-level fields are safe and keep the file honest.
+<details>
+<summary>Hint — keep the synthetic marker inside the JSON</summary>
+
+Add `"_synthetic": "LAB VM REHEARSAL — no cryptographic verification performed"` as a field of the report object. `attestation_evidence.py` walks the tree looking for `statement` keys, so extra top-level fields are safe and keep the file honest.
+
+</details>
 
 ## 9. VALIDATE — Automated Self-Check
 

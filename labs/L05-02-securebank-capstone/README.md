@@ -182,13 +182,17 @@ Create `practice/capstone-manifest.json` — copy this template (you fill every 
 code "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/capstone-manifest.json"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/capstone-manifest.json")
 ```
 
-??? "Shortcut — copy the ready-made template instead of pasting"
-    The starter has identical content formatted one-key-per-line — pick whichever is easier to edit:
+<details>
+<summary>Shortcut — copy the ready-made template instead of pasting</summary>
 
-    ```bash
-    cp "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/starter/capstone-manifest.template.json" \
-      "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/capstone-manifest.json"
-    ```
+The starter has identical content formatted one-key-per-line — pick whichever is easier to edit:
+
+```bash
+cp "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/starter/capstone-manifest.template.json" \
+  "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/capstone-manifest.json"
+```
+
+</details>
 
 Record the full 40-char commit SHA — the manifest `source.revision` must match it exactly.
 

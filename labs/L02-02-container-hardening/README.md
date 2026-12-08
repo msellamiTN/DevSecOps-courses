@@ -132,11 +132,15 @@ Use supported minimal bases, digest pinning, multi-stage builds, non-root users,
    code "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/app.py"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/app.py")
    ```
 
-   ??? "Shortcut — copy the ready-made files instead of pasting"
-       ```bash
-       cp "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/starter/Dockerfile" "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile"
-       cp "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/starter/app.py" "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/app.py"
-       ```
+   <details>
+   <summary>Shortcut — copy the ready-made files instead of pasting</summary>
+
+   ```bash
+   cp "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/starter/Dockerfile" "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile"
+   cp "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/starter/app.py" "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/app.py"
+   ```
+
+   </details>
 
 2. Pull `python:3.12-slim` and inspect its immutable digest, then update line 1 of `practice/Dockerfile` to `FROM python:3.12-slim@sha256:<digest>`:
 
@@ -165,8 +169,12 @@ Use supported minimal bases, digest pinning, multi-stage builds, non-root users,
    docker stop sb-practice
    ```
 
-??? tip "Hint — Running `practice/` vs `broken/`"
-    To test the root regression in `BREAK`, build `labs/L02-02-container-hardening/broken/Dockerfile.root` and check `docker image inspect ... --format '{{.Config.User}}'`.
+<details>
+<summary>Hint — Running `practice/` vs `broken/`</summary>
+
+To test the root regression in `BREAK`, build `labs/L02-02-container-hardening/broken/Dockerfile.root` and check `docker image inspect ... --format '{{.Config.User}}'`.
+
+</details>
 
 ## 9. VALIDATE — Automated Self-Check
 

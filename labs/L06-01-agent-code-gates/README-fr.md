@@ -116,11 +116,15 @@ Créez `practice/CODEOWNERS` — copiez ce code :
 code "$R/labs/L06-01-agent-code-gates/practice/CODEOWNERS"   # VS Code : collez → Ctrl+S (ou : nano "$R/labs/L06-01-agent-code-gates/practice/CODEOWNERS")
 ```
 
-??? "Raccourci — copier les fichiers prêts à l'emploi au lieu de coller"
-    ```bash
-    cp "$R/labs/L06-01-agent-code-gates/starter/agent-pr.yml" "$R/labs/L06-01-agent-code-gates/practice/agent-pr.yml"
-    cp "$R/labs/L06-01-agent-code-gates/starter/CODEOWNERS" "$R/labs/L06-01-agent-code-gates/practice/CODEOWNERS"
-    ```
+<details>
+<summary>Raccourci — copier les fichiers prêts à l'emploi au lieu de coller</summary>
+
+```bash
+cp "$R/labs/L06-01-agent-code-gates/starter/agent-pr.yml" "$R/labs/L06-01-agent-code-gates/practice/agent-pr.yml"
+cp "$R/labs/L06-01-agent-code-gates/starter/CODEOWNERS" "$R/labs/L06-01-agent-code-gates/practice/CODEOWNERS"
+```
+
+</details>
 
 ### Tâche 2 — Soumettre au label `agent-generated`
 
@@ -128,8 +132,12 @@ code "$R/labs/L06-01-agent-code-gates/practice/CODEOWNERS"   # VS Code : collez 
 
 Ajoutez la condition du job : `if: contains(github.event.pull_request.labels.*.name, 'agent-generated')`.
 
-??? tip "Pourquoi une porte à label ?"
-    Les PRs humaines ne devraient pas payer pour des analyses conçues pour la sortie machine ; les PRs non labellisées ne devraient pas non plus les sauter en silence — le bot doit labelliser ses propres PRs (ou une étape de triage le fait).
+<details>
+<summary>Pourquoi une porte à label ?</summary>
+
+Les PRs humaines ne devraient pas payer pour des analyses conçues pour la sortie machine ; les PRs non labellisées ne devraient pas non plus les sauter en silence — le bot doit labelliser ses propres PRs (ou une étape de triage le fait).
+
+</details>
 
 ### Tâche 3 — Appliquer les trois analyses
 

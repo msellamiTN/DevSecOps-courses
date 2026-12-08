@@ -56,8 +56,12 @@ The scanner is a reporting tool, not an enforcement point: triage and the gate a
 
 - Initial DB download requires approved registry access or a preloaded approved cache. Record exact versions; never infer a certified version from an unpinned package-manager install.
 
-??? tip "Hint — Windows/WSL2"
-    Inside WSL2, the same install.sh works if you have `sudo`. Prefer installing Trivy inside WSL2 rather than using the Windows binary, so paths and the local Docker socket behave identically to the Linux lab.
+<details>
+<summary>Hint — Windows/WSL2</summary>
+
+Inside WSL2, the same install.sh works if you have `sudo`. Prefer installing Trivy inside WSL2 rather than using the Windows binary, so paths and the local Docker socket behave identically to the Linux lab.
+
+</details>
 
 ## 6. Starter Environment
 
@@ -124,8 +128,12 @@ Trivy can inspect image packages, filesystem dependencies, secrets and configura
 - **Target file:** `labs/L02-01-container-scanning/practice/triage-summary.md` (create)
 - **Goal:** Record image digest, Trivy version/DB metadata, top findings by severity/package, fix availability, and confirm no raw secret value is copied.
 
-??? tip "Hint — Inspect JSON findings quickly with Python"
-    Use `python3 -c "import json, pathlib; d=json.loads(pathlib.Path('labs/L02-01-container-scanning/practice/image-vulnerabilities.json').read_text()); print(sorted(d))"` to inspect report keys before writing your summary.
+<details>
+<summary>Hint — Inspect JSON findings quickly with Python</summary>
+
+Use `python3 -c "import json, pathlib; d=json.loads(pathlib.Path('labs/L02-01-container-scanning/practice/image-vulnerabilities.json').read_text()); print(sorted(d))"` to inspect report keys before writing your summary.
+
+</details>
 
 ## 9. VALIDATE — Automated Self-Check
 

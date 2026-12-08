@@ -138,12 +138,16 @@ Create `threat-model.json` — paste this template, save, then fill the placehol
 code threat-model.json   # VS Code: paste → Ctrl+S (or: nano threat-model.json)
 ```
 
-??? "Shortcut — copy the ready-made template instead of pasting"
-    `starter/threat-model.template.json` is the same file plus a `_instructions` header you may delete:
+<details>
+<summary>Shortcut — copy the ready-made template instead of pasting</summary>
 
-    ```bash
-    cp ../starter/threat-model.template.json threat-model.json
-    ```
+`starter/threat-model.template.json` is the same file plus a `_instructions` header you may delete:
+
+```bash
+cp ../starter/threat-model.template.json threat-model.json
+```
+
+</details>
 
 The template ships **placeholder** values — the grader fails until every one is replaced by real content. Work top to bottom (`code threat-model.json` again to edit):
 
@@ -212,8 +216,12 @@ JSON: VALID
 | `mitigations` | >= 1 concrete control, e.g. `"Enforce signed commits"` — not `"be careful"` |
 | `owner` / `residual_risk` | Accountable role + what risk remains after mitigation |
 
-??? tip "Hint — Risk rating thresholds"
-    `1–4` = `Low`, `5–9` = `Medium`, `10–16` = `High`, `17–25` = `Critical`. Any mismatch causes `threat_model_gate.py` to fail.
+<details>
+<summary>Hint — Risk rating thresholds</summary>
+
+`1–4` = `Low`, `5–9` = `Medium`, `10–16` = `High`, `17–25` = `Critical`. Any mismatch causes `threat_model_gate.py` to fail.
+
+</details>
 
 Example shape for `T1` (write your own scenario — this is a skeleton, not the answer):
 
@@ -277,8 +285,12 @@ Expected output **once Tasks 1–2 are complete**:
 LAB SCORE: 4/4 PASS
 ```
 
-!!! note "If you see `[FAIL]` lines here"
-    Your model is not finished — that is normal mid-lab. The gate prints a `findings` list whose `location` fields (`threats[0].stride`, `assets[0]`, ...) name exactly which field still needs content. Return to Tasks 1–2, fill, save, re-run.
+<details open>
+<summary>If you see `[FAIL]` lines here</summary>
+
+Your model is not finished — that is normal mid-lab. The gate prints a `findings` list whose `location` fields (`threats[0].stride`, `assets[0]`, ...) name exactly which field still needs content. Return to Tasks 1–2, fill, save, re-run.
+
+</details>
 
 Validate the incomplete example to verify negative detection (must exit 1):
 

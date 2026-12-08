@@ -184,11 +184,15 @@ spec:
 code "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/kubernetes/deployment.yaml"   # VS Code : collez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/kubernetes/deployment.yaml")
 ```
 
-??? "Raccourci — copier les fixtures prêtes à l'emploi au lieu de coller"
-    ```bash
-    cp -r "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/starter/terraform" "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice"/
-    cp -r "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/starter/kubernetes" "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice"/
-    ```
+<details>
+<summary>Raccourci — copier les fixtures prêtes à l'emploi au lieu de coller</summary>
+
+```bash
+cp -r "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/starter/terraform" "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice"/
+cp -r "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/starter/kubernetes" "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice"/
+```
+
+</details>
 
 ```bash
 trivy config --format table "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice"
@@ -211,8 +215,12 @@ La règle doit limiter les sources réseau au besoin métier réel. N'utilisez p
 - **Fichier cible :** `labs/L02-03-iac-security/practice/kubernetes/deployment.yaml` (à modifier).
 - **Objectif :** définir `runAsNonRoot: true`, `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, supprimer toutes les capacités (`drop: ["ALL"])), retirer `privileged: true` et définir `resources.requests` et `resources.limits`.
 
-??? tip "💡 Astuce — valider Terraform localement sans credentials cloud"
-    Exécutez `terraform -chdir=`labs/L02-03-iac-security/practice/terraform` init -backend=false` avant `terraform validate`. Aucun compte cloud n'est nécessaire. N'exécutez pas `terraform apply` sur une infrastructure réelle pour cet atelier.
+<details>
+<summary>💡 Astuce — valider Terraform localement sans credentials cloud</summary>
+
+Exécutez `terraform -chdir=`labs/L02-03-iac-security/practice/terraform` init -backend=false` avant `terraform validate`. Aucun compte cloud n'est nécessaire. N'exécutez pas `terraform apply` sur une infrastructure réelle pour cet atelier.
+
+</details>
 
 ## 9. VALIDATE — Auto-évaluation automatisée
 

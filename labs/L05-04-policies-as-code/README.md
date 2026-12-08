@@ -98,11 +98,14 @@ deny contains msg if {
 code "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/policy/securebank.rego"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/policy/securebank.rego")
 ```
 
-??? "Shortcut — copy the ready-made file instead of pasting"
-    ```bash
-    cp "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/starter/policy/securebank.rego" "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/policy"/
-    ```
+<details>
+<summary>Shortcut — copy the ready-made file instead of pasting</summary>
 
+```bash
+cp "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/starter/policy/securebank.rego" "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/policy"/
+```
+
+</details>
 
 ### Task 2 — Add the digest-pin and privileged deny rules
 
@@ -126,8 +129,12 @@ deny contains msg if {
 
 The second rule catches `privileged: true` in the insecure fixture — three violations total on Task 3.
 
-??? tip "Rego version note"
-    `deny contains msg if` is Rego v1 syntax (conftest ≥0.49, default). On older conftest use `deny[msg] { ... }`. Check `conftest --version` if rules silently don't fire.
+<details>
+<summary>Rego version note</summary>
+
+`deny contains msg if` is Rego v1 syntax (conftest ≥0.49, default). On older conftest use `deny[msg] { ... }`. Check `conftest --version` if rules silently don't fire.
+
+</details>
 
 ### Task 3 — Prove the policy flags the insecure manifest
 

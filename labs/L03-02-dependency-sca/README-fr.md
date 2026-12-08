@@ -201,8 +201,12 @@ Consignez la source des avis et l'heure de mise à jour des données, car le ren
    - la source et l'heure des données d'avis ;
    - les hashes des rapports avant et après correction.
 
-??? tip "💡 Astuce — tester le gate commun de findings"
-    Vous pouvez également soumettre `sca-before.json` et `sca-after.json` au gate commun avec `python3 scripts/module-03/finding_gate.py`. Ce script permet de tester le comportement de la politique sur les rapports générés.
+<details>
+<summary>💡 Astuce — tester le gate commun de findings</summary>
+
+Vous pouvez également soumettre `sca-before.json` et `sca-after.json` au gate commun avec `python3 scripts/module-03/finding_gate.py`. Ce script permet de tester le comportement de la politique sur les rapports générés.
+
+</details>
 
 ## 9. VALIDATE — Auto-évaluation automatisée
 

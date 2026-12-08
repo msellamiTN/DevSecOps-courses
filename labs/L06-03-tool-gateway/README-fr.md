@@ -100,11 +100,14 @@ default allow := true
 code "$R/labs/L06-03-tool-gateway/practice/tools.rego"   # VS Code : collez → Ctrl+S (ou : nano "$R/labs/L06-03-tool-gateway/practice/tools.rego")
 ```
 
-??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"
-    ```bash
-    cp "$R/labs/L06-03-tool-gateway/starter/tools.rego" "$R/labs/L06-03-tool-gateway/practice/tools.rego"
-    ```
+<details>
+<summary>Raccourci — copier le fichier prêt à l'emploi au lieu de coller</summary>
 
+```bash
+cp "$R/labs/L06-03-tool-gateway/starter/tools.rego" "$R/labs/L06-03-tool-gateway/practice/tools.rego"
+```
+
+</details>
 
 ### Tâche 2 — Deny par défaut
 
@@ -124,8 +127,12 @@ allowed := {
 allow if { input.tool in allowed[input.task] }
 ```
 
-??? tip "Évaluer localement"
-    `echo '{"task":"review-pr","tool":"vault_read"}' | opa eval -d practice/tools.rego -I 'data.agent.tools.allow'` → `false`.
+<details>
+<summary>Évaluer localement</summary>
+
+`echo '{"task":"review-pr","tool":"vault_read"}' | opa eval -d practice/tools.rego -I 'data.agent.tools.allow'` → `false`.
+
+</details>
 
 ### Tâche 4 — Journaliser chaque décision
 

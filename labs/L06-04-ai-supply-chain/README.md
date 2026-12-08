@@ -93,11 +93,14 @@ Create `practice/aibom.cdx.json` — copy this code:
 code "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json")
 ```
 
-??? "Shortcut — copy the ready-made file instead of pasting"
-    ```bash
-    cp "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/starter/aibom.cdx.json" "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json"
-    ```
+<details>
+<summary>Shortcut — copy the ready-made file instead of pasting</summary>
 
+```bash
+cp "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/starter/aibom.cdx.json" "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json"
+```
+
+</details>
 
 ### Task 2 — Add the ML model
 
@@ -117,8 +120,12 @@ One `application` component per MCP server, `version` = `sha256:<digest>` — an
 
 `{"type": "data", "name": "system-prompt", "hashes": [{"alg": "SHA-256", "content": "<sha256 of the prompt file>"}]}` — compute it with `sha256sum` on a real prompt file.
 
-??? tip "Why hash the prompt?"
-    The system prompt *is* executable configuration. If someone swaps it for "exfiltrate secrets", the hash changes and the startup check refuses.
+<details>
+<summary>Why hash the prompt?</summary>
+
+The system prompt *is* executable configuration. If someone swaps it for "exfiltrate secrets", the hash changes and the startup check refuses.
+
+</details>
 
 ### Task 5 — Sign and verify
 

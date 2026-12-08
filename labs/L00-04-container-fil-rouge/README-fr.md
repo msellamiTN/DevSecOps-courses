@@ -125,10 +125,14 @@ if __name__ == "__main__":
 code app.py   # VS Code : collez → Ctrl+S (ou : nano app.py)
 ```
 
-??? "Raccourci — copier les fichiers prêts à l'emploi au lieu de coller"
-    ```bash
-    cp ../starter/app.py ../starter/Dockerfile .
-    ```
+<details>
+<summary>Raccourci — copier les fichiers prêts à l'emploi au lieu de coller</summary>
+
+```bash
+cp ../starter/app.py ../starter/Dockerfile .
+```
+
+</details>
 
 Créez maintenant `Dockerfile` — copiez d'abord cette version **de départ** (tourne en root, sans healthcheck — vous la corrigerez en Tâche 2) :
 
@@ -172,11 +176,19 @@ code Dockerfile   # VS Code : collez → Ctrl+S (ou : nano Dockerfile)
 | `EXPOSE 8080` | Documente le port d'écoute |
 | `HEALTHCHECK ... /health` | Le moteur rapporte lui-même « vivant » — `docker inspect` affiche `healthy`/`unhealthy` |
 
-??? tip "Pourquoi un UID numérique ?"
-    Kubernetes `runAsNonRoot` vérifie un UID *numérique*. `USER app` (un nom) ne satisfait pas les politiques d'admission ; `USER 10001` oui.
+<details>
+<summary>Pourquoi un UID numérique ?</summary>
 
-??? "Comparez avec le Dockerfile de départ non durci"
-    Le `Dockerfile` de départ de la Tâche 1 fait tourner la même application en **root** sans healthcheck — le BREAK du §10 le reconstruit (`d2-app:bad`) pour prouver la différence à l'exécution.
+Kubernetes `runAsNonRoot` vérifie un UID *numérique*. `USER app` (un nom) ne satisfait pas les politiques d'admission ; `USER 10001` oui.
+
+</details>
+
+<details>
+<summary>Comparez avec le Dockerfile de départ non durci</summary>
+
+Le `Dockerfile` de départ de la Tâche 1 fait tourner la même application en **root** sans healthcheck — le BREAK du §10 le reconstruit (`d2-app:bad`) pour prouver la différence à l'exécution.
+
+</details>
 
 ### Tâche 3 — Build, run, prouver identité + santé
 
@@ -200,8 +212,12 @@ Attendu : `uid=10001` — pas `uid=0` — et `{"status":"ok"}` / `healthy`.
 (set -x; docker rm -f d2-app) 2>&1 | tee -a "$(git rev-parse --show-toplevel)/labs/L00-04-container-fil-rouge/practice/run-evidence.txt"
 ```
 
-??? tip "Pourquoi `set -x` ?"
-    `docker rm` n'affiche que le nom du conteneur — la *commande* n'atteint jamais le fichier de preuve. `set -x` fait écho à chaque commande (`+ docker rm -f d2-app`), ce dont un relecteur a besoin pour rejouer l'exécution.
+<details>
+<summary>Pourquoi `set -x` ?</summary>
+
+`docker rm` n'affiche que le nom du conteneur — la *commande* n'atteint jamais le fichier de preuve. `set -x` fait écho à chaque commande (`+ docker rm -f d2-app`), ce dont un relecteur a besoin pour rejouer l'exécution.
+
+</details>
 
 ## 9. VALIDATE — Auto-contrôle automatisé
 

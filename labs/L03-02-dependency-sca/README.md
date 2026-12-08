@@ -95,8 +95,12 @@ On PowerShell activate with `.venv\Scripts\Activate.ps1`. Never install vulnerab
 2. Rerun `pip-audit -r `labs/L03-02-dependency-sca/practice/requirements.txt` --format=json --output `labs/L03-02-dependency-sca/practice/sca-after.json` (must exit 0).
 3. Write `practice/triage-record.md` documenting package, advisory ID, reachability, fixed version, and report hashes.
 
-??? tip "Hint — Common finding gate"
-    You can also test your `sca-before.json` and `sca-after.json` through `python3 scripts/module-03/finding_gate.py`.
+<details>
+<summary>Hint — Common finding gate</summary>
+
+You can also test your `sca-before.json` and `sca-after.json` through `python3 scripts/module-03/finding_gate.py`.
+
+</details>
 
 ## 9. VALIDATE — Automated Self-Check
 

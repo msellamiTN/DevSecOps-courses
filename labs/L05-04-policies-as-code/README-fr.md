@@ -107,11 +107,14 @@ deny contains msg if {
 code "$R/labs/L05-04-policies-as-code/practice/policy/securebank.rego"   # VS Code : collez → Ctrl+S (ou : nano "$R/labs/L05-04-policies-as-code/practice/policy/securebank.rego")
 ```
 
-??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"
-    ```bash
-    cp "$R/labs/L05-04-policies-as-code/starter/policy/securebank.rego" "$R/labs/L05-04-policies-as-code/practice/policy/securebank.rego"
-    ```
+<details>
+<summary>Raccourci — copier le fichier prêt à l'emploi au lieu de coller</summary>
 
+```bash
+cp "$R/labs/L05-04-policies-as-code/starter/policy/securebank.rego" "$R/labs/L05-04-policies-as-code/practice/policy/securebank.rego"
+```
+
+</details>
 
 ### Tâche 2 — Ajouter les règles deny digest-pin et privileged
 
@@ -135,8 +138,12 @@ deny contains msg if {
 
 La seconde règle capture `privileged: true` dans la fixture non sécurisée — trois violations au total à la tâche 3.
 
-??? tip "Note de version Rego"
-    `deny contains msg if` est la syntaxe Rego v1 (conftest ≥0.49, défaut). Sur un conftest plus ancien utilisez `deny[msg] { ... }`. Vérifiez `conftest --version` si les règles ne se déclenchent pas silencieusement.
+<details>
+<summary>Note de version Rego</summary>
+
+`deny contains msg if` est la syntaxe Rego v1 (conftest ≥0.49, défaut). Sur un conftest plus ancien utilisez `deny[msg] { ... }`. Vérifiez `conftest --version` si les règles ne se déclenchent pas silencieusement.
+
+</details>
 
 ### Tâche 3 — Prouver que la politique signale le manifeste non sûr
 

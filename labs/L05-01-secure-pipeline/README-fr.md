@@ -157,11 +157,15 @@ jobs:
 code "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml"   # VS Code : collez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml")
 ```
 
-??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"
-    ```bash
-    cp "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/starter/insecure-pipeline.yml" \
-      "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml"
-    ```
+<details>
+<summary>Raccourci — copier le fichier prêt à l'emploi au lieu de coller</summary>
+
+```bash
+cp "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/starter/insecure-pipeline.yml" \
+  "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml"
+```
+
+</details>
 
 ~~~bash
 python3 scripts/module-05/workflow_policy.py \
@@ -238,8 +242,12 @@ Si un job nécessite id-token: write ou attestations: write, vérifiez que son e
 
 Vérifiez la ref, le dépôt source, les règles de protection de branche et l'environnement ciblé. N'ajoutez pas de permissions OIDC au job validate de l'exemple ci-dessus.
 
-??? tip "💡 Astuce — vérifier les frontières des jobs OIDC"
-    Si un job déclare id-token: write ou attestations: write, workflow_policy.py exige une garde de ref de confiance ou un workflow limité à push/workflow_dispatch. Un job d'analyse d'une pull request de fork ne doit pas recevoir une identité de publication.
+<details>
+<summary>💡 Astuce — vérifier les frontières des jobs OIDC</summary>
+
+Si un job déclare id-token: write ou attestations: write, workflow_policy.py exige une garde de ref de confiance ou un workflow limité à push/workflow_dispatch. Un job d'analyse d'une pull request de fork ne doit pas recevoir une identité de publication.
+
+</details>
 
 ## 9. VALIDATE — Auto-évaluation automatisée
 

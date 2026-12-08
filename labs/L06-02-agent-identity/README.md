@@ -89,11 +89,14 @@ path "sys/*" {
 code "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/practice/agent-reviewer.hcl"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/practice/agent-reviewer.hcl")
 ```
 
-??? "Shortcut — copy the ready-made file instead of pasting"
-    ```bash
-    cp "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/starter/agent-reviewer.hcl" "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/practice/agent-reviewer.hcl"
-    ```
+<details>
+<summary>Shortcut — copy the ready-made file instead of pasting</summary>
 
+```bash
+cp "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/starter/agent-reviewer.hcl" "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/practice/agent-reviewer.hcl"
+```
+
+</details>
 
 Replace both wildcard blocks with exactly one:
 
@@ -115,8 +118,12 @@ vault policy write agent-reviewer "$(git rev-parse --show-toplevel)/labs/L06-02-
   | tee "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/practice/approle-config.txt"
 ```
 
-??? tip "Why 15 minutes?"
-    TTL bounds the damage window of a leaked token — and an agent's token can be leaked by its own output. Renewal happens under the AppRole identity, not by re-issuing credentials.
+<details>
+<summary>Why 15 minutes?</summary>
+
+TTL bounds the damage window of a leaked token — and an agent's token can be leaked by its own output. Renewal happens under the AppRole identity, not by re-issuing credentials.
+
+</details>
 
 ### Task 3 — Authenticate as the agent
 

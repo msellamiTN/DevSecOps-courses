@@ -105,11 +105,15 @@ Créez `practice/exceptions.json` — copiez ce code (volontairement incomplet �
 code "$R/labs/L02-04-scan-exceptions/practice/exceptions.json"   # VS Code : collez → Ctrl+S (ou : nano "$R/labs/L02-04-scan-exceptions/practice/exceptions.json")
 ```
 
-??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"
-    ```bash
-    cp "$R/labs/L02-04-scan-exceptions/starter/exceptions.json" \
-       "$R/labs/L02-04-scan-exceptions/practice/exceptions.json"
-    ```
+<details>
+<summary>Raccourci — copier le fichier prêt à l'emploi au lieu de coller</summary>
+
+```bash
+cp "$R/labs/L02-04-scan-exceptions/starter/exceptions.json" \
+   "$R/labs/L02-04-scan-exceptions/practice/exceptions.json"
+```
+
+</details>
 
 ```bash
 cat "$R/labs/L02-04-scan-exceptions/fixtures/scan-report.json" | python3 -c "import json,sys; [print(f['id'], f['severity'], '-', f['note']) for f in json.load(sys.stdin)['findings']]" | tee practice-review.txt
@@ -121,8 +125,12 @@ cat "$R/labs/L02-04-scan-exceptions/fixtures/scan-report.json" | python3 -c "imp
 
 Pour chaque exception renseignez : `id` (CVE-xxxx-nnnn), `justification` (>=20 car., fondée sur l'atteignabilité), `expires` (`YYYY-MM-DD`, future), `approver`. L'entrée du starter est volontairement cassée — corrigez-la plutôt que de l'étendre.
 
-??? tip "Qu'est-ce qu'une justification défendable ?"
-    Elle doit expliquer *pourquoi le finding n'est pas exploitable dans ce déploiement* (ex. « TLS se termine à l'ingress ; le service ne parse jamais les certificats clients ») — pas « priorité basse » ni « sera corrigé plus tard ». Un tiers lisant seulement la justification doit pouvoir vérifier l'affirmation.
+<details>
+<summary>Qu'est-ce qu'une justification défendable ?</summary>
+
+Elle doit expliquer *pourquoi le finding n'est pas exploitable dans ce déploiement* (ex. « TLS se termine à l'ingress ; le service ne parse jamais les certificats clients ») — pas « priorité basse » ni « sera corrigé plus tard ». Un tiers lisant seulement la justification doit pouvoir vérifier l'affirmation.
+
+</details>
 
 ### Tâche 3 — Fixer l'expiration pour qu'une acceptation obsolète échoue fermé
 

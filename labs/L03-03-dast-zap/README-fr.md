@@ -178,8 +178,12 @@ curl -i "http://127.0.0.1:8088/profile?name=test"
 
 **Explication :** `-i` affiche les en-têtes HTTP de la réponse et permet de vérifier la présence des contrôles de sécurité ajoutés.
 
-??? tip "💡 Astuce — vérifier les en-têtes sans ZAP"
-    `curl -sI "http://127.0.0.1:8088/profile?name=alice"` affiche rapidement les en-têtes de réponse. Vérifiez que `X-Content-Type-Options` et `X-Frame-Options` sont présents. `-I` demande uniquement les en-têtes.
+<details>
+<summary>💡 Astuce — vérifier les en-têtes sans ZAP</summary>
+
+`curl -sI "http://127.0.0.1:8088/profile?name=alice"` affiche rapidement les en-têtes de réponse. Vérifiez que `X-Content-Type-Options` et `X-Frame-Options` sont présents. `-I` demande uniquement les en-têtes.
+
+</details>
 
 ## 9. VALIDATE — Auto-évaluation automatisée
 

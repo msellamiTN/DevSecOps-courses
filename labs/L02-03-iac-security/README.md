@@ -175,11 +175,15 @@ spec:
 code "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/kubernetes/deployment.yaml"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/kubernetes/deployment.yaml")
 ```
 
-??? "Shortcut — copy the ready-made fixtures instead of pasting"
-    ```bash
-    cp -r "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/starter/terraform" "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice"/
-    cp -r "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/starter/kubernetes" "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice"/
-    ```
+<details>
+<summary>Shortcut — copy the ready-made fixtures instead of pasting</summary>
+
+```bash
+cp -r "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/starter/terraform" "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice"/
+cp -r "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/starter/kubernetes" "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice"/
+```
+
+</details>
 
 ```bash
 trivy config --format table "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice"
@@ -195,8 +199,12 @@ trivy config --format table "$(git rev-parse --show-toplevel)/labs/L02-03-iac-se
 - **Target file:** `labs/L02-03-iac-security/practice/kubernetes/deployment.yaml` (edit)
 - **Goal:** Set `runAsNonRoot: true`, `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, drop `ALL` capabilities, remove `privileged: true`, and define `resources.requests` and `resources.limits`.
 
-??? tip "Hint — Validating Terraform locally without cloud credentials"
-    Run `terraform -chdir=`labs/L02-03-iac-security/practice/terraform` init -backend=false` before `terraform validate`. No cloud account is needed.
+<details>
+<summary>Hint — Validating Terraform locally without cloud credentials</summary>
+
+Run `terraform -chdir=`labs/L02-03-iac-security/practice/terraform` init -backend=false` before `terraform validate`. No cloud account is needed.
+
+</details>
 
 ## 9. VALIDATE — Automated Self-Check
 

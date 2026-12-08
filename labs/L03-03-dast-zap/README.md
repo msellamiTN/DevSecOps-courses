@@ -103,8 +103,12 @@ For Docker Desktop, use an isolated Docker network or documented host gateway wh
   3. Add `X-Content-Type-Options: nosniff` and `X-Frame-Options: DENY` (or `Content-Security-Policy`) headers before `self.end_headers()`.
   4. Restart `practice/server.py`, verify headers with `curl -i "http://127.0.0.1:8088/profile?name=test"`, and rerun ZAP to `zap-after.json`.
 
-??? tip "Hint — Verifying headers without ZAP"
-    `curl -sI "http://127.0.0.1:8088/profile?name=alice"` immediately shows whether `X-Content-Type-Options` and `X-Frame-Options` are returned.
+<details>
+<summary>Hint — Verifying headers without ZAP</summary>
+
+`curl -sI "http://127.0.0.1:8088/profile?name=alice"` immediately shows whether `X-Content-Type-Options` and `X-Frame-Options` are returned.
+
+</details>
 
 ## 9. VALIDATE — Automated Self-Check
 

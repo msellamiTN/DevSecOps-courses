@@ -117,10 +117,14 @@ jobs:
 code "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml")
 ```
 
-??? "Shortcut — copy the ready-made file instead of pasting"
-    ```bash
-    cp "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/starter/insecure-pipeline.yml" "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml"
-    ```
+<details>
+<summary>Shortcut — copy the ready-made file instead of pasting</summary>
+
+```bash
+cp "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/starter/insecure-pipeline.yml" "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml"
+```
+
+</details>
 
 ```bash
 python3 scripts/module-05/workflow_policy.py \
@@ -137,8 +141,12 @@ python3 scripts/module-05/workflow_policy.py \
   3. Pin every `uses:` external action to a full 40-char commit SHA and set `with: persist-credentials: false` on `actions/checkout`.
   4. Remove `${{ secrets.* }}` interpolation inside `run:` shell commands.
 
-??? tip "Hint — Checking OIDC job boundaries"
-    If a job uses `id-token: write` or `attestations: write`, `workflow_policy.py` requires a trusted-ref `if:` guard or a push-only workflow.
+<details>
+<summary>Hint — Checking OIDC job boundaries</summary>
+
+If a job uses `id-token: write` or `attestations: write`, `workflow_policy.py` requires a trusted-ref `if:` guard or a push-only workflow.
+
+</details>
 
 ## 9. VALIDATE — Automated Self-Check
 

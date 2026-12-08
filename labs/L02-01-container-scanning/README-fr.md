@@ -66,8 +66,12 @@ Le scanner est un outil de reporting, pas un point d'application des politiques.
 
 - Le premier téléchargement de la base nécessite un accès réseau approuvé au registre ou un cache approuvé préchargé. Enregistrez les versions exactes ; ne déduisez jamais une version certifiée d'une installation via un gestionnaire de paquets non épinglé.
 
-??? tip "💡 Astuce — Windows/WSL2"
-    Dans WSL2, le même script `install.sh` fonctionne si `sudo` est disponible. Préférez installer Trivy dans WSL2 plutôt que d'utiliser le binaire Windows afin que les chemins et le socket Docker local se comportent comme dans le laboratoire Linux.
+<details>
+<summary>💡 Astuce — Windows/WSL2</summary>
+
+Dans WSL2, le même script `install.sh` fonctionne si `sudo` est disponible. Préférez installer Trivy dans WSL2 plutôt que d'utiliser le binaire Windows afin que les chemins et le socket Docker local se comportent comme dans le laboratoire Linux.
+
+</details>
 
 ## 6. Environnement de départ
 
@@ -147,8 +151,12 @@ Trivy peut inspecter les paquets d'une image, les dépendances d'un système de 
 
 Votre analyse doit distinguer un signal technique du scanner d'une décision de risque. Pour chaque résultat important, documentez l'applicabilité, l'exposition réelle, le correctif éventuel et la justification de la décision.
 
-??? tip "💡 Astuce — inspecter rapidement les résultats JSON avec Python"
-    Utilisez `python3 -c "import json, pathlib; d=json.loads(pathlib.Path('labs/L02-01-container-scanning/practice/image-vulnerabilities.json').read_text()); print(sorted(d))"` pour inspecter les clés du rapport avant de rédiger votre synthèse.
+<details>
+<summary>💡 Astuce — inspecter rapidement les résultats JSON avec Python</summary>
+
+Utilisez `python3 -c "import json, pathlib; d=json.loads(pathlib.Path('labs/L02-01-container-scanning/practice/image-vulnerabilities.json').read_text()); print(sorted(d))"` pour inspecter les clés du rapport avant de rédiger votre synthèse.
+
+</details>
 
 ## 9. VALIDATE — Auto-évaluation automatisée
 

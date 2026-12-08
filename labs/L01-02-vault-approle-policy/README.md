@@ -131,8 +131,12 @@ A one-use SecretID is appropriate for this controlled demonstration, but its del
 
    The validator creates a separate temporary SecretID for its own test, then destroys it, preserving the application's one-use SecretID for L01-03.
 
-??? tip "Hint — KV v2 policy path"
-    KV v2 stores secret data under `secret/data/...` and metadata under `secret/metadata/...`. Writing `path "secret/securebank/db"` will be denied with `403 permission denied`.
+<details>
+<summary>Hint — KV v2 policy path</summary>
+
+KV v2 stores secret data under `secret/data/...` and metadata under `secret/metadata/...`. Writing `path "secret/securebank/db"` will be denied with `403 permission denied`.
+
+</details>
 
 ## 9. VALIDATE — Automated Self-Check
 

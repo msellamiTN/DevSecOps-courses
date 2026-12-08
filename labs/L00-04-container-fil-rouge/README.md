@@ -117,10 +117,14 @@ if __name__ == "__main__":
 code app.py   # VS Code: paste → Ctrl+S (or: nano app.py)
 ```
 
-??? "Shortcut — copy the ready-made files instead of pasting"
-    ```bash
-    cp ../starter/app.py ../starter/Dockerfile .
-    ```
+<details>
+<summary>Shortcut — copy the ready-made files instead of pasting</summary>
+
+```bash
+cp ../starter/app.py ../starter/Dockerfile .
+```
+
+</details>
 
 Now create `Dockerfile` — copy this **starter** version first (runs as root, no healthcheck — you fix it in Task 2):
 
@@ -164,11 +168,19 @@ code Dockerfile   # VS Code: paste → Ctrl+S (or: nano Dockerfile)
 | `EXPOSE 8080` | Documents the listening port |
 | `HEALTHCHECK ... /health` | The engine itself reports "alive" — `docker inspect` shows `healthy`/`unhealthy` |
 
-??? tip "Why a numeric UID?"
-    Kubernetes `runAsNonRoot` verifies a *numeric* UID. `USER app` (a name) doesn't satisfy admission policies; `USER 10001` does.
+<details>
+<summary>Why a numeric UID?</summary>
 
-??? "Compare with the unhardened starter"
-    The starter `Dockerfile` from Task 1 runs the same app as **root** with no healthcheck — the §10 BREAK rebuilds it (`d2-app:bad`) to prove the difference at runtime.
+Kubernetes `runAsNonRoot` verifies a *numeric* UID. `USER app` (a name) doesn't satisfy admission policies; `USER 10001` does.
+
+</details>
+
+<details>
+<summary>Compare with the unhardened starter</summary>
+
+The starter `Dockerfile` from Task 1 runs the same app as **root** with no healthcheck — the §10 BREAK rebuilds it (`d2-app:bad`) to prove the difference at runtime.
+
+</details>
 
 ### Task 3 — Build, run, prove identity + health
 
@@ -192,8 +204,12 @@ Expect `uid=10001` — not `uid=0` — and `{"status":"ok"}` / `healthy`.
 (set -x; docker rm -f d2-app) 2>&1 | tee -a "$(git rev-parse --show-toplevel)/labs/L00-04-container-fil-rouge/practice/run-evidence.txt"
 ```
 
-??? tip "Why `set -x`?"
-    `docker rm` prints only the container name — the *command* never reaches the evidence file. `set -x` echoes each command (`+ docker rm -f d2-app`), which is what a reviewer needs to replay the run.
+<details>
+<summary>Why `set -x`?</summary>
+
+`docker rm` prints only the container name — the *command* never reaches the evidence file. `set -x` echoes each command (`+ docker rm -f d2-app`), which is what a reviewer needs to replay the run.
+
+</details>
 
 ## 9. VALIDATE — Automated Self-Check
 ```bash

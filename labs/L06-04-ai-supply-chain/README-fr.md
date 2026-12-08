@@ -101,11 +101,14 @@ Créez `practice/aibom.cdx.json` — copiez ce code :
 code "$R/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json"   # VS Code : collez → Ctrl+S (ou : nano "$R/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json")
 ```
 
-??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"
-    ```bash
-    cp "$R/labs/L06-04-ai-supply-chain/starter/aibom.cdx.json" "$R/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json"
-    ```
+<details>
+<summary>Raccourci — copier le fichier prêt à l'emploi au lieu de coller</summary>
 
+```bash
+cp "$R/labs/L06-04-ai-supply-chain/starter/aibom.cdx.json" "$R/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json"
+```
+
+</details>
 
 ### Tâche 2 — Ajouter le modèle ML
 
@@ -125,8 +128,12 @@ Un composant `application` par serveur MCP, `version` = `sha256:<digest>` — un
 
 `{"type": "data", "name": "system-prompt", "hashes": [{"alg": "SHA-256", "content": "<sha256 du fichier prompt>"}]}` — calculez-le avec `sha256sum` sur un vrai fichier prompt.
 
-??? tip "Pourquoi hasher le prompt ?"
-    Le prompt système *est* de la configuration exécutable. Si quelqu'un le remplace par « exfiltre les secrets », le hash change et le contrôle de démarrage refuse.
+<details>
+<summary>Pourquoi hasher le prompt ?</summary>
+
+Le prompt système *est* de la configuration exécutable. Si quelqu'un le remplace par « exfiltre les secrets », le hash change et le contrôle de démarrage refuse.
+
+</details>
 
 ### Tâche 5 — Signer et vérifier
 

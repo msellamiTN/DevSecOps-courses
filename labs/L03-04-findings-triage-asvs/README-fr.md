@@ -110,11 +110,15 @@ Créez `practice/findings-register.json` — copiez ce code :
 code "$R/labs/L03-04-findings-triage-asvs/practice/findings-register.json"   # VS Code : collez → Ctrl+S (ou : nano "$R/labs/L03-04-findings-triage-asvs/practice/findings-register.json")
 ```
 
-??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"
-    ```bash
-    cp "$R/labs/L03-04-findings-triage-asvs/starter/findings-register.json" \
-       "$R/labs/L03-04-findings-triage-asvs/practice/findings-register.json"
-    ```
+<details>
+<summary>Raccourci — copier le fichier prêt à l'emploi au lieu de coller</summary>
+
+```bash
+cp "$R/labs/L03-04-findings-triage-asvs/starter/findings-register.json" \
+   "$R/labs/L03-04-findings-triage-asvs/practice/findings-register.json"
+```
+
+</details>
 
 ```bash
 for f in "$R"/labs/L03-04-findings-triage-asvs/fixtures/*.json; do
@@ -134,8 +138,12 @@ Les 6 ids du fixture doivent apparaître dans le registre — aucun manquant, au
 
 Par entrée renseignez : `source` (`sast`/`sca`/`dast`), `asvs` (format `Vx[.y[.z]]`, ex. `V5.3.3` encodage de sortie, `V5.3.4` injection SQL, `V14.2.1` hygiène des dépendances, `V14.4.3` en-têtes de sécurité), `decision` (`fix`/`mitigate`/`accept`/`exception`), `evidence` (le fichier/la commande prouvant la décision).
 
-??? tip "Choisir une exigence ASVS"
-    Cherchez la *classe de faiblesse* du finding, pas sa sévérité outil : injection/XSS → V5.3.x, composants vulnérables → V14.2.x, en-têtes de sécurité manquants → V14.4.x. Les ids de niveau section comme `V5.3` sont acceptés quand un contrôle précis n'est pas évident.
+<details>
+<summary>Choisir une exigence ASVS</summary>
+
+Cherchez la *classe de faiblesse* du finding, pas sa sévérité outil : injection/XSS → V5.3.x, composants vulnérables → V14.2.x, en-têtes de sécurité manquants → V14.4.x. Les ids de niveau section comme `V5.3` sont acceptés quand un contrôle précis n'est pas évident.
+
+</details>
 
 ### Tâche 4 — Justifier toute décision accept/exception
 

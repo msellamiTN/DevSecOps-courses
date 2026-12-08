@@ -229,8 +229,12 @@ Sur une VM propre, gh attestation verify ne peut pas exécuter le parcours keyle
 4. Indiquez dans les preuves qu'il s'agit d'une répétition mécanique, et non d'une attestation vérifiée cryptographiquement.
 5. Exécutez la panne contrôlée ci-dessous : modifiez le digest du sujet ou la révision et confirmez que l'analyseur rejette avec matched=0.
 
-??? tip "💡 Astuce — conserver le marqueur synthétique dans le JSON"
-    Ajoutez le champ "_synthetic": "LAB VM REHEARSAL — no cryptographic verification performed" au rapport. attestation_evidence.py parcourt l'arbre JSON à la recherche des clés statement ; les champs supplémentaires au niveau supérieur permettent de conserver cette indication sans modifier la structure de la déclaration.
+<details>
+<summary>💡 Astuce — conserver le marqueur synthétique dans le JSON</summary>
+
+Ajoutez le champ "_synthetic": "LAB VM REHEARSAL — no cryptographic verification performed" au rapport. attestation_evidence.py parcourt l'arbre JSON à la recherche des clés statement ; les champs supplémentaires au niveau supérieur permettent de conserver cette indication sans modifier la structure de la déclaration.
+
+</details>
 
 ## 9. VALIDATE — Auto-évaluation automatisée
 

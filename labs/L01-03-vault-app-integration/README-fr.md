@@ -169,23 +169,35 @@ AppRole est utilisé ici pour enseigner l'authentification machine. En productio
    code "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"   # VS Code : collez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py")
    ```
 
-   ??? "Raccourci terminal — copier le fichier fini au lieu de coller"
-       ```bash
-       cp "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/solution/app.py" \
-         "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"
-       ```
-       Une commande, pas d'éditeur, pas de fusion — le fichier est complet et compile. Lisez quand même le code ci-dessus : le §12 vous demande de l'expliquer.
+   <details>
+   <summary>Raccourci terminal — copier le fichier fini au lieu de coller</summary>
 
-   ??? "Défi — implémenter depuis le squelette TODO vous-même"
-       `starter/app.py.template` fournit le même fichier avec `raise NotImplementedError` à l'emplacement des trois appels API. Copiez-le et écrivez les appels vous-même :
-       ```bash
-       cp "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/starter/app.py.template" \
-         "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"
-       ```
-       Le correcteur exige `/v1/auth/approle/login` et `/v1/auth/token/revoke-self` dans le source et aucun marqueur TODO restant.
+   ```bash
+   cp "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/solution/app.py" \
+     "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"
+   ```
+   Une commande, pas d'éditeur, pas de fusion — le fichier est complet et compile. Lisez quand même le code ci-dessus : le §12 vous demande de l'expliquer.
 
-   ??? "Référence — la baseline vit dans labs/module-01-vault/app/app.py"
-       L'image du conteneur embarque le même flux dans `labs/module-01-vault/app/app.py`. Comparez le vôtre — les marqueurs requis sont `APPROLE_LOGIN`, `KV_V2_READ`, `TOKEN_REVOKE`, `Database username:` et `Database password: [REDACTED]`.
+   </details>
+
+   <details>
+   <summary>Défi — implémenter depuis le squelette TODO vous-même</summary>
+
+   `starter/app.py.template` fournit le même fichier avec `raise NotImplementedError` à l'emplacement des trois appels API. Copiez-le et écrivez les appels vous-même :
+   ```bash
+   cp "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/starter/app.py.template" \
+     "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"
+   ```
+   Le correcteur exige `/v1/auth/approle/login` et `/v1/auth/token/revoke-self` dans le source et aucun marqueur TODO restant.
+
+   </details>
+
+   <details>
+   <summary>Référence — la baseline vit dans labs/module-01-vault/app/app.py</summary>
+
+   L'image du conteneur embarque le même flux dans `labs/module-01-vault/app/app.py`. Comparez le vôtre — les marqueurs requis sont `APPROLE_LOGIN`, `KV_V2_READ`, `TOKEN_REVOKE`, `Database username:` et `Database password: [REDACTED]`.
+
+   </details>
 
 3. **Vérifier la syntaxe Python.**
 
@@ -209,19 +221,23 @@ AppRole est utilisé ici pour enseigner l'authentification machine. En productio
 
    **Attendu :** `APPROLE_LOGIN: PASS` → `KV_V2_READ: PASS` → `TOKEN_REVOKE: PASS` et `Database password: [REDACTED]`, enregistrés dans `practice/app-output.txt`. Répétable sans risque — le SecretID est régénéré à chaque exécution, donc les relances ne produisent jamais HTTP 400.
 
-   ??? "Équivalent manuel — les trois étapes que run-app.sh effectue"
-       ```bash
-       cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
-       bash ./scripts/configure-approle.sh   # SecretID à usage unique — consommé à chaque exécution
-       docker compose --profile application build app
-       docker compose --profile application run --rm \
-         -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" \
-         app | tee "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app-output.txt"
-       ```
-       - `docker compose --profile application build app` active le profil applicatif et construit l'image du service `app`.
-       - `run --rm` lance un conteneur ponctuel et le supprime après son arrêt.
-       - `-v ...:/app/app.py:ro` monte votre fichier Python dans le conteneur en lecture seule (`ro`).
-       - `tee` affiche et enregistre la sortie dans le fichier de preuve.
+   <details>
+   <summary>Équivalent manuel — les trois étapes que run-app.sh effectue</summary>
+
+   ```bash
+   cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
+   bash ./scripts/configure-approle.sh   # SecretID à usage unique — consommé à chaque exécution
+   docker compose --profile application build app
+   docker compose --profile application run --rm \
+     -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" \
+     app | tee "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app-output.txt"
+   ```
+   - `docker compose --profile application build app` active le profil applicatif et construit l'image du service `app`.
+   - `run --rm` lance un conteneur ponctuel et le supprime après son arrêt.
+   - `-v ...:/app/app.py:ro` monte votre fichier Python dans le conteneur en lecture seule (`ro`).
+   - `tee` affiche et enregistre la sortie dans le fichier de preuve.
+
+   </details>
 
    Dépannage (l'application affiche elle-même un indice de correction pour chacun de ces cas) :
    - `NotImplementedError` → `practice/app.py` contient encore le squelette — recollez le fichier complet de la tâche 1.
@@ -230,8 +246,12 @@ AppRole est utilisé ici pour enseigner l'authentification machine. En productio
    - `Missing credential file` / `FileNotFoundError` → même remède : `bash ./scripts/run-app.sh`.
    - `Vault unreachable` → `cd labs/module-01-vault && docker compose up -d`, puis relancez le script.
 
-??? tip "💡 Astuce — consulter la référence uniquement après votre tentative"
-    Si vous êtes bloqué sur le payload JSON `urllib`, inspectez `labs/module-01-vault/app/app.py` après avoir tenté votre propre implémentation. Ne copiez pas de credentials dans votre code.
+<details>
+<summary>💡 Astuce — consulter la référence uniquement après votre tentative</summary>
+
+Si vous êtes bloqué sur le payload JSON `urllib`, inspectez `labs/module-01-vault/app/app.py` après avoir tenté votre propre implémentation. Ne copiez pas de credentials dans votre code.
+
+</details>
 
 ## 9. VALIDATE — Auto-évaluation automatisée
 
