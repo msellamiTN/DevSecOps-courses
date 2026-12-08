@@ -2,6 +2,23 @@
 
 The authoritative lab specifications and executable assets live in the repository under [`labs/`](../labs/). All runtime evidence below comes from disposable GitHub-hosted Actions VMs or recorded clean-workstation profiles; no learner-owned VM or self-hosted runner is required.
 
+## Parcours formation — 08/12 → 10/12 (labs retenus)
+
+Only these labs are on the 3-day track — every one maps to the program objectives (Vault, Trivy, SAST/DAST, supply chain/SBOM) and drops verbatim into a GitHub Actions step or Jenkins `sh`:
+
+| Day | Lab | Pipeline step it teaches |
+|---|---|---|
+| 08/12 | L00-01 → L00-04 | Foundations — environment, signed git, container basics |
+| 09/12 | L01-01, L01-04 | `vault read database/creds/…` — short-lived CI credentials |
+| 09/12 | L02-01, L02-02 | `trivy image --exit-code 1` + digest-pinned `docker build` |
+| 10/12 | L03-01 | `semgrep scan --config auto --error` (SAST) |
+| 10/12 | L03-03 | `zap-baseline.py -t <target>` (DAST) |
+| 10/12 | L04-01 | `trivy fs --format cyclonedx` (SBOM) |
+| 10/12 | L05-01 | `secure-pipeline.yml` — the assembled workflow itself |
+| 10/12 | L04-02 (stretch) | `cosign sign $IMAGE@$DIGEST` |
+
+All other module labs remain in the repository for self-paced follow-up — collapsed under « Other labs » below.
+
 ## Module 00 — Foundations
 
 - [L00-01 — Workstation Readiness and Docker Preflight](../labs/L00-01-workstation-readiness) — [GitHub VM Run #47828759642](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759642), PASS: Docker runtime, Break/Fix, recovery and hashed evidence. Also PASS on `WS-WIN11-HYPERV-VAGRANT` (3/3).
@@ -13,9 +30,15 @@ The authoritative lab specifications and executable assets live in the repositor
 
 - [Module 01 specification](module-01-vault-secrets.md)
 - [L01-01 — Vault Deployment](../labs/L01-01-vault-deployment)
+- [L01-04 — Dynamic Database Secrets with TTL](../labs/L01-04-dynamic-secrets)
+
+<details>
+<summary>Other labs — outside the 3-day track</summary>
+
 - [L01-02 — AppRole and Policies](../labs/L01-02-vault-approle-policy)
 - [L01-03 — Application Integration](../labs/L01-03-vault-app-integration)
-- [L01-04 — Dynamic Database Secrets with TTL](../labs/L01-04-dynamic-secrets)
+
+</details>
   - [Guide en français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L01-04-dynamic-secrets/README-fr.md)
 - **GitHub VM validation:** [Run #47830555873](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47830555873) — all three labs passed on ubuntu-24.04, including AppRole authorization, invalid credential rejection, application secret retrieval/redaction and non-root runtime.
 
@@ -24,8 +47,14 @@ The authoritative lab specifications and executable assets live in the repositor
 - [Module 02 specification](module-02-container-iac-security.md)
 - [L02-01 — Container Scanning](../labs/L02-01-container-scanning)
 - [L02-02 — Container Hardening](../labs/L02-02-container-hardening)
+
+<details>
+<summary>Other labs — outside the 3-day track</summary>
+
 - [L02-03 — IaC Security](../labs/L02-03-iac-security)
 - [L02-04 — Scan Exception Governance](../labs/L02-04-scan-exceptions)
+
+</details>
 - [Instructor guide](https://github.com/msellamiTN/DevSecOps-courses/blob/main/instructor/module-02-facilitator-guide.md)
 - **GitHub VM validation:** [Run #47830555873](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47830555873) — Trivy image/filesystem/secret scans, restricted container runtime, Terraform validation and Kubernetes security assertions passed.
 
@@ -33,9 +62,15 @@ The authoritative lab specifications and executable assets live in the repositor
 
 - [Module 03 specification](module-03-application-security.md)
 - [L03-01 — SAST with Semgrep](../labs/L03-01-sast-semgrep)
-- [L03-02 — Dependency and SCA review](../labs/L03-02-dependency-sca)
 - [L03-03 — DAST with OWASP ZAP](../labs/L03-03-dast-zap)
+
+<details>
+<summary>Other labs — outside the 3-day track</summary>
+
+- [L03-02 — Dependency and SCA review](../labs/L03-02-dependency-sca)
 - [L03-04 — Findings Triage and OWASP ASVS Mapping](../labs/L03-04-findings-triage-asvs)
+
+</details>
 - [Instructor guide](https://github.com/msellamiTN/DevSecOps-courses/blob/main/instructor/module-03-facilitator-guide.md)
 - **GitHub VM validation:** [Run #47830555873](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47830555873) — vulnerable/fixed Semgrep and pip-audit fixtures plus ZAP passive baseline on the ephemeral loopback target passed.
 
@@ -43,9 +78,15 @@ The authoritative lab specifications and executable assets live in the repositor
 
 - [Module 04 specification](module-04-supply-chain.md)
 - [L04-01 — SBOM generation and validation](../labs/L04-01-sbom-engineering)
-- [L04-02 — Cosign signing and verification](../labs/L04-02-cosign-signing)
+- [L04-02 — Cosign signing and verification](../labs/L04-02-cosign-signing) — stretch
+
+<details>
+<summary>Other labs — outside the 3-day track</summary>
+
 - [L04-03 — Provenance and attestations](../labs/L04-03-provenance-attestations)
 - [L04-04 — Kubernetes Promotion Admission and Least-Privilege Enforcement](../labs/L04-04-kubernetes-promotion-admission)
+
+</details>
 - [Instructor guide](https://github.com/msellamiTN/DevSecOps-courses/blob/main/instructor/module-04-facilitator-guide.md)
 - **SBOM/Cosign/provenance/VEX/PostgreSQL technical jobs:** [Academy Quality Run #47832093028](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47832093028) — technical jobs passed; the overall run exposed strict documentation-link warnings, now corrected and being rerun.
 - **Kind API-server admission/RBAC:** [Run #47832092716](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47832092716) — Kubernetes 1.30 CEL, valid/invalid Deployment admission, direct-writer denial, monotonic fencing, scale denial and least-privilege RBAC passed.
@@ -55,9 +96,15 @@ The authoritative lab specifications and executable assets live in the repositor
 
 - [Module 05 specification](module-05-secure-cicd.md)
 - [L05-01 — Secure CI/CD Pipeline Baseline](../labs/L05-01-secure-pipeline)
+
+<details>
+<summary>Other labs — outside the 3-day track</summary>
+
 - [L05-02 — SecureBank End-to-End Delivery Capstone](../labs/L05-02-securebank-capstone)
 - [L05-03 — Release Evidence Pack](../labs/L05-03-evidence-pack)
 - [L05-04 — Policies as Code with OPA/Conftest](../labs/L05-04-policies-as-code)
+
+</details>
 - **L05-01 GitHub VM:** [Run #47828759610](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759610) — secure/insecure workflow fixtures, injected regression, 18 tests and evidence artifact passed.
 - **L05-02 GitHub VM:** [Run #47828759617](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759617) — 13 capstone evidence tests, fail-closed CLI and evidence artifact passed.
 

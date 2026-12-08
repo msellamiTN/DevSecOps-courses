@@ -4,25 +4,42 @@ The Academy keeps English as the canonical default guide and provides a French c
 
 L'Academy conserve l'anglais comme guide de référence par défaut et propose une version française complémentaire pour chaque atelier implémenté. Les deux versions sont disponibles dans le répertoire de chaque atelier.
 
+### Parcours formation — 08/12 → 10/12 / Training track
+
 | Lab / Atelier | English | Français |
 |---|---|---|
-| L00-01 — Workstation Readiness | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L00-01-workstation-readiness/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L00-01-workstation-readiness/README-fr.md) |
-| L00-02 — Threat Modeling | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L00-02-threat-modeling/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L00-02-threat-modeling/README-fr.md) |
-| L01-01 — Vault Deployment | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L01-01-vault-deployment/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L01-01-vault-deployment/README-fr.md) |
+| L00-01 — Workstation Readiness (J1) | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L00-01-workstation-readiness/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L00-01-workstation-readiness/README-fr.md) |
+| L00-02 — Threat Modeling (J1) | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L00-02-threat-modeling/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L00-02-threat-modeling/README-fr.md) |
+| L00-03 — Secure Git (J1) | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L00-03-secure-git/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L00-03-secure-git/README-fr.md) |
+| L00-04 — Fil-Rouge Container (J1) | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L00-04-container-fil-rouge/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L00-04-container-fil-rouge/README-fr.md) |
+| L01-01 — Vault Deployment (J2) | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L01-01-vault-deployment/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L01-01-vault-deployment/README-fr.md) |
+| L01-04 — Dynamic Secrets (J2) | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L01-04-dynamic-secrets/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L01-04-dynamic-secrets/README-fr.md) |
+| L02-01 — Container Scanning (J2) | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L02-01-container-scanning/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L02-01-container-scanning/README-fr.md) |
+| L02-02 — Container Hardening (J2) | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L02-02-container-hardening/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L02-02-container-hardening/README-fr.md) |
+| L03-01 — SAST — Semgrep (J3) | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L03-01-sast-semgrep/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L03-01-sast-semgrep/README-fr.md) |
+| L03-03 — DAST — OWASP ZAP (J3) | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L03-03-dast-zap/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L03-03-dast-zap/README-fr.md) |
+| L04-01 — SBOM Engineering (J3) | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L04-01-sbom-engineering/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L04-01-sbom-engineering/README-fr.md) |
+| L04-02 — Cosign Signing (J3, stretch) | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L04-02-cosign-signing/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L04-02-cosign-signing/README-fr.md) |
+| L05-01 — Secure CI/CD Pipeline (J3) | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L05-01-secure-pipeline/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L05-01-secure-pipeline/README-fr.md) |
+
+<details>
+<summary>Other labs — outside the 3-day track / Autres ateliers — hors parcours 3 jours</summary>
+
+| Lab / Atelier | English | Français |
+|---|---|---|
 | L01-02 — Vault AppRole & Policy | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L01-02-vault-approle-policy/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L01-02-vault-approle-policy/README-fr.md) |
 | L01-03 — Vault Application Integration | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L01-03-vault-app-integration/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L01-03-vault-app-integration/README-fr.md) |
-| L02-01 — Container Scanning | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L02-01-container-scanning/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L02-01-container-scanning/README-fr.md) |
-| L02-02 — Container Hardening | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L02-02-container-hardening/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L02-02-container-hardening/README-fr.md) |
 | L02-03 — IaC Security | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L02-03-iac-security/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L02-03-iac-security/README-fr.md) |
-| L03-01 — SAST — Semgrep | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L03-01-sast-semgrep/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L03-01-sast-semgrep/README-fr.md) |
 | L03-02 — SCA — Dependency Audit | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L03-02-dependency-sca/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L03-02-dependency-sca/README-fr.md) |
-| L03-03 — DAST — OWASP ZAP | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L03-03-dast-zap/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L03-03-dast-zap/README-fr.md) |
-| L04-01 — SBOM Engineering | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L04-01-sbom-engineering/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L04-01-sbom-engineering/README-fr.md) |
-| L04-02 — Cosign Signing | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L04-02-cosign-signing/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L04-02-cosign-signing/README-fr.md) |
+| L03-04 — Findings Triage & ASVS | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L03-04-findings-triage-asvs/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L03-04-findings-triage-asvs/README-fr.md) |
+| L02-04 — Scan Exceptions | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L02-04-scan-exceptions/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L02-04-scan-exceptions/README-fr.md) |
 | L04-03 — Provenance & Attestations | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L04-03-provenance-attestations/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L04-03-provenance-attestations/README-fr.md) |
 | L04-04 — Kubernetes Promotion & Admission | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L04-04-kubernetes-promotion-admission/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L04-04-kubernetes-promotion-admission/README-fr.md) |
-| L05-01 — Secure CI/CD Pipeline | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L05-01-secure-pipeline/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L05-01-secure-pipeline/README-fr.md) |
 | L05-02 — SecureBank Capstone | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L05-02-securebank-capstone/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L05-02-securebank-capstone/README-fr.md) |
+| L05-03 — Release Evidence Pack | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L05-03-evidence-pack/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L05-03-evidence-pack/README-fr.md) |
+| L05-04 — Policies as Code | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L05-04-policies-as-code/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L05-04-policies-as-code/README-fr.md) |
+
+</details>
 
 ## File convention / Convention de nommage
 
