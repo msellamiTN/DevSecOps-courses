@@ -144,7 +144,7 @@ Cet atelier utilise volontairement le mode développement pour réduire les diff
    hostname -I | cut -d' ' -f1   # IP de la VM pour l'accès depuis l'hôte
    ```
 
-   Dans le navigateur, ouvrez **`https://localhost:9443`** depuis la VM, ou **`https://<ip-de-la-vm>:9443`** depuis l'hôte (IP affichée par la commande ci-dessus ; certificat auto-signé — acceptez l'avertissement). À la première visite, collez le `setup_token` affiché par la commande ci-dessus, puis créez le mot de passe admin local. Ensuite **Home → local** liste `data2ai-vault-lab` : cliquez dessus pour l'état, les logs et les stats en direct. Gardez cet onglet — les conteneurs de tous les labs suivants y apparaîtront aussi.
+   Dans le navigateur, ouvrez **`https://localhost:9443`** depuis la VM, ou **`https://<ip-de-la-vm>:9443`** depuis l'hôte (IP affichée par la commande ci-dessus ; certificat auto-signé — acceptez l'avertissement). Alternative `localhost` à chaud sans reload : `vagrant ssh devsec -- -L 9443:localhost:9443`. À la première visite, collez le `setup_token` affiché par la commande ci-dessus, puis créez le mot de passe admin local. Ensuite **Home → local** liste `data2ai-vault-lab` : cliquez dessus pour l'état, les logs et les stats en direct. Gardez cet onglet — les conteneurs de tous les labs suivants y apparaîtront aussi.
 
 ### Tâche 2 — Inspecter la santé de Vault, son statut et l'isolation de `.env`
 

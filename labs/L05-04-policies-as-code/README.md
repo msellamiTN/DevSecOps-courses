@@ -94,7 +94,7 @@ docker start data2ai-portainer 2>/dev/null || docker run -d --name data2ai-porta
   hostname -I | cut -d" " -f1   # VM IP for host-browser access
 ```
 
-Open `https://localhost:9443` inside the VM or `https://<vm-ip>:9443` from the host (IP shown above; self-signed — accept the warning). At first login, paste the `setup_token` printed above, then create the admin password. Every lab container is under **Home -> local**.
+Open `https://localhost:9443` inside the VM or `https://<vm-ip>:9443` from the host (IP shown above; self-signed — accept the warning). Live `localhost` alternative: `vagrant ssh devsec -- -L 9443:localhost:9443`. At first login, paste the `setup_token` printed above, then create the admin password. Every lab container is under **Home -> local**.
 
 </details>
 
