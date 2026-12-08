@@ -17,7 +17,7 @@ fi
 
 cd "$MODULE_DIR"
 echo "==> Issuing a fresh one-use SecretID..."
-./scripts/configure-approle.sh >/dev/null
+bash ./scripts/configure-approle.sh >/dev/null
 echo "==> Building the application image..."
 docker compose --profile application build app
 echo "==> Running the application container..."
