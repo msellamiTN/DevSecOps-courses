@@ -172,6 +172,21 @@ Use supported minimal bases, digest pinning, multi-stage builds, non-root users,
    docker inspect --format='{{index .RepoDigests 0}}' python:3.12-slim
    ```
 
+   <details>
+   <summary>Shortcut — generate the fully hardened `practice/Dockerfile` (digest pinned + non-root + healthcheck, covers Tasks 1–3)</summary>
+
+   ```bash
+   DIGEST="$(docker inspect --format='{{index .RepoDigests 0}}' python:3.12-slim | cut -d@ -f2)"
+   sed "s|@sha256:[a-f0-9]*|@${DIGEST}|" \
+     "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/solution/Dockerfile" \
+     > "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile"
+   cat "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile"   # check the pinned digest matches the pull above
+   ```
+
+   Then jump straight to the build/run block in Task 3.
+
+   </details>
+
 ### Task 2 — Configure non-root UID/GID (`10001:10001`) and explicit ownership
 
 - **Target file:** `labs/L02-02-container-hardening/practice/Dockerfile` (edit)

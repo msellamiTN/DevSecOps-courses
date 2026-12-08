@@ -182,6 +182,21 @@ Le mode non-root ne suffit pas à lui seul : examinez aussi les capacités Linux
    - `RepoDigests[0]` extrait la référence immuable du registre.
    - Un tag peut être déplacé vers un autre contenu ; le digest identifie le contenu exact.
 
+   <details>
+   <summary>Raccourci — générer le `practice/Dockerfile` durci complet (digest épinglé + non-root + healthcheck, couvre les Tâches 1 à 3)</summary>
+
+   ```bash
+   DIGEST="$(docker inspect --format='{{index .RepoDigests 0}}' python:3.12-slim | cut -d@ -f2)"
+   sed "s|@sha256:[a-f0-9]*|@${DIGEST}|" \
+     "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/solution/Dockerfile" \
+     > "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile"
+   cat "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile"   # vérifiez que le digest épinglé correspond au pull ci-dessus
+   ```
+
+   Passez ensuite directement au bloc build/run de la Tâche 3.
+
+   </details>
+
 ### Tâche 2 — Configurer l'UID/GID non-root (`10001:10001`) et la propriété explicite
 
 - **Fichier cible :** `labs/L02-02-container-hardening/practice/Dockerfile` (à modifier).
