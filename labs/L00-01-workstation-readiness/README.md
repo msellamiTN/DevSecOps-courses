@@ -128,6 +128,16 @@ A successful `docker --version` proves only that a CLI binary can be invoked. It
    newgrp docker    # or log out and back in — group membership applies to new sessions only
    ```
 
+   Still `permission denied` on `docker ps`? Re-apply the group explicitly, then re-check:
+
+   ```bash
+   sudo groupadd -f docker            # -f: no error when the group already exists
+   sudo usermod -aG docker "$USER"
+   sudo service docker restart
+   newgrp docker                      # reload group membership in THIS shell
+   docker ps                          # must answer without sudo now
+   ```
+
    ??? "No `~/formation/scripts/installer.sh`? Manual equivalent on any clean Ubuntu host"
        ```bash
        sudo apt-get update

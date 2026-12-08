@@ -57,6 +57,16 @@ Docker Engine + CLI fonctionnels (L00-01). Récupérez `python:3.12-slim` une fo
 
 ## 8. BUILD — Tâches pas à pas
 
+**Passerelle d'accès Docker — à exécuter en premier.** Chaque tâche appelle le démon Docker ; un `permission denied` sur `docker ps` bloque tout le lab. En cas d'échec :
+
+```bash
+docker ps    # doit répondre SANS sudo — permission denied ? exécutez le bloc ci-dessous
+sudo groupadd -f docker
+sudo usermod -aG docker "$USER"
+sudo service docker restart
+newgrp docker    # recharge le groupe dans CE shell — ou déconnexion/reconnexion
+```
+
 ### Tâche 1 — Préparer l'application et le Dockerfile
 
 - **Répertoire de travail :** `labs/L00-04-container-fil-rouge/practice`

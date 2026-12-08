@@ -49,6 +49,16 @@ Docker Engine + CLI working (L00-01). Pull `python:3.12-slim` once for the base.
 
 ## 8. BUILD — Step-by-Step Tasks
 
+**Docker access gate — run this first.** Every task shells out to the Docker daemon; a `permission denied` on `docker ps` stops everything downstream. If it fails:
+
+```bash
+docker ps    # must answer WITHOUT sudo — permission denied? run the block below
+sudo groupadd -f docker
+sudo usermod -aG docker "$USER"
+sudo service docker restart
+newgrp docker    # reload group membership in THIS shell — or log out/in
+```
+
 ### Task 1 — Stage the app and Dockerfile
 
 - **Working directory:** `labs/L00-04-container-fil-rouge/practice`

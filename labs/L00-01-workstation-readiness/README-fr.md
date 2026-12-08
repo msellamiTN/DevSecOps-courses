@@ -140,6 +140,16 @@ Une commande `docker --version` réussie prouve uniquement qu'un binaire client 
    newgrp docker    # ou déconnectez-vous puis ouvrez une nouvelle session SSH/terminal
    ```
 
+   Toujours `permission denied` sur `docker ps` ? Réappliquez le groupe explicitement, puis revérifiez :
+
+   ```bash
+   sudo groupadd -f docker            # -f : pas d'erreur si le groupe existe déjà
+   sudo usermod -aG docker "$USER"
+   sudo service docker restart
+   newgrp docker                      # recharge l'appartenance au groupe dans CE shell
+   docker ps                          # doit répondre sans sudo maintenant
+   ```
+
    ??? "Pas de `~/formation/scripts/installer.sh` ? Équivalent manuel sur tout hôte Ubuntu vierge"
        ```bash
        sudo apt-get update
