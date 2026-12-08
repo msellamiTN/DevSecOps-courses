@@ -184,17 +184,23 @@ AppRole is used here to teach machine authentication. In production, prefer an i
 - **Working directory:** `labs/module-01-vault`/`
 - **Target file:** `labs/L01-03-vault-app-integration/practice/app-output.txt` (create)
 
-1. Build and run the non-root, read-only container:
+1. **Issue a fresh one-use SecretID.** Every app run consumes one — repeat this step before *each* run, including re-runs:
 
    ```bash
    cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
+   bash ./scripts/configure-approle.sh
+   ```
+
+2. Build and run the non-root, read-only container:
+
+   ```bash
    docker compose --profile application build app
    docker compose --profile application run --rm \
      -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" \
      app | tee "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app-output.txt"
    ```
 
-   The SecretID is configured for one use. To repeat the exercise, run `bash ./scripts/configure-approle.sh` to issue a fresh one-use SecretID.
+   The SecretID is configured for one use — step 1 must precede every run or the AppRole login returns HTTP 400.
 
    Troubleshooting:
    - `NotImplementedError` → `practice/app.py` still holds the skeleton — repaste the complete file from Task 1.

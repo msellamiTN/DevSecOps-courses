@@ -188,10 +188,16 @@ AppRole est utilisé ici pour enseigner l'authentification machine. En productio
 - **Répertoire de travail :** `labs/module-01-vault`/`.
 - **Fichier cible :** `labs/L01-03-vault-app-integration/practice/app-output.txt` (à créer).
 
-1. **Construire et exécuter le conteneur non-root et en lecture seule.**
+1. **Émettez un nouveau SecretID à usage unique.** Chaque exécution de l'app en consomme un — répétez cette étape avant *chaque* lancement, y compris les répétitions :
 
    ```bash
    cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
+   bash ./scripts/configure-approle.sh
+   ```
+
+2. **Construire et exécuter le conteneur non-root et en lecture seule.**
+
+   ```bash
    docker compose --profile application build app
    docker compose --profile application run --rm \
      -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" \
@@ -204,7 +210,7 @@ AppRole est utilisé ici pour enseigner l'authentification machine. En productio
    - `-v ...:/app/app.py:ro` monte votre fichier Python dans le conteneur en lecture seule (`ro`).
    - `tee` affiche et enregistre la sortie dans le fichier de preuve.
 
-   Le SecretID est configuré pour une seule utilisation. Pour répéter l'exercice, exécutez `bash ./scripts/configure-approle.sh` afin d'émettre un nouveau SecretID à usage unique.
+   Le SecretID est configuré pour une seule utilisation — l'étape 1 doit précéder chaque lancement, sinon la connexion AppRole renvoie HTTP 400.
 
    Dépannage :
    - `NotImplementedError` → `practice/app.py` contient encore le squelette — recollez le fichier complet de la tâche 1.
