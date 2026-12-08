@@ -71,6 +71,12 @@ vagrant ssh devsec                     # ouvre un shell dans l'invité
 # équivalent une fois les hôtes synchronisés : ssh vagrant@devsec.mylab
 ```
 
+**Rafraîchir après un `git pull` sur l'hôte** — re-téléverse `scripts/` + `reseau/` et recopie `~/formation` dans l'invité (récupère les correctifs comme un `installer.sh` mis à jour, sans reconstruire) :
+
+```powershell
+vagrant provision devsec
+```
+
 💻 **VS Code Remote-SSH** — travailler dans l'invité depuis votre IDE (recommandé pour tous les labs) :
 
 ```powershell

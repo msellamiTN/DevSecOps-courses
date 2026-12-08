@@ -65,6 +65,12 @@ vagrant ssh devsec                     # open a shell inside the guest
 # equivalent once hosts are synced: ssh vagrant@devsec.mylab
 ```
 
+**Refresh after a `git pull` on the host** — re-upload `scripts/` + `reseau/` and re-copy `~/formation` in the guest (picks up fixes like an updated `installer.sh` without rebuilding):
+
+```powershell
+vagrant provision devsec
+```
+
 💻 **VS Code Remote-SSH** — work inside the guest from your IDE (recommended for all labs):
 
 ```powershell
