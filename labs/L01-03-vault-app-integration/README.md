@@ -101,6 +101,7 @@ AppRole is used here to teach machine authentication. In production, prefer an i
 
    import json
    import os
+   import urllib.error
    import urllib.request
    from pathlib import Path
 
@@ -148,7 +149,18 @@ AppRole is used here to teach machine authentication. In production, prefer an i
 
 
    if __name__ == "__main__":
-       raise SystemExit(main())
+       try:
+           raise SystemExit(main())
+       except FileNotFoundError as exc:
+           raise SystemExit(f"Missing credential file: {exc.filename} — run: bash labs/module-01-vault/scripts/run-app.sh")
+       except urllib.error.HTTPError as exc:
+           if exc.code == 400:
+               hint = "SecretID consumed or expired — run: bash labs/module-01-vault/scripts/run-app.sh"
+           else:
+               hint = "policy denied — check the app-read policy path from L01-02 (secret/data/securebank/db)"
+           raise SystemExit(f"Vault HTTP {exc.code} — {hint}")
+       except urllib.error.URLError as exc:
+           raise SystemExit(f"Vault unreachable ({exc.reason}) — start it: cd labs/module-01-vault && docker compose up -d")
    ```
 
    ```bash
@@ -184,28 +196,31 @@ AppRole is used here to teach machine authentication. In production, prefer an i
 - **Working directory:** `labs/module-01-vault`/`
 - **Target file:** `labs/L01-03-vault-app-integration/practice/app-output.txt` (create)
 
-1. **Issue a fresh one-use SecretID.** Every app run consumes one — repeat this step before *each* run, including re-runs:
+1. **Run the helper script** — one command that issues a fresh one-use SecretID, builds the image, runs your `practice/app.py`, and saves the evidence file:
 
    ```bash
    cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
-   bash ./scripts/configure-approle.sh
+   bash ./scripts/run-app.sh
    ```
 
-2. Build and run the non-root, read-only container:
+   Expected: `APPROLE_LOGIN: PASS` → `KV_V2_READ: PASS` → `TOKEN_REVOKE: PASS` and `Database password: [REDACTED]`, saved to `practice/app-output.txt`. Safe to repeat — the SecretID is regenerated on every run, so re-runs never fail with HTTP 400.
 
-   ```bash
-   docker compose --profile application build app
-   docker compose --profile application run --rm \
-     -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" \
-     app | tee "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app-output.txt"
-   ```
+   ??? "Manual equivalent — the three stages run-app.sh performs"
+       ```bash
+       cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
+       bash ./scripts/configure-approle.sh   # fresh one-use SecretID — consumed on every run
+       docker compose --profile application build app
+       docker compose --profile application run --rm \
+         -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" \
+         app | tee "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app-output.txt"
+       ```
 
-   The SecretID is configured for one use — step 1 must precede every run or the AppRole login returns HTTP 400.
-
-   Troubleshooting:
+   Troubleshooting (the app itself prints a fix hint for each of these):
    - `NotImplementedError` → `practice/app.py` still holds the skeleton — repaste the complete file from Task 1.
    - `SyntaxError` → a partial paste left stray lines; overwrite the file completely with the `cp` shortcut above — never merge.
-   - `HTTP Error 400` on `APPROLE_LOGIN` → the one-use SecretID was consumed or is missing; re-run `bash ./scripts/configure-approle.sh`, then retry.
+   - `HTTP Error 400` on `APPROLE_LOGIN` → the one-use SecretID was consumed; just re-run `bash ./scripts/run-app.sh` — it regenerates it.
+   - `Missing credential file` / `FileNotFoundError` → same cure: `bash ./scripts/run-app.sh`.
+   - `Vault unreachable` → `cd labs/module-01-vault && docker compose up -d`, then re-run the script.
 
 ??? tip "Hint — Compare against reference only after trying"
     If you get stuck on the urllib JSON payload, inspect `labs/module-01-vault/app/app.py` after attempting your implementation.
@@ -241,14 +256,14 @@ cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 mv .app-credentials/secret_id .app-credentials/secret_id.bak
 ```
 
-**Step 2 — Run the app and observe the login failure:**
+**Step 2 — Run the app and observe the login failure.** Use the raw compose command — `run-app.sh` would regenerate the SecretID and mask the fault:
 
 ```bash
 docker compose --profile application run --rm \
   -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" app 2>&1 | tail -5; echo "exit=$?"
 ```
 
-Expected: the app fails at `APPROLE_LOGIN` (missing/invalid credentials, HTTP 400/403). Do not print or paste the real SecretID into the terminal transcript or evidence.
+Expected: the app exits non-zero with `Missing credential file: /run/credentials/secret_id` (the app's own hint line, not a traceback). Do not print or paste the real SecretID into the terminal transcript or evidence.
 
 Alternative break — consume the one-use SecretID once, then run again without regenerating: the second run is rejected because the SecretID was already consumed.
 
@@ -261,20 +276,13 @@ cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 mv .app-credentials/secret_id.bak .app-credentials/secret_id 2>/dev/null || true
 ```
 
-**Step 2 — Regenerate a fresh one-use SecretID:**
+**Step 2 — Regenerate + re-run in one command:**
 
 ```bash
-bash ./scripts/configure-approle.sh
+bash ./scripts/run-app.sh
 ```
 
-**Step 3 — Re-run the app:**
-
-```bash
-docker compose --profile application run --rm \
-  -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" app | tail -5
-```
-
-Expected: `APPROLE_LOGIN`, `KV_V2_READ`, `TOKEN_REVOKE` all `PASS`.
+Expected: `APPROLE_LOGIN`, `KV_V2_READ`, `TOKEN_REVOKE` all `PASS` — the script issues a fresh SecretID before running, so the consumed one can't block you.
 
 Use the troubleshooting chain and explain whether the failure occurred before authentication, during authentication or during secret authorization.
 

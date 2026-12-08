@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -51,4 +52,15 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except FileNotFoundError as exc:
+        raise SystemExit(f"Missing credential file: {exc.filename} — run: bash labs/module-01-vault/scripts/run-app.sh")
+    except urllib.error.HTTPError as exc:
+        if exc.code == 400:
+            hint = "SecretID consumed or expired — run: bash labs/module-01-vault/scripts/run-app.sh"
+        else:
+            hint = "policy denied — check the app-read policy path from L01-02 (secret/data/securebank/db)"
+        raise SystemExit(f"Vault HTTP {exc.code} — {hint}")
+    except urllib.error.URLError as exc:
+        raise SystemExit(f"Vault unreachable ({exc.reason}) — start it: cd labs/module-01-vault && docker compose up -d")

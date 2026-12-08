@@ -103,6 +103,7 @@ AppRole est utilisé ici pour enseigner l'authentification machine. En productio
 
    import json
    import os
+   import urllib.error
    import urllib.request
    from pathlib import Path
 
@@ -150,7 +151,18 @@ AppRole est utilisé ici pour enseigner l'authentification machine. En productio
 
 
    if __name__ == "__main__":
-       raise SystemExit(main())
+       try:
+           raise SystemExit(main())
+       except FileNotFoundError as exc:
+           raise SystemExit(f"Missing credential file: {exc.filename} — run: bash labs/module-01-vault/scripts/run-app.sh")
+       except urllib.error.HTTPError as exc:
+           if exc.code == 400:
+               hint = "SecretID consumed or expired — run: bash labs/module-01-vault/scripts/run-app.sh"
+           else:
+               hint = "policy denied — check the app-read policy path from L01-02 (secret/data/securebank/db)"
+           raise SystemExit(f"Vault HTTP {exc.code} — {hint}")
+       except urllib.error.URLError as exc:
+           raise SystemExit(f"Vault unreachable ({exc.reason}) — start it: cd labs/module-01-vault && docker compose up -d")
    ```
 
    ```bash
@@ -188,34 +200,35 @@ AppRole est utilisé ici pour enseigner l'authentification machine. En productio
 - **Répertoire de travail :** `labs/module-01-vault`/`.
 - **Fichier cible :** `labs/L01-03-vault-app-integration/practice/app-output.txt` (à créer).
 
-1. **Émettez un nouveau SecretID à usage unique.** Chaque exécution de l'app en consomme un — répétez cette étape avant *chaque* lancement, y compris les répétitions :
+1. **Lancez le script d'assistance** — une seule commande qui émet un SecretID à usage unique, construit l'image, exécute votre `practice/app.py` et enregistre la preuve :
 
    ```bash
    cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
-   bash ./scripts/configure-approle.sh
+   bash ./scripts/run-app.sh
    ```
 
-2. **Construire et exécuter le conteneur non-root et en lecture seule.**
+   **Attendu :** `APPROLE_LOGIN: PASS` → `KV_V2_READ: PASS` → `TOKEN_REVOKE: PASS` et `Database password: [REDACTED]`, enregistrés dans `practice/app-output.txt`. Répétable sans risque — le SecretID est régénéré à chaque exécution, donc les relances ne produisent jamais HTTP 400.
 
-   ```bash
-   docker compose --profile application build app
-   docker compose --profile application run --rm \
-     -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" \
-     app | tee "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app-output.txt"
-   ```
+   ??? "Équivalent manuel — les trois étapes que run-app.sh effectue"
+       ```bash
+       cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
+       bash ./scripts/configure-approle.sh   # SecretID à usage unique — consommé à chaque exécution
+       docker compose --profile application build app
+       docker compose --profile application run --rm \
+         -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" \
+         app | tee "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app-output.txt"
+       ```
+       - `docker compose --profile application build app` active le profil applicatif et construit l'image du service `app`.
+       - `run --rm` lance un conteneur ponctuel et le supprime après son arrêt.
+       - `-v ...:/app/app.py:ro` monte votre fichier Python dans le conteneur en lecture seule (`ro`).
+       - `tee` affiche et enregistre la sortie dans le fichier de preuve.
 
-   **Explication :**
-   - `docker compose --profile application build app` active le profil applicatif et construit l'image du service `app`.
-   - `run --rm` lance un conteneur ponctuel et le supprime après son arrêt.
-   - `-v ...:/app/app.py:ro` monte votre fichier Python dans le conteneur en lecture seule (`ro`).
-   - `tee` affiche et enregistre la sortie dans le fichier de preuve.
-
-   Le SecretID est configuré pour une seule utilisation — l'étape 1 doit précéder chaque lancement, sinon la connexion AppRole renvoie HTTP 400.
-
-   Dépannage :
+   Dépannage (l'application affiche elle-même un indice de correction pour chacun de ces cas) :
    - `NotImplementedError` → `practice/app.py` contient encore le squelette — recollez le fichier complet de la tâche 1.
    - `SyntaxError` → un collage partiel a laissé des lignes parasites ; réécrivez le fichier en entier avec le raccourci `cp` ci-dessus — jamais en fusion.
-   - `HTTP Error 400` sur `APPROLE_LOGIN` → le SecretID à usage unique a été consommé ou est absent ; relancez `bash ./scripts/configure-approle.sh`, puis réessayez.
+   - `HTTP Error 400` sur `APPROLE_LOGIN` → le SecretID à usage unique a été consommé ; relancez simplement `bash ./scripts/run-app.sh` — il le régénère.
+   - `Missing credential file` / `FileNotFoundError` → même remède : `bash ./scripts/run-app.sh`.
+   - `Vault unreachable` → `cd labs/module-01-vault && docker compose up -d`, puis relancez le script.
 
 ??? tip "💡 Astuce — consulter la référence uniquement après votre tentative"
     Si vous êtes bloqué sur le payload JSON `urllib`, inspectez `labs/module-01-vault/app/app.py` après avoir tenté votre propre implémentation. Ne copiez pas de credentials dans votre code.
@@ -252,7 +265,7 @@ cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 mv .app-credentials/secret_id .app-credentials/secret_id.bak
 ```
 
-**Étape 2 — Lancez l'application et observez l'échec de connexion :**
+**Étape 2 — Lancez l'application et observez l'échec de connexion.** Utilisez la commande compose brute — `run-app.sh` régénérerait le SecretID et masquerait la panne :
 
 ```bash
 docker compose --profile application run --rm \
@@ -261,7 +274,7 @@ docker compose --profile application run --rm \
 
 **Explication :** `mv` retire temporairement le fichier attendu de son emplacement ; le montage de credentials ne fournit donc plus le SecretID. Le pipeline affiche les dernières lignes de l'erreur pour identifier l'étape défaillante.
 
-**Résultat attendu :** l'application échoue à l'étape `APPROLE_LOGIN` (identifiants absents/invalides, HTTP 400/403). N'affichez et ne copiez jamais le vrai SecretID dans la transcription du terminal ou les preuves.
+**Résultat attendu :** l'application sort en erreur avec `Missing credential file: /run/credentials/secret_id` (la ligne d'indice de l'app elle-même, pas un traceback). N'affichez et ne copiez jamais le vrai SecretID dans la transcription du terminal ou les preuves.
 
 **Autre panne possible :** consommez le SecretID à usage unique une première fois, puis relancez l'application sans en générer un nouveau. La deuxième exécution doit être rejetée puisque le SecretID a déjà été consommé.
 
@@ -274,20 +287,13 @@ cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 mv .app-credentials/secret_id.bak .app-credentials/secret_id 2>/dev/null || true
 ```
 
-**Étape 2 — Regénérez un SecretID à usage unique :**
+**Étape 2 — Régénérez et relancez en une seule commande :**
 
 ```bash
-bash ./scripts/configure-approle.sh
+bash ./scripts/run-app.sh
 ```
 
-**Étape 3 — Relancez l'application :**
-
-```bash
-docker compose --profile application run --rm \
-  -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" app | tail -5
-```
-
-**Attendu :** `APPROLE_LOGIN`, `KV_V2_READ`, `TOKEN_REVOKE` tous `PASS`.
+**Attendu :** `APPROLE_LOGIN`, `KV_V2_READ`, `TOKEN_REVOKE` tous `PASS` — le script émet un nouveau SecretID avant l'exécution, donc l'ancien consommé ne peut pas vous bloquer.
 
 Utilisez la chaîne de dépannage et expliquez si l'échec se produit avant l'authentification, pendant l'authentification ou lors de l'autorisation de lecture du secret.
 
