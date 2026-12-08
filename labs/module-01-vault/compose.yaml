@@ -49,3 +49,20 @@ services:
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=16m
     restart: "no"
+
+  portainer:
+    image: portainer/portainer-ce:lts
+    container_name: data2ai-portainer
+    command: --http-enabled
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9443:9443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - portainer-data:/data
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  portainer-data:
