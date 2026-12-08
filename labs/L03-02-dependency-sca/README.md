@@ -75,14 +75,14 @@ SCA identifies known advisories associated with packages. Presence does not alon
 
 ```bash
 git checkout -b practice/L03-02
-mkdir -p labs/L03-02-dependency-sca/practice
-cp labs/L03-02-dependency-sca/fixtures/requirements.insecure.txt labs/L03-02-dependency-sca/practice/requirements.txt
+mkdir -p "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/practice"
+cp "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/fixtures/requirements.insecure.txt" "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/practice/requirements.txt"
 
 python3 -m venv .venv
 . .venv/bin/activate
 python3 -m pip install --upgrade pip
 python3 -m pip install "pip-audit==2.10.1"
-pip-audit -r labs/L03-02-dependency-sca/practice/requirements.txt --format=json --output labs/L03-02-dependency-sca/practice/sca-before.json || true
+pip-audit -r "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/practice/requirements.txt" --format=json --output "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/practice/sca-before.json" || true
 ```
 
 On PowerShell activate with `.venv\Scripts\Activate.ps1`. Never install vulnerable packages globally.
@@ -92,7 +92,7 @@ On PowerShell activate with `.venv\Scripts\Activate.ps1`. Never install vulnerab
 - **Target files:** `labs/L03-02-dependency-sca/practice/requirements.txt` (edit), `practice/triage-record.md` (create)
 
 1. Update `practice/requirements.txt` to a patched pinned version (for example `urllib3==2.8.0`).
-2. Rerun `pip-audit -r labs/L03-02-dependency-sca/practice/requirements.txt --format=json --output labs/L03-02-dependency-sca/practice/sca-after.json` (must exit 0).
+2. Rerun `pip-audit -r `labs/L03-02-dependency-sca/practice/requirements.txt` --format=json --output `labs/L03-02-dependency-sca/practice/sca-after.json` (must exit 0).
 3. Write `practice/triage-record.md` documenting package, advisory ID, reachability, fixed version, and report hashes.
 
 ??? tip "Hint — Common finding gate"
@@ -107,8 +107,8 @@ On PowerShell activate with `.venv\Scripts\Activate.ps1`. Never install vulnerab
 Run the local grader against `practice/`:
 
 ```bash
-python3 labs/L03-02-dependency-sca/validation/verify.py --target practice \
-  | tee labs/L03-02-dependency-sca/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/practice/validation-evidence.txt"
 ```
 
 Expected output:
@@ -124,7 +124,7 @@ LAB SCORE: 2/2 PASS
 Re-pin the vulnerable version in a throwaway copy and rescan — the advisories must reappear:
 
 ```bash
-cp labs/L03-02-dependency-sca/practice/requirements.txt /tmp/req-broken.txt
+cp "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/practice/requirements.txt" /tmp/req-broken.txt
 sed -i 's/^urllib3==.*/urllib3==1.25.8/' /tmp/req-broken.txt
 python3 -m pip install -q -r /tmp/req-broken.txt --target /tmp/sca-broken-lib 2>/dev/null
 python3 -m pip_audit -r /tmp/req-broken.txt 2>&1 | tail -6; echo "exit=$?"
@@ -139,7 +139,7 @@ Identify the affected range and supported fixed release, restore the patched pin
 ```bash
 sed -i 's/^urllib3==.*/urllib3==2.8.0/' /tmp/req-broken.txt
 python3 -m pip_audit -r /tmp/req-broken.txt   # expect: no known vulnerabilities
-python3 labs/L03-02-dependency-sca/validation/verify.py --target practice
+python3 "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/validation/verify.py" --target practice
 ```
 
 Explain compatibility and deployment impact; do not suppress a finding solely because reachability is uncertain.

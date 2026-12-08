@@ -75,25 +75,25 @@ An attestation is a signed statement about a subject and predicate. Provenance d
 
    ```bash
    git checkout -b practice/L04-03
-   mkdir -p labs/L04-03-provenance-attestations/practice
+   mkdir -p "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice"
    gh attestation verify reports/securebank-image.tar \
      --repo OWNER/REPOSITORY \
      --signer-workflow OWNER/REPOSITORY/.github/workflows/academy-quality.yml \
      --source-ref "$GITHUB_REF" \
-     --format json > labs/L04-03-provenance-attestations/practice/provenance-verification.json
+     --format json > "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/provenance-verification.json"
    ```
 
 2. Parse the verified output and build `practice/release-evidence.json` + `practice/release-policy.json`:
 
    ```bash
    python3 scripts/module-04/attestation_evidence.py \
-     --report labs/L04-03-provenance-attestations/practice/provenance-verification.json \
+     --report "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/provenance-verification.json" \
      --artifact reports/securebank-image.tar \
      --repository "$GITHUB_REPOSITORY" \
      --revision "$GITHUB_SHA" \
      --ref "$GITHUB_REF" \
      --workflow-path ".github/workflows/academy-quality.yml" \
-     --output labs/L04-03-provenance-attestations/practice/provenance-evidence.json
+     --output "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/provenance-evidence.json"
    ```
 
    The parser does not perform cryptographic verification; it consumes output from the successful constrained verifier.
@@ -136,8 +136,8 @@ On a clean VM `gh attestation verify` cannot run — keyless verification is a C
 Evaluate `practice/release-evidence.json` against `practice/release-policy.json` using the local grader:
 
 ```bash
-python3 labs/L04-03-provenance-attestations/validation/verify.py --target practice \
-  | tee labs/L04-03-provenance-attestations/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/validation-evidence.txt"
 ```
 
 Expected output:
@@ -154,7 +154,7 @@ Require one expected SLSA v1 statement, matching subject SHA-256, source reposit
 Mutate a copy of your report — one claim at a time — and prove each is rejected:
 
 ```bash
-cp labs/L04-03-provenance-attestations/practice/provenance-verification.json /tmp/bad.json
+cp "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/provenance-verification.json" /tmp/bad.json
 
 # Break A — different subject digest:
 python3 - <<'PYEOF'
@@ -177,11 +177,11 @@ Identify which claim is mismatched, rebuild from the intended protected source r
 
 ```bash
 python3 scripts/module-04/attestation_evidence.py \
-  --report labs/L04-03-provenance-attestations/practice/provenance-verification.json \
+  --report "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/provenance-verification.json" \
   --artifact reports/securebank-image.tar \
   --repository OWNER/REPOSITORY --revision <commit> --ref refs/heads/main \
   --workflow-path .github/workflows/academy-quality.yml \
-  --output labs/L04-03-provenance-attestations/practice/provenance-evidence.json   # expect PASS
+  --output "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/provenance-evidence.json"   # expect PASS
 ```
 
 Re-evaluate the full evidence bundle after any artifact change — a new digest invalidates every downstream claim.

@@ -163,7 +163,7 @@ Depuis la racine du dépôt :
 
 ~~~bash
 git checkout -b practice/L04-04
-mkdir -p labs/L04-04-kubernetes-promotion-admission/practice
+mkdir -p "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice"
 
 kubectl apply -f k8s/module-04/namespace.yaml
 kubectl apply -f k8s/module-04/promotionrequest-crd.yaml
@@ -193,7 +193,7 @@ Vérifiez que status.typeChecking est présent et que expressionWarnings est vid
 
 ### Tâche 2 — Créer un Deployment fenced et épinglé par digest
 
-- **Fichier cible à créer :** labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml
+- **Fichier cible à créer :** `labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml`
 - **Namespace :** supply-chain-system.
 - **Objectif :** créer un Deployment avec les six annotations supplychain.data2ai.io/* et une image épinglée par @sha256:.
 
@@ -243,8 +243,8 @@ Dans un environnement réel, remplacez les valeurs synthétiques par les valeurs
 Depuis la racine du dépôt :
 
 ~~~bash
-python3 labs/L04-04-kubernetes-promotion-admission/validation/verify.py --target practice \
-  | tee labs/L04-04-kubernetes-promotion-admission/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice/validation-evidence.txt"
 ~~~
 
 **Explication :**
@@ -307,7 +307,7 @@ roleRef:
 YAML
 
 kubectl auth can-i create deployments --as=direct-writer -n "$ns"
-kubectl apply -f labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml --as="$rcv"
+kubectl apply -f "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml" --as="$rcv"
 ~~~
 
 **Résultats attendus :**
@@ -323,17 +323,17 @@ Démontrez ensuite les refus et acceptations suivants. Utilisez une copie de tra
 ~~~bash
 # UPDATE par direct-writer : refusé par contrôle d'identité
 sed 's/fencing-token: "7"/fencing-token: "8"/' \
-  labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml \
+  "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml" \
   | kubectl apply -f - --as=direct-writer
 
 # UPDATE receiver avec token 7 vers 8 : accepté
 sed 's/fencing-token: "7"/fencing-token: "8"/' \
-  labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml \
+  "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml" \
   | kubectl apply -f - --as="$rcv"
 
 # Token 8 vers 3 : refusé, le fencing ne peut pas diminuer
 sed 's/fencing-token: "7"/fencing-token: "3"/' \
-  labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml \
+  "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml" \
   | kubectl apply -f - --as="$rcv"
 
 # Scale : le writer direct a le droit RBAC, mais VAP doit refuser
@@ -455,7 +455,7 @@ Dans une **copie jetable** du manifeste probe, cassez un invariant à la fois et
 ~~~bash
 ns=supply-chain-system
 rcv=system:serviceaccount:supply-chain-system:promotion-effect-receiver
-cp labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml /tmp/probe.yaml
+cp "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml" /tmp/probe.yaml
 
 # Panne A — tag mutable au lieu d'un digest :
 sed 's#@sha256:[a-f0-9]*#:latest#' /tmp/probe.yaml | kubectl apply -f - --as="$rcv"

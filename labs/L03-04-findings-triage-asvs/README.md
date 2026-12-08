@@ -75,7 +75,7 @@ A finding without a disposition is worse than no scan: it proves you knew and di
 
 ```bash
 git checkout -b practice/L03-04
-mkdir -p labs/L03-04-findings-triage-asvs/practice
+mkdir -p "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/practice"
 ```
 
 Create `practice/findings-register.json` — copy this code:
@@ -98,18 +98,18 @@ Create `practice/findings-register.json` — copy this code:
 ```
 
 ```bash
-nano labs/L03-04-findings-triage-asvs/practice/findings-register.json   # paste → Ctrl+X → Y → Enter
+nano "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/practice/findings-register.json"   # paste → Ctrl+X → Y → Enter
 ```
 
 ??? "Shortcut — copy the ready-made file instead of pasting"
     ```bash
-    cp labs/L03-04-findings-triage-asvs/starter/findings-register.json labs/L03-04-findings-triage-asvs/practice/findings-register.json
+    cp "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/starter/findings-register.json" "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/practice/findings-register.json"
     ```
 
 ```bash
-for f in labs/L03-04-findings-triage-asvs/fixtures/*.json; do
+for f in "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/fixtures/*.json"; do
   echo "== $f"; python3 -c "import json,sys; [print(' ', x['id'], x['severity'], '-', x['title']) for x in json.load(open('$f'))['findings']]"
-done | tee labs/L03-04-findings-triage-asvs/practice/findings-review.txt
+done | tee "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/practice/findings-review.txt"
 ```
 
 ### Task 2 — Cover every fixture finding exactly once
@@ -141,7 +141,7 @@ Summarize dispositions grouped by severity, citing the ASVS requirement for each
 
 ## 9. VALIDATE — Automated Self-Check
 ```bash
-python3 labs/L03-04-findings-triage-asvs/validation/verify.py --target practice | tee labs/L03-04-findings-triage-asvs/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/validation/verify.py" --target practice | tee "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/practice/validation-evidence.txt"
 ```
 Expect `LAB SCORE: 5/5 PASS`.
 
@@ -158,7 +158,7 @@ p=pathlib.Path("labs/L03-04-findings-triage-asvs/practice/findings-register.json
 d=json.loads(p.read_text()); d["findings"]=d["findings"][:-1]
 p.write_text(json.dumps(d,indent=2))
 PY
-python3 labs/L03-04-findings-triage-asvs/validation/verify.py --target practice   # expect FAIL on Task 2
+python3 "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/validation/verify.py" --target practice   # expect FAIL on Task 2
 ```
 
 ## 11. FIX — Diagnosis and Remediation
@@ -175,7 +175,7 @@ Regenerate the register from *real* scanner output: run Semgrep on L03-01's fixt
 
 ## 15. CLEANUP
 ```bash
-rm -f labs/L03-04-findings-triage-asvs/practice/findings-review.txt
+rm -f "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/practice/findings-review.txt"
 # keep practice/ artifacts as your lab evidence
 ```
 

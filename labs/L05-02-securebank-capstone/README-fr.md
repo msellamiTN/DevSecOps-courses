@@ -76,7 +76,7 @@ Lire la [référence avancée sur la confiance VEX et l'ingénierie de promotion
 
 Utilisez :
 
-- labs/L05-02-securebank-capstone/starter/capstone-manifest.template.json — modèle du contrat de preuves ;
+- `labs/L05-02-securebank-capstone/starter/capstone-manifest.template.json` — modèle du contrat de preuves ;
 - scripts/module-05/capstone_evidence_gate.py — validateur fail-closed du dossier de preuves ;
 - scripts/module-05/workflow_policy.py — validateur de politique de sécurité des workflows ;
 - fixtures et politiques SAST/SCA/DAST du Module 03 ;
@@ -148,8 +148,8 @@ Ne contournez pas un gate pour rendre le pipeline vert. Si une dépendance ou un
 
 ~~~bash
 git checkout -b practice/L05-02
-mkdir -p labs/L05-02-securebank-capstone/practice/evidence
-git rev-parse HEAD | tee labs/L05-02-securebank-capstone/practice/evidence/source.txt
+mkdir -p "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/evidence"
+git rev-parse HEAD | tee "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/evidence/source.txt"
 ~~~
 
 Créez `practice/capstone-manifest.json` — copiez le gabarit ci-dessous (vous remplissez chaque champ `NOT_RUN`/`null`/`""` tâche par tâche) :
@@ -213,13 +213,13 @@ Créez `practice/capstone-manifest.json` — copiez le gabarit ci-dessous (vous 
 ```
 
 ```bash
-nano labs/L05-02-securebank-capstone/practice/capstone-manifest.json   # collez → Ctrl+X → Y → Entrée
+nano "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/capstone-manifest.json"   # collez → Ctrl+X → Y → Entrée
 ```
 
 ??? "Raccourci — copier le gabarit prêt à l'emploi au lieu de coller"
     ```bash
-    cp labs/L05-02-securebank-capstone/starter/capstone-manifest.template.json \
-      labs/L05-02-securebank-capstone/practice/capstone-manifest.json
+    cp "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/starter/capstone-manifest.template.json" \
+      "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/capstone-manifest.json"
     ```
 
 **Explication :**
@@ -281,8 +281,8 @@ docker run --rm --read-only --cap-drop ALL securebank-api:hardened-ci id 2>/dev/
 Copiez ensuite la décision SBOM validée de L04-01 :
 
 ~~~bash
-cp labs/L04-01-sbom-engineering/practice/sbom-risk-decision.json \
-  labs/L05-02-securebank-capstone/practice/evidence/
+cp "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom-risk-decision.json" \
+  "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/evidence"/
 ~~~
 
 **Explication :** cp réutilise la preuve de décision existante. Vérifiez qu'elle concerne le digest de l'image qui sera utilisé dans le capstone ; un fichier existant ne garantit pas que son contenu est encore pertinent.
@@ -294,10 +294,10 @@ cp labs/L04-01-sbom-engineering/practice/sbom-risk-decision.json \
 Réutilisez uniquement les sorties réellement vérifiées. Ne fabriquez jamais une vérification qui n'a pas été exécutée :
 
 ~~~bash
-cp labs/L04-02-cosign-signing/practice/verification-evidence.txt \
-  labs/L05-02-securebank-capstone/practice/evidence/signature-verify.txt
-cp labs/L04-03-provenance-attestations/practice/provenance-evidence.json \
-  labs/L05-02-securebank-capstone/practice/evidence/
+cp "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/verification-evidence.txt" \
+  "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/evidence/signature-verify.txt"
+cp "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/provenance-evidence.json" \
+  "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/evidence"/
 ~~~
 
 **Explication :**
@@ -403,8 +403,8 @@ La version actuelle du gate ne possède pas un contrôle VEX indépendant parmi 
 Lancez le correcteur local :
 
 ~~~bash
-python3 labs/L05-02-securebank-capstone/validation/verify.py --target practice \
-  | tee labs/L05-02-securebank-capstone/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/validation-evidence.txt"
 ~~~
 
 <badge color="success">Sortie attendue</badge>

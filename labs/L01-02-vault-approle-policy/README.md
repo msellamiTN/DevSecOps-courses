@@ -94,7 +94,7 @@ A one-use SecretID is appropriate for this controlled demonstration, but its del
 
    ```bash
    git checkout -b practice/L01-02
-   mkdir -p labs/L01-02-vault-approle-policy/practice
+   mkdir -p "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice"
    ```
 
    Create `practice/app-read.hcl` — copy this code:
@@ -106,7 +106,7 @@ A one-use SecretID is appropriate for this controlled demonstration, but its del
    ```
 
    ```bash
-   nano labs/L01-02-vault-approle-policy/practice/app-read.hcl   # paste → Ctrl+X → Y → Enter
+   nano "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl"   # paste → Ctrl+X → Y → Enter
    ```
 
 2. Apply your policy to the running Vault container and configure AppRole:
@@ -120,7 +120,7 @@ A one-use SecretID is appropriate for this controlled demonstration, but its del
 
 ### Task 2 — Validate positive and negative authorization
 
-- **Working directory:** `labs/module-01-vault/`
+- **Working directory:** `labs/module-01-vault`/`
 - **Target file:** `labs/L01-02-vault-approle-policy/practice/validation-output.txt` (create)
 
 1. Run the AppRole validator and capture its sanitized output:
@@ -143,8 +143,8 @@ A one-use SecretID is appropriate for this controlled demonstration, but its del
 Run the local grader from the repository root:
 
 ```bash
-python3 labs/L01-02-vault-approle-policy/validation/verify.py --target practice \
-  | tee labs/L01-02-vault-approle-policy/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/validation-evidence.txt"
 ```
 
 Expected output:
@@ -211,7 +211,7 @@ Acceptance criteria:
 
 ## 14. SOLUTION — Reference Implementation
 
-The base reference policy and scripts are in `labs/module-01-vault/policies/` and `labs/module-01-vault/scripts/`. The challenge solution is reserved for instructor material.
+The base reference policy and scripts are in `labs/module-01-vault/policies`/` and `labs/module-01-vault/scripts`/`. The challenge solution is reserved for instructor material.
 
 ## 15. CLEANUP
 

@@ -70,9 +70,9 @@ DAST observes a running application from the outside. A passive baseline identif
 
 ```bash
 git checkout -b practice/L03-03
-mkdir -p labs/L03-03-dast-zap/practice reports
-cp labs/L03-03-dast-zap/app/vulnerable_server.py labs/L03-03-dast-zap/practice/server.py
-python3 labs/L03-03-dast-zap/practice/server.py &
+mkdir -p "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice" reports
+cp "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/app/vulnerable_server.py" "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice/server.py"
+python3 "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice/server.py" &
 curl -i http://127.0.0.1:8088/health
 ```
 
@@ -115,8 +115,8 @@ For Docker Desktop, use an isolated Docker network or documented host gateway wh
 Run the local grader against `practice/server.py`:
 
 ```bash
-python3 labs/L03-03-dast-zap/validation/verify.py --target practice \
-  | tee labs/L03-03-dast-zap/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice/validation-evidence.txt"
 ```
 
 Expected output:
@@ -135,7 +135,7 @@ Capture ZAP image digest/version, target URL, UTC time, before/after reports, po
 Run the *vulnerable* baseline server and confirm the reflected XSS reaches the scanner. In one terminal:
 
 ```bash
-python3 labs/L03-03-dast-zap/app/vulnerable_server.py &
+python3 "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/app/vulnerable_server.py" &
 sleep 1
 curl -s "http://127.0.0.1:8090/profile?name=<script>alert(1)</script>" | grep -o "<script>alert"   # reflected unescaped
 docker run --rm --network host -v "$PWD/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \
@@ -151,7 +151,7 @@ Expected: unescaped `<script>` reflected; baseline reports WARN alerts (missing 
 Inspect the exact response and alert evidence, identify the missing controls (headers + `html.escape`), remediate `practice/server.py`, restart it fully detached and rerun:
 
 ```bash
-nohup python3 labs/L03-03-dast-zap/practice/server.py >/tmp/zap-server.log 2>&1 &
+nohup python3 "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice/server.py" >/tmp/zap-server.log 2>&1 &
 sleep 1
 curl -s "http://127.0.0.1:8090/profile?name=<script>alert(1)</script>" | grep -o "alert(1)"   # escaped now
 curl -si http://127.0.0.1:8090/profile?name=test | grep -iE "x-content-type|content-security"

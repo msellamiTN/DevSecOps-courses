@@ -71,10 +71,10 @@ SAST inspects source without executing the application. A match is a lead for re
 
 ```bash
 git checkout -b practice/L03-01
-mkdir -p labs/L03-01-sast-semgrep/practice
-cp labs/L03-01-sast-semgrep/fixtures/vulnerable_app.py labs/L03-01-sast-semgrep/practice/app.py
-cp labs/L03-01-sast-semgrep/rules/python-security.yml labs/L03-01-sast-semgrep/practice/python-security.yml
-semgrep scan --config labs/L03-01-sast-semgrep/practice/python-security.yml labs/L03-01-sast-semgrep/practice/app.py
+mkdir -p "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice"
+cp "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/fixtures/vulnerable_app.py" "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice/app.py"
+cp "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/rules/python-security.yml" "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice/python-security.yml"
+semgrep scan --config "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice/python-security.yml" "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice/app.py"
 ```
 
 **Verify Task 1:** the scan reports exactly one `d2ai.python.unsafe-html-interpolation` finding against the copied vulnerable code. If you see `0 findings`, check that the config path and `paths.include` cover `practice/app.py`.
@@ -96,8 +96,8 @@ semgrep scan --config labs/L03-01-sast-semgrep/practice/python-security.yml labs
 2. Rescan `practice/app.py` and verify the CWE-79 finding is gone:
 
    ```bash
-   semgrep scan --config labs/L03-01-sast-semgrep/practice/python-security.yml \
-     labs/L03-01-sast-semgrep/practice/app.py --json | python3 -c "import json,sys; print(len(json.load(sys.stdin)['results']), 'finding(s)')"
+   semgrep scan --config "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice/python-security.yml" \
+     "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice/app.py" --json | python3 -c "import json,sys; print(len(json.load(sys.stdin)['results']), 'finding(s)')"
    ```
 
    Expected output: `0 finding(s)`.
@@ -110,7 +110,7 @@ semgrep scan --config labs/L03-01-sast-semgrep/practice/python-security.yml labs
 - **Goal:** Add a second rule (e.g. detecting `subprocess.run(..., shell=True)` or `eval(...)`) under `rules:` in your copied file. The starter `paths.include` already covers `**/app.py`, so your new rule must declare its own scope or share the include list.
 
 ??? tip "Hint — Validating Python syntax before running Semgrep"
-    Run `python3 -m py_compile labs/L03-01-sast-semgrep/practice/app.py` to catch typos immediately.
+    Run `python3 -m py_compile `labs/L03-01-sast-semgrep/practice/app.py` to catch typos immediately.
 
 ## 9. VALIDATE — Automated Self-Check
 
@@ -121,8 +121,8 @@ semgrep scan --config labs/L03-01-sast-semgrep/practice/python-security.yml labs
 Run the local grader against `practice/`:
 
 ```bash
-python3 labs/L03-01-sast-semgrep/validation/verify.py --target practice \
-  | tee labs/L03-01-sast-semgrep/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice/validation-evidence.txt"
 ```
 
 Expected output:
@@ -140,11 +140,11 @@ Also verify the baseline CI fixtures: `fixtures/vulnerable_app.py` triggers `d2a
 Introduce a second unsafe sink in a copy of your remediated file, then rescan — the finding must reappear:
 
 ```bash
-cp labs/L03-01-sast-semgrep/practice/app.py /tmp/app-broken.py
+cp "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice/app.py" /tmp/app-broken.py
 # reintroduce a raw interpolation, e.g. change escape(...) output back to {name}
 sed -i 's/{html\.escape(/{/g' /tmp/app-broken.py 2>/dev/null || true
-~/venvs/semgrep-lab/bin/semgrep --config labs/L03-01-sast-semgrep/rules /tmp/app-broken.py 2>/dev/null || \
-  python3 -m semgrep --config labs/L03-01-sast-semgrep/rules /tmp/app-broken.py
+~/venvs/semgrep-lab/bin/semgrep --config "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/rules" /tmp/app-broken.py 2>/dev/null || \
+  python3 -m semgrep --config "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/rules" /tmp/app-broken.py
 ```
 
 Expected: `python.unsafe-html-interpolation` fires again on the unescaped path. Do not alter the baseline evidence — work on the `/tmp` copy.
@@ -154,8 +154,8 @@ Expected: `python.unsafe-html-interpolation` fires again on the unescaped path. 
 Use **SYMPTOM → EVIDENCE → DIAGNOSIS → ROOT CAUSE → FIX → VALIDATION → PREVENTION**. Correct the unsafe data flow (contextual output encoding via `html.escape`, or parameterized access), then rerun both fixtures and your practice scan:
 
 ```bash
-python3 -m semgrep --config labs/L03-01-sast-semgrep/rules /tmp/app-broken.py   # fixed copy: 0 findings
-python3 labs/L03-01-sast-semgrep/validation/verify.py --target practice        # your practice/ still passes
+python3 -m semgrep --config "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/rules" /tmp/app-broken.py   # fixed copy: 0 findings
+python3 "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/validation/verify.py" --target practice        # your practice/ still passes
 ```
 
 ## 12. EXPLAIN — Engineering Reasoning

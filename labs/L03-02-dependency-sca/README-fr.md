@@ -113,7 +113,7 @@ Consignez la source des avis et l'heure de mise à jour des données, car le ren
 
    ```bash
    git checkout -b practice/L03-02
-   mkdir -p labs/L03-02-dependency-sca/practice
+   mkdir -p "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/practice"
    ```
 
    **Explication :**
@@ -123,7 +123,7 @@ Consignez la source des avis et l'heure de mise à jour des données, car le ren
 2. **Copier le manifeste vulnérable dans le répertoire de travail.**
 
    ```bash
-   cp labs/L03-02-dependency-sca/fixtures/requirements.insecure.txt labs/L03-02-dependency-sca/practice/requirements.txt
+   cp "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/fixtures/requirements.insecure.txt" "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/practice/requirements.txt"
    ```
 
    **Explication :** vous travaillez sur une copie du manifeste afin de conserver la fixture originale comme référence. Le fichier copié contient volontairement la version vulnérable d'`urllib3`.
@@ -154,7 +154,7 @@ Consignez la source des avis et l'heure de mise à jour des données, car le ren
 4. **Auditer le manifeste vulnérable et enregistrer le rapport JSON.**
 
    ```bash
-   pip-audit -r labs/L03-02-dependency-sca/practice/requirements.txt --format=json --output labs/L03-02-dependency-sca/practice/sca-before.json || true
+   pip-audit -r "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/practice/requirements.txt" --format=json --output "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/practice/sca-before.json" || true
    ```
 
    **Explication :**
@@ -184,7 +184,7 @@ Consignez la source des avis et l'heure de mise à jour des données, car le ren
 2. **Relancer pip-audit et enregistrer le rapport après correction.**
 
    ```bash
-   pip-audit -r labs/L03-02-dependency-sca/practice/requirements.txt --format=json --output labs/L03-02-dependency-sca/practice/sca-after.json
+   pip-audit -r "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/practice/requirements.txt" --format=json --output "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/practice/sca-after.json"
    ```
 
    **Résultat attendu :** la commande se termine avec le code de sortie 0 et aucun avis connu ne concerne les versions résolues de ce manifeste.
@@ -214,8 +214,8 @@ Consignez la source des avis et l'heure de mise à jour des données, car le ren
 Lancez le correcteur local depuis la racine du dépôt :
 
 ```bash
-python3 labs/L03-02-dependency-sca/validation/verify.py --target practice \
-  | tee labs/L03-02-dependency-sca/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/practice/validation-evidence.txt"
 ```
 
 **Explication :**
@@ -236,7 +236,7 @@ LAB SCORE: 2/2 PASS
 Réintroduisez la version vulnérable dans une copie temporaire du manifeste, puis relancez l'audit : les avis doivent réapparaître.
 
 ```bash
-cp labs/L03-02-dependency-sca/practice/requirements.txt /tmp/req-broken.txt
+cp "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/practice/requirements.txt" /tmp/req-broken.txt
 sed -i 's/^urllib3==.*/urllib3==1.25.8/' /tmp/req-broken.txt
 python3 -m pip install -q -r /tmp/req-broken.txt --target /tmp/sca-broken-lib 2>/dev/null
 python3 -m pip_audit -r /tmp/req-broken.txt 2>&1 | tail -6; echo "exit=$?"
@@ -262,7 +262,7 @@ Identifiez la plage affectée et la version corrigée supportée, restaurez le p
 ```bash
 sed -i 's/^urllib3==.*/urllib3==2.8.0/' /tmp/req-broken.txt
 python3 -m pip_audit -r /tmp/req-broken.txt
-python3 labs/L03-02-dependency-sca/validation/verify.py --target practice
+python3 "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/validation/verify.py" --target practice
 ```
 
 **Explication :**

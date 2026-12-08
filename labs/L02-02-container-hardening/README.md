@@ -86,7 +86,7 @@ Use supported minimal bases, digest pinning, multi-stage builds, non-root users,
 
    ```bash
    git checkout -b practice/L02-02
-   mkdir -p labs/L02-02-container-hardening/practice
+   mkdir -p "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice"
    ```
 
    Create `practice/Dockerfile` — copy this code:
@@ -100,7 +100,7 @@ Use supported minimal bases, digest pinning, multi-stage builds, non-root users,
    ```
 
    ```bash
-   nano labs/L02-02-container-hardening/practice/Dockerfile   # paste → Ctrl+X → Y → Enter
+   nano "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile"   # paste → Ctrl+X → Y → Enter
    ```
 
    Create `practice/app.py` — copy this code:
@@ -129,13 +129,13 @@ Use supported minimal bases, digest pinning, multi-stage builds, non-root users,
    ```
 
    ```bash
-   nano labs/L02-02-container-hardening/practice/app.py   # paste → Ctrl+X → Y → Enter
+   nano "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/app.py"   # paste → Ctrl+X → Y → Enter
    ```
 
    ??? "Shortcut — copy the ready-made files instead of pasting"
        ```bash
-       cp labs/L02-02-container-hardening/starter/Dockerfile labs/L02-02-container-hardening/practice/Dockerfile
-       cp labs/L02-02-container-hardening/starter/app.py labs/L02-02-container-hardening/practice/app.py
+       cp "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/starter/Dockerfile" "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile"
+       cp "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/starter/app.py" "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/app.py"
        ```
 
 2. Pull `python:3.12-slim` and inspect its immutable digest, then update line 1 of `practice/Dockerfile` to `FROM python:3.12-slim@sha256:<digest>`:
@@ -158,7 +158,7 @@ Use supported minimal bases, digest pinning, multi-stage builds, non-root users,
 2. Build and test your `practice/Dockerfile` under restricted runtime flags:
 
    ```bash
-   docker build -t securebank-api:practice -f labs/L02-02-container-hardening/practice/Dockerfile labs/L02-02-container-hardening/practice
+   docker build -t securebank-api:practice -f "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile" "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice"
    docker image inspect securebank-api:practice --format '{{.Config.User}}'
    docker run --rm -d --name sb-practice --read-only --tmpfs /tmp:rw,noexec,nosuid,size=16m --cap-drop ALL --security-opt no-new-privileges:true -p 127.0.0.1:8080:8080 securebank-api:practice
    curl --fail http://127.0.0.1:8080/health
@@ -177,8 +177,8 @@ Use supported minimal bases, digest pinning, multi-stage builds, non-root users,
 Run the local grader against your `practice/Dockerfile` (do not inspect `solution/Dockerfile` until this passes):
 
 ```bash
-python3 labs/L02-02-container-hardening/validation/verify.py --target practice \
-  | tee labs/L02-02-container-hardening/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/validation-evidence.txt"
 ```
 
 Expected output:
@@ -198,11 +198,11 @@ Build the intentionally weakened variant and prove the regression is observable:
 
 ```bash
 docker build -t securebank-api:root-regression \
-  -f labs/L02-02-container-hardening/broken/Dockerfile.root \
-  labs/L02-02-container-hardening/broken 2>/dev/null || \
+  -f "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/broken/Dockerfile.root" \
+  "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/broken" 2>/dev/null || \
   docker build -t securebank-api:root-regression \
-  -f labs/L02-02-container-hardening/broken/Dockerfile.root \
-  labs/L02-02-container-hardening/starter
+  -f "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/broken/Dockerfile.root" \
+  "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/starter"
 docker image inspect securebank-api:root-regression --format 'User={{.Config.User}}'
 ```
 
@@ -216,11 +216,11 @@ Restore hardened settings, explain the property each change restores, and prove 
 
 ```bash
 # restore USER/chown/digest pin in practice/Dockerfile, then:
-docker build -t securebank-api:practice -f labs/L02-02-container-hardening/practice/Dockerfile labs/L02-02-container-hardening/practice
+docker build -t securebank-api:practice -f "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile" "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice"
 docker image inspect securebank-api:practice --format 'User={{.Config.User}}'   # expect 10001:10001
 docker run --rm --read-only --cap-drop ALL securebank-api:practice id 2>/dev/null || \
   docker run --rm --read-only --cap-drop ALL --entrypoint /bin/sh securebank-api:practice -c id
-python3 labs/L02-02-container-hardening/validation/verify.py --target practice
+python3 "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/validation/verify.py" --target practice
 ```
 
 ## 12. EXPLAIN — Engineering Reasoning

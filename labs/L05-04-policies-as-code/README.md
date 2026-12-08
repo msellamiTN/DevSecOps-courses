@@ -75,7 +75,7 @@ Rego `deny contains msg if { ... }` fires once per violation — rules are addit
 
 ```bash
 git checkout -b practice/L05-04
-mkdir -p labs/L05-04-policies-as-code/practice/policy
+mkdir -p "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/policy"
 ```
 
 Create `practice/policy/securebank.rego` — copy this code:
@@ -95,12 +95,12 @@ deny contains msg if {
 ```
 
 ```bash
-nano labs/L05-04-policies-as-code/practice/policy/securebank.rego   # paste → Ctrl+X → Y → Enter
+nano "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/policy/securebank.rego"   # paste → Ctrl+X → Y → Enter
 ```
 
 ??? "Shortcut — copy the ready-made file instead of pasting"
     ```bash
-    cp labs/L05-04-policies-as-code/starter/policy/securebank.rego labs/L05-04-policies-as-code/practice/policy/
+    cp "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/starter/policy/securebank.rego" "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/policy"/
     ```
 
 
@@ -126,9 +126,9 @@ deny contains msg if {
 - **Target file:** `practice/conftest-report.json`
 
 ```bash
-conftest test labs/L05-04-policies-as-code/fixtures/insecure-deployment.yaml \
-  -p labs/L05-04-policies-as-code/practice/policy --output json \
-  | tee labs/L05-04-policies-as-code/practice/conftest-report.json
+conftest test "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/fixtures/insecure-deployment.yaml" \
+  -p "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/policy" --output json \
+  | tee "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/conftest-report.json"
 ```
 
 Expect all three violations in `failures`.
@@ -138,16 +138,16 @@ Expect all three violations in `failures`.
 - **Target file:** `practice/conftest-pass.txt`
 
 ```bash
-conftest test labs/L05-04-policies-as-code/fixtures/secure-deployment.yaml \
-  -p labs/L05-04-policies-as-code/practice/policy \
-  | tee labs/L05-04-policies-as-code/practice/conftest-pass.txt
+conftest test "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/fixtures/secure-deployment.yaml" \
+  -p "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/policy" \
+  | tee "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/conftest-pass.txt"
 ```
 
 A policy that fails everything teaches nothing — the pass case proves your rules are *selective*.
 
 ## 9. VALIDATE — Automated Self-Check
 ```bash
-python3 labs/L05-04-policies-as-code/validation/verify.py --target practice | tee labs/L05-04-policies-as-code/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/validation/verify.py" --target practice | tee "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/validation-evidence.txt"
 ```
 Expect `LAB SCORE: 5/5 PASS`.
 
@@ -158,8 +158,8 @@ Expect `LAB SCORE: 5/5 PASS`.
 ## 10. BREAK — Controlled Failure
 ```bash
 # Weaken the digest rule so `latest` slips through:
-sed -i 's/@sha256:/:1.0.0/' labs/L05-04-policies-as-code/practice/policy/securebank.rego
-conftest test labs/L05-04-policies-as-code/fixtures/insecure-deployment.yaml -p labs/L05-04-policies-as-code/practice/policy
+sed -i 's/@sha256:/:1.0.0/' "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/policy/securebank.rego"
+conftest test "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/fixtures/insecure-deployment.yaml" -p "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/policy"
 # note: image still 'securebank-api:latest' — rule no longer fires → violations drop to 2
 ```
 

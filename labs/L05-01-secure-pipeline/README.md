@@ -86,7 +86,7 @@ Review the workflow permissions model, event trust, action supply-chain risk, se
 
 ```bash
 git checkout -b practice/L05-01
-mkdir -p labs/L05-01-secure-pipeline/practice
+mkdir -p "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice"
 ```
 
 Create `practice/secure-pipeline.yml` — copy this code (intentionally insecure — you fix it task by task):
@@ -114,18 +114,18 @@ jobs:
 ```
 
 ```bash
-nano labs/L05-01-secure-pipeline/practice/secure-pipeline.yml   # paste → Ctrl+X → Y → Enter
+nano "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml"   # paste → Ctrl+X → Y → Enter
 ```
 
 ??? "Shortcut — copy the ready-made file instead of pasting"
     ```bash
-    cp labs/L05-01-secure-pipeline/starter/insecure-pipeline.yml labs/L05-01-secure-pipeline/practice/secure-pipeline.yml
+    cp "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/starter/insecure-pipeline.yml" "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml"
     ```
 
 ```bash
 python3 scripts/module-05/workflow_policy.py \
-  --workflow labs/L05-01-secure-pipeline/practice/secure-pipeline.yml \
-  --policy labs/L05-01-secure-pipeline/policy/workflow-security-policy.json || true
+  --workflow "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml" \
+  --policy "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/policy/workflow-security-policy.json" || true
 ```
 
 ### Task 2 — Remediate triggers, permissions, action pinning, and secrets
@@ -149,8 +149,8 @@ python3 scripts/module-05/workflow_policy.py \
 Run the local grader against `practice/secure-pipeline.yml` (do not copy `fixtures/secure-pipeline.yml` until you pass):
 
 ```bash
-python3 labs/L05-01-secure-pipeline/validation/verify.py --target practice \
-  | tee labs/L05-01-secure-pipeline/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/validation-evidence.txt"
 ```
 
 Expected output:
@@ -167,7 +167,7 @@ Academy Quality also runs this policy over every workflow under `.github/workflo
 Introduce one violation in a copy and prove the validator catches each independently:
 
 ```bash
-cp labs/L05-01-secure-pipeline/practice/secure-pipeline.yml /tmp/weakened.yml
+cp "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml" /tmp/weakened.yml
 
 # Option 1 — mutable tag:
 sed -i 's#actions/checkout@[0-9a-f]\{40\}#actions/checkout@v4#' /tmp/weakened.yml
@@ -177,7 +177,7 @@ sed -i 's/^permissions:/permissions: write-all\n# disabled:/' /tmp/weakened.yml
 sed -i 's/^  pull_request:/  pull_request_target:/' /tmp/weakened.yml
 
 python3 scripts/module-05/workflow_policy.py --workflow /tmp/weakened.yml \
-  --policy labs/L05-01-secure-pipeline/policy/workflow-security-policy.json; echo "exit=$?"
+  --policy "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/policy/workflow-security-policy.json"; echo "exit=$?"
 ```
 
 Expected: `status: FAIL` with a specific `code` (ACTION-001, PERM-002, TRIGGER-001, or SECRET-001). Revert and try the next option — one break at a time.

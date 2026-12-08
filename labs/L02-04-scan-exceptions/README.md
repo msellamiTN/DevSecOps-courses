@@ -73,7 +73,7 @@ A scanner's CRITICAL is not your CRITICAL: severity is computed without reachabi
 
 ```bash
 git checkout -b practice/L02-04
-mkdir -p labs/L02-04-scan-exceptions/practice
+mkdir -p "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/practice"
 ```
 
 Create `practice/exceptions.json` — copy this code (intentionally incomplete — you fix every field in Task 2):
@@ -93,16 +93,16 @@ Create `practice/exceptions.json` — copy this code (intentionally incomplete �
 ```
 
 ```bash
-nano labs/L02-04-scan-exceptions/practice/exceptions.json   # paste → Ctrl+X → Y → Enter
+nano "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/practice/exceptions.json"   # paste → Ctrl+X → Y → Enter
 ```
 
 ??? "Shortcut — copy the ready-made file instead of pasting"
     ```bash
-    cp labs/L02-04-scan-exceptions/starter/exceptions.json labs/L02-04-scan-exceptions/practice/exceptions.json
+    cp "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/starter/exceptions.json" "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/practice/exceptions.json"
     ```
 
 ```bash
-cat labs/L02-04-scan-exceptions/fixtures/scan-report.json | python3 -c "import json,sys; [print(f['id'], f['severity'], '-', f['note']) for f in json.load(sys.stdin)['findings']]" | tee practice-review.txt
+cat "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/fixtures/scan-report.json" | python3 -c "import json,sys; [print(f['id'], f['severity'], '-', f['note']) for f in json.load(sys.stdin)['findings']]" | tee practice-review.txt
 ```
 
 ### Task 2 — Complete every exception with all four fields
@@ -134,7 +134,7 @@ Every CRITICAL finding not covered by an exception must appear in `triage-note.m
 
 ## 9. VALIDATE — Automated Self-Check
 ```bash
-python3 labs/L02-04-scan-exceptions/validation/verify.py --target practice | tee labs/L02-04-scan-exceptions/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/validation/verify.py" --target practice | tee "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/practice/validation-evidence.txt"
 ```
 Expect `LAB SCORE: 5/5 PASS`.
 
@@ -151,7 +151,7 @@ p=pathlib.Path("labs/L02-04-scan-exceptions/practice/exceptions.json")
 d=json.loads(p.read_text()); d["exceptions"][0]["expires"]="2020-01-01"
 p.write_text(json.dumps(d,indent=2))
 PY
-python3 labs/L02-04-scan-exceptions/validation/verify.py --target practice   # expect FAIL on Task 3
+python3 "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/validation/verify.py" --target practice   # expect FAIL on Task 3
 ```
 
 ## 11. FIX — Diagnosis and Remediation

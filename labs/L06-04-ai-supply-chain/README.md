@@ -74,7 +74,7 @@ CycloneDX 1.6 types these components natively: `machine-learning-model`, `applic
 
 ```bash
 git checkout -b practice/L06-04
-mkdir -p labs/L06-04-ai-supply-chain/practice
+mkdir -p "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/practice"
 ```
 
 Create `practice/aibom.cdx.json` — copy this code:
@@ -90,12 +90,12 @@ Create `practice/aibom.cdx.json` — copy this code:
 ```
 
 ```bash
-nano labs/L06-04-ai-supply-chain/practice/aibom.cdx.json   # paste → Ctrl+X → Y → Enter
+nano "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json"   # paste → Ctrl+X → Y → Enter
 ```
 
 ??? "Shortcut — copy the ready-made file instead of pasting"
     ```bash
-    cp labs/L06-04-ai-supply-chain/starter/aibom.cdx.json labs/L06-04-ai-supply-chain/practice/aibom.cdx.json
+    cp "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/starter/aibom.cdx.json" "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json"
     ```
 
 
@@ -125,14 +125,14 @@ One `application` component per MCP server, `version` = `sha256:<digest>` — an
 - **Target file:** `practice/verify-evidence.txt`
 
 ```bash
-cosign sign-blob --bundle practice/aibom.bundle --key cosign.key labs/L06-04-ai-supply-chain/practice/aibom.cdx.json --yes
-cosign verify-blob --bundle practice/aibom.bundle --key cosign.pub labs/L06-04-ai-supply-chain/practice/aibom.cdx.json 2>&1 \
-  | tee labs/L06-04-ai-supply-chain/practice/verify-evidence.txt   # expect Verified OK
+cosign sign-blob --bundle practice/aibom.bundle --key cosign.key "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json" --yes
+cosign verify-blob --bundle practice/aibom.bundle --key cosign.pub "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json" 2>&1 \
+  | tee "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/practice/verify-evidence.txt"   # expect Verified OK
 ```
 
 ## 9. VALIDATE — Automated Self-Check
 ```bash
-python3 labs/L06-04-ai-supply-chain/validation/verify.py --target practice | tee labs/L06-04-ai-supply-chain/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/validation/verify.py" --target practice | tee "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/practice/validation-evidence.txt"
 ```
 Expect `LAB SCORE: 5/5 PASS`.
 
@@ -151,7 +151,7 @@ for c in d["components"]:
     if "prompt" in c.get("name",""): c.pop("hashes",None)
 p.write_text(json.dumps(d,indent=2))
 PY
-python3 labs/L06-04-ai-supply-chain/validation/verify.py --target practice   # FAIL on Task 4
+python3 "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/validation/verify.py" --target practice   # FAIL on Task 4
 ```
 
 ## 11. FIX — Diagnosis and Remediation

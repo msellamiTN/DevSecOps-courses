@@ -88,7 +88,7 @@ Le mode non-root ne suffit pas à lui seul : examinez aussi les capacités Linux
 
    ```bash
    git checkout -b practice/L02-02
-   mkdir -p labs/L02-02-container-hardening/practice
+   mkdir -p "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice"
    ```
 
    Créez `practice/Dockerfile` — copiez ce code :
@@ -102,7 +102,7 @@ Le mode non-root ne suffit pas à lui seul : examinez aussi les capacités Linux
    ```
 
    ```bash
-   nano labs/L02-02-container-hardening/practice/Dockerfile   # collez → Ctrl+X → Y → Entrée
+   nano "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile"   # collez → Ctrl+X → Y → Entrée
    ```
 
    Créez `practice/app.py` — copiez ce code :
@@ -131,13 +131,13 @@ Le mode non-root ne suffit pas à lui seul : examinez aussi les capacités Linux
    ```
 
    ```bash
-   nano labs/L02-02-container-hardening/practice/app.py   # collez → Ctrl+X → Y → Entrée
+   nano "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/app.py"   # collez → Ctrl+X → Y → Entrée
    ```
 
    ??? "Raccourci — copier les fichiers prêts à l'emploi au lieu de coller"
        ```bash
-       cp labs/L02-02-container-hardening/starter/Dockerfile labs/L02-02-container-hardening/practice/Dockerfile
-       cp labs/L02-02-container-hardening/starter/app.py labs/L02-02-container-hardening/practice/app.py
+       cp "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/starter/Dockerfile" "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile"
+       cp "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/starter/app.py" "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/app.py"
        ```
 
 2. **Télécharger `python:3.12-slim`, inspecter son digest immuable et modifier la première ligne de `practice/Dockerfile`.**
@@ -181,7 +181,7 @@ Le mode non-root ne suffit pas à lui seul : examinez aussi les capacités Linux
 2. **Construire et tester le Dockerfile `practice/` avec des options runtime restrictives.**
 
    ```bash
-   docker build -t securebank-api:practice -f labs/L02-02-container-hardening/practice/Dockerfile labs/L02-02-container-hardening/practice
+   docker build -t securebank-api:practice -f "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile" "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice"
    docker image inspect securebank-api:practice --format '{{.Config.User}}'
    docker run --rm -d --name sb-practice --read-only --tmpfs /tmp:rw,noexec,nosuid,size=16m --cap-drop ALL --security-opt no-new-privileges:true -p 127.0.0.1:8080:8080 securebank-api:practice
    curl --fail http://127.0.0.1:8080/health
@@ -213,8 +213,8 @@ Le mode non-root ne suffit pas à lui seul : examinez aussi les capacités Linux
 Lancez le correcteur sur votre `practice/Dockerfile`. N'inspectez pas `solution/Dockerfile` avant la réussite :
 
 ```bash
-python3 labs/L02-02-container-hardening/validation/verify.py --target practice \
-  | tee labs/L02-02-container-hardening/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/validation-evidence.txt"
 ```
 
 Sortie attendue :
@@ -234,11 +234,11 @@ Construisez la variante volontairement affaiblie et prouvez que la régression e
 
 ```bash
 docker build -t securebank-api:root-regression \
-  -f labs/L02-02-container-hardening/broken/Dockerfile.root \
-  labs/L02-02-container-hardening/broken 2>/dev/null || \
+  -f "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/broken/Dockerfile.root" \
+  "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/broken" 2>/dev/null || \
   docker build -t securebank-api:root-regression \
-  -f labs/L02-02-container-hardening/broken/Dockerfile.root \
-  labs/L02-02-container-hardening/starter
+  -f "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/broken/Dockerfile.root" \
+  "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/starter"
 docker image inspect securebank-api:root-regression --format 'User={{.Config.User}}'
 ```
 
@@ -252,11 +252,11 @@ Restaurez les paramètres durcis, expliquez la propriété restaurée par chaque
 
 ```bash
 # Restaurer USER/chown/digest pin dans practice/Dockerfile, puis :
-docker build -t securebank-api:practice -f labs/L02-02-container-hardening/practice/Dockerfile labs/L02-02-container-hardening/practice
+docker build -t securebank-api:practice -f "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile" "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice"
 docker image inspect securebank-api:practice --format 'User={{.Config.User}}'   # attendu : 10001:10001
 docker run --rm --read-only --cap-drop ALL securebank-api:practice id 2>/dev/null || \
   docker run --rm --read-only --cap-drop ALL --entrypoint /bin/sh securebank-api:practice -c id
-python3 labs/L02-02-container-hardening/validation/verify.py --target practice
+python3 "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/validation/verify.py" --target practice
 ```
 
 Le résultat `id` permet de contrôler l'identité du processus ; le correcteur vérifie les propriétés attendues du Dockerfile.

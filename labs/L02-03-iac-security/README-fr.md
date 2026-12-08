@@ -113,7 +113,7 @@ Les scanners statiques inspectent la configuration déclarée. Ils ne prouvent p
 
 ```bash
 git checkout -b practice/L02-03
-mkdir -p labs/L02-03-iac-security/practice/terraform labs/L02-03-iac-security/practice/kubernetes
+mkdir -p "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/terraform" "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/kubernetes"
 ```
 
 Créez `practice/terraform/main.tf` — copiez ce code (volontairement non sécurisé — vous l'analysez puis le corrigez) :
@@ -147,7 +147,7 @@ resource "aws_security_group" "training_api" {
 ```
 
 ```bash
-nano labs/L02-03-iac-security/practice/terraform/main.tf   # collez → Ctrl+X → Y → Entrée
+nano "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/terraform/main.tf"   # collez → Ctrl+X → Y → Entrée
 ```
 
 Créez `practice/kubernetes/deployment.yaml` — copiez ce code (conteneur privilégié — vous le corrigez en Tâche 3) :
@@ -181,17 +181,17 @@ spec:
 ```
 
 ```bash
-nano labs/L02-03-iac-security/practice/kubernetes/deployment.yaml   # collez → Ctrl+X → Y → Entrée
+nano "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/kubernetes/deployment.yaml"   # collez → Ctrl+X → Y → Entrée
 ```
 
 ??? "Raccourci — copier les fixtures prêtes à l'emploi au lieu de coller"
     ```bash
-    cp -r labs/L02-03-iac-security/starter/terraform labs/L02-03-iac-security/practice/
-    cp -r labs/L02-03-iac-security/starter/kubernetes labs/L02-03-iac-security/practice/
+    cp -r "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/starter/terraform" "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice"/
+    cp -r "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/starter/kubernetes" "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice"/
     ```
 
 ```bash
-trivy config --format table labs/L02-03-iac-security/practice
+trivy config --format table "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice"
 ```
 
 **Explication :**
@@ -212,7 +212,7 @@ La règle doit limiter les sources réseau au besoin métier réel. N'utilisez p
 - **Objectif :** définir `runAsNonRoot: true`, `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, supprimer toutes les capacités (`drop: ["ALL"])), retirer `privileged: true` et définir `resources.requests` et `resources.limits`.
 
 ??? tip "💡 Astuce — valider Terraform localement sans credentials cloud"
-    Exécutez `terraform -chdir=labs/L02-03-iac-security/practice/terraform init -backend=false` avant `terraform validate`. Aucun compte cloud n'est nécessaire. N'exécutez pas `terraform apply` sur une infrastructure réelle pour cet atelier.
+    Exécutez `terraform -chdir=`labs/L02-03-iac-security/practice/terraform` init -backend=false` avant `terraform validate`. Aucun compte cloud n'est nécessaire. N'exécutez pas `terraform apply` sur une infrastructure réelle pour cet atelier.
 
 ## 9. VALIDATE — Auto-évaluation automatisée
 
@@ -224,9 +224,9 @@ La règle doit limiter les sources réseau au besoin métier réel. N'utilisez p
 Lancez le correcteur, la validation Terraform et le rescan Trivy sur `practice/` :
 
 ```bash
-python3 labs/L02-03-iac-security/validation/verify.py --target practice   | tee labs/L02-03-iac-security/practice/validation-evidence.txt
-terraform -chdir=labs/L02-03-iac-security/practice/terraform fmt -check -recursive
-trivy config --format table labs/L02-03-iac-security/practice
+python3 "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/validation/verify.py" --target practice   | tee "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/validation-evidence.txt"
+terraform -chdir="$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/terraform" fmt -check -recursive
+trivy config --format table "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice"
 ```
 
 **Explication :**
@@ -248,7 +248,7 @@ LAB SCORE: 3/3 PASS
 Travaillez sur une copie pour préserver vos fichiers corrigés, puis réintroduisez une faiblesse à la fois :
 
 ```bash
-cp -r labs/L02-03-iac-security/practice /tmp/iac-broken
+cp -r "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice" /tmp/iac-broken
 
 # Break A — rétablir un CIDR ouvert au monde :
 sed -i 's#10.20.0.0/16#0.0.0.0/0#' /tmp/iac-broken/terraform/main.tf
@@ -268,9 +268,9 @@ trivy config --format table /tmp/iac-broken; echo "exit=$?"
 Restaurez chaque contrôle (copiez votre répertoire `practice/` corrigé vers `/tmp/iac-broken/` ou corrigez la copie sur place), relancez le scan et comparez avant/après :
 
 ```bash
-cp -r labs/L02-03-iac-security/practice/* /tmp/iac-broken/
+cp -r "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/*" /tmp/iac-broken/
 trivy config --format table /tmp/iac-broken   # attendu : 0 HIGH/CRITICAL
-python3 labs/L02-03-iac-security/validation/verify.py --target practice
+python3 "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/validation/verify.py" --target practice
 ```
 
 Conservez les rapports de la version défectueuse et de la version corrigée.
@@ -292,7 +292,7 @@ Les fichiers Terraform et Kubernetes de référence formateur se trouvent sous `
 Aucune ressource cloud n'est créée. Supprimez les fichiers générés et l'état local :
 
 ```bash
-rm -rf reports labs/L02-03-iac-security/solution/terraform/.terraform
+rm -rf reports "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/solution/terraform/.terraform"
 ```
 
 Ne supprimez pas les preuves assainies à remettre.

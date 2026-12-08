@@ -477,7 +477,7 @@ Cet atelier ne crée aucune ressource cloud, aucun conteneur, aucune image et au
 
 | Profil | Exécution requise |
 |---|---|
-| WS-LINUX-2404 | Exécuter `bash labs/L00-01-workstation-readiness/validation/preflight.sh`, les tests de panne contrôlée/récupération, puis `capture-vm-evidence.sh`. |
+| WS-LINUX-2404 | Exécuter `bash `labs/L00-01-workstation-readiness/validation/preflight.sh`, les tests de panne contrôlée/récupération, puis `capture-vm-evidence.sh`. |
 | WS-WIN11-WSL2 | Exécuter `capture-vm-evidence.ps1` depuis PowerShell ; ouvrir la distribution WSL2 et lancer la prévalidation Bash ainsi que les tests de panne/récupération contre le moteur Docker Desktop. |
 
 **Commande de collecte Linux :**

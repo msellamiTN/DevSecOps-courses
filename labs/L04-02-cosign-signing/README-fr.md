@@ -133,7 +133,7 @@ Une signature valide ne prouve pas que l'artefact ne contient aucune vulnérabil
 
    ```bash
    git checkout -b practice/L04-02
-   mkdir -p labs/L04-02-cosign-signing/practice
+   mkdir -p "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice"
    sha256sum reports/securebank-image.tar
    ```
 
@@ -157,7 +157,7 @@ Une signature valide ne prouve pas que l'artefact ne contient aucune vulnérabil
    ```
 
    ```bash
-   nano labs/L04-02-cosign-signing/practice/signing-policy.json   # collez → Ctrl+X → Y → Entrée
+   nano "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/signing-policy.json"   # collez → Ctrl+X → Y → Entrée
    ```
 
    **Explication :**
@@ -173,13 +173,13 @@ Une signature valide ne prouve pas que l'artefact ne contient aucune vulnérabil
 #### Parcours keyless dans la CI autorisée
 
 ```bash
-cosign sign-blob --yes --bundle labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json reports/securebank-image.tar
+cosign sign-blob --yes --bundle "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json" reports/securebank-image.tar
 EXPECTED_IDENTITY="https://github.com/OWNER/REPOSITORY/.github/workflows/academy-quality.yml@refs/heads/main"
 cosign verify-blob reports/securebank-image.tar \
-  --bundle labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json \
+  --bundle "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json" \
   --certificate-identity "$EXPECTED_IDENTITY" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
-  2>&1 | tee labs/L04-02-cosign-signing/practice/verification-evidence.txt
+  2>&1 | tee "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/verification-evidence.txt"
 ```
 
 **Explication :**
@@ -226,8 +226,8 @@ Le sujet signé dans cet exercice est une archive exportée, et non le digest d'
 Lancez le correcteur local depuis la racine du dépôt :
 
 ```bash
-python3 labs/L04-02-cosign-signing/validation/verify.py --target practice \
-  | tee labs/L04-02-cosign-signing/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/validation-evidence.txt"
 ```
 
 <badge color="success">Sortie attendue</badge>
@@ -258,8 +258,8 @@ Copiez l'archive, ajoutez un marqueur et vérifiez-la avec le bundle d'origine :
 ```bash
 cp reports/securebank-image.tar /tmp/tampered.tar
 echo "TAMPERED" >> /tmp/tampered.tar
-cosign verify-blob --key labs/L04-02-cosign-signing/practice/cosign.pub \
-  --bundle labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json \
+cosign verify-blob --key "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/cosign.pub" \
+  --bundle "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json" \
   /tmp/tampered.tar; echo "exit=$?"
 ```
 
@@ -283,8 +283,8 @@ Restaurez l'artefact exact depuis le build de confiance, régénérez le bundle 
 
 ```bash
 sha256sum reports/securebank-image.tar
-cosign verify-blob --key labs/L04-02-cosign-signing/practice/cosign.pub \
-  --bundle labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json \
+cosign verify-blob --key "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/cosign.pub" \
+  --bundle "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json" \
   reports/securebank-image.tar
 rm -f /tmp/tampered.tar
 ```
@@ -327,7 +327,7 @@ Rappelez-vous que les entrées publiées dans Rekor ne peuvent pas être supprim
 Exemples de contrôles :
 
 ```bash
-rm -f labs/L04-02-cosign-signing/practice/cosign.key
+rm -f "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/cosign.key"
 rm -f /tmp/tampered.tar
 git status --short
 ```

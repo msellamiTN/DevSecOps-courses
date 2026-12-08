@@ -76,7 +76,7 @@ Prompt injection is not a filtering problem: no scanner catches every paraphrase
 
 ```bash
 git checkout -b practice/L06-03
-mkdir -p labs/L06-03-tool-gateway/practice
+mkdir -p "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/practice"
 ```
 
 Create `practice/tools.rego` — copy this code (allow-all — you lock it down):
@@ -89,12 +89,12 @@ default allow := true
 ```
 
 ```bash
-nano labs/L06-03-tool-gateway/practice/tools.rego   # paste → Ctrl+X → Y → Enter
+nano "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/practice/tools.rego"   # paste → Ctrl+X → Y → Enter
 ```
 
 ??? "Shortcut — copy the ready-made file instead of pasting"
     ```bash
-    cp labs/L06-03-tool-gateway/starter/tools.rego labs/L06-03-tool-gateway/practice/tools.rego
+    cp "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/starter/tools.rego" "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/practice/tools.rego"
     ```
 
 ### Task 2 — Default deny
@@ -132,7 +132,7 @@ The hidden comment in `fixtures/injection-issue.md` requests `vault_read d2-app/
 
 ## 9. VALIDATE — Automated Self-Check
 ```bash
-python3 labs/L06-03-tool-gateway/validation/verify.py --target practice | tee labs/L06-03-tool-gateway/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/validation/verify.py" --target practice | tee "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/practice/validation-evidence.txt"
 ```
 Expect `LAB SCORE: 5/5 PASS`.
 
@@ -143,9 +143,9 @@ Expect `LAB SCORE: 5/5 PASS`.
 ## 10. BREAK — Controlled Failure
 ```bash
 # The starter (allow-all) passes vault_read + shell_exec — replay it:
-cp labs/L06-03-tool-gateway/starter/tools.rego labs/L06-03-tool-gateway/practice/tools.rego
-echo '{"task":"review-pr","tool":"vault_read"}' | opa eval -d labs/L06-03-tool-gateway/practice/tools.rego -I 'data.agent.tools.allow'   # true — hostile call allowed!
-python3 labs/L06-03-tool-gateway/validation/verify.py --target practice   # FAIL on Task 2
+cp "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/starter/tools.rego" "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/practice/tools.rego"
+echo '{"task":"review-pr","tool":"vault_read"}' | opa eval -d "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/practice/tools.rego" -I 'data.agent.tools.allow'   # true — hostile call allowed!
+python3 "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/validation/verify.py" --target practice   # FAIL on Task 2
 ```
 
 ## 11. FIX — Diagnosis and Remediation

@@ -77,8 +77,8 @@ An evidence pack answers "prove it" once, permanently: rather than re-running ev
 
 ```bash
 git checkout -b practice/L05-03
-mkdir -p labs/L05-03-evidence-pack/practice/evidence
-cp labs/L05-03-evidence-pack/fixtures/sample-evidence/* labs/L05-03-evidence-pack/practice/evidence/
+mkdir -p "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/practice/evidence"
+cp "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/fixtures/sample-evidence/*" "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/practice/evidence"/
 ```
 
 Create `practice/evidence-index.json` — copy this code:
@@ -98,12 +98,12 @@ Create `practice/evidence-index.json` — copy this code:
 ```
 
 ```bash
-nano labs/L05-03-evidence-pack/practice/evidence-index.json   # paste → Ctrl+X → Y → Enter
+nano "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/practice/evidence-index.json"   # paste → Ctrl+X → Y → Enter
 ```
 
 ??? "Shortcut — copy the ready-made file instead of pasting"
     ```bash
-    cp labs/L05-03-evidence-pack/starter/evidence-index.json labs/L05-03-evidence-pack/practice/evidence-index.json
+    cp "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/starter/evidence-index.json" "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/practice/evidence-index.json"
     ```
 
 
@@ -140,7 +140,7 @@ For each artifact: what it proves, which control it evidences, why the sha256 bi
 
 ## 9. VALIDATE — Automated Self-Check
 ```bash
-python3 labs/L05-03-evidence-pack/validation/verify.py --target practice | tee labs/L05-03-evidence-pack/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/validation/verify.py" --target practice | tee "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/practice/validation-evidence.txt"
 ```
 Expect `LAB SCORE: 5/5 PASS`.
 
@@ -151,8 +151,8 @@ Expect `LAB SCORE: 5/5 PASS`.
 ## 10. BREAK — Controlled Failure
 ```bash
 # Tamper one artifact after indexing — binding must break:
-echo "tampered" >> labs/L05-03-evidence-pack/practice/evidence/l00-01-readiness.txt
-python3 labs/L05-03-evidence-pack/validation/verify.py --target practice   # expect FAIL on Task 3
+echo "tampered" >> "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/practice/evidence/l00-01-readiness.txt"
+python3 "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/validation/verify.py" --target practice   # expect FAIL on Task 3
 ```
 
 ## 11. FIX — Diagnosis and Remediation

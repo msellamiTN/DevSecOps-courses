@@ -97,7 +97,7 @@ Trivy can inspect image packages, filesystem dependencies, secrets and configura
 
    ```bash
    git checkout -b practice/L02-01
-   mkdir -p labs/L02-01-container-scanning/practice
+   mkdir -p "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/practice"
    ```
 
 2. Build the starter image and run Trivy image + filesystem scans into `practice/`:
@@ -105,18 +105,18 @@ Trivy can inspect image packages, filesystem dependencies, secrets and configura
    ```bash
    trivy --version
    trivy image --download-db-only
-   docker build -t securebank-api:training -f labs/L02-02-container-hardening/starter/Dockerfile labs/L02-02-container-hardening/starter
-   trivy image --scanners vuln --format json --output labs/L02-01-container-scanning/practice/image-vulnerabilities.json securebank-api:training
-   trivy fs --scanners vuln,secret,misconfig --format json --output labs/L02-01-container-scanning/practice/filesystem.json .
+   docker build -t securebank-api:training -f "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/starter/Dockerfile" "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/starter"
+   trivy image --scanners vuln --format json --output "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/practice/image-vulnerabilities.json" securebank-api:training
+   trivy fs --scanners vuln,secret,misconfig --format json --output "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/practice/filesystem.json" .
    ```
 
 3. Also scan the synthetic secret fixture:
 
    ```bash
-   trivy fs --secret-config labs/L02-01-container-scanning/fixtures/trivy-secret.yaml \
+   trivy fs --secret-config "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/trivy-secret.yaml" \
      --scanners secret --format json \
-     --output labs/L02-01-container-scanning/practice/secret-fixture.json \
-     labs/L02-01-container-scanning/fixtures/secret-fixture.conf
+     --output "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/practice/secret-fixture.json" \
+     "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/secret-fixture.conf"
    ```
 
 ### Task 2 — Document triage in `practice/triage-summary.md`
@@ -134,8 +134,8 @@ Trivy can inspect image packages, filesystem dependencies, secrets and configura
 2. A scan exits 0 with zero findings — what could that mean besides "no vulnerabilities"?
 
 ```bash
-python3 labs/L02-01-container-scanning/validation/verify.py --target practice \
-  | tee labs/L02-01-container-scanning/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/practice/validation-evidence.txt"
 ```
 
 Expected output:
@@ -152,8 +152,8 @@ LAB SCORE: 3/3 PASS
 Scan the synthetic fake-token fixture — it is not a valid credential, but the scanner must still report it:
 
 ```bash
-trivy fs --secret-config labs/L02-01-container-scanning/fixtures/trivy-secret.yaml \
-  --scanners secret --format table labs/L02-01-container-scanning/fixtures/secret-fixture.conf
+trivy fs --secret-config "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/trivy-secret.yaml" \
+  --scanners secret --format table "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/secret-fixture.conf"
 ```
 
 Expected: a `secret` finding naming the fixture file. Capture the finding without copying its value into evidence. A second controlled break: point `--format json` at a nonexistent path and note the difference between *scanner error* and *clean scan*.
@@ -165,9 +165,9 @@ Expected: a `secret` finding naming the fixture file. Capture the finding withou
 Remove the synthetic secret (or scan a clean copy) and rescan — the finding must disappear:
 
 ```bash
-cp labs/L02-01-container-scanning/fixtures/secret-fixture.conf /tmp/clean.conf
+cp "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/secret-fixture.conf" /tmp/clean.conf
 sed -i 's/=.*/=<removed>/' /tmp/clean.conf
-trivy fs --secret-config labs/L02-01-container-scanning/fixtures/trivy-secret.yaml \
+trivy fs --secret-config "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/trivy-secret.yaml" \
   --scanners secret --format table /tmp/clean.conf   # expect: no secret findings
 ```
 

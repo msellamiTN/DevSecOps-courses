@@ -70,7 +70,7 @@ An agent's blast radius = its token's scope × TTL. Per-agent identity makes att
 
 ```bash
 git checkout -b practice/L06-02
-mkdir -p labs/L06-02-agent-identity/practice
+mkdir -p "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/practice"
 ```
 
 Create `practice/agent-reviewer.hcl` — copy this code (deliberately too broad — you tighten it):
@@ -86,12 +86,12 @@ path "sys/*" {
 ```
 
 ```bash
-nano labs/L06-02-agent-identity/practice/agent-reviewer.hcl   # paste → Ctrl+X → Y → Enter
+nano "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/practice/agent-reviewer.hcl"   # paste → Ctrl+X → Y → Enter
 ```
 
 ??? "Shortcut — copy the ready-made file instead of pasting"
     ```bash
-    cp labs/L06-02-agent-identity/starter/agent-reviewer.hcl labs/L06-02-agent-identity/practice/agent-reviewer.hcl
+    cp "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/starter/agent-reviewer.hcl" "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/practice/agent-reviewer.hcl"
     ```
 
 
@@ -108,11 +108,11 @@ path "secret/data/d2-app/ci" {
 - **Target file:** `practice/approle-config.txt`
 
 ```bash
-vault policy write agent-reviewer labs/L06-02-agent-identity/practice/agent-reviewer.hcl
+vault policy write agent-reviewer "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/practice/agent-reviewer.hcl"
 { vault write auth/approle/role/agent-reviewer \
     token_policies="agent-reviewer" token_ttl=15m token_max_ttl=30m
   vault read auth/approle/role/agent-reviewer; } \
-  | tee labs/L06-02-agent-identity/practice/approle-config.txt
+  | tee "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/practice/approle-config.txt"
 ```
 
 ??? tip "Why 15 minutes?"
@@ -132,14 +132,14 @@ export AGENT_TOKEN=$(vault write -field=token auth/approle/login role_id=$ROLE_I
 
 ```bash
 VAULT_TOKEN=$AGENT_TOKEN vault kv get secret/d2-app/prod \
-  2>&1 | tee labs/L06-02-agent-identity/practice/deny-evidence.txt
+  2>&1 | tee "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/practice/deny-evidence.txt"
 # expect: Code: 403. permission denied
 # contrast: VAULT_TOKEN=$AGENT_TOKEN vault kv get secret/d2-app/ci  → reads fine
 ```
 
 ## 9. VALIDATE — Automated Self-Check
 ```bash
-python3 labs/L06-02-agent-identity/validation/verify.py --target practice | tee labs/L06-02-agent-identity/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/validation/verify.py" --target practice | tee "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/practice/validation-evidence.txt"
 ```
 Expect `LAB SCORE: 4/4 PASS`.
 
@@ -150,9 +150,9 @@ Expect `LAB SCORE: 4/4 PASS`.
 ## 10. BREAK — Controlled Failure
 ```bash
 # The starter policy is too broad — verify the agent can reach outside its lane:
-vault policy write agent-reviewer labs/L06-02-agent-identity/starter/agent-reviewer.hcl
+vault policy write agent-reviewer "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/starter/agent-reviewer.hcl"
 # re-login and try  vault kv get secret/d2-app/prod  → now reads under d2-app/* wildcard
-python3 labs/L06-02-agent-identity/validation/verify.py --target practice   # FAIL on Task 2
+python3 "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/validation/verify.py" --target practice   # FAIL on Task 2
 ```
 
 ## 11. FIX — Diagnosis and Remediation

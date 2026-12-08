@@ -51,7 +51,7 @@ The Vault port is bound to `127.0.0.1`, not `0.0.0.0` on the host. The developme
 
 ## 6. Starter Environment
 
-Shared environment: `labs/module-01-vault/`
+Shared environment: `labs/module-01-vault`/`
 
 Important files:
 - `compose.yaml`
@@ -90,14 +90,14 @@ This lab deliberately uses development mode to minimize setup friction. It is no
 
 ### Task 1 — Create your practice branch and start Vault
 
-- **Working directory:** repository root, then `labs/module-01-vault/`
+- **Working directory:** repository root, then `labs/module-01-vault`/`
 - **Target file:** `labs/L01-01-vault-deployment/practice/compose-check.txt` (create)
 
 1. Create a practice branch and workspace:
 
    ```bash
    git checkout -b practice/L01-01
-   mkdir -p labs/L01-01-vault-deployment/practice
+   mkdir -p "$(git rev-parse --show-toplevel)/labs/L01-01-vault-deployment/practice"
    ```
 
 2. Start the isolated Vault container and save the resolved Compose configuration:
@@ -116,7 +116,7 @@ This lab deliberately uses development mode to minimize setup friction. It is no
 
 ### Task 2 — Inspect Vault health, status, and `.env` isolation
 
-- **Working directory:** `labs/module-01-vault/`
+- **Working directory:** `labs/module-01-vault`/`
 - **Target file:** `labs/L01-01-vault-deployment/practice/vault-status.txt` (create)
 
 1. Capture Vault status, container state, and `.env` ignore proof (do not copy `.env` contents):
@@ -147,8 +147,8 @@ This lab deliberately uses development mode to minimize setup friction. It is no
 Run the local grader from the repository root:
 
 ```bash
-python3 labs/L01-01-vault-deployment/validation/verify.py --target practice \
-  | tee labs/L01-01-vault-deployment/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L01-01-vault-deployment/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L01-01-vault-deployment/practice/validation-evidence.txt"
 ```
 
 Expected output:
@@ -211,7 +211,7 @@ The shared reference implementation is in `labs/module-01-vault/compose.yaml` an
 
 ## 15. CLEANUP
 
-From `labs/module-01-vault/`:
+From `labs/module-01-vault`/`:
 
 ```bash
 bash ./scripts/cleanup.sh

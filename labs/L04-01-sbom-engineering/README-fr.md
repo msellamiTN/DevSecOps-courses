@@ -61,8 +61,8 @@ Si l'image n'existe pas localement, construisez d'abord la référence depuis L0
 
 ```bash
 docker build -t securebank-api:hardened-ci \
-  -f labs/L02-02-container-hardening/solution/Dockerfile \
-  labs/L02-02-container-hardening/starter
+  -f "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/solution/Dockerfile" \
+  "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/starter"
 ```
 
 **Explication :**
@@ -130,7 +130,7 @@ Un hash SHA-256 prouve une cohérence avec une valeur de référence, mais ne pr
 
    ```bash
    git checkout -b practice/L04-01
-   mkdir -p labs/L04-01-sbom-engineering/practice
+   mkdir -p "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice"
    ```
 
    **Explication :** la branche isole vos changements ; `mkdir -p` crée le répertoire de pratique sans échouer s'il existe déjà.
@@ -149,7 +149,7 @@ Un hash SHA-256 prouve une cohérence avec une valeur de référence, mais ne pr
 3. **Générer le SBOM CycloneDX.**
 
    ```bash
-   trivy image --format cyclonedx --output labs/L04-01-sbom-engineering/practice/securebank.cdx.json securebank-api:hardened-ci
+   trivy image --format cyclonedx --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" securebank-api:hardened-ci
    ```
 
    **Explication :**
@@ -161,7 +161,7 @@ Un hash SHA-256 prouve une cohérence avec une valeur de référence, mais ne pr
 4. **Générer le SBOM SPDX.**
 
    ```bash
-   trivy image --format spdx-json --output labs/L04-01-sbom-engineering/practice/securebank.spdx.json securebank-api:hardened-ci
+   trivy image --format spdx-json --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json" securebank-api:hardened-ci
    ```
 
    **Explication :** la même image est analysée, mais le format de sortie est `spdx-json`. Les deux documents doivent décrire le même artefact, même si leur structure et leur vocabulaire diffèrent.
@@ -188,9 +188,9 @@ Un hash SHA-256 prouve une cohérence avec une valeur de référence, mais ne pr
 
    ```bash
    python3 scripts/module-04/sbom_validate.py \
-     --cyclonedx labs/L04-01-sbom-engineering/practice/securebank.cdx.json \
-     --spdx labs/L04-01-sbom-engineering/practice/securebank.spdx.json \
-     --hashes labs/L04-01-sbom-engineering/practice/sbom.sha256
+     --cyclonedx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" \
+     --spdx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json" \
+     --hashes "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom.sha256"
    ```
 
    **Explication :**
@@ -204,7 +204,7 @@ Un hash SHA-256 prouve une cohérence avec une valeur de référence, mais ne pr
 2. **Générer le rapport de vulnérabilités Trivy.**
 
    ```bash
-   trivy image --scanners vuln --format json --output labs/L04-01-sbom-engineering/practice/trivy-vulns.json securebank-api:hardened-ci
+   trivy image --scanners vuln --format json --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/trivy-vulns.json" securebank-api:hardened-ci
    ```
 
    **Explication :**
@@ -217,10 +217,10 @@ Un hash SHA-256 prouve une cohérence avec une valeur de référence, mais ne pr
 
    ```bash
    python3 scripts/module-04/sbom_risk_gate.py \
-     --cyclonedx labs/L04-01-sbom-engineering/practice/securebank.cdx.json \
-     --vulnerabilities labs/L04-01-sbom-engineering/practice/trivy-vulns.json \
+     --cyclonedx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" \
+     --vulnerabilities "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/trivy-vulns.json" \
      --policy policy/sbom-risk-policy.example.json \
-     --output labs/L04-01-sbom-engineering/practice/sbom-risk-decision.json || true
+     --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom-risk-decision.json" || true
    ```
 
    **Explication :**
@@ -260,8 +260,8 @@ Le périmètre doit être exact : identifiant de vulnérabilité + PURL + digest
 Lancez le correcteur local depuis la racine du dépôt :
 
 ```bash
-python3 labs/L04-01-sbom-engineering/validation/verify.py --target practice \
-  | tee labs/L04-01-sbom-engineering/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/validation-evidence.txt"
 ```
 
 **Explication :**
@@ -289,7 +289,7 @@ Les sévérités HIGH/CRITICAL et UNKNOWN/missing entraînent un rejet ou un éc
 Modifiez un enregistrement du SBOM sans régénérer `sbom.sha256` :
 
 ```bash
-cp labs/L04-01-sbom-engineering/practice/securebank.cdx.json /tmp/cdx-tampered.json
+cp "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" /tmp/cdx-tampered.json
 python3 - <<'PYEOF'
 import json
 d=json.load(open("/tmp/cdx-tampered.json"))
@@ -297,8 +297,8 @@ d["components"][0]["name"]="tampered-name"
 json.dump(d,open("/tmp/cdx-tampered.json","w"))
 PYEOF
 python3 scripts/module-04/sbom_validate.py --cyclonedx /tmp/cdx-tampered.json \
-  --spdx labs/L04-01-sbom-engineering/practice/securebank.spdx.json \
-  --hashes labs/L04-01-sbom-engineering/practice/sbom.sha256; echo "exit=$?"
+  --spdx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json" \
+  --hashes "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom.sha256"; echo "exit=$?"
 ```
 
 **Explication :**
@@ -320,11 +320,11 @@ Ne modifiez jamais le rapport réel du scanner pour ensuite présenter ce rappor
 Pour réparer la panne de hash, régénérez le SBOM à partir de l'image exacte, recalculez les hashes et relancez le validateur :
 
 ```bash
-trivy image --format cyclonedx --output labs/L04-01-sbom-engineering/practice/securebank.cdx.json securebank-api:hardened-ci
+trivy image --format cyclonedx --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" securebank-api:hardened-ci
 (cd "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice" && sha256sum securebank.cdx.json securebank.spdx.json > sbom.sha256)
-python3 scripts/module-04/sbom_validate.py --cyclonedx labs/L04-01-sbom-engineering/practice/securebank.cdx.json \
-  --spdx labs/L04-01-sbom-engineering/practice/securebank.spdx.json \
-  --hashes labs/L04-01-sbom-engineering/practice/sbom.sha256
+python3 scripts/module-04/sbom_validate.py --cyclonedx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" \
+  --spdx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json" \
+  --hashes "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom.sha256"
 ```
 
 **Résultat attendu :** `PASS` avec les nombres de composants/paquets et les deux entrées SHA-256 vérifiées.

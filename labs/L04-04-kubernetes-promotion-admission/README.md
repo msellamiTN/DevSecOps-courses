@@ -115,7 +115,7 @@ Reference: [Kubernetes Validating Admission Policy documentation](https://kubern
 
 ```bash
 git checkout -b practice/L04-04
-mkdir -p labs/L04-04-kubernetes-promotion-admission/practice
+mkdir -p "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice"
 kubectl apply -f k8s/module-04/namespace.yaml
 kubectl apply -f k8s/module-04/promotionrequest-crd.yaml
 kubectl apply -f k8s/module-04/promotion-controller-rbac.yaml
@@ -132,8 +132,8 @@ Wait for Kubernetes 1.30 CEL type-check completion through `status.typeChecking`
 ### Task 3 — Verify `practice/deployment-probe.yaml` locally before cluster apply
 
 ```bash
-python3 labs/L04-04-kubernetes-promotion-admission/validation/verify.py --target practice \
-  | tee labs/L04-04-kubernetes-promotion-admission/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice/validation-evidence.txt"
 ```
 
 Expected output:
@@ -180,7 +180,7 @@ roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: promotion-test-
 YAML
 
 kubectl auth can-i create deployments --as=direct-writer -n $ns          # must be "yes" (RBAC allows; VAP must deny)
-kubectl apply -f labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml --as=$rcv   # ALLOWED
+kubectl apply -f "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml" --as=$rcv   # ALLOWED
 ```
 
 ??? tip "Hint — `apply` returning `unchanged` sends no admission request"
@@ -190,13 +190,13 @@ Then prove the denials (a no-op `apply` sends no request — change a field to f
 
 ```bash
 # direct-writer UPDATE → DENIED (identity check)
-sed 's/fencing-token: "7"/fencing-token: "8"/' labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml \
+sed 's/fencing-token: "7"/fencing-token: "8"/' "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml" \
   | kubectl apply -f - --as=direct-writer                      # expect: denied "Only the dedicated promotion effect receiver..."
 # receiver UPDATE token 7→8 → ALLOWED
-sed 's/fencing-token: "7"/fencing-token: "8"/' labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml \
+sed 's/fencing-token: "7"/fencing-token: "8"/' "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml" \
   | kubectl apply -f - --as=$rcv
 # token DECREASE 8→3 → DENIED (monotonic fencing)
-sed 's/fencing-token: "7"/fencing-token: "3"/' labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml \
+sed 's/fencing-token: "7"/fencing-token: "3"/' "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml" \
   | kubectl apply -f - --as=$rcv                               # expect: denied "fencing token must never decrease"
 # scale: receiver is RBAC-forbidden (no deployments/scale); direct-writer reaches VAP → DENIED
 kubectl scale deployment promotion-admission-probe --replicas=1 -n $ns --as=direct-writer   # expect: denied "Scaling Deployments is disabled"
@@ -248,7 +248,7 @@ In a **disposable copy** of the probe manifest, break one invariant at a time an
 
 ```bash
 ns=supply-chain-system; rcv=system:serviceaccount:${ns}:promotion-effect-receiver
-cp labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml /tmp/probe.yaml
+cp "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml" /tmp/probe.yaml
 
 # Break A — mutable image tag (no digest pin):
 sed 's#@sha256:[a-f0-9]*#:latest#' /tmp/probe.yaml | kubectl apply -f - --as=$rcv   # DENY: image must be pinned

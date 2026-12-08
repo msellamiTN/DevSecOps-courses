@@ -97,7 +97,7 @@ A digest identifies bytes. A signature binds a signer/key to bytes under a trust
 
    ```bash
    git checkout -b practice/L04-02
-   mkdir -p labs/L04-02-cosign-signing/practice
+   mkdir -p "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice"
    sha256sum reports/securebank-image.tar
    ```
 
@@ -112,7 +112,7 @@ A digest identifies bytes. A signature binds a signer/key to bytes under a trust
    ```
 
    ```bash
-   nano labs/L04-02-cosign-signing/practice/signing-policy.json   # paste → Ctrl+X → Y → Enter
+   nano "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/signing-policy.json"   # paste → Ctrl+X → Y → Enter
    ```
 
 ### Task 2 — Sign and verify the exported archive (keyless CI or local disposable keypair)
@@ -120,13 +120,13 @@ A digest identifies bytes. A signature binds a signer/key to bytes under a trust
 - **Target file:** `labs/L04-02-cosign-signing/practice/verification-evidence.txt` (create)
 
 ```bash
-cosign sign-blob --yes --bundle labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json reports/securebank-image.tar
+cosign sign-blob --yes --bundle "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json" reports/securebank-image.tar
 EXPECTED_IDENTITY="https://github.com/OWNER/REPOSITORY/.github/workflows/academy-quality.yml@refs/heads/main"
 cosign verify-blob reports/securebank-image.tar \
-  --bundle labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json \
+  --bundle "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json" \
   --certificate-identity "$EXPECTED_IDENTITY" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
-  2>&1 | tee labs/L04-02-cosign-signing/practice/verification-evidence.txt
+  2>&1 | tee "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/verification-evidence.txt"
 ```
 
 > `Verified OK` is written to **stderr**, so the `2>&1` before `tee` is required — without it the evidence file is empty and the grader fails.
@@ -151,8 +151,8 @@ The signed subject is an exported archive, not an OCI registry manifest digest.
 2. Why must `certificate_identity` be exact (no `*`) rather than a broad wildcard?
 
 ```bash
-python3 labs/L04-02-cosign-signing/validation/verify.py --target practice \
-  | tee labs/L04-02-cosign-signing/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/validation-evidence.txt"
 ```
 
 Expected output:
@@ -173,8 +173,8 @@ Record artifact SHA-256, Cosign version/checksum, expected identity, OIDC issuer
 ```bash
 cp reports/securebank-image.tar /tmp/tampered.tar
 echo "TAMPERED" >> /tmp/tampered.tar
-cosign verify-blob --key labs/L04-02-cosign-signing/practice/cosign.pub \
-  --bundle labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json \
+cosign verify-blob --key "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/cosign.pub" \
+  --bundle "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json" \
   /tmp/tampered.tar; echo "exit=$?"
 ```
 
@@ -188,8 +188,8 @@ Restore the exact artifact from the trusted build, regenerate the signature bund
 
 ```bash
 sha256sum reports/securebank-image.tar   # must equal signing-policy.json artifact_sha256
-cosign verify-blob --key labs/L04-02-cosign-signing/practice/cosign.pub \
-  --bundle labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json \
+cosign verify-blob --key "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/cosign.pub" \
+  --bundle "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json" \
   reports/securebank-image.tar   # expect: Verified OK
 rm -f /tmp/tampered.tar
 ```

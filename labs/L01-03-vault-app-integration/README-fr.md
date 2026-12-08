@@ -91,7 +91,7 @@ AppRole est utilisé ici pour enseigner l'authentification machine. En productio
 
    ```bash
    git checkout -b practice/L01-03
-   mkdir -p labs/L01-03-vault-app-integration/practice
+   mkdir -p "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice"
    ```
 
    ```python
@@ -133,13 +133,13 @@ AppRole est utilisé ici pour enseigner l'authentification machine. En productio
    ```
 
    ```bash
-   nano labs/L01-03-vault-app-integration/practice/app.py   # collez → Ctrl+X → Y → Entrée
+   nano "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"   # collez → Ctrl+X → Y → Entrée
    ```
 
    ??? "Raccourci — copier le squelette prêt à l'emploi au lieu de coller"
        ```bash
-       cp labs/L01-03-vault-app-integration/starter/app.py.template \
-         labs/L01-03-vault-app-integration/practice/app.py
+       cp "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/starter/app.py.template" \
+         "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"
        ```
 
    **Explication :** la branche isole votre travail ; `mkdir -p` prépare le répertoire ; le squelette fournit `vault_request()` pour ne réécrire que les trois opérations.
@@ -155,14 +155,14 @@ AppRole est utilisé ici pour enseigner l'authentification machine. En productio
 3. **Vérifier la syntaxe Python.**
 
    ```bash
-   python3 -m py_compile labs/L01-03-vault-app-integration/practice/app.py
+   python3 -m py_compile "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"
    ```
 
    **Explication :** `py_compile` compile le fichier sans exécuter l'application. L'absence de sortie et un code de retour nul indiquent que la syntaxe est correcte.
 
 ### Tâche 2 — Construire et exécuter le conteneur avec votre `practice/app.py`
 
-- **Répertoire de travail :** `labs/module-01-vault/`.
+- **Répertoire de travail :** `labs/module-01-vault`/`.
 - **Fichier cible :** `labs/L01-03-vault-app-integration/practice/app-output.txt` (à créer).
 
 1. **Construire et exécuter le conteneur non-root et en lecture seule.**
@@ -196,8 +196,8 @@ AppRole est utilisé ici pour enseigner l'authentification machine. En productio
 Depuis la racine du dépôt, lancez le correcteur :
 
 ```bash
-python3 labs/L01-03-vault-app-integration/validation/verify.py --target practice \
-  | tee labs/L01-03-vault-app-integration/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/validation-evidence.txt"
 ```
 
 Sortie attendue :
@@ -262,11 +262,11 @@ Modifiez l'application pour récupérer une deuxième valeur de configuration, a
 
 ## 14. SOLUTION — Implémentation de référence
 
-L'application de base et le Dockerfile sont dans `labs/module-01-vault/app/`. La solution du challenge indépendant est réservée au formateur.
+L'application de base et le Dockerfile sont dans `labs/module-01-vault/app`/`. La solution du challenge indépendant est réservée au formateur.
 
 ## 15. CLEANUP — Nettoyage
 
-Depuis `labs/module-01-vault/` :
+Depuis `labs/module-01-vault`/` :
 
 ```bash
 bash ./scripts/cleanup.sh

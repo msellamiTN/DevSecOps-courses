@@ -55,11 +55,11 @@ Aucun secret réel, credential cloud ou déploiement n'est nécessaire.
 
 ## 6. Environnement de départ
 
-- labs/L05-01-secure-pipeline/starter/insecure-pipeline.yml — workflow volontairement non sécurisé ;
-- labs/L05-01-secure-pipeline/fixtures/secure-pipeline.yml — fixture conforme de référence ;
-- labs/L05-01-secure-pipeline/policy/workflow-security-policy.json — politique lisible par machine ;
+- `labs/L05-01-secure-pipeline/starter/insecure-pipeline.yml` — workflow volontairement non sécurisé ;
+- `labs/L05-01-secure-pipeline/fixtures/secure-pipeline.yml` — fixture conforme de référence ;
+- `labs/L05-01-secure-pipeline/policy/workflow-security-policy.json` — politique lisible par machine ;
 - scripts/module-05/workflow_policy.py — validateur ;
-- labs/L05-01-secure-pipeline/validation/verify.py — correcteur local.
+- `labs/L05-01-secure-pipeline/validation/verify.py` — correcteur local.
 
 La politique impose l'absence de pull_request_target et workflow_run, des permissions explicites et minimales, l'absence de write-all, des références d'actions externes épinglées sur 40 caractères SHA, persist-credentials: false pour actions/checkout, l'absence de secrets interpolés directement dans run et des jobs OIDC contraints à un contexte de confiance.
 
@@ -122,11 +122,11 @@ Pour accéder à un fournisseur cloud, privilégiez une identité OIDC de courte
 ### Tâche 1 — Copier le workflow starter dans practice/ et lancer le scan initial
 
 - **Répertoire de travail :** racine du dépôt.
-- **Fichier cible :** labs/L05-01-secure-pipeline/practice/secure-pipeline.yml (à créer depuis starter/insecure-pipeline.yml).
+- **Fichier cible :** `labs/L05-01-secure-pipeline/practice/secure-pipeline.yml` (à créer depuis starter/insecure-pipeline.yml).
 
 ~~~bash
 git checkout -b practice/L05-01
-mkdir -p labs/L05-01-secure-pipeline/practice
+mkdir -p "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice"
 ~~~
 
 Créez `practice/secure-pipeline.yml` — copiez ce code (volontairement non sécurisé — vous le corrigez tâche par tâche) :
@@ -154,20 +154,20 @@ jobs:
 ```
 
 ```bash
-nano labs/L05-01-secure-pipeline/practice/secure-pipeline.yml   # collez → Ctrl+X → Y → Entrée
+nano "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml"   # collez → Ctrl+X → Y → Entrée
 ```
 
 ??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"
     ```bash
-    cp labs/L05-01-secure-pipeline/starter/insecure-pipeline.yml \
-      labs/L05-01-secure-pipeline/practice/secure-pipeline.yml
+    cp "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/starter/insecure-pipeline.yml" \
+      "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml"
     ```
 
 ~~~bash
 python3 scripts/module-05/workflow_policy.py \
-  --workflow labs/L05-01-secure-pipeline/practice/secure-pipeline.yml \
-  --policy labs/L05-01-secure-pipeline/policy/workflow-security-policy.json \
-  --output labs/L05-01-secure-pipeline/practice/before-policy-report.json || true
+  --workflow "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml" \
+  --policy "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/policy/workflow-security-policy.json" \
+  --output "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/before-policy-report.json" || true
 ~~~
 
 **Explication :**
@@ -185,7 +185,7 @@ Inspectez le rapport JSON. Le validateur retourne status FAIL, finding_count et 
 
 ### Tâche 2 — Corriger déclencheurs, permissions, actions et secrets
 
-- **Fichier cible :** labs/L05-01-secure-pipeline/practice/secure-pipeline.yml (à modifier).
+- **Fichier cible :** `labs/L05-01-secure-pipeline/practice/secure-pipeline.yml` (à modifier).
 
 Appliquez ces corrections :
 
@@ -251,8 +251,8 @@ Vérifiez la ref, le dépôt source, les règles de protection de branche et l'e
 Lancez le correcteur depuis la racine du dépôt. Ne copiez pas la fixture conforme avant d'avoir corrigé votre propre workflow :
 
 ~~~bash
-python3 labs/L05-01-secure-pipeline/validation/verify.py --target practice \
-  | tee labs/L05-01-secure-pipeline/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/validation-evidence.txt"
 ~~~
 
 <badge color="success">Sortie attendue</badge>
@@ -268,9 +268,9 @@ Produisez le rapport après correction :
 
 ~~~bash
 python3 scripts/module-05/workflow_policy.py \
-  --workflow labs/L05-01-secure-pipeline/practice/secure-pipeline.yml \
-  --policy labs/L05-01-secure-pipeline/policy/workflow-security-policy.json \
-  --output labs/L05-01-secure-pipeline/practice/after-policy-report.json
+  --workflow "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml" \
+  --policy "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/policy/workflow-security-policy.json" \
+  --output "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/after-policy-report.json"
 ~~~
 
 Le rapport final doit contenir status PASS, finding_count égal à 0 et findings vide.
@@ -280,7 +280,7 @@ Le rapport final doit contenir status PASS, finding_count égal à 0 et findings
 Introduisez une violation dans une copie du workflow conforme et prouvez que le validateur la détecte :
 
 ~~~bash
-cp labs/L05-01-secure-pipeline/practice/secure-pipeline.yml /tmp/weakened.yml
+cp "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml" /tmp/weakened.yml
 
 # Option 1 — référence d'action mutable
 sed -i 's#actions/checkout@[0-9a-f]\{40\}#actions/checkout@v4#' /tmp/weakened.yml
@@ -293,7 +293,7 @@ sed -i 's/^  pull_request:/  pull_request_target:/' /tmp/weakened.yml
 
 python3 scripts/module-05/workflow_policy.py \
   --workflow /tmp/weakened.yml \
-  --policy labs/L05-01-secure-pipeline/policy/workflow-security-policy.json
+  --policy "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/policy/workflow-security-policy.json"
 echo "exit=$?"
 ~~~
 
@@ -339,7 +339,7 @@ Exemples de risques à examiner : permissions au niveau job, actions locales non
 
 ## 14. SOLUTION — Implémentation de référence
 
-Le validateur et la politique de référence sont dans scripts/module-05/ et labs/L05-01-secure-pipeline/policy/. La fixture conforme est labs/L05-01-secure-pipeline/fixtures/secure-pipeline.yml.
+Le validateur et la politique de référence sont dans scripts/module-05/ et `labs/L05-01-secure-pipeline/policy/.` La fixture conforme est `labs/L05-01-secure-pipeline/fixtures/secure-pipeline.yml.`
 
 Réalisez le challenge avant de consulter la fixture de référence. Comparez sa structure et ses permissions avec votre propre workflow.
 

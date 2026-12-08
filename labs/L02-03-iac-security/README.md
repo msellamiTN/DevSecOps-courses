@@ -104,7 +104,7 @@ Static scanners inspect declared configuration. They do not prove effective clou
 
 ```bash
 git checkout -b practice/L02-03
-mkdir -p labs/L02-03-iac-security/practice/terraform labs/L02-03-iac-security/practice/kubernetes
+mkdir -p "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/terraform" "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/kubernetes"
 ```
 
 Create `practice/terraform/main.tf` — copy this code (intentionally insecure — you scan, then fix it):
@@ -138,7 +138,7 @@ resource "aws_security_group" "training_api" {
 ```
 
 ```bash
-nano labs/L02-03-iac-security/practice/terraform/main.tf   # paste → Ctrl+X → Y → Enter
+nano "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/terraform/main.tf"   # paste → Ctrl+X → Y → Enter
 ```
 
 Create `practice/kubernetes/deployment.yaml` — copy this code (privileged container — you fix it in Task 3):
@@ -172,17 +172,17 @@ spec:
 ```
 
 ```bash
-nano labs/L02-03-iac-security/practice/kubernetes/deployment.yaml   # paste → Ctrl+X → Y → Enter
+nano "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/kubernetes/deployment.yaml"   # paste → Ctrl+X → Y → Enter
 ```
 
 ??? "Shortcut — copy the ready-made fixtures instead of pasting"
     ```bash
-    cp -r labs/L02-03-iac-security/starter/terraform labs/L02-03-iac-security/practice/
-    cp -r labs/L02-03-iac-security/starter/kubernetes labs/L02-03-iac-security/practice/
+    cp -r "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/starter/terraform" "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice"/
+    cp -r "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/starter/kubernetes" "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice"/
     ```
 
 ```bash
-trivy config --format table labs/L02-03-iac-security/practice
+trivy config --format table "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice"
 ```
 
 ### Task 2 — Remediate `practice/terraform/main.tf`
@@ -196,7 +196,7 @@ trivy config --format table labs/L02-03-iac-security/practice
 - **Goal:** Set `runAsNonRoot: true`, `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, drop `ALL` capabilities, remove `privileged: true`, and define `resources.requests` and `resources.limits`.
 
 ??? tip "Hint — Validating Terraform locally without cloud credentials"
-    Run `terraform -chdir=labs/L02-03-iac-security/practice/terraform init -backend=false` before `terraform validate`. No cloud account is needed.
+    Run `terraform -chdir=`labs/L02-03-iac-security/practice/terraform` init -backend=false` before `terraform validate`. No cloud account is needed.
 
 ## 9. VALIDATE — Automated Self-Check
 
@@ -207,9 +207,9 @@ trivy config --format table labs/L02-03-iac-security/practice
 Run the local grader, Terraform validation, and Trivy rescan against `practice/`:
 
 ```bash
-python3 labs/L02-03-iac-security/validation/verify.py --target practice   | tee labs/L02-03-iac-security/practice/validation-evidence.txt
-terraform -chdir=labs/L02-03-iac-security/practice/terraform fmt -check -recursive
-trivy config --format table labs/L02-03-iac-security/practice
+python3 "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/validation/verify.py" --target practice   | tee "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/validation-evidence.txt"
+terraform -chdir="$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/terraform" fmt -check -recursive
+trivy config --format table "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice"
 ```
 
 Expected grader output:
@@ -226,7 +226,7 @@ LAB SCORE: 3/3 PASS
 Work on a copy so your remediated files stay intact, then reintroduce one weakness at a time:
 
 ```bash
-cp -r labs/L02-03-iac-security/practice /tmp/iac-broken
+cp -r "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice" /tmp/iac-broken
 
 # Break A — broad CIDR back to world-open:
 sed -i 's#10.20.0.0/16#0.0.0.0/0#' /tmp/iac-broken/terraform/main.tf
@@ -246,9 +246,9 @@ Expected: HIGH/CRITICAL findings reappear (public ingress AVD-*, privileged cont
 Restore each control (copy your remediated `practice/` back over `/tmp/iac-broken/` or fix the copy in place), rescan, and compare before/after:
 
 ```bash
-cp -r labs/L02-03-iac-security/practice/* /tmp/iac-broken/
+cp -r "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/*" /tmp/iac-broken/
 trivy config --format table /tmp/iac-broken   # expect: 0 HIGH/CRITICAL
-python3 labs/L02-03-iac-security/validation/verify.py --target practice
+python3 "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/validation/verify.py" --target practice
 ```
 
 Retain broken and fixed reports.
@@ -267,7 +267,7 @@ Instructor reference Terraform and Kubernetes files are under `solution/`; compl
 
 ## 15. CLEANUP
 
-No cloud resources are created. Remove generated files and local state: `rm -rf reports labs/L02-03-iac-security/solution/terraform/.terraform`.
+No cloud resources are created. Remove generated files and local state: `rm -rf reports `labs/L02-03-iac-security/solution/terraform/.terraform`.
 
 ## 16. Evidence Checklist
 

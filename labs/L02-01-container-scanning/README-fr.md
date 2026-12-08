@@ -107,7 +107,7 @@ Trivy peut inspecter les paquets d'une image, les dépendances d'un système de 
 
    ```bash
    git checkout -b practice/L02-01
-   mkdir -p labs/L02-01-container-scanning/practice
+   mkdir -p "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/practice"
    ```
 
    La branche isole vos modifications ; `mkdir -p` prépare le répertoire de preuves.
@@ -117,9 +117,9 @@ Trivy peut inspecter les paquets d'une image, les dépendances d'un système de 
    ```bash
    trivy --version
    trivy image --download-db-only
-   docker build -t securebank-api:training -f labs/L02-02-container-hardening/starter/Dockerfile labs/L02-02-container-hardening/starter
-   trivy image --scanners vuln --format json --output labs/L02-01-container-scanning/practice/image-vulnerabilities.json securebank-api:training
-   trivy fs --scanners vuln,secret,misconfig --format json --output labs/L02-01-container-scanning/practice/filesystem.json .
+   docker build -t securebank-api:training -f "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/starter/Dockerfile" "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/starter"
+   trivy image --scanners vuln --format json --output "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/practice/image-vulnerabilities.json" securebank-api:training
+   trivy fs --scanners vuln,secret,misconfig --format json --output "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/practice/filesystem.json" .
    ```
 
    **Explication commande par commande :**
@@ -132,10 +132,10 @@ Trivy peut inspecter les paquets d'une image, les dépendances d'un système de 
 3. **Scanner également la fixture de secret synthétique.**
 
    ```bash
-   trivy fs --secret-config labs/L02-01-container-scanning/fixtures/trivy-secret.yaml \
+   trivy fs --secret-config "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/trivy-secret.yaml" \
      --scanners secret --format json \
-     --output labs/L02-01-container-scanning/practice/secret-fixture.json \
-     labs/L02-01-container-scanning/fixtures/secret-fixture.conf
+     --output "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/practice/secret-fixture.json" \
+     "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/secret-fixture.conf"
    ```
 
    **Explication :** `--secret-config` charge les règles dédiées ; `--scanners secret` limite ce passage à la détection de secrets ; `--output` enregistre le résultat JSON ; le dernier argument cible uniquement le fichier de fixture synthétique.
@@ -160,8 +160,8 @@ Votre analyse doit distinguer un signal technique du scanner d'une décision de 
 Depuis la racine du dépôt :
 
 ```bash
-python3 labs/L02-01-container-scanning/validation/verify.py --target practice \
-  | tee labs/L02-01-container-scanning/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/practice/validation-evidence.txt"
 ```
 
 Sortie attendue :
@@ -178,8 +178,8 @@ LAB SCORE: 3/3 PASS
 Scannez la fixture contenant un faux token synthétique. Ce n'est pas un identifiant valide, mais le scanner doit tout de même le détecter :
 
 ```bash
-trivy fs --secret-config labs/L02-01-container-scanning/fixtures/trivy-secret.yaml \
-  --scanners secret --format table labs/L02-01-container-scanning/fixtures/secret-fixture.conf
+trivy fs --secret-config "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/trivy-secret.yaml" \
+  --scanners secret --format table "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/secret-fixture.conf"
 ```
 
 **Résultat attendu :** un résultat de type `secret` qui nomme le fichier fixture. Capturez le résultat sans recopier sa valeur dans les preuves.
@@ -193,9 +193,9 @@ Deuxième panne contrôlée possible : indiquez à `--format json` un chemin de 
 Retirez le secret synthétique (ou scannez une copie propre), puis relancez le scan : le résultat doit disparaître.
 
 ```bash
-cp labs/L02-01-container-scanning/fixtures/secret-fixture.conf /tmp/clean.conf
+cp "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/secret-fixture.conf" /tmp/clean.conf
 sed -i 's/=.*/=<removed>/' /tmp/clean.conf
-trivy fs --secret-config labs/L02-01-container-scanning/fixtures/trivy-secret.yaml \
+trivy fs --secret-config "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/trivy-secret.yaml" \
   --scanners secret --format table /tmp/clean.conf   # résultat attendu : aucun secret détecté
 ```
 

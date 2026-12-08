@@ -104,7 +104,7 @@ Un SecretID à usage unique convient à cette démonstration contrôlée, mais s
 
    ```bash
    git checkout -b practice/L01-02
-   mkdir -p labs/L01-02-vault-approle-policy/practice
+   mkdir -p "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice"
    ```
 
    Créez `practice/app-read.hcl` — copiez ce code :
@@ -116,7 +116,7 @@ Un SecretID à usage unique convient à cette démonstration contrôlée, mais s
    ```
 
    ```bash
-   nano labs/L01-02-vault-approle-policy/practice/app-read.hcl   # collez → Ctrl+X → Y → Entrée
+   nano "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl"   # collez → Ctrl+X → Y → Entrée
    ```
 
    **Explication :**
@@ -146,7 +146,7 @@ Un SecretID à usage unique convient à cette démonstration contrôlée, mais s
 
 ### Tâche 2 — Valider les autorisations positives et négatives
 
-- **Répertoire de travail :** `labs/module-01-vault/`.
+- **Répertoire de travail :** `labs/module-01-vault`/`.
 - **Fichier cible :** `labs/L01-02-vault-approle-policy/practice/validation-output.txt` (à créer).
 
 1. **Lancer le validateur AppRole et enregistrer sa sortie assainie.**
@@ -170,8 +170,8 @@ Un SecretID à usage unique convient à cette démonstration contrôlée, mais s
 Depuis la racine du dépôt, lancez le correcteur :
 
 ```bash
-python3 labs/L01-02-vault-approle-policy/validation/verify.py --target practice \
-  | tee labs/L01-02-vault-approle-policy/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/validation-evidence.txt"
 ```
 
 **Explication :** `verify.py` inspecte les livrables du répertoire `practice`. `tee` conserve la sortie pour constituer une preuve vérifiable.
@@ -249,7 +249,7 @@ Créez un second rôle nommé `securebank-reporting`, capable de lire un nouveau
 
 ## 14. SOLUTION — Implémentation de référence
 
-La politique et les scripts de référence se trouvent dans `labs/module-01-vault/policies/` et `labs/module-01-vault/scripts/`. La solution du challenge est réservée au matériel formateur.
+La politique et les scripts de référence se trouvent dans `labs/module-01-vault/policies`/` et `labs/module-01-vault/scripts`/`. La solution du challenge est réservée au matériel formateur.
 
 ## 15. CLEANUP — Nettoyage
 

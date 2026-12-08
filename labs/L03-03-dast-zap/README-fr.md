@@ -102,8 +102,8 @@ Le DAST observe une application en fonctionnement depuis l'extérieur. Un scan p
 
    ```bash
    git checkout -b practice/L03-03
-   mkdir -p labs/L03-03-dast-zap/practice reports
-   cp labs/L03-03-dast-zap/app/vulnerable_server.py labs/L03-03-dast-zap/practice/server.py
+   mkdir -p "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice" reports
+   cp "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/app/vulnerable_server.py" "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice/server.py"
    ```
 
    **Explication :**
@@ -114,7 +114,7 @@ Le DAST observe une application en fonctionnement depuis l'extérieur. Un scan p
 2. **Démarrer le serveur et vérifier l'endpoint de santé.**
 
    ```bash
-   python3 labs/L03-03-dast-zap/practice/server.py &
+   python3 "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice/server.py" &
    curl -i http://127.0.0.1:8088/health
    ```
 
@@ -191,8 +191,8 @@ curl -i "http://127.0.0.1:8088/profile?name=test"
 Lancez le correcteur local sur `practice/server.py` :
 
 ```bash
-python3 labs/L03-03-dast-zap/validation/verify.py --target practice \
-  | tee labs/L03-03-dast-zap/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice/validation-evidence.txt"
 ```
 
 **Explication :**
@@ -224,7 +224,7 @@ Confirmez que seule la fixture locale a été contactée.
 Lancez le serveur vulnérable de référence et confirmez que le XSS réfléchi est visible. Dans un terminal :
 
 ```bash
-python3 labs/L03-03-dast-zap/app/vulnerable_server.py &
+python3 "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/app/vulnerable_server.py" &
 sleep 1
 curl -s "http://127.0.0.1:8090/profile?name=<script>alert(1)</script>" | grep -o "<script>alert"
 docker run --rm --network host -v "$PWD/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \
@@ -247,7 +247,7 @@ kill %1 2>/dev/null
 Inspectez la réponse exacte et les preuves d'alerte. Identifiez les contrôles manquants (en-têtes et `html.escape`), corrigez `practice/server.py`, redémarrez complètement le serveur en arrière-plan indépendant du terminal, puis relancez les contrôles :
 
 ```bash
-nohup python3 labs/L03-03-dast-zap/practice/server.py >/tmp/zap-server.log 2>&1 &
+nohup python3 "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice/server.py" >/tmp/zap-server.log 2>&1 &
 sleep 1
 curl -s "http://127.0.0.1:8090/profile?name=<script>alert(1)</script>" | grep -o "alert(1)"
 curl -si http://127.0.0.1:8090/profile?name=test | grep -iE "x-content-type|content-security"

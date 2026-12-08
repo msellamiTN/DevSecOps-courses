@@ -43,8 +43,8 @@ Docker Engine/Desktop, Trivy 0.76.0 (pinned — see L02-01), Python 3.12+, the M
 
 ```bash
 docker build -t securebank-api:hardened-ci \
-  -f labs/L02-02-container-hardening/solution/Dockerfile \
-  labs/L02-02-container-hardening/starter
+  -f "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/solution/Dockerfile" \
+  "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/starter"
 ```
 
 Use synthetic images and metadata only.
@@ -85,10 +85,10 @@ An SBOM is an inventory, not a vulnerability verdict, signature or completeness 
 
 ```bash
 git checkout -b practice/L04-01
-mkdir -p labs/L04-01-sbom-engineering/practice
+mkdir -p "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice"
 docker image inspect securebank-api:hardened-ci --format '{{.Id}}'
-trivy image --format cyclonedx --output labs/L04-01-sbom-engineering/practice/securebank.cdx.json securebank-api:hardened-ci
-trivy image --format spdx-json --output labs/L04-01-sbom-engineering/practice/securebank.spdx.json securebank-api:hardened-ci
+trivy image --format cyclonedx --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" securebank-api:hardened-ci
+trivy image --format spdx-json --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json" securebank-api:hardened-ci
 (cd "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice" && sha256sum securebank.cdx.json securebank.spdx.json > sbom.sha256)
 ```
 
@@ -98,17 +98,17 @@ trivy image --format spdx-json --output labs/L04-01-sbom-engineering/practice/se
 
 ```bash
 python3 scripts/module-04/sbom_validate.py \
-  --cyclonedx labs/L04-01-sbom-engineering/practice/securebank.cdx.json \
-  --spdx labs/L04-01-sbom-engineering/practice/securebank.spdx.json \
-  --hashes labs/L04-01-sbom-engineering/practice/sbom.sha256
+  --cyclonedx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" \
+  --spdx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json" \
+  --hashes "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom.sha256"
 
-trivy image --scanners vuln --format json --output labs/L04-01-sbom-engineering/practice/trivy-vulns.json securebank-api:hardened-ci
+trivy image --scanners vuln --format json --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/trivy-vulns.json" securebank-api:hardened-ci
 
 python3 scripts/module-04/sbom_risk_gate.py \
-  --cyclonedx labs/L04-01-sbom-engineering/practice/securebank.cdx.json \
-  --vulnerabilities labs/L04-01-sbom-engineering/practice/trivy-vulns.json \
+  --cyclonedx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" \
+  --vulnerabilities "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/trivy-vulns.json" \
   --policy policy/sbom-risk-policy.example.json \
-  --output labs/L04-01-sbom-engineering/practice/sbom-risk-decision.json || true
+  --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom-risk-decision.json" || true
 ```
 
 ??? tip "Hint — `sbom_risk_gate.py` REJECTs on a clean build"
@@ -121,8 +121,8 @@ python3 scripts/module-04/sbom_risk_gate.py \
 2. The risk gate returned `REJECT` on a clean build — what policy inputs drive that outcome besides CVEs?
 
 ```bash
-python3 labs/L04-01-sbom-engineering/validation/verify.py --target practice \
-  | tee labs/L04-01-sbom-engineering/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/validation-evidence.txt"
 ```
 
 Expected output:
@@ -140,7 +140,7 @@ Record image ID/digest, Trivy version/database timestamp, SBOM document identity
 **Break A — stale hash sidecar.** Modify one SBOM record without regenerating `sbom.sha256`:
 
 ```bash
-cp labs/L04-01-sbom-engineering/practice/securebank.cdx.json /tmp/cdx-tampered.json
+cp "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" /tmp/cdx-tampered.json
 python3 - <<'PYEOF'
 import json
 d=json.load(open("/tmp/cdx-tampered.json"))
@@ -148,8 +148,8 @@ d["components"][0]["name"]="tampered-name"
 json.dump(d,open("/tmp/cdx-tampered.json","w"))
 PYEOF
 python3 scripts/module-04/sbom_validate.py --cyclonedx /tmp/cdx-tampered.json \
-  --spdx labs/L04-01-sbom-engineering/practice/securebank.spdx.json \
-  --hashes labs/L04-01-sbom-engineering/practice/sbom.sha256; echo "exit=$?"
+  --spdx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json" \
+  --hashes "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom.sha256"; echo "exit=$?"
 ```
 
 Expected: `FAIL` — hash mismatch proves the sidecar is bound to exact bytes.
@@ -161,11 +161,11 @@ Expected: `FAIL` — hash mismatch proves the sidecar is bound to exact bytes.
 Regenerate the SBOM from the exact image, regenerate hashes and rerun validation:
 
 ```bash
-trivy image --format cyclonedx --output labs/L04-01-sbom-engineering/practice/securebank.cdx.json securebank-api:hardened-ci
+trivy image --format cyclonedx --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" securebank-api:hardened-ci
 (cd "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice" && sha256sum securebank.cdx.json securebank.spdx.json > sbom.sha256)
-python3 scripts/module-04/sbom_validate.py --cyclonedx labs/L04-01-sbom-engineering/practice/securebank.cdx.json \
-  --spdx labs/L04-01-sbom-engineering/practice/securebank.spdx.json \
-  --hashes labs/L04-01-sbom-engineering/practice/sbom.sha256   # expect PASS
+python3 scripts/module-04/sbom_validate.py --cyclonedx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" \
+  --spdx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json" \
+  --hashes "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom.sha256"   # expect PASS
 ```
 
 For vulnerability findings, update/rebuild the artifact or document a policy-approved exception; never edit scanner output to pretend a vulnerability was fixed.

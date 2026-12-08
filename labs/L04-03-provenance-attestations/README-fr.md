@@ -110,7 +110,7 @@ Une provenance est une déclaration dont la confiance dépend du mécanisme de s
 ### Tâche 1 — Vérifier la provenance et extraire des preuves normalisées dans practice/
 
 - **Répertoire de travail :** racine du dépôt.
-- **Fichiers cibles :** labs/L04-03-provenance-attestations/practice/release-evidence.json et release-policy.json (à créer), ainsi que les rapports intermédiaires.
+- **Fichiers cibles :** `labs/L04-03-provenance-attestations/practice/release-evidence.json` et release-policy.json (à créer), ainsi que les rapports intermédiaires.
 
 1. **Créer une branche de pratique et vérifier l'attestation avec GitHub CLI.**
 
@@ -118,12 +118,12 @@ Une provenance est une déclaration dont la confiance dépend du mécanisme de s
 
    ~~~bash
    git checkout -b practice/L04-03
-   mkdir -p labs/L04-03-provenance-attestations/practice
+   mkdir -p "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice"
    gh attestation verify reports/securebank-image.tar \
      --repo OWNER/REPOSITORY \
      --signer-workflow OWNER/REPOSITORY/.github/workflows/academy-quality.yml \
      --source-ref "$GITHUB_REF" \
-     --format json > labs/L04-03-provenance-attestations/practice/provenance-verification.json
+     --format json > "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/provenance-verification.json"
    ~~~
 
    **Explication :**
@@ -141,13 +141,13 @@ Une provenance est une déclaration dont la confiance dépend du mécanisme de s
 
    ~~~bash
    python3 scripts/module-04/attestation_evidence.py \
-     --report labs/L04-03-provenance-attestations/practice/provenance-verification.json \
+     --report "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/provenance-verification.json" \
      --artifact reports/securebank-image.tar \
      --repository "$GITHUB_REPOSITORY" \
      --revision "$GITHUB_SHA" \
      --ref "$GITHUB_REF" \
      --workflow-path ".github/workflows/academy-quality.yml" \
-     --output labs/L04-03-provenance-attestations/practice/provenance-evidence.json
+     --output "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/provenance-evidence.json"
    ~~~
 
    **Explication des arguments :**
@@ -242,8 +242,8 @@ Sur une VM propre, gh attestation verify ne peut pas exécuter le parcours keyle
 Évaluez practice/release-evidence.json par rapport à practice/release-policy.json avec le correcteur local :
 
 ~~~bash
-python3 labs/L04-03-provenance-attestations/validation/verify.py --target practice \
-  | tee labs/L04-03-provenance-attestations/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/validation-evidence.txt"
 ~~~
 
 <badge color="success">Sortie attendue</badge>
@@ -262,7 +262,7 @@ Conservez la sortie du vérificateur, celle de l'analyseur, le hash de l'artefac
 Modifiez une copie du rapport, une déclaration à la fois, et prouvez que chaque incohérence est rejetée :
 
 ~~~bash
-cp labs/L04-03-provenance-attestations/practice/provenance-verification.json /tmp/bad.json
+cp "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/provenance-verification.json" /tmp/bad.json
 
 # Panne A — digest de sujet différent :
 python3 - <<'PYEOF'
@@ -293,11 +293,11 @@ Identifiez précisément la déclaration qui ne correspond pas. Reconstruisez de
 
 ~~~bash
 python3 scripts/module-04/attestation_evidence.py \
-  --report labs/L04-03-provenance-attestations/practice/provenance-verification.json \
+  --report "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/provenance-verification.json" \
   --artifact reports/securebank-image.tar \
   --repository OWNER/REPOSITORY --revision <commit> --ref refs/heads/main \
   --workflow-path .github/workflows/academy-quality.yml \
-  --output labs/L04-03-provenance-attestations/practice/provenance-evidence.json
+  --output "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/provenance-evidence.json"
 ~~~
 
 **Résultat attendu :** l'analyseur accepte uniquement les déclarations dont les champs attendus correspondent à l'artefact et à la révision fournis.

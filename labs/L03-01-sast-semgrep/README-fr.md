@@ -117,7 +117,7 @@ Une règle basée sur une expression régulière ou un motif syntaxique simplifi
 
    ```bash
    git checkout -b practice/L03-01
-   mkdir -p labs/L03-01-sast-semgrep/practice
+   mkdir -p "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice"
    ```
 
    **Explication :**
@@ -127,8 +127,8 @@ Une règle basée sur une expression régulière ou un motif syntaxique simplifi
 2. **Copier le code vulnérable et les règles de départ.**
 
    ```bash
-   cp labs/L03-01-sast-semgrep/fixtures/vulnerable_app.py labs/L03-01-sast-semgrep/practice/app.py
-   cp labs/L03-01-sast-semgrep/rules/python-security.yml labs/L03-01-sast-semgrep/practice/python-security.yml
+   cp "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/fixtures/vulnerable_app.py" "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice/app.py"
+   cp "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/rules/python-security.yml" "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice/python-security.yml"
    ```
 
    **Explication :**
@@ -139,7 +139,7 @@ Une règle basée sur une expression régulière ou un motif syntaxique simplifi
 3. **Lancer Semgrep sur la baseline vulnérable.**
 
    ```bash
-   semgrep scan --config labs/L03-01-sast-semgrep/practice/python-security.yml labs/L03-01-sast-semgrep/practice/app.py
+   semgrep scan --config "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice/python-security.yml" "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice/app.py"
    ```
 
    **Explication :**
@@ -173,8 +173,8 @@ Une règle basée sur une expression régulière ou un motif syntaxique simplifi
 2. **Relancer Semgrep et vérifier la disparition du finding CWE-79.**
 
    ```bash
-   semgrep scan --config labs/L03-01-sast-semgrep/practice/python-security.yml \
-     labs/L03-01-sast-semgrep/practice/app.py --json | python3 -c "import json,sys; print(len(json.load(sys.stdin)['results']), 'finding(s)')"
+   semgrep scan --config "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice/python-security.yml" \
+     "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice/app.py" --json | python3 -c "import json,sys; print(len(json.load(sys.stdin)['results']), 'finding(s)')"
    ```
 
    **Explication :**
@@ -209,7 +209,7 @@ Pour chaque règle, documentez :
 - les limites connues et les faux positifs possibles.
 
 ??? tip "💡 Astuce — vérifier la syntaxe Python avant Semgrep"
-    Exécutez `python3 -m py_compile labs/L03-01-sast-semgrep/practice/app.py` pour détecter immédiatement les erreurs de syntaxe. Cette commande compile le fichier sans lancer l'application.
+    Exécutez `python3 -m py_compile `labs/L03-01-sast-semgrep/practice/app.py` pour détecter immédiatement les erreurs de syntaxe. Cette commande compile le fichier sans lancer l'application.
 
 ## 9. VALIDATE — Auto-évaluation automatisée
 
@@ -221,8 +221,8 @@ Pour chaque règle, documentez :
 Lancez le correcteur local depuis la racine du dépôt :
 
 ```bash
-python3 labs/L03-01-sast-semgrep/validation/verify.py --target practice \
-  | tee labs/L03-01-sast-semgrep/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice/validation-evidence.txt"
 ```
 
 **Explication :**
@@ -250,11 +250,11 @@ Un correcteur vert ne remplace pas l'analyse de la précision de vos règles : l
 Introduisez un deuxième sink non sûr dans une copie du fichier corrigé, puis relancez le scan : le finding doit réapparaître.
 
 ```bash
-cp labs/L03-01-sast-semgrep/practice/app.py /tmp/app-broken.py
+cp "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice/app.py" /tmp/app-broken.py
 # Réintroduire une interpolation brute, par exemple remplacer la sortie escape(...) par {name}
 sed -i 's/{html\.escape(/{/g' /tmp/app-broken.py 2>/dev/null || true
-~/venvs/semgrep-lab/bin/semgrep --config labs/L03-01-sast-semgrep/rules /tmp/app-broken.py 2>/dev/null || \
-  python3 -m semgrep --config labs/L03-01-sast-semgrep/rules /tmp/app-broken.py
+~/venvs/semgrep-lab/bin/semgrep --config "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/rules" /tmp/app-broken.py 2>/dev/null || \
+  python3 -m semgrep --config "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/rules" /tmp/app-broken.py
 ```
 
 **Explication :**
@@ -277,8 +277,8 @@ Appliquez la chaîne obligatoire :
 Corrigez le flux de données non sûr en appliquant un encodage de sortie adapté au contexte, par exemple `html.escape`, ou utilisez des accès paramétrés lorsque le sink est une requête. Relancez ensuite l'analyse sur les fixtures et votre fichier de pratique :
 
 ```bash
-python3 -m semgrep --config labs/L03-01-sast-semgrep/rules /tmp/app-broken.py
-python3 labs/L03-01-sast-semgrep/validation/verify.py --target practice
+python3 -m semgrep --config "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/rules" /tmp/app-broken.py
+python3 "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/validation/verify.py" --target practice
 ```
 
 **Explication :**

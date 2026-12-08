@@ -55,7 +55,7 @@ Le port Vault est lié à `127.0.0.1`, et non à `0.0.0.0` sur l'hôte. Le serve
 
 ## 6. Environnement de départ
 
-Répertoire d'environnement partagé : `labs/module-01-vault/`.
+Répertoire d'environnement partagé : `labs/module-01-vault`/`.
 
 Fichiers importants :
 
@@ -98,14 +98,14 @@ Cet atelier utilise volontairement le mode développement pour réduire les diff
 
 ### Tâche 1 — Créer votre branche de travail et démarrer Vault
 
-- **Répertoire de travail :** racine du dépôt, puis `labs/module-01-vault/`.
+- **Répertoire de travail :** racine du dépôt, puis `labs/module-01-vault`/`.
 - **Fichier cible :** `labs/L01-01-vault-deployment/practice/compose-check.txt` (à créer).
 
 1. **Créer une branche et un espace de travail.**
 
    ```bash
    git checkout -b practice/L01-01
-   mkdir -p labs/L01-01-vault-deployment/practice
+   mkdir -p "$(git rev-parse --show-toplevel)/labs/L01-01-vault-deployment/practice"
    ```
 
    **Explication :** `git checkout -b` crée et active une branche dédiée. `mkdir -p` crée le répertoire de preuves sans échouer s'il existe déjà.
@@ -134,7 +134,7 @@ Cet atelier utilise volontairement le mode développement pour réduire les diff
 
 ### Tâche 2 — Inspecter la santé de Vault, son statut et l'isolation de `.env`
 
-- **Répertoire de travail :** `labs/module-01-vault/`.
+- **Répertoire de travail :** `labs/module-01-vault`/`.
 - **Fichier cible :** `labs/L01-01-vault-deployment/practice/vault-status.txt` (à créer).
 
 1. **Capturer le statut Vault, l'état du conteneur et la preuve d'exclusion de `.env`.** Ne copiez jamais le contenu de `.env`.
@@ -174,8 +174,8 @@ Cet atelier utilise volontairement le mode développement pour réduire les diff
 Depuis la racine du dépôt, lancez le correcteur local :
 
 ```bash
-python3 labs/L01-01-vault-deployment/validation/verify.py --target practice \
-  | tee labs/L01-01-vault-deployment/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L01-01-vault-deployment/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L01-01-vault-deployment/practice/validation-evidence.txt"
 ```
 
 **Explication :** le script Python contrôle les livrables dans `practice`. `tee` affiche le résultat et l'enregistre dans le fichier de preuves pour audit ultérieur.
@@ -251,7 +251,7 @@ L'implémentation de référence partagée se trouve dans `labs/module-01-vault/
 
 ## 15. CLEANUP — Nettoyage
 
-Depuis `labs/module-01-vault/`, exécutez :
+Depuis `labs/module-01-vault`/`, exécutez :
 
 ```bash
 bash ./scripts/cleanup.sh

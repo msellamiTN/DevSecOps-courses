@@ -114,8 +114,8 @@ Do not bypass a gate to make the pipeline green. If a dependency or external ser
 
 ```bash
 git checkout -b practice/L05-02
-mkdir -p labs/L05-02-securebank-capstone/practice/evidence
-git rev-parse HEAD | tee labs/L05-02-securebank-capstone/practice/evidence/source.txt
+mkdir -p "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/evidence"
+git rev-parse HEAD | tee "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/evidence/source.txt"
 ```
 
 Create `practice/capstone-manifest.json` — copy this template (you fill every `NOT_RUN`/`null`/`""` field task by task):
@@ -179,15 +179,15 @@ Create `practice/capstone-manifest.json` — copy this template (you fill every 
 ```
 
 ```bash
-nano labs/L05-02-securebank-capstone/practice/capstone-manifest.json   # paste → Ctrl+X → Y → Enter
+nano "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/capstone-manifest.json"   # paste → Ctrl+X → Y → Enter
 ```
 
 ??? "Shortcut — copy the ready-made template instead of pasting"
     The starter has identical content formatted one-key-per-line — pick whichever is easier to edit:
 
     ```bash
-    cp labs/L05-02-securebank-capstone/starter/capstone-manifest.template.json \
-      labs/L05-02-securebank-capstone/practice/capstone-manifest.json
+    cp "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/starter/capstone-manifest.template.json" \
+      "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/capstone-manifest.json"
     ```
 
 Record the full 40-char commit SHA — the manifest `source.revision` must match it exactly.
@@ -216,8 +216,8 @@ Verify the hardened image's runtime identity, rescan the L02-03 remediated IaC, 
 
 ```bash
 docker run --rm --read-only --cap-drop ALL securebank-api:hardened-ci id 2>/dev/null || true
-cp labs/L04-01-sbom-engineering/practice/sbom-risk-decision.json \
-  labs/L05-02-securebank-capstone/practice/evidence/
+cp "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom-risk-decision.json" \
+  "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/evidence"/
 ```
 
 ### Task 4 — Trust controls: signature, provenance
@@ -227,10 +227,10 @@ cp labs/L04-01-sbom-engineering/practice/sbom-risk-decision.json \
 Reuse the verified outputs — never fabricate a verification that did not run:
 
 ```bash
-cp labs/L04-02-cosign-signing/practice/verification-evidence.txt \
-  labs/L05-02-securebank-capstone/practice/evidence/signature-verify.txt
-cp labs/L04-03-provenance-attestations/practice/provenance-evidence.json \
-  labs/L05-02-securebank-capstone/practice/evidence/
+cp "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/verification-evidence.txt" \
+  "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/evidence/signature-verify.txt"
+cp "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/provenance-evidence.json" \
+  "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/evidence"/
 ```
 
 ### Task 5 — Promotion & runtime controls: promotion, deployment, admission, DAST
@@ -268,8 +268,8 @@ cd "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/ev
 Run the local grader:
 
 ```bash
-python3 labs/L05-02-securebank-capstone/validation/verify.py --target practice \
-  | tee labs/L05-02-securebank-capstone/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/validation-evidence.txt"
 ```
 
 Expected output:

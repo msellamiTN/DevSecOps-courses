@@ -97,7 +97,7 @@ Initialize a dedicated practice branch and inspect the starter files:
 
 ```bash
 git checkout -b practice/L00-01
-mkdir -p labs/L00-01-workstation-readiness/practice
+mkdir -p "$(git rev-parse --show-toplevel)/labs/L00-01-workstation-readiness/practice"
 ```
 
 Key files:
@@ -198,14 +198,14 @@ A successful `docker --version` proves only that a CLI binary can be invoked. It
 1. Run the preflight script and save its output:
 
    ```bash
-   bash labs/L00-01-workstation-readiness/validation/preflight.sh \
-     | tee labs/L00-01-workstation-readiness/practice/readiness-report.txt
+   bash "$(git rev-parse --show-toplevel)/labs/L00-01-workstation-readiness/validation/preflight.sh" \
+     | tee "$(git rev-parse --show-toplevel)/labs/L00-01-workstation-readiness/practice/readiness-report.txt"
    ```
 
 2. **Verify Task 1:** Confirm `PREFLIGHT: PASS` appears at the bottom of the file:
 
    ```bash
-   tail -n 3 labs/L00-01-workstation-readiness/practice/readiness-report.txt
+   tail -n 3 "$(git rev-parse --show-toplevel)/labs/L00-01-workstation-readiness/practice/readiness-report.txt"
    ```
 
    Expected output:
@@ -238,13 +238,13 @@ A successful `docker --version` proves only that a CLI binary can be invoked. It
    ```
 
    ```bash
-   nano labs/L00-01-workstation-readiness/practice/preflight-custom.sh   # paste → Ctrl+X → Y → Enter
-   chmod +x labs/L00-01-workstation-readiness/practice/preflight-custom.sh
+   nano "$(git rev-parse --show-toplevel)/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"   # paste → Ctrl+X → Y → Enter
+   chmod +x "$(git rev-parse --show-toplevel)/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"
    ```
 
    ??? "Paste-free alternative — one-shot heredoc"
        ```bash
-       cat <<'EOF' > labs/L00-01-workstation-readiness/practice/preflight-custom.sh
+       cat <<'EOF' > "$(git rev-parse --show-toplevel)/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"
        #!/usr/bin/env bash
        set -Eeuo pipefail
        for tool in curl openssl; do
@@ -253,13 +253,13 @@ A successful `docker --version` proves only that a CLI binary can be invoked. It
        done
        printf 'CUSTOM PREFLIGHT: PASS\n'
        EOF
-       chmod +x labs/L00-01-workstation-readiness/practice/preflight-custom.sh
+       chmod +x "$(git rev-parse --show-toplevel)/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"
        ```
 
 2. **Verify Task 2:** Run your script:
 
    ```bash
-   bash labs/L00-01-workstation-readiness/practice/preflight-custom.sh
+   bash "$(git rev-parse --show-toplevel)/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"
    ```
 
    Expected output (versions vary by OS):
@@ -281,8 +281,8 @@ A successful `docker --version` proves only that a CLI binary can be invoked. It
 Run the local grader against your `practice/` directory:
 
 ```bash
-python3 labs/L00-01-workstation-readiness/validation/verify.py --target practice \
-  | tee labs/L00-01-workstation-readiness/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L00-01-workstation-readiness/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L00-01-workstation-readiness/practice/validation-evidence.txt"
 ```
 
 Expected output:
@@ -302,7 +302,7 @@ A successful run must also show in `readiness-report.txt`:
 **Break A — missing CLI (PATH-only, fully safe).** Run the preflight with an empty-directory PATH for that one invocation only:
 
 ```bash
-PATH="/usr/local/sbin" /usr/bin/bash labs/L00-01-workstation-readiness/validation/preflight.sh; echo "exit=$?"
+PATH="/usr/local/sbin" /usr/bin/bash "$(git rev-parse --show-toplevel)/labs/L00-01-workstation-readiness/validation/preflight.sh"; echo "exit=$?"
 ```
 
 Invoke bash by absolute path: with `PATH=... bash` the lookup of `bash` itself uses the new PATH and fails (exit 127) before the script runs.
@@ -335,7 +335,7 @@ Both breaks above are invocation-scoped — nothing persists to restore. Prove r
 ```bash
 unset DOCKER_HOST   # if it leaked into your session
 docker info --format 'Server {{.ServerVersion}}'
-bash labs/L00-01-workstation-readiness/validation/preflight.sh | tail -3   # expect PREFLIGHT: PASS
+bash "$(git rev-parse --show-toplevel)/labs/L00-01-workstation-readiness/validation/preflight.sh" | tail -3   # expect PREFLIGHT: PASS
 ```
 
 ## 12. EXPLAIN — Engineering Reasoning
@@ -393,13 +393,13 @@ This lab creates no cloud resources, containers, images or credentials. Remove a
 
 | Profile | Required execution |
 |---|---|
-| WS-LINUX-2404 | Run `bash labs/L00-01-workstation-readiness/validation/preflight.sh`, controlled failure/recovery tests, then `capture-vm-evidence.sh` |
+| WS-LINUX-2404 | Run `bash `labs/L00-01-workstation-readiness/validation/preflight.sh`, controlled failure/recovery tests, then `capture-vm-evidence.sh` |
 | WS-WIN11-WSL2 | Run `capture-vm-evidence.ps1` from PowerShell; open the WSL2 distro and run the Bash preflight and controlled failure/recovery tests against the Docker Desktop engine |
 
 Linux evidence command:
 
 ~~~bash
-bash labs/L00-01-workstation-readiness/validation/capture-vm-evidence.sh /tmp/data2ai-evidence/L00-01/WS-LINUX-2404
+bash "$(git rev-parse --show-toplevel)/labs/L00-01-workstation-readiness/validation/capture-vm-evidence.sh" /tmp/data2ai-evidence/L00-01/WS-LINUX-2404
 ~~~
 
 Windows evidence command (from repository root in PowerShell):

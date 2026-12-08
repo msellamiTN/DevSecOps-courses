@@ -89,7 +89,7 @@ AppRole is used here to teach machine authentication. In production, prefer an i
 
    ```bash
    git checkout -b practice/L01-03
-   mkdir -p labs/L01-03-vault-app-integration/practice
+   mkdir -p "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice"
    ```
 
    ```python
@@ -131,13 +131,13 @@ AppRole is used here to teach machine authentication. In production, prefer an i
    ```
 
    ```bash
-   nano labs/L01-03-vault-app-integration/practice/app.py   # paste → Ctrl+X → Y → Enter
+   nano "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"   # paste → Ctrl+X → Y → Enter
    ```
 
    ??? "Shortcut — copy the ready-made skeleton instead of pasting"
        ```bash
-       cp labs/L01-03-vault-app-integration/starter/app.py.template \
-         labs/L01-03-vault-app-integration/practice/app.py
+       cp "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/starter/app.py.template" \
+         "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"
        ```
 
 2. Edit `practice/app.py` (`nano` again) to replace the three `# TODO` blocks with:
@@ -148,12 +148,12 @@ AppRole is used here to teach machine authentication. In production, prefer an i
 3. **Verify syntax:**
 
    ```bash
-   python3 -m py_compile labs/L01-03-vault-app-integration/practice/app.py
+   python3 -m py_compile "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"
    ```
 
 ### Task 2 — Build and run the container with your `practice/app.py`
 
-- **Working directory:** `labs/module-01-vault/`
+- **Working directory:** `labs/module-01-vault`/`
 - **Target file:** `labs/L01-03-vault-app-integration/practice/app-output.txt` (create)
 
 1. Build and run the non-root, read-only container:
@@ -180,8 +180,8 @@ AppRole is used here to teach machine authentication. In production, prefer an i
 Run the local grader from the repository root:
 
 ```bash
-python3 labs/L01-03-vault-app-integration/validation/verify.py --target practice \
-  | tee labs/L01-03-vault-app-integration/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/validation-evidence.txt"
 ```
 
 Expected output:
@@ -243,11 +243,11 @@ Acceptance criteria:
 
 ## 14. SOLUTION — Reference Implementation
 
-The baseline application and Dockerfile are in `labs/module-01-vault/app/`. The independent challenge solution is instructor-owned.
+The baseline application and Dockerfile are in `labs/module-01-vault/app`/`. The independent challenge solution is instructor-owned.
 
 ## 15. CLEANUP
 
-From `labs/module-01-vault/`:
+From `labs/module-01-vault`/`:
 
 ```bash
 bash ./scripts/cleanup.sh

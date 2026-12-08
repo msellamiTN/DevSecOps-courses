@@ -99,7 +99,7 @@ Vault gère le TTL et l'état du lease. PostgreSQL fournit une seconde barrière
 Depuis la racine du dépôt :
 
 ```bash
-mkdir -p labs/L01-04-dynamic-secrets/practice    # depuis la racine du dépôt
+mkdir -p "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice"    # depuis la racine du dépôt
 ```
 
 Créez `practice/database-role.sql` — copiez ce code (les trois variables Vault + expiration PostgreSQL) :
@@ -111,7 +111,7 @@ GRANT SELECT ON TABLE accounts TO "{{name}}";
 ```
 
 ```bash
-nano labs/L01-04-dynamic-secrets/practice/database-role.sql    # collez → Ctrl+X → Y → Entrée
+nano "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/database-role.sql"    # collez → Ctrl+X → Y → Entrée
 ```
 
 Créez `practice/revocation-statements.sql` — copiez ce code (suppression sûre des dépendances) :
@@ -123,14 +123,14 @@ DROP ROLE "{{name}}";
 ```
 
 ```bash
-nano labs/L01-04-dynamic-secrets/practice/revocation-statements.sql    # collez → Ctrl+X → Y → Entrée
+nano "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/revocation-statements.sql"    # collez → Ctrl+X → Y → Entrée
 ```
 
 ??? "Raccourci — copier les fichiers prêts à l'emploi au lieu de coller"
     ```bash
-    cp labs/L01-04-dynamic-secrets/starter/database-role.sql \
-       labs/L01-04-dynamic-secrets/starter/revocation-statements.sql \
-       labs/L01-04-dynamic-secrets/practice/
+    cp "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/starter/database-role.sql" \
+       "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/starter/revocation-statements.sql" \
+       "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice"/
     ```
 
 Ne pas accorder INSERT, UPDATE, DELETE, ALL, CREATEDB ou CREATEROLE.
@@ -150,8 +150,8 @@ VAULT_NETWORK="$(docker inspect "$VAULT_CID" --format '{{range $name, $_ := .Net
 cd ../..
 
 umask 077
-openssl rand -hex 32 > labs/L01-04-dynamic-secrets/.postgres-root-password
-DB_ROOT_PASSWORD="$(cat labs/L01-04-dynamic-secrets/.postgres-root-password)"
+openssl rand -hex 32 > "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/.postgres-root-password"
+DB_ROOT_PASSWORD="$(cat "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/.postgres-root-password)""
 
 docker run -d --name lab-pg --network "$VAULT_NETWORK" --network-alias lab-pg \
   -e POSTGRES_PASSWORD="$DB_ROOT_PASSWORD" -e POSTGRES_DB=appdb \
@@ -201,7 +201,7 @@ cd ../..
 DYNAMIC_USERNAME="$(python3 -c "import json;print(json.load(open('labs/L01-04-dynamic-secrets/practice/dynamic-creds.json'))['data']['username'])")"
 DYNAMIC_PASSWORD="$(python3 -c "import json;print(json.load(open('labs/L01-04-dynamic-secrets/practice/dynamic-creds.json'))['data']['password'])")"
 LEASE_ID="$(python3 -c "import json;print(json.load(open('labs/L01-04-dynamic-secrets/practice/dynamic-creds.json'))['lease_id'])")"
-DB_ROOT_PASSWORD="$(cat labs/L01-04-dynamic-secrets/.postgres-root-password)"
+DB_ROOT_PASSWORD="$(cat "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/.postgres-root-password)""
 
 docker exec -e PGPASSWORD="$DYNAMIC_PASSWORD" lab-pg \
   psql -h 127.0.0.1 -U "$DYNAMIC_USERNAME" -d appdb -v ON_ERROR_STOP=1 \
@@ -248,7 +248,7 @@ ROLE_COUNT="$(docker exec -e PGPASSWORD="$DB_ROOT_PASSWORD" lab-pg \
   "SELECT count(*) FROM pg_roles WHERE rolname = '$DYNAMIC_USERNAME'")"
 test "$ROLE_COUNT" = "0"
 
-cat > labs/L01-04-dynamic-secrets/practice/revoke-evidence.txt <<'EOF'
+cat > "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/revoke-evidence.txt" <<'EOF'
 LEASE_REVOKE=PASS
 POST_REVOKE_AUTH=DENIED
 POSTGRES_ERROR=AUTHENTICATION_DENIED
@@ -259,8 +259,8 @@ EOF
 ## 9. VALIDATE — Auto-évaluation
 
 ```bash
-python3 labs/L01-04-dynamic-secrets/validation/verify.py --target practice \
-  | tee labs/L01-04-dynamic-secrets/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/validation/verify.py" --target practice \
+  | tee "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/validation-evidence.txt"
 ```
 
 Résultat attendu : `LAB SCORE: 4/4 PASS`. Le validateur contrôle le template SQL, le résumé expurgé, le refus d'authentification après révocation et le périmètre SELECT seul. Il n'a pas besoin du mot de passe brut ni du lease ID.
@@ -309,8 +309,8 @@ set -a; . ./.env; set +a
 docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault secrets disable database || true
 cd ../..
 docker rm -f lab-pg
-rm -f labs/L01-04-dynamic-secrets/.postgres-root-password \
-  labs/L01-04-dynamic-secrets/practice/dynamic-creds.json
+rm -f "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/.postgres-root-password" \
+  "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/dynamic-creds.json"
 # Arrêter Vault uniquement si aucun autre laboratoire du Module 01 ne l'utilise.
 ```
 

@@ -76,7 +76,7 @@ Generated code fails differently than human code: more volume, subtler flaws, pl
 
 ```bash
 git checkout -b practice/L06-01
-mkdir -p labs/L06-01-agent-code-gates/practice
+mkdir -p "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice"
 ```
 
 Create `practice/agent-pr.yml` — copy this code:
@@ -94,7 +94,7 @@ jobs:
 ```
 
 ```bash
-nano labs/L06-01-agent-code-gates/practice/agent-pr.yml   # paste → Ctrl+X → Y → Enter
+nano "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice/agent-pr.yml"   # paste → Ctrl+X → Y → Enter
 ```
 
 Create `practice/CODEOWNERS` — copy this code:
@@ -104,13 +104,13 @@ Create `practice/CODEOWNERS` — copy this code:
 ```
 
 ```bash
-nano labs/L06-01-agent-code-gates/practice/CODEOWNERS   # paste → Ctrl+X → Y → Enter
+nano "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice/CODEOWNERS"   # paste → Ctrl+X → Y → Enter
 ```
 
 ??? "Shortcut — copy the ready-made files instead of pasting"
     ```bash
-    cp labs/L06-01-agent-code-gates/starter/agent-pr.yml labs/L06-01-agent-code-gates/practice/agent-pr.yml
-    cp labs/L06-01-agent-code-gates/starter/CODEOWNERS labs/L06-01-agent-code-gates/practice/CODEOWNERS
+    cp "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/starter/agent-pr.yml" "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice/agent-pr.yml"
+    cp "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/starter/CODEOWNERS" "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice/CODEOWNERS"
     ```
 
 
@@ -143,7 +143,7 @@ Add an owner rule, e.g. `* @d2-secu` — with branch protection "require review 
 
 ## 9. VALIDATE — Automated Self-Check
 ```bash
-python3 labs/L06-01-agent-code-gates/validation/verify.py --target practice | tee labs/L06-01-agent-code-gates/practice/validation-evidence.txt
+python3 "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/validation/verify.py" --target practice | tee "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice/validation-evidence.txt"
 ```
 Expect `LAB SCORE: 5/5 PASS`.
 
@@ -154,8 +154,8 @@ Expect `LAB SCORE: 5/5 PASS`.
 ## 10. BREAK — Controlled Failure
 ```bash
 # Remove the label gate — workflow now applies to every PR (or none):
-sed -i "/agent-generated/d" labs/L06-01-agent-code-gates/practice/agent-pr.yml
-python3 labs/L06-01-agent-code-gates/validation/verify.py --target practice   # expect FAIL on Task 2
+sed -i "/agent-generated/d" "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice/agent-pr.yml"
+python3 "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/validation/verify.py" --target practice   # expect FAIL on Task 2
 ```
 
 ## 11. FIX — Diagnosis and Remediation
