@@ -403,3 +403,5 @@ La déclaration de provenance est vérifiée cryptographiquement sous des contra
    Ouvrez `https://localhost:9443` dans la VM ou `https://<ip-de-la-vm>:9443` depuis l'hôte (`hostname -I` donne l'IP ; certificat auto-signé — acceptez l'avertissement). À la première connexion, collez le `setup_token` affiché ci-dessus, puis créez le mot de passe admin. Tous les conteneurs du lab sont sous **Home -> local**.
    
    </details>
+
+   > **Première connexion ?** Récupérez le token : `docker logs data2ai-portainer 2>&1 | grep setup_token`

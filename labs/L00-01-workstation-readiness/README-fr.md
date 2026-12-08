@@ -126,6 +126,8 @@ Ouvrez `https://localhost:9443` dans la VM ou `https://<ip-de-la-vm>:9443` depui
 
 </details>
 
+> **Première connexion ?** Récupérez le token : `docker logs data2ai-portainer 2>&1 | grep setup_token`
+
 
 **Explication des commandes :**
 - `git checkout main && git pull` synchronise le contenu du cours ; `git switch -c ... || git switch ...` cree ou reprend votre branche ; `git merge main` y reporte les derniers correctifs.

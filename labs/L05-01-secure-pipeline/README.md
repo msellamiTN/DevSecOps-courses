@@ -108,6 +108,8 @@ Open `https://localhost:9443` inside the VM or `https://<vm-ip>:9443` from the h
 
 </details>
 
+> **First login?** Get the setup token: `docker logs data2ai-portainer 2>&1 | grep setup_token`
+
 
 Create `practice/secure-pipeline.yml` — copy this code (intentionally insecure — you fix it task by task):
 

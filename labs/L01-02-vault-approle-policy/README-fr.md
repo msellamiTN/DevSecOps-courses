@@ -126,6 +126,8 @@ Un SecretID à usage unique convient à cette démonstration contrôlée, mais s
    
    </details>
 
+   > **Première connexion ?** Récupérez le token : `docker logs data2ai-portainer 2>&1 | grep setup_token`
+
 
    Créez `practice/app-read.hcl` — copiez ce code :
 

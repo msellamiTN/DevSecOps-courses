@@ -111,6 +111,8 @@ AppRole is used here to teach machine authentication. In production, prefer an i
    
    </details>
 
+   > **First login?** Get the setup token: `docker logs data2ai-portainer 2>&1 | grep setup_token`
+
 
 2. Create `practice/app.py` — paste this **complete** implementation (AppRole login → KV v2 read → self-revocation; the password is never printed, only `[REDACTED]`). Paste the *whole* file — do not merge it with a partial skeleton:
 

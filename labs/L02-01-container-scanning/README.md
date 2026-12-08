@@ -123,6 +123,8 @@ Trivy can inspect image packages, filesystem dependencies, secrets and configura
    
    </details>
 
+   > **First login?** Get the setup token: `docker logs data2ai-portainer 2>&1 | grep setup_token`
+
 
 2. Build the starter image and run Trivy image + filesystem scans into `practice/`:
 

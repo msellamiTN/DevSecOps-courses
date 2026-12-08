@@ -120,6 +120,8 @@ A digest identifies bytes. A signature binds a signer/key to bytes under a trust
    
    </details>
 
+   > **First login?** Get the setup token: `docker logs data2ai-portainer 2>&1 | grep setup_token`
+
 
 2. Create `practice/signing-policy.json` pinning `artifact_sha256`, exact `certificate_identity` (no `*` wildcards), and `certificate_oidc_issuer` (`https://token.actions.githubusercontent.com`):
 

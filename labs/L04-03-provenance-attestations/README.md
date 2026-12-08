@@ -102,6 +102,8 @@ An attestation is a signed statement about a subject and predicate. Provenance d
    
    </details>
 
+   > **First login?** Get the setup token: `docker logs data2ai-portainer 2>&1 | grep setup_token`
+
 
 2. Parse the verified output and build `practice/release-evidence.json` + `practice/release-policy.json`:
 

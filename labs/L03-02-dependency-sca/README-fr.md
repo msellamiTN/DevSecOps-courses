@@ -135,6 +135,8 @@ Consignez la source des avis et l'heure de mise à jour des données, car le ren
    
    </details>
 
+   > **Première connexion ?** Récupérez le token : `docker logs data2ai-portainer 2>&1 | grep setup_token`
+
 
    **Explication :**
    - `git checkout main && git pull` synchronise le contenu du cours ; `git switch -c ... || git switch ...` cree ou reprend votre branche ; `git merge main` y reporte les derniers correctifs.

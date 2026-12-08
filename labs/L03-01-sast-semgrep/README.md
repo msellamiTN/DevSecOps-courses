@@ -96,6 +96,8 @@ Open `https://localhost:9443` inside the VM or `https://<vm-ip>:9443` from the h
 
 </details>
 
+> **First login?** Get the setup token: `docker logs data2ai-portainer 2>&1 | grep setup_token`
+
 
 **Verify Task 1:** the scan reports exactly one `d2ai.python.unsafe-html-interpolation` finding against the copied vulnerable code. If you see `0 findings`, check that the config path and `paths.include` cover `practice/app.py`.
 

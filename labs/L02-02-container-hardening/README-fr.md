@@ -110,6 +110,8 @@ Le mode non-root ne suffit pas à lui seul : examinez aussi les capacités Linux
    
    </details>
 
+   > **Première connexion ?** Récupérez le token : `docker logs data2ai-portainer 2>&1 | grep setup_token`
+
 
    Créez `practice/Dockerfile` — copiez ce code :
 

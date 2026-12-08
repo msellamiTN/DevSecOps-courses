@@ -152,6 +152,8 @@ Un hash SHA-256 prouve une cohérence avec une valeur de référence, mais ne pr
    
    </details>
 
+   > **Première connexion ?** Récupérez le token : `docker logs data2ai-portainer 2>&1 | grep setup_token`
+
 
    **Explication :** la branche isole vos changements ; `mkdir -p` crée le répertoire de pratique sans échouer s'il existe déjà.
 

@@ -133,6 +133,8 @@ Trivy peut inspecter les paquets d'une image, les dépendances d'un système de 
    
    </details>
 
+   > **Première connexion ?** Récupérez le token : `docker logs data2ai-portainer 2>&1 | grep setup_token`
+
 
    La branche isole vos modifications ; `mkdir -p` prépare le répertoire de preuves.
 

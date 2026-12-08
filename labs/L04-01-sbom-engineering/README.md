@@ -111,6 +111,8 @@ Open `https://localhost:9443` inside the VM or `https://<vm-ip>:9443` from the h
 
 </details>
 
+> **First login?** Get the setup token: `docker logs data2ai-portainer 2>&1 | grep setup_token`
+
 
 ### Task 2 — Validate SBOM structure and evaluate vulnerability/license risk
 

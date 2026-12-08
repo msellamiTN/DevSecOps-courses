@@ -113,6 +113,8 @@ AppRole est utilisé ici pour enseigner l'authentification machine. En productio
    
    </details>
 
+   > **Première connexion ?** Récupérez le token : `docker logs data2ai-portainer 2>&1 | grep setup_token`
+
 
 2. **Créer `practice/app.py`** — collez l'implémentation **complète** ci-dessous (connexion AppRole → lecture KV v2 → révocation ; le mot de passe n'est jamais affiché, seulement `[REDACTED]`). Collez le fichier **entier** — ne le fusionnez pas avec un squelette partiel :
 

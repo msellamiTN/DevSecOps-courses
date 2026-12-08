@@ -141,6 +141,8 @@ Open `https://localhost:9443` inside the VM or `https://<vm-ip>:9443` from the h
 
 </details>
 
+> **First login?** Get the setup token: `docker logs data2ai-portainer 2>&1 | grep setup_token`
+
 
 Wait for Kubernetes 1.30 CEL type-check completion through `status.typeChecking` and confirm no expression warnings exist.
 

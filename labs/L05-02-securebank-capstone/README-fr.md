@@ -231,6 +231,8 @@ Ouvrez `https://localhost:9443` dans la VM ou `https://<ip-de-la-vm>:9443` depui
 
 </details>
 
+> **Première connexion ?** Récupérez le token : `docker logs data2ai-portainer 2>&1 | grep setup_token`
+
 
 ```bash
 code "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/capstone-manifest.json"   # VS Code : collez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/capstone-manifest.json")

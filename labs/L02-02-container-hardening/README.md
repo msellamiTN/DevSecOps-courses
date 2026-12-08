@@ -108,6 +108,8 @@ Use supported minimal bases, digest pinning, multi-stage builds, non-root users,
    
    </details>
 
+   > **First login?** Get the setup token: `docker logs data2ai-portainer 2>&1 | grep setup_token`
+
 
    Create `practice/Dockerfile` — copy this code:
 
