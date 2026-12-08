@@ -211,7 +211,8 @@ Le mode non-root ne suffit pas à lui seul : examinez aussi les capacités Linux
    docker build -t securebank-api:practice -f "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile" "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice"
    docker image inspect securebank-api:practice --format '{{.Config.User}}'
    docker run --rm -d --name sb-practice --read-only --tmpfs /tmp:rw,noexec,nosuid,size=16m --cap-drop ALL --security-opt no-new-privileges:true -p 127.0.0.1:8080:8080 securebank-api:practice
-   curl --fail http://127.0.0.1:8080/health
+   for i in $(seq 1 15); do curl -sf http://127.0.0.1:8080/health && break; sleep 1; done   # docker-proxy réinitialise la connexion tant que python n'a pas bind — on retente
+   docker inspect --format 'health={{.State.Health.Status}}' sb-practice
    docker stop sb-practice
    ```
 

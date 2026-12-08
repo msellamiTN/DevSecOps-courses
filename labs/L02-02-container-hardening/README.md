@@ -188,7 +188,8 @@ Use supported minimal bases, digest pinning, multi-stage builds, non-root users,
    docker build -t securebank-api:practice -f "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile" "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice"
    docker image inspect securebank-api:practice --format '{{.Config.User}}'
    docker run --rm -d --name sb-practice --read-only --tmpfs /tmp:rw,noexec,nosuid,size=16m --cap-drop ALL --security-opt no-new-privileges:true -p 127.0.0.1:8080:8080 securebank-api:practice
-   curl --fail http://127.0.0.1:8080/health
+   for i in $(seq 1 15); do curl -sf http://127.0.0.1:8080/health && break; sleep 1; done   # docker-proxy resets connections until python binds — retry, don't curl once
+   docker inspect --format 'health={{.State.Health.Status}}' sb-practice
    docker stop sb-practice
    ```
 
