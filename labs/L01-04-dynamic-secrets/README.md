@@ -157,11 +157,11 @@ cd ../..
 
 umask 077
 openssl rand -hex 32 > "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/.postgres-root-password"
-DB_ROOT_PASSWORD="$(cat "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/.postgres-root-password)""
+DB_ROOT_PASSWORD="$(cat "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/.postgres-root-password)"
 
 docker run -d --name lab-pg --network "$VAULT_NETWORK" --network-alias lab-pg \
   -e POSTGRES_PASSWORD="$DB_ROOT_PASSWORD" -e POSTGRES_DB=appdb \
-  -v "$PWD/labs/L01-04-dynamic-secrets/fixtures/postgres-init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro" \
+  -v "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/fixtures/postgres-init.sql:/docker-entrypoint-initdb.d/10-init.sql:ro" \
   postgres:16.4-alpine@sha256:5660c2cbfea50c7a9127d17dc4e48543eedd3d7a41a595a2dfa572471e37e64c
 
 until docker exec lab-pg pg_isready -U postgres -d appdb; do sleep 1; done
@@ -207,7 +207,7 @@ cd ../..
 DYNAMIC_USERNAME="$(python3 -c "import json;print(json.load(open('labs/L01-04-dynamic-secrets/practice/dynamic-creds.json'))['data']['username'])")"
 DYNAMIC_PASSWORD="$(python3 -c "import json;print(json.load(open('labs/L01-04-dynamic-secrets/practice/dynamic-creds.json'))['data']['password'])")"
 LEASE_ID="$(python3 -c "import json;print(json.load(open('labs/L01-04-dynamic-secrets/practice/dynamic-creds.json'))['lease_id'])")"
-DB_ROOT_PASSWORD="$(cat "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/.postgres-root-password)""
+DB_ROOT_PASSWORD="$(cat "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/.postgres-root-password)"
 
 docker exec -e PGPASSWORD="$DYNAMIC_PASSWORD" lab-pg \
   psql -h 127.0.0.1 -U "$DYNAMIC_USERNAME" -d appdb -v ON_ERROR_STOP=1 \
@@ -243,7 +243,7 @@ Reload the local values if you opened a new terminal:
 DYNAMIC_USERNAME="$(python3 -c "import json;print(json.load(open('labs/L01-04-dynamic-secrets/practice/dynamic-creds.json'))['data']['username'])")"
 DYNAMIC_PASSWORD="$(python3 -c "import json;print(json.load(open('labs/L01-04-dynamic-secrets/practice/dynamic-creds.json'))['data']['password'])")"
 LEASE_ID="$(python3 -c "import json;print(json.load(open('labs/L01-04-dynamic-secrets/practice/dynamic-creds.json'))['lease_id'])")"
-DB_ROOT_PASSWORD="$(cat "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/.postgres-root-password)""
+DB_ROOT_PASSWORD="$(cat "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/.postgres-root-password)"
 ```
 
 ```bash
