@@ -330,7 +330,7 @@ The Windows helper checks Windows 11, Git, Docker CLI, Compose v2, Docker daemon
 
 **WS-WIN11-WSL2: NOT RUN.** Lab remains BUILDING until the Windows 11 + WSL2 + Docker Desktop profile is executed.
 
-**WS-WIN11-HYPERV-VAGRANT (M2i formateur host, Windows + Hyper-V + Vagrant 2.4.9, `boxen/ubuntu-24.04` guest `devsec`, 4 vCPU/8 GB): PASS — grader 3/3 PASS on commit `5258717`+.** Full learner path in-guest: `installer.sh socle` → docker.io Engine 29.1.3, `validation/preflight.sh` → `practice/readiness-report.txt`, learner `preflight-custom.sh`, `verify.py --target practice`. Substitutes for the WSL2 profile per `docs/real-environment-validation.md` G3 — inside the guest it is a full Linux environment.
+**WS-WIN11-HYPERV-VAGRANT (M2i formateur host, Windows + Hyper-V + Vagrant 2.4.9, `boxen/ubuntu-24.04` guest `devsec`, 4 vCPU/8 GB): PASS — grader 3/3 PASS on commit `5258717`+; re-validated verbatim on `b41ea6e`.** Full learner path in-guest: `installer.sh socle` → docker.io Engine 29.1.3, `validation/preflight.sh` → `practice/readiness-report.txt`, learner `preflight-custom.sh`, `verify.py --target practice` → `LAB SCORE: 3/3 PASS`. BREAK executed verbatim: Break A `PREFLIGHT: FAIL (4 mandatory check(s) failed)` exit=1 (README corrected to `/usr/bin/bash` invocation — `PATH=... bash` fails lookup with exit 127); Break B `failed to connect to the docker API at unix:///nonexistent.sock`; FIX recovered `Server 29.1.3` + `PREFLIGHT: PASS`. Substitutes for the WSL2 profile per `docs/real-environment-validation.md` G3 — inside the guest it is a full Linux environment.
 
 ## Definition of Done
 
