@@ -95,6 +95,21 @@ Le mode non-root ne suffit pas à lui seul : examinez aussi les capacités Linux
    mkdir -p "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice"
    ```
 
+   <details>
+   <summary>Visualisez la stack — interface web Portainer (optionnel)</summary>
+   
+   ```bash
+   # module-01-vault embarque Portainer ; tout autre lab utilise start-or-create :
+   docker start data2ai-portainer 2>/dev/null || docker run -d --name data2ai-portainer --restart unless-stopped \
+     -p 127.0.0.1:9000:9000 -v /var/run/docker.sock:/var/run/docker.sock:ro -v portainer-data:/data \
+     portainer/portainer-ce:lts --http-enabled
+   ```
+   
+   Ouvrez `http://localhost:9000` dans le navigateur de la VM — la première visite crée le mot de passe admin local. Tous les conteneurs du lab sont sous **Home -> local**.
+   
+   </details>
+
+
    Créez `practice/Dockerfile` — copiez ce code :
 
    ```dockerfile

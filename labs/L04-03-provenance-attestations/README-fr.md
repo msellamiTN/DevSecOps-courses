@@ -387,3 +387,18 @@ Attention : il s'agit d'une VM persistante, et non d'un snapshot propre restaur�
 ## Définition de terminé (Definition of Done)
 
 La déclaration de provenance est vérifiée cryptographiquement sous des contraintes d'identité exactes, tous les champs requis de sujet/source/workflow correspondent, les cas négatifs échouent en mode fail-closed et le nettoyage est vérifié.
+
+
+   <details>
+   <summary>Visualisez la stack — interface web Portainer (optionnel)</summary>
+   
+   ```bash
+   # module-01-vault embarque Portainer ; tout autre lab utilise start-or-create :
+   docker start data2ai-portainer 2>/dev/null || docker run -d --name data2ai-portainer --restart unless-stopped \
+     -p 127.0.0.1:9000:9000 -v /var/run/docker.sock:/var/run/docker.sock:ro -v portainer-data:/data \
+     portainer/portainer-ce:lts --http-enabled
+   ```
+   
+   Ouvrez `http://localhost:9000` dans le navigateur de la VM — la première visite crée le mot de passe admin local. Tous les conteneurs du lab sont sous **Home -> local**.
+   
+   </details>

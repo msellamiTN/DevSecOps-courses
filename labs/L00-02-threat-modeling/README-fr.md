@@ -60,6 +60,21 @@ mkdir -p "$R/labs/L00-02-threat-modeling/practice"
 cd "$R/labs/L00-02-threat-modeling/practice"   # restez ici pour tout l'atelier
 ```
 
+<details>
+<summary>Visualisez la stack — interface web Portainer (optionnel)</summary>
+
+```bash
+# module-01-vault embarque Portainer ; tout autre lab utilise start-or-create :
+docker start data2ai-portainer 2>/dev/null || docker run -d --name data2ai-portainer --restart unless-stopped \
+  -p 127.0.0.1:9000:9000 -v /var/run/docker.sock:/var/run/docker.sock:ro -v portainer-data:/data \
+  portainer/portainer-ce:lts --http-enabled
+```
+
+Ouvrez `http://localhost:9000` dans le navigateur de la VM — la première visite crée le mot de passe admin local. Tous les conteneurs du lab sont sous **Home -> local**.
+
+</details>
+
+
 **Explication des commandes :**
 - `git checkout main && git pull` synchronise le contenu du cours ; `git switch -c ... || git switch ...` cree ou reprend votre branche ; `git merge main` y reporte les derniers correctifs.
 - `mkdir -p` crée le répertoire `practice` s'il n'existe pas.

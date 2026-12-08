@@ -118,6 +118,14 @@ This lab deliberately uses development mode to minimize setup friction. It is no
    grep -n "127.0.0.1" "$(git rev-parse --show-toplevel)/labs/L01-01-vault-deployment/practice/compose-check.txt"
    ```
 
+4. **Launch the Portainer web UI for stack visibility.** `start.sh` also started the `data2ai-portainer` container (service defined in `compose.yaml`):
+
+   ```bash
+   docker compose ps portainer   # must show "running"
+   ```
+
+   In the VM browser open **`http://localhost:9000`** — the first visit creates the local admin password (pick anything; it never leaves the lab VM). Then **Home → local** lists `data2ai-vault-lab`: click it for live state, logs, and stats. Keep this tab — every later lab's containers appear here too.
+
 ### Task 2 — Inspect Vault health, status, and `.env` isolation
 
 - **Working directory:** `labs/module-01-vault`/`

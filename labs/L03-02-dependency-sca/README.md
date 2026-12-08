@@ -89,6 +89,21 @@ python3 -m pip install "pip-audit==2.10.1"
 pip-audit -r "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/practice/requirements.txt" --format=json --output "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/practice/sca-before.json" || true
 ```
 
+<details>
+<summary>Watch the stack — Portainer web UI (optional)</summary>
+
+```bash
+# module-01-vault ships Portainer; any other lab uses start-or-create:
+docker start data2ai-portainer 2>/dev/null || docker run -d --name data2ai-portainer --restart unless-stopped \
+  -p 127.0.0.1:9000:9000 -v /var/run/docker.sock:/var/run/docker.sock:ro -v portainer-data:/data \
+  portainer/portainer-ce:lts --http-enabled
+```
+
+Open `http://localhost:9000` in the VM browser — first visit creates the local admin password. Every lab container is under **Home -> local**.
+
+</details>
+
+
 On PowerShell activate with `.venv\Scripts\Activate.ps1`. Never install vulnerable packages globally.
 
 ### Task 2 — Remediate `practice/requirements.txt` and record triage

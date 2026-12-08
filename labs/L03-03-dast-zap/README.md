@@ -80,6 +80,21 @@ python3 "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice/server.p
 curl -i http://127.0.0.1:8088/health
 ```
 
+<details>
+<summary>Watch the stack — Portainer web UI (optional)</summary>
+
+```bash
+# module-01-vault ships Portainer; any other lab uses start-or-create:
+docker start data2ai-portainer 2>/dev/null || docker run -d --name data2ai-portainer --restart unless-stopped \
+  -p 127.0.0.1:9000:9000 -v /var/run/docker.sock:/var/run/docker.sock:ro -v portainer-data:/data \
+  portainer/portainer-ce:lts --http-enabled
+```
+
+Open `http://localhost:9000` in the VM browser — first visit creates the local admin password. Every lab container is under **Home -> local**.
+
+</details>
+
+
 Run the pinned ZAP passive baseline **against the profile endpoint** (Linux). The root path `/` returns 404, so scanning the bare host only exercises error pages — the meaningful before/after comparison needs the `200 OK` `/profile` response:
 
 ```bash

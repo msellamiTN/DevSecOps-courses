@@ -126,6 +126,21 @@ kubectl apply -f k8s/module-04/promotion-controller-rbac.yaml
 kubectl apply -f k8s/module-04/deployment-fencing-admission.yaml
 ```
 
+<details>
+<summary>Watch the stack — Portainer web UI (optional)</summary>
+
+```bash
+# module-01-vault ships Portainer; any other lab uses start-or-create:
+docker start data2ai-portainer 2>/dev/null || docker run -d --name data2ai-portainer --restart unless-stopped \
+  -p 127.0.0.1:9000:9000 -v /var/run/docker.sock:/var/run/docker.sock:ro -v portainer-data:/data \
+  portainer/portainer-ce:lts --http-enabled
+```
+
+Open `http://localhost:9000` in the VM browser — first visit creates the local admin password. Every lab container is under **Home -> local**.
+
+</details>
+
+
 Wait for Kubernetes 1.30 CEL type-check completion through `status.typeChecking` and confirm no expression warnings exist.
 
 ### Task 2 — Author a fenced, digest-pinned `practice/deployment-probe.yaml`

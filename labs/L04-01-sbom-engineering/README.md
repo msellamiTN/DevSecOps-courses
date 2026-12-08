@@ -96,6 +96,21 @@ trivy image --format spdx-json --output "$(git rev-parse --show-toplevel)/labs/L
 (cd "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice" && sha256sum securebank.cdx.json securebank.spdx.json > sbom.sha256)
 ```
 
+<details>
+<summary>Watch the stack — Portainer web UI (optional)</summary>
+
+```bash
+# module-01-vault ships Portainer; any other lab uses start-or-create:
+docker start data2ai-portainer 2>/dev/null || docker run -d --name data2ai-portainer --restart unless-stopped \
+  -p 127.0.0.1:9000:9000 -v /var/run/docker.sock:/var/run/docker.sock:ro -v portainer-data:/data \
+  portainer/portainer-ce:lts --http-enabled
+```
+
+Open `http://localhost:9000` in the VM browser — first visit creates the local admin password. Every lab container is under **Home -> local**.
+
+</details>
+
+
 ### Task 2 — Validate SBOM structure and evaluate vulnerability/license risk
 
 - **Target file:** `labs/L04-01-sbom-engineering/practice/sbom-risk-decision.json` (create)

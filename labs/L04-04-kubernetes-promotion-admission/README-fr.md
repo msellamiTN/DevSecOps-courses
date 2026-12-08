@@ -502,6 +502,21 @@ rcv=system:serviceaccount:supply-chain-system:promotion-effect-receiver
 kubectl apply -f "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml" --as=$rcv
 ```
 
+<details>
+<summary>Visualisez la stack — interface web Portainer (optionnel)</summary>
+
+```bash
+# module-01-vault embarque Portainer ; tout autre lab utilise start-or-create :
+docker start data2ai-portainer 2>/dev/null || docker run -d --name data2ai-portainer --restart unless-stopped \
+  -p 127.0.0.1:9000:9000 -v /var/run/docker.sock:/var/run/docker.sock:ro -v portainer-data:/data \
+  portainer/portainer-ce:lts --http-enabled
+```
+
+Ouvrez `http://localhost:9000` dans le navigateur de la VM — la première visite crée le mot de passe admin local. Tous les conteneurs du lab sont sous **Home -> local**.
+
+</details>
+
+
 **Attendu :** le Deployment est créé — identité correcte et tous les invariants satisfaits.
 
 **Étape 2 — Contrastez les types de refus** (la compétence de diagnostic) : un refus RBAC signifie que la requête n'atteint jamais l'admission ; un refus VAP renvoie un `message:` de politique. Comparez le texte d'erreur de l'apply direct-writer (Panne D) avec un apply receiver sur un invariant cassé (Pannes A–C) — ils échouent à des couches différentes.

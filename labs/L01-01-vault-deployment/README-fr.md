@@ -136,6 +136,14 @@ Cet atelier utilise volontairement le mode développement pour réduire les diff
 
    **Explication :** `grep -n` recherche la chaîne et affiche le numéro de ligne. La configuration doit montrer une publication sur `127.0.0.1`, pas sur toutes les interfaces.
 
+4. **Lancez l'interface web Portainer pour visualiser la stack.** `start.sh` a aussi démarré le conteneur `data2ai-portainer` (service défini dans `compose.yaml`) :
+
+   ```bash
+   docker compose ps portainer   # doit afficher "running"
+   ```
+
+   Dans le navigateur de la VM, ouvrez **`http://localhost:9000`** — la première visite crée le mot de passe admin local (choisissez librement, il ne quitte jamais la VM du lab). Puis **Home → local** liste `data2ai-vault-lab` : cliquez dessus pour l'état, les logs et les stats en direct. Gardez cet onglet — les conteneurs de tous les labs suivants y apparaîtront aussi.
+
 ### Tâche 2 — Inspecter la santé de Vault, son statut et l'isolation de `.env`
 
 - **Répertoire de travail :** `labs/module-01-vault`/`.
