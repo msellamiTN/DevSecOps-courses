@@ -308,6 +308,8 @@ The GitHub-hosted workflow is G2 evidence only. Until both clean workstation pro
 
 **WS-WIN11-WSL2: NOT RUN.** Lab remains BUILDING until the Windows 11 + WSL2 + Docker Desktop profile is executed.
 
+**WS-WIN11-HYPERV-VAGRANT (M2i formateur host, Vagrant `devsec` guest, Ubuntu 24.04): PASS — grader 4/4 PASS on commit `de2f13a`.** Verbatim learner path on `practice/L00-02`: template → filled `practice/threat-model.json` (3 assets, 2 boundaries, 2 flows, 2 STRIDE threats), `python3 -m json.tool` VALID, `threat_model_gate.py` `"status": "PASS"`, `verify.py --target <abs practice>` → `LAB SCORE: 4/4 PASS` (captured to `validation-evidence.txt`), negative fixture rejected (`THREAT-008` etc.), BREAK `"Tampering"→"Malware"` → `THREAT-003` FAIL, FIX → PASS. Defect found and fixed during run: README's `data_flows` example referenced a boundary ID (`destination: "TB1"`) which the gate rejects with `FLOW-002` — corrected to asset-endpoint example.
+
 ## Definition of Done
 
 The learner produces a complete threat model, demonstrates that the validator rejects inconsistent or untraceable threats, explains control placement and residual risk, and submits the validated model.
