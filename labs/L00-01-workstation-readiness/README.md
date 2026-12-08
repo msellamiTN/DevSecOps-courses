@@ -51,6 +51,32 @@ No cloud account, external target or production identity is required.
 
 ## 6. Starter Environment
 
+### Lab VM bootstrap — recommended path (Windows + Hyper-V + Vagrant)
+
+All labs in this course run **inside the `devsec` Ubuntu guest**, not on the Windows host. Bring it up once — it stays your workstation for the whole course.
+
+🪟 **Administrator PowerShell** (Windows host, at the repository root):
+
+```powershell
+cd env\vagrant
+vagrant up devsec --provider=hyperv    # creates the Ubuntu 24.04 guest + syncs hosts
+vagrant snapshot save clean            # restore point — take it now, before any lab
+vagrant ssh devsec                     # open a shell inside the guest
+# equivalent once hosts are synced: ssh vagrant@devsec.mylab
+```
+
+🐧 **Inside the guest** (`vagrant@devsec`):
+
+```bash
+~/formation/scripts/installer.sh socle                 # Docker Engine + Compose v2 — then log out/in once so the docker group applies
+git clone https://github.com/msellamiTN/DevSecOps-courses.git ~/DevSecOps-courses   # or `git pull` inside ~/DevSecOps-courses if already cloned
+cd ~/DevSecOps-courses
+```
+
+Your repo checkout lives at `~/DevSecOps-courses` — every lab's commands run from there. Take `vagrant snapshot save <name>` between modules as rollback points (required before L01-04 and L04-04). Full VM details: [`env/vagrant/README.md`](../../env/vagrant/README.md).
+
+### Practice branch
+
 Initialize a dedicated practice branch and inspect the starter files:
 
 ```bash

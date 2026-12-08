@@ -57,6 +57,32 @@ Aucun compte cloud, aucune cible externe et aucune identité de production ne so
 
 ## 6. Environnement de départ
 
+### Démarrage de la VM de lab — chemin recommandé (Windows + Hyper-V + Vagrant)
+
+Tous les labs de ce cours s'exécutent **dans l'invité Ubuntu `devsec`**, pas sur l'hôte Windows. Démarrez-la une fois : elle reste votre poste de travail pour tout le cours.
+
+🪟 **PowerShell administrateur** (hôte Windows, à la racine du dépôt) :
+
+```powershell
+cd env\vagrant
+vagrant up devsec --provider=hyperv    # crée l'invité Ubuntu 24.04 + synchronise les hôtes
+vagrant snapshot save clean            # point de restauration — à prendre maintenant, avant tout lab
+vagrant ssh devsec                     # ouvre un shell dans l'invité
+# équivalent une fois les hôtes synchronisés : ssh vagrant@devsec.mylab
+```
+
+🐧 **Dans l'invité** (`vagrant@devsec`) :
+
+```bash
+~/formation/scripts/installer.sh socle                 # Docker Engine + Compose v2 — puis reconnexion pour appliquer le groupe docker
+git clone https://github.com/msellamiTN/DevSecOps-courses.git ~/DevSecOps-courses   # ou `git pull` dans ~/DevSecOps-courses si déjà cloné
+cd ~/DevSecOps-courses
+```
+
+Votre clone du dépôt se trouve dans `~/DevSecOps-courses` — toutes les commandes des labs s'y exécutent. Prenez `vagrant snapshot save <nom>` entre les modules comme points de restauration (obligatoire avant L01-04 et L04-04). Détails complets de la VM : [`env/vagrant/README.md`](../../env/vagrant/README.md).
+
+### Branche de travail
+
 Créez une branche de travail dédiée et inspectez les fichiers de départ :
 
 ```bash
