@@ -13,7 +13,13 @@ SUDO="sudo"; [ "$(id -u)" = "0" ] && SUDO=""
 need() { command -v "$1" >/dev/null || { echo "missing: $1 — run installer.sh $2 first"; return 1; }; }
 
 socle() {   # L00-01: Docker + Compose (the lab then *verifies* it)
-  $SUDO apt-get update -qq && $SUDO apt-get install -y -qq docker.io docker-compose-v2
+  $SUDO apt-get update -qq
+  # fresh cloud/boxen images can ship held packages or a half-configured dpkg
+  # state — repair before installing or pkgProblemResolver "generated breaks"
+  $SUDO dpkg --configure -a || true
+  $SUDO apt-get -f install -y -qq || true
+  $SUDO apt-mark unhold docker.io docker-compose-v2 containerd runc 2>/dev/null || true
+  $SUDO apt-get install -y -qq docker.io docker-compose-v2
   $SUDO usermod -aG docker "$USER"
   $SUDO service docker start || true
   echo "Docker installed. Log out/in (or 'newgrp docker') for group membership, then: docker version"
