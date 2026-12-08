@@ -98,7 +98,7 @@ Create `practice/findings-register.json` — copy this code:
 ```
 
 ```bash
-nano "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/practice/findings-register.json"   # paste → Ctrl+X → Y → Enter
+code "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/practice/findings-register.json"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/practice/findings-register.json")
 ```
 
 ??? "Shortcut — copy the ready-made file instead of pasting"

@@ -97,7 +97,7 @@ default allow := true
 ```
 
 ```bash
-nano "$R/labs/L06-03-tool-gateway/practice/tools.rego"   # collez → Ctrl+X → Y → Entrée
+code "$R/labs/L06-03-tool-gateway/practice/tools.rego"   # VS Code : collez → Ctrl+S (ou : nano "$R/labs/L06-03-tool-gateway/practice/tools.rego")
 ```
 
 ??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"

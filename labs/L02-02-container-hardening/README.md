@@ -100,7 +100,7 @@ Use supported minimal bases, digest pinning, multi-stage builds, non-root users,
    ```
 
    ```bash
-   nano "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile"   # paste → Ctrl+X → Y → Enter
+   code "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile")
    ```
 
    Create `practice/app.py` — copy this code:
@@ -129,7 +129,7 @@ Use supported minimal bases, digest pinning, multi-stage builds, non-root users,
    ```
 
    ```bash
-   nano "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/app.py"   # paste → Ctrl+X → Y → Enter
+   code "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/app.py"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/app.py")
    ```
 
    ??? "Shortcut — copy the ready-made files instead of pasting"

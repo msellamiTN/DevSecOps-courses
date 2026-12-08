@@ -95,7 +95,7 @@ deny contains msg if {
 ```
 
 ```bash
-nano "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/policy/securebank.rego"   # paste → Ctrl+X → Y → Enter
+code "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/policy/securebank.rego"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/policy/securebank.rego")
 ```
 
 ??? "Shortcut — copy the ready-made file instead of pasting"

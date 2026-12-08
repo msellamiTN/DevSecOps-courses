@@ -131,7 +131,7 @@ AppRole is used here to teach machine authentication. In production, prefer an i
    ```
 
    ```bash
-   nano "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"   # paste → Ctrl+X → Y → Enter
+   code "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py")
    ```
 
    ??? "Shortcut — copy the ready-made skeleton instead of pasting"
@@ -140,7 +140,7 @@ AppRole is used here to teach machine authentication. In production, prefer an i
          "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"
        ```
 
-2. Edit `practice/app.py` (`nano` again) to replace the three `# TODO` blocks with:
+2. Edit `practice/app.py` (`code` again) to replace the three `# TODO` blocks with:
    - AppRole login (`POST /v1/auth/approle/login`), printing `APPROLE_LOGIN: PASS`.
    - KV v2 read (`GET /v1/{kv_path}` with `X-Vault-Token`), printing `KV_V2_READ: PASS`, `Database username: ...`, and `Database password: [REDACTED]`.
    - Self-revocation (`POST /v1/auth/token/revoke-self`), printing `TOKEN_REVOKE: PASS`.

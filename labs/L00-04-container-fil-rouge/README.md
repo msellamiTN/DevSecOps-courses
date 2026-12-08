@@ -114,7 +114,7 @@ if __name__ == "__main__":
 ```
 
 ```bash
-nano app.py    # paste the code → Ctrl+X → Y → Enter to save
+code app.py   # VS Code: paste → Ctrl+S (or: nano app.py)
 ```
 
 ??? "Shortcut — copy the ready-made files instead of pasting"
@@ -132,7 +132,7 @@ CMD ["python", "app.py"]
 ```
 
 ```bash
-nano Dockerfile    # paste the code → Ctrl+X → Y → Enter to save
+code Dockerfile   # VS Code: paste → Ctrl+S (or: nano Dockerfile)
 ```
 
 ### Task 2 — Harden the Dockerfile — replace it with this code
@@ -151,7 +151,7 @@ CMD ["python", "app.py"]
 ```
 
 ```bash
-nano Dockerfile    # select-all + delete → paste the hardened code → Ctrl+X → Y → Enter
+code Dockerfile   # VS Code: paste → Ctrl+S (or: nano Dockerfile)
 ```
 
 **What each hardening line does** — the controls you just applied:

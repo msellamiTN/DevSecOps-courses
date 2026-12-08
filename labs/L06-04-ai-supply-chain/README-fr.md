@@ -98,7 +98,7 @@ Créez `practice/aibom.cdx.json` — copiez ce code :
 ```
 
 ```bash
-nano "$R/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json"   # collez → Ctrl+X → Y → Entrée
+code "$R/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json"   # VS Code : collez → Ctrl+S (ou : nano "$R/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json")
 ```
 
 ??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"

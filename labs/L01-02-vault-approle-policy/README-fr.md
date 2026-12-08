@@ -116,7 +116,7 @@ Un SecretID à usage unique convient à cette démonstration contrôlée, mais s
    ```
 
    ```bash
-   nano "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl"   # collez → Ctrl+X → Y → Entrée
+   code "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl"   # VS Code : collez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl")
    ```
 
    **Explication :**

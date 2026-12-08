@@ -104,7 +104,7 @@ deny contains msg if {
 ```
 
 ```bash
-nano "$R/labs/L05-04-policies-as-code/practice/policy/securebank.rego"   # collez → Ctrl+X → Y → Entrée
+code "$R/labs/L05-04-policies-as-code/practice/policy/securebank.rego"   # VS Code : collez → Ctrl+S (ou : nano "$R/labs/L05-04-policies-as-code/practice/policy/securebank.rego")
 ```
 
 ??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"

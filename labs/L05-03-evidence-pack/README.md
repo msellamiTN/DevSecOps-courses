@@ -98,7 +98,7 @@ Create `practice/evidence-index.json` — copy this code:
 ```
 
 ```bash
-nano "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/practice/evidence-index.json"   # paste → Ctrl+X → Y → Enter
+code "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/practice/evidence-index.json"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/practice/evidence-index.json")
 ```
 
 ??? "Shortcut — copy the ready-made file instead of pasting"

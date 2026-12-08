@@ -86,7 +86,7 @@ path "sys/*" {
 ```
 
 ```bash
-nano "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/practice/agent-reviewer.hcl"   # paste → Ctrl+X → Y → Enter
+code "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/practice/agent-reviewer.hcl"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/practice/agent-reviewer.hcl")
 ```
 
 ??? "Shortcut — copy the ready-made file instead of pasting"

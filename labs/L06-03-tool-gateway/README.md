@@ -89,7 +89,7 @@ default allow := true
 ```
 
 ```bash
-nano "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/practice/tools.rego"   # paste → Ctrl+X → Y → Enter
+code "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/practice/tools.rego"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/practice/tools.rego")
 ```
 
 ??? "Shortcut — copy the ready-made file instead of pasting"

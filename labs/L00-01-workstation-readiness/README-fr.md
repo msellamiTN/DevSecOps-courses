@@ -280,7 +280,7 @@ R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe que
 
    ```bash
    R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
-   nano "$R/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"   # collez → Ctrl+X → Y → Entrée
+   code "$R/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"   # VS Code : collez → Ctrl+S (ou : nano "$R/labs/L00-01-workstation-readiness/practice/preflight-custom.sh")
    chmod +x "$R/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"
    ```
 

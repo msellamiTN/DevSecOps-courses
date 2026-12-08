@@ -102,7 +102,7 @@ Créez `practice/exceptions.json` — copiez ce code (volontairement incomplet �
 ```
 
 ```bash
-nano "$R/labs/L02-04-scan-exceptions/practice/exceptions.json"   # collez → Ctrl+X → Y → Entrée
+code "$R/labs/L02-04-scan-exceptions/practice/exceptions.json"   # VS Code : collez → Ctrl+S (ou : nano "$R/labs/L02-04-scan-exceptions/practice/exceptions.json")
 ```
 
 ??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"

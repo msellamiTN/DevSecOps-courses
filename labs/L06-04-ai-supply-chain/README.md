@@ -90,7 +90,7 @@ Create `practice/aibom.cdx.json` — copy this code:
 ```
 
 ```bash
-nano "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json"   # paste → Ctrl+X → Y → Enter
+code "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json")
 ```
 
 ??? "Shortcut — copy the ready-made file instead of pasting"

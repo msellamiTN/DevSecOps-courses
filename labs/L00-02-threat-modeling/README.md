@@ -135,7 +135,7 @@ Create `threat-model.json` — paste this template, save, then fill the placehol
 ```
 
 ```bash
-nano threat-model.json    # paste the template → Ctrl+X → Y → Enter to save
+code threat-model.json   # VS Code: paste → Ctrl+S (or: nano threat-model.json)
 ```
 
 ??? "Shortcut — copy the ready-made template instead of pasting"
@@ -145,7 +145,7 @@ nano threat-model.json    # paste the template → Ctrl+X → Y → Enter to sav
     cp ../starter/threat-model.template.json threat-model.json
     ```
 
-The template ships **placeholder** values — the grader fails until every one is replaced by real content. Work top to bottom (`nano threat-model.json` again to edit):
+The template ships **placeholder** values — the grader fails until every one is replaced by real content. Work top to bottom (`code threat-model.json` again to edit):
 
 **Step 1 — `system_name` and `scope`.** Name the system and describe its boundary in one sentence:
 

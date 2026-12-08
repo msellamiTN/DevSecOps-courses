@@ -179,7 +179,7 @@ Create `practice/capstone-manifest.json` — copy this template (you fill every 
 ```
 
 ```bash
-nano "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/capstone-manifest.json"   # paste → Ctrl+X → Y → Enter
+code "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/capstone-manifest.json"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/capstone-manifest.json")
 ```
 
 ??? "Shortcut — copy the ready-made template instead of pasting"

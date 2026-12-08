@@ -94,7 +94,7 @@ path "sys/*" {
 ```
 
 ```bash
-nano "$R/labs/L06-02-agent-identity/practice/agent-reviewer.hcl"   # collez → Ctrl+X → Y → Entrée
+code "$R/labs/L06-02-agent-identity/practice/agent-reviewer.hcl"   # VS Code : collez → Ctrl+S (ou : nano "$R/labs/L06-02-agent-identity/practice/agent-reviewer.hcl")
 ```
 
 ??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"

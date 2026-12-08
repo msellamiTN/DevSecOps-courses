@@ -107,7 +107,7 @@ Créez `practice/evidence-index.json` — copiez ce code :
 ```
 
 ```bash
-nano "$R/labs/L05-03-evidence-pack/practice/evidence-index.json"   # collez → Ctrl+X → Y → Entrée
+code "$R/labs/L05-03-evidence-pack/practice/evidence-index.json"   # VS Code : collez → Ctrl+S (ou : nano "$R/labs/L05-03-evidence-pack/practice/evidence-index.json")
 ```
 
 ??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"

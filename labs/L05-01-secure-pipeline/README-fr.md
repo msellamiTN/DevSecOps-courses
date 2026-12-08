@@ -154,7 +154,7 @@ jobs:
 ```
 
 ```bash
-nano "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml"   # collez → Ctrl+X → Y → Entrée
+code "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml"   # VS Code : collez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml")
 ```
 
 ??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"

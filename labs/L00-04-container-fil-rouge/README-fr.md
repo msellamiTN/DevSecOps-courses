@@ -122,7 +122,7 @@ if __name__ == "__main__":
 ```
 
 ```bash
-nano app.py    # collez le code → Ctrl+X → Y → Entrée pour enregistrer
+code app.py   # VS Code : collez → Ctrl+S (ou : nano app.py)
 ```
 
 ??? "Raccourci — copier les fichiers prêts à l'emploi au lieu de coller"
@@ -140,7 +140,7 @@ CMD ["python", "app.py"]
 ```
 
 ```bash
-nano Dockerfile    # collez le code → Ctrl+X → Y → Entrée pour enregistrer
+code Dockerfile   # VS Code : collez → Ctrl+S (ou : nano Dockerfile)
 ```
 
 ### Tâche 2 — Durcir le Dockerfile — remplacez-le par ce code
@@ -159,7 +159,7 @@ CMD ["python", "app.py"]
 ```
 
 ```bash
-nano Dockerfile    # tout sélectionner + supprimer → collez le code durci → Ctrl+X → Y → Entrée
+code Dockerfile   # VS Code : collez → Ctrl+S (ou : nano Dockerfile)
 ```
 
 **Rôle de chaque ligne de durcissement** — les contrôles que vous venez d'appliquer :

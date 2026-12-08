@@ -114,7 +114,7 @@ jobs:
 ```
 
 ```bash
-nano "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml"   # paste → Ctrl+X → Y → Enter
+code "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml")
 ```
 
 ??? "Shortcut — copy the ready-made file instead of pasting"

@@ -102,7 +102,7 @@ Le mode non-root ne suffit pas à lui seul : examinez aussi les capacités Linux
    ```
 
    ```bash
-   nano "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile"   # collez → Ctrl+X → Y → Entrée
+   code "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile"   # VS Code : collez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile")
    ```
 
    Créez `practice/app.py` — copiez ce code :
@@ -131,7 +131,7 @@ Le mode non-root ne suffit pas à lui seul : examinez aussi les capacités Linux
    ```
 
    ```bash
-   nano "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/app.py"   # collez → Ctrl+X → Y → Entrée
+   code "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/app.py"   # VS Code : collez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/app.py")
    ```
 
    ??? "Raccourci — copier les fichiers prêts à l'emploi au lieu de coller"

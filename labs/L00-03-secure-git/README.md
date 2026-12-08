@@ -92,7 +92,7 @@ repos:
 ```
 
 ```bash
-nano practice/pre-commit-config.yaml    # paste → Ctrl+X → Y → Enter to save
+code practice/pre-commit-config.yaml   # VS Code: paste → Ctrl+S (or: nano practice/pre-commit-config.yaml)
 ```
 
 ??? "Shortcut — copy the ready-made file instead of pasting"
@@ -102,10 +102,10 @@ nano practice/pre-commit-config.yaml    # paste → Ctrl+X → Y → Enter to sa
     #   pre-commit install --config practice/pre-commit-config.yaml
     ```
 
-Then install the equivalent manual hook in the repo — `nano` this file:
+Then install the equivalent manual hook in the repo — `code` this file:
 
 ```bash
-nano "$R/.git/hooks/pre-commit"    # paste the 2 lines below → Ctrl+X → Y → Enter
+code "$R/.git/hooks/pre-commit"   # VS Code: paste → Ctrl+S (or: nano "$R/.git/hooks/pre-commit")
 ```
 
 ```bash

@@ -111,7 +111,7 @@ GRANT SELECT ON TABLE accounts TO "{{name}}";
 ```
 
 ```bash
-nano "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/database-role.sql"    # collez → Ctrl+X → Y → Entrée
+code "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/database-role.sql"   # VS Code : collez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/database-role.sql")
 ```
 
 Créez `practice/revocation-statements.sql` — copiez ce code (suppression sûre des dépendances) :
@@ -123,7 +123,7 @@ DROP ROLE "{{name}}";
 ```
 
 ```bash
-nano "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/revocation-statements.sql"    # collez → Ctrl+X → Y → Entrée
+code "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/revocation-statements.sql"   # VS Code : collez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/revocation-statements.sql")
 ```
 
 ??? "Raccourci — copier les fichiers prêts à l'emploi au lieu de coller"

@@ -107,7 +107,7 @@ Créez `practice/findings-register.json` — copiez ce code :
 ```
 
 ```bash
-nano "$R/labs/L03-04-findings-triage-asvs/practice/findings-register.json"   # collez → Ctrl+X → Y → Entrée
+code "$R/labs/L03-04-findings-triage-asvs/practice/findings-register.json"   # VS Code : collez → Ctrl+S (ou : nano "$R/labs/L03-04-findings-triage-asvs/practice/findings-register.json")
 ```
 
 ??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"

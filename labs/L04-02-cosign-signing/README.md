@@ -112,7 +112,7 @@ A digest identifies bytes. A signature binds a signer/key to bytes under a trust
    ```
 
    ```bash
-   nano "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/signing-policy.json"   # paste → Ctrl+X → Y → Enter
+   code "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/signing-policy.json"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/signing-policy.json")
    ```
 
 ### Task 2 — Sign and verify the exported archive (keyless CI or local disposable keypair)

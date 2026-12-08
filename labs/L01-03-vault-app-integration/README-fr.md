@@ -133,7 +133,7 @@ AppRole est utilisé ici pour enseigner l'authentification machine. En productio
    ```
 
    ```bash
-   nano "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"   # collez → Ctrl+X → Y → Entrée
+   code "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"   # VS Code : collez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py")
    ```
 
    ??? "Raccourci — copier le squelette prêt à l'emploi au lieu de coller"
@@ -144,7 +144,7 @@ AppRole est utilisé ici pour enseigner l'authentification machine. En productio
 
    **Explication :** la branche isole votre travail ; `mkdir -p` prépare le répertoire ; le squelette fournit `vault_request()` pour ne réécrire que les trois opérations.
 
-2. **Modifier `practice/app.py`** (`nano` à nouveau). Remplacez les trois blocs `# TODO` par les opérations suivantes :
+2. **Modifier `practice/app.py`** (`code` à nouveau). Remplacez les trois blocs `# TODO` par les opérations suivantes :
 
    - Connexion AppRole (`POST /v1/auth/approle/login`) et affichage de `APPROLE_LOGIN: PASS`.
    - Lecture KV v2 (`GET /v1/{kv_path}` avec l'en-tête `X-Vault-Token`) et affichage de `KV_V2_READ: PASS`, `Database username: ...` et `Database password: [REDACTED]`.

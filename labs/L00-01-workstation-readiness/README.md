@@ -238,7 +238,7 @@ A successful `docker --version` proves only that a CLI binary can be invoked. It
    ```
 
    ```bash
-   nano "$(git rev-parse --show-toplevel)/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"   # paste → Ctrl+X → Y → Enter
+   code "$(git rev-parse --show-toplevel)/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L00-01-workstation-readiness/practice/preflight-custom.sh")
    chmod +x "$(git rev-parse --show-toplevel)/labs/L00-01-workstation-readiness/practice/preflight-custom.sh"
    ```
 

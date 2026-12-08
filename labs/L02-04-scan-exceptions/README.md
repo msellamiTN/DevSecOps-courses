@@ -93,7 +93,7 @@ Create `practice/exceptions.json` — copy this code (intentionally incomplete �
 ```
 
 ```bash
-nano "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/practice/exceptions.json"   # paste → Ctrl+X → Y → Enter
+code "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/practice/exceptions.json"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/practice/exceptions.json")
 ```
 
 ??? "Shortcut — copy the ready-made file instead of pasting"

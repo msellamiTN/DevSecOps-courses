@@ -213,7 +213,7 @@ Créez `practice/capstone-manifest.json` — copiez le gabarit ci-dessous (vous 
 ```
 
 ```bash
-nano "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/capstone-manifest.json"   # collez → Ctrl+X → Y → Entrée
+code "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/capstone-manifest.json"   # VS Code : collez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/capstone-manifest.json")
 ```
 
 ??? "Raccourci — copier le gabarit prêt à l'emploi au lieu de coller"

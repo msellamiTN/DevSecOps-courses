@@ -138,7 +138,7 @@ resource "aws_security_group" "training_api" {
 ```
 
 ```bash
-nano "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/terraform/main.tf"   # paste → Ctrl+X → Y → Enter
+code "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/terraform/main.tf"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/terraform/main.tf")
 ```
 
 Create `practice/kubernetes/deployment.yaml` — copy this code (privileged container — you fix it in Task 3):
@@ -172,7 +172,7 @@ spec:
 ```
 
 ```bash
-nano "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/kubernetes/deployment.yaml"   # paste → Ctrl+X → Y → Enter
+code "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/kubernetes/deployment.yaml"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/kubernetes/deployment.yaml")
 ```
 
 ??? "Shortcut — copy the ready-made fixtures instead of pasting"

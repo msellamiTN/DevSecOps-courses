@@ -157,7 +157,7 @@ Une signature valide ne prouve pas que l'artefact ne contient aucune vulnérabil
    ```
 
    ```bash
-   nano "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/signing-policy.json"   # collez → Ctrl+X → Y → Entrée
+   code "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/signing-policy.json"   # VS Code : collez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/signing-policy.json")
    ```
 
    **Explication :**

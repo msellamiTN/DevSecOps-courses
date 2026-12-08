@@ -103,7 +103,7 @@ jobs:
 ```
 
 ```bash
-nano "$R/labs/L06-01-agent-code-gates/practice/agent-pr.yml"   # collez → Ctrl+X → Y → Entrée
+code "$R/labs/L06-01-agent-code-gates/practice/agent-pr.yml"   # VS Code : collez → Ctrl+S (ou : nano "$R/labs/L06-01-agent-code-gates/practice/agent-pr.yml")
 ```
 
 Créez `practice/CODEOWNERS` — copiez ce code :
@@ -113,7 +113,7 @@ Créez `practice/CODEOWNERS` — copiez ce code :
 ```
 
 ```bash
-nano "$R/labs/L06-01-agent-code-gates/practice/CODEOWNERS"   # collez → Ctrl+X → Y → Entrée
+code "$R/labs/L06-01-agent-code-gates/practice/CODEOWNERS"   # VS Code : collez → Ctrl+S (ou : nano "$R/labs/L06-01-agent-code-gates/practice/CODEOWNERS")
 ```
 
 ??? "Raccourci — copier les fichiers prêts à l'emploi au lieu de coller"

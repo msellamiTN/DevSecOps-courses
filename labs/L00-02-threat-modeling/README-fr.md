@@ -159,7 +159,7 @@ Créez `threat-model.json` — collez ce gabarit, enregistrez, puis remplissez l
 ```
 
 ```bash
-nano threat-model.json    # collez le gabarit → Ctrl+X → Y → Entrée pour enregistrer
+code threat-model.json   # VS Code : collez → Ctrl+S (ou : nano threat-model.json)
 ```
 
 ??? "Raccourci — copier le gabarit prêt à l'emploi au lieu de coller"
@@ -169,7 +169,7 @@ nano threat-model.json    # collez le gabarit → Ctrl+X → Y → Entrée pour 
     cp ../starter/threat-model.template.json threat-model.json
     ```
 
-1. Modifiez `system_name`, `scope`, `assets` et `trust_boundaries` dans `threat-model.json` (`nano threat-model.json` pour rouvrir). Décrivez le périmètre du pipeline analysé, identifiez les actifs importants et attribuez-leur des identifiants uniques. Définissez les frontières où des identités, privilèges ou niveaux de confiance différents se rencontrent.
+1. Modifiez `system_name`, `scope`, `assets` et `trust_boundaries` dans `threat-model.json` (`code threat-model.json` pour rouvrir). Décrivez le périmètre du pipeline analysé, identifiez les actifs importants et attribuez-leur des identifiants uniques. Définissez les frontières où des identités, privilèges ou niveaux de confiance différents se rencontrent.
 2. **Vérifier la Tâche 1 :** confirmez que la syntaxe JSON est valide :
 
    ```bash

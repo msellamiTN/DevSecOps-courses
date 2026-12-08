@@ -147,7 +147,7 @@ resource "aws_security_group" "training_api" {
 ```
 
 ```bash
-nano "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/terraform/main.tf"   # collez → Ctrl+X → Y → Entrée
+code "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/terraform/main.tf"   # VS Code : collez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/terraform/main.tf")
 ```
 
 Créez `practice/kubernetes/deployment.yaml` — copiez ce code (conteneur privilégié — vous le corrigez en Tâche 3) :
@@ -181,7 +181,7 @@ spec:
 ```
 
 ```bash
-nano "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/kubernetes/deployment.yaml"   # collez → Ctrl+X → Y → Entrée
+code "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/kubernetes/deployment.yaml"   # VS Code : collez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/kubernetes/deployment.yaml")
 ```
 
 ??? "Raccourci — copier les fixtures prêtes à l'emploi au lieu de coller"

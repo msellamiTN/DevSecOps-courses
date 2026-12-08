@@ -94,7 +94,7 @@ jobs:
 ```
 
 ```bash
-nano "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice/agent-pr.yml"   # paste → Ctrl+X → Y → Enter
+code "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice/agent-pr.yml"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice/agent-pr.yml")
 ```
 
 Create `practice/CODEOWNERS` — copy this code:
@@ -104,7 +104,7 @@ Create `practice/CODEOWNERS` — copy this code:
 ```
 
 ```bash
-nano "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice/CODEOWNERS"   # paste → Ctrl+X → Y → Enter
+code "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice/CODEOWNERS"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice/CODEOWNERS")
 ```
 
 ??? "Shortcut — copy the ready-made files instead of pasting"
