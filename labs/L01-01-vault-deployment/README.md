@@ -247,6 +247,10 @@ This removes the container, generated root token and local AppRole credentials.
 
 A GitHub-hosted runner does not substitute for either clean workstation snapshot. Record unsupported platform-specific behavior as a bounded limitation; do not mark the cross-platform gate PASS without evidence or an approved exception. Until both profiles and operational cleanup pass, keep this lab BUILDING.
 
+### Recorded run — 2026-12-08 (M2I-VM verbatim)
+
+**PASS — grader 4/4 on commit `dbbc604`.** M2i Guacamole guest `devsec` (Ubuntu 24.04, docker.io Engine 29.1.3), `practice/L01-01` branch at `origin/main`. README commands run verbatim: `scripts/start.sh` → Vault dev container healthy at `127.0.0.1:8200`; `docker compose config` → `practice/compose-check.txt` proves loopback binding (3 grep hits) and leaks no dev token; `vault status` + `sys/health` → `practice/vault-status.txt` confirms `initialized=true, sealed=false` and `.env` git-ignored. §10 BREAK verified: `docker compose stop vault` → exec status fails `service "vault" is not running` (exit=1) + curl `127.0.0.1:8200` connection refused (exit=7); §11 FIX: `docker compose start vault` → health `200` again. Post-run README hardening: `cd` + `../LXX` paths anchored to `git rev-parse --show-toplevel` and quoted (`a85012c`, `56c730c`) after a learner ran them from inside another lab's `practice/` dir.
+
 ### Recorded run — 2026-12-07 (lab VM profile)
 
 **WS-LINUX-2604 (OVH `devsecops` VM, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB): PASS — grader 4/4 PASS on commit `9320386`.** Full learner path executed: install/config, build, run, test, grader, and controlled-failure recovery where defined. Command/output evidence: `~/evidence/L01-01/run-log.txt` on the lab host. Note: this is a persistent lab VM, not a restored clean snapshot — it satisfies the Linux-profile mechanics rehearsal but not the strict clean-snapshot gate.
