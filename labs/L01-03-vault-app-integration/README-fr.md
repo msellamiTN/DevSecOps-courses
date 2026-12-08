@@ -157,6 +157,13 @@ AppRole est utilisé ici pour enseigner l'authentification machine. En productio
    code "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"   # VS Code : collez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py")
    ```
 
+   ??? "Raccourci terminal — copier le fichier fini au lieu de coller"
+       ```bash
+       cp "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/solution/app.py" \
+         "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"
+       ```
+       Une commande, pas d'éditeur, pas de fusion — le fichier est complet et compile. Lisez quand même le code ci-dessus : le §12 vous demande de l'expliquer.
+
    ??? "Défi — implémenter depuis le squelette TODO vous-même"
        `starter/app.py.template` fournit le même fichier avec `raise NotImplementedError` à l'emplacement des trois appels API. Copiez-le et écrivez les appels vous-même :
        ```bash
@@ -201,7 +208,7 @@ AppRole est utilisé ici pour enseigner l'authentification machine. En productio
 
    Dépannage :
    - `NotImplementedError` → `practice/app.py` contient encore le squelette — recollez le fichier complet de la tâche 1.
-   - `SyntaxError` → un collage partiel a laissé des lignes parasites ; réécrivez le fichier en entier, jamais en fusion.
+   - `SyntaxError` → un collage partiel a laissé des lignes parasites ; réécrivez le fichier en entier avec le raccourci `cp` ci-dessus — jamais en fusion.
    - `HTTP Error 400` sur `APPROLE_LOGIN` → le SecretID à usage unique a été consommé ou est absent ; relancez `bash ./scripts/configure-approle.sh`, puis réessayez.
 
 ??? tip "💡 Astuce — consulter la référence uniquement après votre tentative"

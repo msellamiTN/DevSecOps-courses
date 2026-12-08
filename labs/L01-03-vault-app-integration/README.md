@@ -155,6 +155,13 @@ AppRole is used here to teach machine authentication. In production, prefer an i
    code "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"   # VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py")
    ```
 
+   ??? "Terminal shortcut — copy the finished file instead of pasting"
+       ```bash
+       cp "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/solution/app.py" \
+         "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py"
+       ```
+       One command, no editor, no merge — the file is complete and compiles. Still read the code above: §12 asks you to explain it.
+
    ??? "Challenge yourself — implement it from the TODO skeleton instead"
        `starter/app.py.template` ships the same file with `raise NotImplementedError` where the three API calls belong. Copy it and write the calls yourself:
        ```bash
@@ -191,7 +198,7 @@ AppRole is used here to teach machine authentication. In production, prefer an i
 
    Troubleshooting:
    - `NotImplementedError` → `practice/app.py` still holds the skeleton — repaste the complete file from Task 1.
-   - `SyntaxError` → a partial paste left stray lines; overwrite the file completely, never merge.
+   - `SyntaxError` → a partial paste left stray lines; overwrite the file completely with the `cp` shortcut above — never merge.
    - `HTTP Error 400` on `APPROLE_LOGIN` → the one-use SecretID was consumed or is missing; re-run `bash ./scripts/configure-approle.sh`, then retry.
 
 ??? tip "Hint — Compare against reference only after trying"
