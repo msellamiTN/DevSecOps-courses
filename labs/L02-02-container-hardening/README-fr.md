@@ -87,7 +87,9 @@ Le mode non-root ne suffit pas à lui seul : examinez aussi les capacités Linux
 1. **Créer votre branche et copier les fichiers de départ.**
 
    ```bash
-   cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+   cd "$(git rev-parse --show-toplevel)"
+   git stash push -m "wip: stray tracked edits"   # parks accidental edits so checkout cannot abort (no-op if clean)
+   git checkout main && git pull   # sync the latest course content
    git switch -c practice/L02-02 2>/dev/null || git switch practice/L02-02   # create or reuse your branch
    git merge main --no-edit   # carry the latest fixes onto it
    mkdir -p "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice"

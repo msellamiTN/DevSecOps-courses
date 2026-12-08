@@ -74,7 +74,9 @@ An attestation is a signed statement about a subject and predicate. Provenance d
 1. Create your practice branch and verify the attestation using `gh attestation verify` (requires `contents: read`, `id-token: write`, `attestations: write` in CI):
 
    ```bash
-   cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+   cd "$(git rev-parse --show-toplevel)"
+   git stash push -m "wip: stray tracked edits"   # parks accidental edits so checkout cannot abort (no-op if clean)
+   git checkout main && git pull   # sync the latest course content
    git switch -c practice/L04-03 2>/dev/null || git switch practice/L04-03   # create or reuse your branch
    git merge main --no-edit   # carry the latest fixes onto it
    mkdir -p "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice"

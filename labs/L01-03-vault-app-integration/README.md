@@ -88,7 +88,9 @@ AppRole is used here to teach machine authentication. In production, prefer an i
 1. Create your practice branch and directory:
 
    ```bash
-   cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+   cd "$(git rev-parse --show-toplevel)"
+   git stash push -m "wip: stray tracked edits"   # parks accidental edits so checkout cannot abort (no-op if clean)
+   git checkout main && git pull   # sync the latest course content
    git switch -c practice/L01-03 2>/dev/null || git switch practice/L01-03   # create or reuse your branch
    git merge main --no-edit   # carry the latest fixes onto it
    mkdir -p "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice"

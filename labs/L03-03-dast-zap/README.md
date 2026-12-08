@@ -69,7 +69,9 @@ DAST observes a running application from the outside. A passive baseline identif
 - **Target file:** `labs/L03-03-dast-zap/practice/server.py` (create)
 
 ```bash
-cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+cd "$(git rev-parse --show-toplevel)"
+git stash push -m "wip: stray tracked edits"   # parks accidental edits so checkout cannot abort (no-op if clean)
+git checkout main && git pull   # sync the latest course content
 git switch -c practice/L03-03 2>/dev/null || git switch practice/L03-03   # create or reuse your branch
 git merge main --no-edit   # carry the latest fixes onto it
 mkdir -p "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice" reports

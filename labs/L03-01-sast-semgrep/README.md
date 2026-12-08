@@ -70,7 +70,9 @@ SAST inspects source without executing the application. A match is a lead for re
 - **Target files:** `labs/L03-01-sast-semgrep/practice/app.py`, `practice/python-security.yml` (create)
 
 ```bash
-cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+cd "$(git rev-parse --show-toplevel)"
+git stash push -m "wip: stray tracked edits"   # parks accidental edits so checkout cannot abort (no-op if clean)
+git checkout main && git pull   # sync the latest course content
 git switch -c practice/L03-01 2>/dev/null || git switch practice/L03-01   # create or reuse your branch
 git merge main --no-edit   # carry the latest fixes onto it
 mkdir -p "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice"

@@ -85,7 +85,9 @@ Use supported minimal bases, digest pinning, multi-stage builds, non-root users,
 1. Create your practice branch and working dir:
 
    ```bash
-   cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+   cd "$(git rev-parse --show-toplevel)"
+   git stash push -m "wip: stray tracked edits"   # parks accidental edits so checkout cannot abort (no-op if clean)
+   git checkout main && git pull   # sync the latest course content
    git switch -c practice/L02-02 2>/dev/null || git switch practice/L02-02   # create or reuse your branch
    git merge main --no-edit   # carry the latest fixes onto it
    mkdir -p "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice"

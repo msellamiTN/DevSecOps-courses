@@ -77,7 +77,9 @@ Commit signing binds authorship to a private key — anyone can set `user.name`;
 
 ```bash
 R="$(git rev-parse --show-toplevel)"   # anchor: works from any directory inside the repo
-cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+cd "$(git rev-parse --show-toplevel)"
+git stash push -m "wip: stray tracked edits"   # parks accidental edits so checkout cannot abort (no-op if clean)
+git checkout main && git pull   # sync the latest course content
 git switch -c practice/L00-03 2>/dev/null || git switch practice/L00-03   # create or reuse your branch
 git merge main --no-edit   # carry the latest fixes onto it
 cd "$R/labs/L00-03-secure-git" && mkdir -p practice
