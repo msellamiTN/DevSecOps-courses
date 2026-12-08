@@ -96,7 +96,9 @@ This lab deliberately uses development mode to minimize setup friction. It is no
 1. Create a practice branch and workspace:
 
    ```bash
-   git checkout -b practice/L01-01
+   cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+   git switch -c practice/L01-01 2>/dev/null || git switch practice/L01-01   # create or reuse your branch
+   git merge main --no-edit   # carry the latest fixes onto it
    mkdir -p "$(git rev-parse --show-toplevel)/labs/L01-01-vault-deployment/practice"
    ```
 

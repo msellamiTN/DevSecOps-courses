@@ -112,7 +112,9 @@ Les scanners statiques inspectent la configuration déclarée. Ils ne prouvent p
 - **Fichiers cibles :** `labs/L02-03-iac-security/practice/terraform/main.tf` et `practice/kubernetes/deployment.yaml` (à créer depuis `starter/`).
 
 ```bash
-git checkout -b practice/L02-03
+cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+git switch -c practice/L02-03 2>/dev/null || git switch practice/L02-03   # create or reuse your branch
+git merge main --no-edit   # carry the latest fixes onto it
 mkdir -p "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/terraform" "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/kubernetes"
 ```
 

@@ -103,12 +103,14 @@ Créez une branche de travail dédiée et inspectez les fichiers de départ :
 
 ```bash
 R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
-git checkout -B practice/L00-01
+cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+git switch -c practice/L00-01 2>/dev/null || git switch practice/L00-01   # create or reuse your branch
+git merge main --no-edit   # carry the latest fixes onto it
 mkdir -p "$R/labs/L00-01-workstation-readiness/practice"
 ```
 
 **Explication des commandes :**
-- `git checkout -B practice/L00-01` crée puis active une branche isolée pour votre travail ; elle évite de modifier directement la branche principale.
+- `git checkout main && git pull` synchronise le contenu du cours ; `git switch -c ... || git switch ...` cree ou reprend votre branche ; `git merge main` y reporte les derniers correctifs.
 - `mkdir -p` crée le répertoire de travail et ses parents si nécessaire, sans échouer si le répertoire existe déjà.
 
 Fichiers importants :

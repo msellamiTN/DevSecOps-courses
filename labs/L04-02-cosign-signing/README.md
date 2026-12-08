@@ -96,7 +96,9 @@ A digest identifies bytes. A signature binds a signer/key to bytes under a trust
 1. Create your practice branch and compute the artifact SHA-256:
 
    ```bash
-   git checkout -b practice/L04-02
+   cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+   git switch -c practice/L04-02 2>/dev/null || git switch practice/L04-02   # create or reuse your branch
+   git merge main --no-edit   # carry the latest fixes onto it
    mkdir -p "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice"
    sha256sum reports/securebank-image.tar
    ```

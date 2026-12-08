@@ -75,7 +75,9 @@ Generated code fails differently than human code: more volume, subtler flaws, pl
 - **Target file:** `practice/agent-pr.yml`
 
 ```bash
-git checkout -b practice/L06-01
+cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+git switch -c practice/L06-01 2>/dev/null || git switch practice/L06-01   # create or reuse your branch
+git merge main --no-edit   # carry the latest fixes onto it
 mkdir -p "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice"
 ```
 

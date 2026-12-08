@@ -125,7 +125,9 @@ Pour accéder à un fournisseur cloud, privilégiez une identité OIDC de courte
 - **Fichier cible :** `labs/L05-01-secure-pipeline/practice/secure-pipeline.yml` (à créer depuis starter/insecure-pipeline.yml).
 
 ~~~bash
-git checkout -b practice/L05-01
+cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+git switch -c practice/L05-01 2>/dev/null || git switch practice/L05-01   # create or reuse your branch
+git merge main --no-edit   # carry the latest fixes onto it
 mkdir -p "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice"
 ~~~
 
@@ -175,7 +177,7 @@ python3 scripts/module-05/workflow_policy.py \
 ~~~
 
 **Explication :**
-- git checkout -b crée une branche isolée.
+- `git checkout main && git pull` synchronise le contenu du cours ; `git switch -c ... || git switch ...` cree ou reprend votre branche ; `git merge main` y reporte les derniers correctifs.
 - mkdir -p crée le répertoire practice.
 - cp copie le workflow non sécurisé sans modifier le starter original.
 - --workflow indique le YAML à analyser.

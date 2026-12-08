@@ -103,7 +103,9 @@ Un SecretID à usage unique convient à cette démonstration contrôlée, mais s
 1. **Créer votre branche et le fichier de politique.**
 
    ```bash
-   git checkout -b practice/L01-02
+   cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+   git switch -c practice/L01-02 2>/dev/null || git switch practice/L01-02   # create or reuse your branch
+   git merge main --no-edit   # carry the latest fixes onto it
    mkdir -p "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice"
    ```
 

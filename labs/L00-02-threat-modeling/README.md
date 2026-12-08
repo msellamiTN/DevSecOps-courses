@@ -51,7 +51,9 @@ Initialize a practice branch and inspect the starter files:
 
 ```bash
 R="$(git rev-parse --show-toplevel)"   # anchor: works from any directory inside the repo
-git checkout -B practice/L00-02        # -B resets if the branch already exists
+cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+git switch -c practice/L00-02 2>/dev/null || git switch practice/L00-02   # create or reuse your branch
+git merge main --no-edit   # carry the latest fixes onto it
 mkdir -p "$R/labs/L00-02-threat-modeling/practice"
 cd "$R/labs/L00-02-threat-modeling/practice"   # stay here for the whole lab
 ```

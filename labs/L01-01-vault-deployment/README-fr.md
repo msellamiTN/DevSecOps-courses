@@ -104,11 +104,13 @@ Cet atelier utilise volontairement le mode développement pour réduire les diff
 1. **Créer une branche et un espace de travail.**
 
    ```bash
-   git checkout -b practice/L01-01
+   cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+   git switch -c practice/L01-01 2>/dev/null || git switch practice/L01-01   # create or reuse your branch
+   git merge main --no-edit   # carry the latest fixes onto it
    mkdir -p "$(git rev-parse --show-toplevel)/labs/L01-01-vault-deployment/practice"
    ```
 
-   **Explication :** `git checkout -b` crée et active une branche dédiée. `mkdir -p` crée le répertoire de preuves sans échouer s'il existe déjà.
+   **Explication :** `git checkout main && git pull` synchronise le contenu du cours ; `git switch -c ... || git switch ...` cree ou reprend votre branche ; `git merge main` y reporte les derniers correctifs. `mkdir -p` crée le répertoire de preuves sans échouer s'il existe déjà.
 
 2. **Démarrer le conteneur Vault isolé et enregistrer la configuration Compose résolue.**
 

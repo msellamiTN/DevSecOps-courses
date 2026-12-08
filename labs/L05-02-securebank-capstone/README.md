@@ -113,7 +113,9 @@ Do not bypass a gate to make the pipeline green. If a dependency or external ser
 - **Target files:** `practice/capstone-manifest.json`, `practice/evidence/source.txt` (create)
 
 ```bash
-git checkout -b practice/L05-02
+cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+git switch -c practice/L05-02 2>/dev/null || git switch practice/L05-02   # create or reuse your branch
+git merge main --no-edit   # carry the latest fixes onto it
 mkdir -p "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/evidence"
 git rev-parse HEAD | tee "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/evidence/source.txt"
 ```

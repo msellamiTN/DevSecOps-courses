@@ -112,12 +112,14 @@ Consignez la source des avis et l'heure de mise à jour des données, car le ren
 1. **Créer une branche de travail et le répertoire `practice/`.**
 
    ```bash
-   git checkout -b practice/L03-02
+   cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+   git switch -c practice/L03-02 2>/dev/null || git switch practice/L03-02   # create or reuse your branch
+   git merge main --no-edit   # carry the latest fixes onto it
    mkdir -p "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/practice"
    ```
 
    **Explication :**
-   - `git checkout -b` crée une branche dédiée à votre exercice.
+   - `git checkout main && git pull` synchronise le contenu du cours ; `git switch -c ... || git switch ...` cree ou reprend votre branche ; `git merge main` y reporte les derniers correctifs.
    - `mkdir -p` crée le répertoire des fichiers de travail et de preuves.
 
 2. **Copier le manifeste vulnérable dans le répertoire de travail.**

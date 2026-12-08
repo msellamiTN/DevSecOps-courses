@@ -75,7 +75,9 @@ Prompt injection is not a filtering problem: no scanner catches every paraphrase
 - **Target file:** `practice/tools.rego`
 
 ```bash
-git checkout -b practice/L06-03
+cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+git switch -c practice/L06-03 2>/dev/null || git switch practice/L06-03   # create or reuse your branch
+git merge main --no-edit   # carry the latest fixes onto it
 mkdir -p "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/practice"
 ```
 

@@ -90,7 +90,9 @@ newgrp docker    # recharge le groupe dans CE shell — ou déconnexion/reconnex
 - **Fichiers cibles :** `practice/app.py`, `practice/Dockerfile`
 
 ```bash
-git checkout -B practice/L00-04      # -B réinitialise si la branche existe déjà
+cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+git switch -c practice/L00-04 2>/dev/null || git switch practice/L00-04   # create or reuse your branch
+git merge main --no-edit   # carry the latest fixes onto it
 cd "$(git rev-parse --show-toplevel)/labs/L00-04-container-fil-rouge"
 mkdir -p practice && cd practice     # restez ici pour tout l'atelier
 ```

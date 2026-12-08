@@ -114,7 +114,9 @@ Reference: [Kubernetes Validating Admission Policy documentation](https://kubern
 ### Task 1 — Initialize `practice/` and apply CRD, RBAC, and CEL admission policies
 
 ```bash
-git checkout -b practice/L04-04
+cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+git switch -c practice/L04-04 2>/dev/null || git switch practice/L04-04   # create or reuse your branch
+git merge main --no-edit   # carry the latest fixes onto it
 mkdir -p "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice"
 kubectl apply -f k8s/module-04/namespace.yaml
 kubectl apply -f k8s/module-04/promotionrequest-crd.yaml

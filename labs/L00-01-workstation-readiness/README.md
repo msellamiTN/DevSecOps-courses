@@ -96,7 +96,9 @@ Your repo checkout lives at `~/DevSecOps-courses` — every lab's commands run f
 Initialize a dedicated practice branch and inspect the starter files:
 
 ```bash
-git checkout -b practice/L00-01
+cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+git switch -c practice/L00-01 2>/dev/null || git switch practice/L00-01   # create or reuse your branch
+git merge main --no-edit   # carry the latest fixes onto it
 mkdir -p "$(git rev-parse --show-toplevel)/labs/L00-01-workstation-readiness/practice"
 ```
 

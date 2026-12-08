@@ -81,7 +81,9 @@ Un CRITICAL du scanner n'est pas votre CRITICAL : la sévérité est calculée s
 
 ```bash
 R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
-git checkout -B practice/L02-04        # -B réinitialise si la branche existe déjà
+cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+git switch -c practice/L02-04 2>/dev/null || git switch practice/L02-04   # create or reuse your branch
+git merge main --no-edit   # carry the latest fixes onto it
 mkdir -p "$R/labs/L02-04-scan-exceptions/practice"
 ```
 

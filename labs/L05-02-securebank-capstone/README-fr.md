@@ -147,7 +147,9 @@ Ne contournez pas un gate pour rendre le pipeline vert. Si une dépendance ou un
 - **Fichiers cibles :** practice/capstone-manifest.json et practice/evidence/source.txt (à créer).
 
 ~~~bash
-git checkout -b practice/L05-02
+cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+git switch -c practice/L05-02 2>/dev/null || git switch practice/L05-02   # create or reuse your branch
+git merge main --no-edit   # carry the latest fixes onto it
 mkdir -p "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/evidence"
 git rev-parse HEAD | tee "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/evidence/source.txt"
 ~~~
@@ -227,7 +229,7 @@ cp "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/starter/cap
 </details>
 
 **Explication :**
-- git checkout -b crée la branche de pratique.
+- `git checkout main && git pull` synchronise le contenu du cours ; `git switch -c ... || git switch ...` cree ou reprend votre branche ; `git merge main` y reporte les derniers correctifs.
 - mkdir -p crée le répertoire de preuves.
 - cp copie le contrat de preuve initial ; il ne faut pas modifier le template.
 - git rev-parse HEAD retourne le commit actuellement checkouté.

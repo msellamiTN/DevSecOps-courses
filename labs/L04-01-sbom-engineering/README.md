@@ -84,7 +84,9 @@ An SBOM is an inventory, not a vulnerability verdict, signature or completeness 
 - **Target files:** `labs/L04-01-sbom-engineering/practice/securebank.cdx.json`, `securebank.spdx.json`, `sbom.sha256` (create)
 
 ```bash
-git checkout -b practice/L04-01
+cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+git switch -c practice/L04-01 2>/dev/null || git switch practice/L04-01   # create or reuse your branch
+git merge main --no-edit   # carry the latest fixes onto it
 mkdir -p "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice"
 docker image inspect securebank-api:hardened-ci --format '{{.Id}}'
 trivy image --format cyclonedx --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" securebank-api:hardened-ci

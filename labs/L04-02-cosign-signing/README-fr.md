@@ -132,13 +132,15 @@ Une signature valide ne prouve pas que l'artefact ne contient aucune vulnérabil
 1. **Créer une branche de pratique et calculer le SHA-256 de l'artefact.**
 
    ```bash
-   git checkout -b practice/L04-02
+   cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+   git switch -c practice/L04-02 2>/dev/null || git switch practice/L04-02   # create or reuse your branch
+   git merge main --no-edit   # carry the latest fixes onto it
    mkdir -p "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice"
    sha256sum reports/securebank-image.tar
    ```
 
    **Explication :**
-   - `git checkout -b` crée une branche dédiée à l'atelier.
+   - `git checkout main && git pull` synchronise le contenu du cours ; `git switch -c ... || git switch ...` cree ou reprend votre branche ; `git merge main` y reporte les derniers correctifs.
    - `mkdir -p` crée le répertoire de travail.
    - `sha256sum` calcule l'empreinte exacte de l'archive. Copiez les 64 caractères hexadécimaux dans la politique.
 

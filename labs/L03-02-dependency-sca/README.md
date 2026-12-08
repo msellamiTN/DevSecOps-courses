@@ -74,7 +74,9 @@ SCA identifies known advisories associated with packages. Presence does not alon
 - **Target file:** `labs/L03-02-dependency-sca/practice/requirements.txt` (create)
 
 ```bash
-git checkout -b practice/L03-02
+cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+git switch -c practice/L03-02 2>/dev/null || git switch practice/L03-02   # create or reuse your branch
+git merge main --no-edit   # carry the latest fixes onto it
 mkdir -p "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/practice"
 cp "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/fixtures/requirements.insecure.txt" "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/practice/requirements.txt"
 

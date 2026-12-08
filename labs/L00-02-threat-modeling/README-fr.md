@@ -51,13 +51,15 @@ Initialisez une branche de travail et inspectez les fichiers de départ :
 
 ```bash
 R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
-git checkout -B practice/L00-02
+cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+git switch -c practice/L00-02 2>/dev/null || git switch practice/L00-02   # create or reuse your branch
+git merge main --no-edit   # carry the latest fixes onto it
 mkdir -p "$R/labs/L00-02-threat-modeling/practice"
 cd "$R/labs/L00-02-threat-modeling/practice"   # restez ici pour tout l'atelier
 ```
 
 **Explication des commandes :**
-- `git checkout -b` crée et active une branche isolée pour votre travail.
+- `git checkout main && git pull` synchronise le contenu du cours ; `git switch -c ... || git switch ...` cree ou reprend votre branche ; `git merge main` y reporte les derniers correctifs.
 - `mkdir -p` crée le répertoire `practice` s'il n'existe pas.
 - `cp` copie le modèle de départ vers le fichier que vous allez compléter. Le modèle original reste intact.
 

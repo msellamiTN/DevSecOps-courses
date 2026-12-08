@@ -116,12 +116,14 @@ Une règle basée sur une expression régulière ou un motif syntaxique simplifi
 1. **Créer une branche et le répertoire de travail.**
 
    ```bash
-   git checkout -b practice/L03-01
+   cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+   git switch -c practice/L03-01 2>/dev/null || git switch practice/L03-01   # create or reuse your branch
+   git merge main --no-edit   # carry the latest fixes onto it
    mkdir -p "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice"
    ```
 
    **Explication :**
-   - `git checkout -b practice/L03-01` crée une branche dédiée et bascule dessus ; vos changements restent isolés.
+   - `git checkout main && git pull` synchronise le contenu du cours ; `git switch -c ... || git switch ...` cree ou reprend votre branche ; `git merge main` y reporte les derniers correctifs.
    - `mkdir -p` crée le répertoire `practice` et ne renvoie pas d'erreur s'il existe déjà.
 
 2. **Copier le code vulnérable et les règles de départ.**

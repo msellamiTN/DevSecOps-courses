@@ -34,7 +34,9 @@ List operating system, tool versions, permissions, network requirements, resourc
 Describe the starter files (`starter/`), working directory (`practice/`), broken fixtures (`broken/`), and local grader (`validation/verify.py`). Never include real secrets.
 
 ```bash
-git checkout -b practice/LXX-YY
+cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+git switch -c practice/LXX-YY 2>/dev/null || git switch practice/LXX-YY  # create or reuse your branch
+git merge main --no-edit   # carry the latest fixes onto it
 ```
 
 ## 7. LEARN — Context

@@ -110,7 +110,9 @@ Trivy peut inspecter les paquets d'une image, les dépendances d'un système de 
 1. **Créer votre branche et les répertoires.**
 
    ```bash
-   git checkout -b practice/L02-01
+   cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+   git switch -c practice/L02-01 2>/dev/null || git switch practice/L02-01   # create or reuse your branch
+   git merge main --no-edit   # carry the latest fixes onto it
    mkdir -p "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/practice"
    ```
 

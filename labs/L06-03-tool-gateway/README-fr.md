@@ -84,7 +84,9 @@ L'injection de prompt n'est pas un problème de filtrage : aucun scanner n'attra
 
 ```bash
 R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
-git checkout -B practice/L06-03        # -B réinitialise si la branche existe déjà
+cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+git switch -c practice/L06-03 2>/dev/null || git switch practice/L06-03   # create or reuse your branch
+git merge main --no-edit   # carry the latest fixes onto it
 ```
 
 Créez `practice/tools.rego` — copiez ce code :

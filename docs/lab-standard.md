@@ -38,7 +38,13 @@ lab-XX/
 
 Every lab's `BUILD` section must guide a self-paced learner step-by-step without an instructor using numbered tasks (`### Task 1`, `### Task 2`, ...):
 
-- **Isolated workspace & Git branch:** Begin with explicit `git checkout -b practice/LXX-YY` and `practice/` setup commands so starter/reference files stay untouched.
+- **Isolated workspace & Git branch:** Begin with explicit main-sync + branch commands so starter/reference files stay untouched and the learner always starts on the latest content:
+  ```bash
+  cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull
+  git switch -c practice/LXX-YY 2>/dev/null || git switch practice/LXX-YY
+  git merge main --no-edit
+  ```
+  Never bare `git checkout -b` (dies on re-run) or `-B` (silently destroys prior work).
 - **Explicit file operations:** State the working directory, exact target file path under `practice/`, and whether to create or edit it.
 - **cwd-proof commands:** Learners paste blocks from arbitrary directories — anchor repo-relative paths to the repo root (`cd "$(git rev-parse --show-toplevel)/labs/<LAB>/..."`), never assume the caller sits at the root.
 - **Incremental Build → Test → Verify:** Each task ends with a verification command and realistic expected output (explicitly distinguishing dynamic SHAs/timestamps from deterministic markers).

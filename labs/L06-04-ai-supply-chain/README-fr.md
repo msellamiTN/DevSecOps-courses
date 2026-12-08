@@ -82,7 +82,9 @@ CycloneDX 1.6 type ces composants nativement : `machine-learning-model`, `applic
 
 ```bash
 R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
-git checkout -B practice/L06-04        # -B réinitialise si la branche existe déjà
+cd "$(git rev-parse --show-toplevel)" && git checkout main && git pull   # sync the latest course content
+git switch -c practice/L06-04 2>/dev/null || git switch practice/L06-04   # create or reuse your branch
+git merge main --no-edit   # carry the latest fixes onto it
 ```
 
 Créez `practice/aibom.cdx.json` — copiez ce code :
