@@ -119,9 +119,10 @@ Le DAST observe une application en fonctionnement depuis l'extérieur. Un scan p
      -p 9000:9000 -p 9443:9443 -v /var/run/docker.sock:/var/run/docker.sock:ro -v portainer-data:/data \
      portainer/portainer-ce:lts --http-enabled
      docker logs data2ai-portainer 2>&1 | grep setup_token   # requis a la premiere connexion
+     hostname -I | cut -d" " -f1   # IP de la VM pour acces depuis l'hôte
    ```
    
-   Ouvrez `https://localhost:9443` dans la VM ou `https://<ip-de-la-vm>:9443` depuis l'hôte (`hostname -I` donne l'IP ; certificat auto-signé — acceptez l'avertissement). À la première connexion, collez le `setup_token` affiché ci-dessus, puis créez le mot de passe admin. Tous les conteneurs du lab sont sous **Home -> local**.
+   Ouvrez `https://localhost:9443` dans la VM ou `https://<ip-de-la-vm>:9443` depuis l'hôte (IP affichée ci-dessus ; certificat auto-signé — acceptez l'avertissement). À la première connexion, collez le `setup_token` affiché ci-dessus, puis créez le mot de passe admin. Tous les conteneurs du lab sont sous **Home -> local**.
    
    </details>
 
