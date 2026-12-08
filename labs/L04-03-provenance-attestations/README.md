@@ -139,7 +139,7 @@ An attestation is a signed statement about a subject and predicate. Provenance d
    Populate `signature.*` from your L04-02 verification and `provenance.*` from `provenance-evidence.json` — never hand-claim a verification that did not run.
 
    <details>
-   <summary>Shortcut — scaffold `release-policy.json` without an editor (digest + commit computed for you)</summary>
+   <summary>⚡ **Shortcut** — scaffold `release-policy.json` without an editor (digest + commit computed for you)</summary>
 
    ```bash
    DIGEST="sha256:$(sha256sum "$(git rev-parse --show-toplevel)/reports/securebank-image.tar" | cut -d' ' -f1)"

@@ -117,7 +117,7 @@ code "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/practice/aibo
 ```
 
 <details>
-<summary>Shortcut — copy the ready-made file instead of pasting</summary>
+<summary>⚡ **Shortcut** — copy the ready-made file instead of pasting</summary>
 
 ```bash
 cp "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/starter/aibom.cdx.json" "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json"

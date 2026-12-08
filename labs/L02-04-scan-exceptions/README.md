@@ -120,7 +120,7 @@ code "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/practice/exce
 ```
 
 <details>
-<summary>Shortcut — copy the ready-made file instead of pasting</summary>
+<summary>⚡ **Shortcut** — copy the ready-made file instead of pasting</summary>
 
 ```bash
 cp "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/starter/exceptions.json" "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/practice/exceptions.json"

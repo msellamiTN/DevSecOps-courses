@@ -140,7 +140,7 @@ code "$R/labs/L06-01-agent-code-gates/practice/CODEOWNERS"   # VS Code : collez 
 ```
 
 <details>
-<summary>Raccourci — copier les fichiers prêts à l'emploi au lieu de coller</summary>
+<summary>⚡ **Raccourci** — copier les fichiers prêts à l'emploi au lieu de coller</summary>
 
 ```bash
 cp "$R/labs/L06-01-agent-code-gates/starter/agent-pr.yml" "$R/labs/L06-01-agent-code-gates/practice/agent-pr.yml"

@@ -119,7 +119,7 @@ On PowerShell activate with `.venv\Scripts\Activate.ps1`. Never install vulnerab
 3. Write `practice/triage-record.md` documenting package, advisory ID, reachability, fixed version, and report hashes.
 
    <details>
-   <summary>Shortcut — scaffold the record without an editor</summary>
+   <summary>⚡ **Shortcut** — scaffold the record without an editor</summary>
 
    ```bash
    cat > "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/practice/triage-record.md" <<'EOF'

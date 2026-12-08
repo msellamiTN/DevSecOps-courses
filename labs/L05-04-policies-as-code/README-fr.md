@@ -131,7 +131,7 @@ code "$R/labs/L05-04-policies-as-code/practice/policy/securebank.rego"   # VS Co
 ```
 
 <details>
-<summary>Raccourci — copier le fichier prêt à l'emploi au lieu de coller</summary>
+<summary>⚡ **Raccourci** — copier le fichier prêt à l'emploi au lieu de coller</summary>
 
 ```bash
 cp "$R/labs/L05-04-policies-as-code/starter/policy/securebank.rego" "$R/labs/L05-04-policies-as-code/practice/policy/securebank.rego"

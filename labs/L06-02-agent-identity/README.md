@@ -113,7 +113,7 @@ code "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/practice/agent
 ```
 
 <details>
-<summary>Shortcut — copy the ready-made file instead of pasting</summary>
+<summary>⚡ **Shortcut** — copy the ready-made file instead of pasting</summary>
 
 ```bash
 cp "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/starter/agent-reviewer.hcl" "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/practice/agent-reviewer.hcl"

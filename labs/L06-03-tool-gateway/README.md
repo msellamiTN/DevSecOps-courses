@@ -116,7 +116,7 @@ code "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/practice/tools.r
 ```
 
 <details>
-<summary>Shortcut — copy the ready-made file instead of pasting</summary>
+<summary>⚡ **Shortcut** — copy the ready-made file instead of pasting</summary>
 
 ```bash
 cp "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/starter/tools.rego" "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/practice/tools.rego"

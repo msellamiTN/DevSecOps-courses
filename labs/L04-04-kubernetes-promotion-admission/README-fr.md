@@ -243,7 +243,7 @@ spec:
 Dans un environnement réel, remplacez les valeurs synthétiques par les valeurs issues de la demande de promotion et du digest validé en L04-01 à L04-03. Ne réutilisez pas les valeurs de démonstration en production.
 
 <details>
-<summary>Raccourci — écrire un probe valide sans éditeur (valeurs calculées pour vous)</summary>
+<summary>⚡ **Raccourci** — écrire un probe valide sans éditeur (valeurs calculées pour vous)</summary>
 
 ```bash
 DIGEST="$(sha256sum "$(git rev-parse --show-toplevel)/reports/securebank-image.tar" | cut -d' ' -f1)"

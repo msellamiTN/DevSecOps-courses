@@ -124,7 +124,7 @@ code "$R/labs/L06-03-tool-gateway/practice/tools.rego"   # VS Code : collez → 
 ```
 
 <details>
-<summary>Raccourci — copier le fichier prêt à l'emploi au lieu de coller</summary>
+<summary>⚡ **Raccourci** — copier le fichier prêt à l'emploi au lieu de coller</summary>
 
 ```bash
 cp "$R/labs/L06-03-tool-gateway/starter/tools.rego" "$R/labs/L06-03-tool-gateway/practice/tools.rego"

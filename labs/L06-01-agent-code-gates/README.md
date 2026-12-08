@@ -131,7 +131,7 @@ code "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice/COD
 ```
 
 <details>
-<summary>Shortcut — copy the ready-made files instead of pasting</summary>
+<summary>⚡ **Shortcut** — copy the ready-made files instead of pasting</summary>
 
 ```bash
 cp "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/starter/agent-pr.yml" "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice/agent-pr.yml"

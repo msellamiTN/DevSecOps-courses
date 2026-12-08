@@ -122,7 +122,7 @@ code "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/pol
 ```
 
 <details>
-<summary>Shortcut — copy the ready-made file instead of pasting</summary>
+<summary>⚡ **Shortcut** — copy the ready-made file instead of pasting</summary>
 
 ```bash
 cp "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/starter/policy/securebank.rego" "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/policy"/

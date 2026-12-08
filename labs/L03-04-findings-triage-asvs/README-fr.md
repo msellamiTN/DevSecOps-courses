@@ -134,7 +134,7 @@ code "$R/labs/L03-04-findings-triage-asvs/practice/findings-register.json"   # V
 ```
 
 <details>
-<summary>Raccourci — copier le fichier prêt à l'emploi au lieu de coller</summary>
+<summary>⚡ **Raccourci** — copier le fichier prêt à l'emploi au lieu de coller</summary>
 
 ```bash
 cp "$R/labs/L03-04-findings-triage-asvs/starter/findings-register.json" \

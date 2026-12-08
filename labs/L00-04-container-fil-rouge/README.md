@@ -141,7 +141,7 @@ code app.py   # VS Code: paste → Ctrl+S (or: nano app.py)
 ```
 
 <details>
-<summary>Shortcut — copy the ready-made files instead of pasting</summary>
+<summary>⚡ **Shortcut** — copy the ready-made files instead of pasting</summary>
 
 ```bash
 cp ../starter/app.py ../starter/Dockerfile .

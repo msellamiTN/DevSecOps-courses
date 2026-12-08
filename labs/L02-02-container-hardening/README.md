@@ -156,7 +156,7 @@ Use supported minimal bases, digest pinning, multi-stage builds, non-root users,
    ```
 
    <details>
-   <summary>Shortcut — copy the ready-made files instead of pasting</summary>
+   <summary>⚡ **Shortcut** — copy the ready-made files instead of pasting</summary>
 
    ```bash
    cp "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/starter/Dockerfile" "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile"
@@ -173,7 +173,7 @@ Use supported minimal bases, digest pinning, multi-stage builds, non-root users,
    ```
 
    <details>
-   <summary>Shortcut — generate the fully hardened `practice/Dockerfile` (digest pinned + non-root + healthcheck, covers Tasks 1–3)</summary>
+   <summary>⚡ **Shortcut** — generate the fully hardened `practice/Dockerfile` (digest pinned + non-root + healthcheck, covers Tasks 1–3)</summary>
 
    ```bash
    DIGEST="$(docker inspect --format='{{index .RepoDigests 0}}' python:3.12-slim | cut -d@ -f2)"

@@ -240,7 +240,7 @@ code "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/
 ```
 
 <details>
-<summary>Raccourci — copier le gabarit prêt à l'emploi au lieu de coller</summary>
+<summary>⚡ **Raccourci** — copier le gabarit prêt à l'emploi au lieu de coller</summary>
 
 ```bash
 cp "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/starter/capstone-manifest.template.json" \

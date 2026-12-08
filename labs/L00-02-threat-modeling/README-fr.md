@@ -186,7 +186,7 @@ code threat-model.json   # VS Code : collez → Ctrl+S (ou : nano threat-model.j
 ```
 
 <details>
-<summary>Raccourci — copier le gabarit prêt à l'emploi au lieu de coller</summary>
+<summary>⚡ **Raccourci** — copier le gabarit prêt à l'emploi au lieu de coller</summary>
 
 `starter/threat-model.template.json` est le même fichier plus un en-tête `_instructions` que vous pouvez supprimer :
 

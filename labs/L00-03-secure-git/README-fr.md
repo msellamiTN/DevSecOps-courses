@@ -127,7 +127,7 @@ code practice/pre-commit-config.yaml   # VS Code : collez → Ctrl+S (ou : nano 
 ```
 
 <details>
-<summary>Raccourci — copier le fichier prêt à l'emploi au lieu de coller</summary>
+<summary>⚡ **Raccourci** — copier le fichier prêt à l'emploi au lieu de coller</summary>
 
 ```bash
 cp starter/pre-commit-config.yaml practice/pre-commit-config.yaml

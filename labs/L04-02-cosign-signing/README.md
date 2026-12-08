@@ -139,7 +139,7 @@ A digest identifies bytes. A signature binds a signer/key to bytes under a trust
    ```
 
    <details>
-   <summary>Shortcut — write the file without an editor (digest computed for you)</summary>
+   <summary>⚡ **Shortcut** — write the file without an editor (digest computed for you)</summary>
 
    ```bash
    DIGEST="$(sha256sum "$(git rev-parse --show-toplevel)/reports/securebank-image.tar" | cut -d' ' -f1)"

@@ -155,7 +155,7 @@ Wait for Kubernetes 1.30 CEL type-check completion through `status.typeChecking`
 The admission CEL requires: `fencing-token` a positive integer (`^[1-9][0-9]*$`, non-decreasing on update), `request-sha256` and `artifact-digest` matching `sha256:[a-f0-9]{64}`, and the container image ending in `@` + the `artifact-digest` value:
 
 <details>
-<summary>Shortcut — write a valid probe without an editor (values computed for you)</summary>
+<summary>⚡ **Shortcut** — write a valid probe without an editor (values computed for you)</summary>
 
 ```bash
 DIGEST="$(sha256sum "$(git rev-parse --show-toplevel)/reports/securebank-image.tar" | cut -d' ' -f1)"

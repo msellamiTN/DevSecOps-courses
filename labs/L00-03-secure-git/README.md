@@ -119,7 +119,7 @@ code practice/pre-commit-config.yaml   # VS Code: paste → Ctrl+S (or: nano pra
 ```
 
 <details>
-<summary>Shortcut — copy the ready-made file instead of pasting</summary>
+<summary>⚡ **Shortcut** — copy the ready-made file instead of pasting</summary>
 
 ```bash
 cp starter/pre-commit-config.yaml practice/pre-commit-config.yaml

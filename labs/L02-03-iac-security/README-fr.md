@@ -208,7 +208,7 @@ code "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/kuberne
 ```
 
 <details>
-<summary>Raccourci — copier les fixtures prêtes à l'emploi au lieu de coller</summary>
+<summary>⚡ **Raccourci** — copier les fixtures prêtes à l'emploi au lieu de coller</summary>
 
 ```bash
 cp -r "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/starter/terraform" "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice"/

@@ -162,7 +162,7 @@ code threat-model.json   # VS Code: paste → Ctrl+S (or: nano threat-model.json
 ```
 
 <details>
-<summary>Shortcut — copy the ready-made template instead of pasting</summary>
+<summary>⚡ **Shortcut** — copy the ready-made template instead of pasting</summary>
 
 `starter/threat-model.template.json` is the same file plus a `_instructions` header you may delete:
 

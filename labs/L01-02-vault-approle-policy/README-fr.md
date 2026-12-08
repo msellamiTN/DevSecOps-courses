@@ -143,7 +143,7 @@ Un SecretID à usage unique convient à cette démonstration contrôlée, mais s
    ```
 
    <details>
-   <summary>Raccourci — écrire le fichier sans éditeur</summary>
+   <summary>⚡ **Raccourci** — écrire le fichier sans éditeur</summary>
 
    ```bash
    cat > "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl" <<'EOF'

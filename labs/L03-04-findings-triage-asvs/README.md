@@ -125,7 +125,7 @@ code "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/practice
 ```
 
 <details>
-<summary>Shortcut — copy the ready-made file instead of pasting</summary>
+<summary>⚡ **Shortcut** — copy the ready-made file instead of pasting</summary>
 
 ```bash
 cp "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/starter/findings-register.json" "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/practice/findings-register.json"

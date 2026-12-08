@@ -199,7 +199,7 @@ code "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/kuberne
 ```
 
 <details>
-<summary>Shortcut — copy the ready-made fixtures instead of pasting</summary>
+<summary>⚡ **Shortcut** — copy the ready-made fixtures instead of pasting</summary>
 
 ```bash
 cp -r "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/starter/terraform" "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice"/

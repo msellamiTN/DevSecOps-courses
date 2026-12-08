@@ -125,7 +125,7 @@ code "$R/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json"   # VS Code : coll
 ```
 
 <details>
-<summary>Raccourci — copier le fichier prêt à l'emploi au lieu de coller</summary>
+<summary>⚡ **Raccourci** — copier le fichier prêt à l'emploi au lieu de coller</summary>
 
 ```bash
 cp "$R/labs/L06-04-ai-supply-chain/starter/aibom.cdx.json" "$R/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json"

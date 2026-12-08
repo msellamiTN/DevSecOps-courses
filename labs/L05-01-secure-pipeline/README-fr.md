@@ -181,7 +181,7 @@ code "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secu
 ```
 
 <details>
-<summary>Raccourci — copier le fichier prêt à l'emploi au lieu de coller</summary>
+<summary>⚡ **Raccourci** — copier le fichier prêt à l'emploi au lieu de coller</summary>
 
 ```bash
 cp "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/starter/insecure-pipeline.yml" \

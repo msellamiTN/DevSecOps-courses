@@ -206,7 +206,7 @@ code "$(git rev-parse --show-toplevel)/labs/L05-02-securebank-capstone/practice/
 ```
 
 <details>
-<summary>Shortcut — copy the ready-made template instead of pasting</summary>
+<summary>⚡ **Shortcut** — copy the ready-made template instead of pasting</summary>
 
 The starter has identical content formatted one-key-per-line — pick whichever is easier to edit:
 

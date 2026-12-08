@@ -193,7 +193,7 @@ AppRole est utilisé ici pour enseigner l'authentification machine. En productio
    ```
 
    <details>
-   <summary>Raccourci terminal — copier le fichier fini au lieu de coller</summary>
+   <summary>⚡ **Raccourci terminal** — copier le fichier fini au lieu de coller</summary>
 
    ```bash
    cp "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/solution/app.py" \

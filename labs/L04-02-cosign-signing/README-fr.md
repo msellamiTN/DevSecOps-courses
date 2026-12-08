@@ -184,7 +184,7 @@ Une signature valide ne prouve pas que l'artefact ne contient aucune vulnérabil
    ```
 
    <details>
-   <summary>Raccourci — écrire le fichier sans éditeur (digest calculé pour vous)</summary>
+   <summary>⚡ **Raccourci** — écrire le fichier sans éditeur (digest calculé pour vous)</summary>
 
    ```bash
    DIGEST="$(sha256sum "$(git rev-parse --show-toplevel)/reports/securebank-image.tar" | cut -d' ' -f1)"

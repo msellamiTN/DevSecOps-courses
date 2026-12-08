@@ -121,7 +121,7 @@ code "$R/labs/L06-02-agent-identity/practice/agent-reviewer.hcl"   # VS Code : c
 ```
 
 <details>
-<summary>Raccourci — copier le fichier prêt à l'emploi au lieu de coller</summary>
+<summary>⚡ **Raccourci** — copier le fichier prêt à l'emploi au lieu de coller</summary>
 
 ```bash
 cp "$R/labs/L06-02-agent-identity/starter/agent-reviewer.hcl" "$R/labs/L06-02-agent-identity/practice/agent-reviewer.hcl"

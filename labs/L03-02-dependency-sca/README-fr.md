@@ -225,7 +225,7 @@ Consignez la source des avis et l'heure de mise à jour des données, car le ren
    - les hashes des rapports avant et après correction.
 
    <details>
-   <summary>Raccourci — générer le gabarit sans éditeur</summary>
+   <summary>⚡ **Raccourci** — générer le gabarit sans éditeur</summary>
 
    ```bash
    cat > "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/practice/triage-record.md" <<'EOF'

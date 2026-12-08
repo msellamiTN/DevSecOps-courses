@@ -158,7 +158,7 @@ Le mode non-root ne suffit pas à lui seul : examinez aussi les capacités Linux
    ```
 
    <details>
-   <summary>Raccourci — copier les fichiers prêts à l'emploi au lieu de coller</summary>
+   <summary>⚡ **Raccourci** — copier les fichiers prêts à l'emploi au lieu de coller</summary>
 
    ```bash
    cp "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/starter/Dockerfile" "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile"
@@ -183,7 +183,7 @@ Le mode non-root ne suffit pas à lui seul : examinez aussi les capacités Linux
    - Un tag peut être déplacé vers un autre contenu ; le digest identifie le contenu exact.
 
    <details>
-   <summary>Raccourci — générer le `practice/Dockerfile` durci complet (digest épinglé + non-root + healthcheck, couvre les Tâches 1 à 3)</summary>
+   <summary>⚡ **Raccourci** — générer le `practice/Dockerfile` durci complet (digest épinglé + non-root + healthcheck, couvre les Tâches 1 à 3)</summary>
 
    ```bash
    DIGEST="$(docker inspect --format='{{index .RepoDigests 0}}' python:3.12-slim | cut -d@ -f2)"

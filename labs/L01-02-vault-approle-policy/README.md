@@ -133,7 +133,7 @@ A one-use SecretID is appropriate for this controlled demonstration, but its del
    ```
 
    <details>
-   <summary>Shortcut — write the file without an editor</summary>
+   <summary>⚡ **Shortcut** — write the file without an editor</summary>
 
    ```bash
    cat > "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl" <<'EOF'

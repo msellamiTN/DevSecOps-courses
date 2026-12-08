@@ -149,7 +149,7 @@ code app.py   # VS Code : collez → Ctrl+S (ou : nano app.py)
 ```
 
 <details>
-<summary>Raccourci — copier les fichiers prêts à l'emploi au lieu de coller</summary>
+<summary>⚡ **Raccourci** — copier les fichiers prêts à l'emploi au lieu de coller</summary>
 
 ```bash
 cp ../starter/app.py ../starter/Dockerfile .

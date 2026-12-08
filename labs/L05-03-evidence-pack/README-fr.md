@@ -134,7 +134,7 @@ code "$R/labs/L05-03-evidence-pack/practice/evidence-index.json"   # VS Code : c
 ```
 
 <details>
-<summary>Raccourci — copier le fichier prêt à l'emploi au lieu de coller</summary>
+<summary>⚡ **Raccourci** — copier le fichier prêt à l'emploi au lieu de coller</summary>
 
 ```bash
 cp "$R/labs/L05-03-evidence-pack/starter/evidence-index.json" "$R/labs/L05-03-evidence-pack/practice/evidence-index.json"
