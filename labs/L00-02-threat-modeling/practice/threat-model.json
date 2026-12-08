@@ -1,0 +1,89 @@
+{
+  "system_name": "SecureBank Delivery Pipeline",
+  "scope": "CI/CD pipeline that builds, scans, and deploys the SecureBank web app to production",
+  "assets": [
+    {
+      "id": "A1",
+      "name": "Source code repository",
+      "classification": "Confidential"
+    },
+    {
+      "id": "A2",
+      "name": "Production deployment credentials",
+      "classification": "Restricted"
+    },
+    {
+      "id": "A3",
+      "name": "Deployable build artifact",
+      "classification": "Internal"
+    }
+  ],
+  "trust_boundaries": [
+    {
+      "id": "TB1",
+      "description": "Developer workstation to central git server",
+      "crossing": "HTTPS push over corporate network"
+    },
+    {
+      "id": "TB2",
+      "description": "CI runner to production cluster",
+      "crossing": "API calls authenticated with deploy credentials"
+    }
+  ],
+  "data_flows": [
+    {
+      "source": "A1",
+      "destination": "A3",
+      "data": "Source code commits built into artifact (crosses TB1)",
+      "protocol": "HTTPS/SSH"
+    },
+    {
+      "source": "A2",
+      "destination": "A3",
+      "data": "Deploy credentials used for artifact promotion (crosses TB2)",
+      "protocol": "TLS API"
+    }
+  ],
+  "threats": [
+    {
+      "id": "T1",
+      "stride": "Tampering",
+      "scenario": "Attacker injects a malicious commit to ship a backdoored build",
+      "asset_refs": [
+        "A1"
+      ],
+      "boundary_refs": [
+        "TB1"
+      ],
+      "impact": 5,
+      "likelihood": 3,
+      "risk_score": 15,
+      "risk_rating": "High",
+      "mitigations": [
+        "Enforce signed commits and required review"
+      ],
+      "owner": "DevSecOps lead",
+      "residual_risk": "Compromised signing key remains possible; audit logs monitored"
+    },
+    {
+      "id": "T2",
+      "stride": "Information Disclosure",
+      "scenario": "Attacker steals deployment credentials leaked in CI logs to reach the production cluster",
+      "asset_refs": [
+        "A2"
+      ],
+      "boundary_refs": [
+        "TB2"
+      ],
+      "impact": 5,
+      "likelihood": 2,
+      "risk_score": 10,
+      "risk_rating": "High",
+      "mitigations": [
+        "Mask secrets in CI logs and store them in Vault with short TTL"
+      ],
+      "owner": "Platform Security",
+      "residual_risk": "A misconfigured mask rule can still expose a secret; periodic log scans run"
+    }
+  ]
+}
