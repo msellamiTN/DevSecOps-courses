@@ -43,6 +43,24 @@ Docker Engine + CLI working (L00-01). Pull `python:3.12-slim` once for the base.
 - `solution/`: hardened Dockerfile + example run-evidence.
 
 ## 7. LEARN — Context
+
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant Dev as Learner
+    participant DF as Dockerfile
+    participant B as docker build
+    participant C as Container d2-app
+    participant V as verify.py
+    Dev->>DF: USER 10001 + EXPOSE + HEALTHCHECK
+    DF->>B: docker build -t d2-app:local
+    B->>C: docker run -d -p 8080:8080
+    C->>C: process runs as uid=10001
+    C-->>Dev: GET /health → {"status":"ok"}
+    Dev->>V: run-evidence.txt
+    V-->>Dev: 5/5 PASS
+```
 `USER` is not optional hardening: a root-in-container process that escapes gets root-equivalent capabilities on the host's kernel interface. `HEALTHCHECK` makes "is it alive" observable by the engine, not just by you. Pinning the base by digest (L02-02 does this fully) guarantees the base you audited is the base you run.
 
 > **Deck variant (lab 00.3):** this is the deck's "Application fil rouge en conteneur" (1,5 h) — `d2-app`/`d2-notes` is SecureBank's fil-rouge counterpart; the deck's non-root check is `docker rm -f d2-app` + `id`.

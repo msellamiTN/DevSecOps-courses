@@ -54,6 +54,22 @@ Cosign (chaîne d'outils L04-02), Python 3.12+. Ni cluster ni endpoint de modèl
 
 ## 7. LEARN — Contexte
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant Dev as Apprenant
+    participant M as Modèle/artefact
+    participant B as aibom.cdx.json
+    participant P as Provenance
+    participant D as Décision de confiance
+    M->>B: déclare composants + licences
+    B->>P: origine + signature + hashes
+    P-->>Dev: chaîne vérifiée
+    Dev->>D: déployer / quarantaine / rejeter
+    Note over Dev,D: supply chain IA = même rigueur que le code
+```
+
 CycloneDX 1.6 type ces composants nativement : `machine-learning-model`, `application` (vos serveurs MCP), `data`/`file` (le prompt). L'épinglage de version diffère par composant : un serveur MCP est un artefact type image → version `sha256:` ; un prompt est du contenu → entrée `hashes`. La signature transfère tout l'argument de M04 : *ce qui n'est pas signé et tracé ne s'exécute pas.*
 
 > **Variante deck (atelier 06.4) :** l'AI-BOM du deck avec `machine-learning-model`, serveurs `mcp-*` en `sha256:`, hash `system-prompt`, `cosign sign-blob --bundle` + `Verified OK`.

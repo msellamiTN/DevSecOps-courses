@@ -63,6 +63,21 @@ The actual `.env` is generated locally and ignored by Git. It contains a random 
 
 ## 7. LEARN — Context
 
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant Op as Operator
+    participant CP as docker compose
+    participant V as Vault (dev)
+    participant API as Vault API :8200
+    Op->>CP: scripts/start.sh
+    CP->>V: start vault container
+    V->>V: init + auto-unseal (dev mode)
+    Op->>API: GET /v1/sys/health
+    API-->>Op: sealed=false, initialized=true
+```
+
 Vault centralizes access to secrets through authenticated API requests and policy evaluation. A production deployment requires a carefully designed storage backend, seal mechanism, TLS, authentication, audit, availability, backup, recovery and operational controls.
 
 This lab deliberately uses development mode to minimize setup friction. It is not a production architecture:

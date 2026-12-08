@@ -73,6 +73,25 @@ Fichiers :
 
 ## 7. LEARN — STRIDE et évaluation du risque
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant Dev as Équipe Dev
+    participant M as threat-model.json
+    participant G as Portail (STRIDE)
+    participant R as verify.py
+    Dev->>M: actifs + frontières + flux + menaces
+    M->>G: valide (réfs + risque = impact × vraisemblance)
+    alt défaut
+        G-->>Dev: FLOW-002 / THREAT-003 FAIL
+        Dev->>M: corrige les réfs
+        M->>G: revalide
+    end
+    G-->>R: PASS
+    R-->>Dev: LAB SCORE 4/4
+```
+
 Les catégories STRIDE sont :
 
 - **S — Spoofing (usurpation d'identité)**

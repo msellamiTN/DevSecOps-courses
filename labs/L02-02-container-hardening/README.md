@@ -56,6 +56,23 @@ Docker Engine, Trivy pinned by the course toolchain (see L02-01), Python 3.12 an
 
 ## 7. LEARN — Context
 
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant Dev as Learner
+    participant Reg as Registry
+    participant DF as Dockerfile
+    participant Img as Image
+    participant T as Trivy
+    Dev->>Reg: docker pull python:3.12-slim
+    Reg-->>Dev: digest sha256:…
+    Dev->>DF: pin FROM @sha256 + non-root USER
+    DF->>Img: docker build
+    Img->>T: rescan
+    T-->>Dev: fewer findings + reproducible base
+```
+
 Use supported minimal bases, digest pinning, multi-stage builds, non-root users, explicit writable paths and health checks. Keep secrets out of build args, environment variables and image layers. Non-root alone is not sufficient: consider capabilities, seccomp/AppArmor, network exposure, writable mounts and kernel attack surface.
 
 ## 8. BUILD — Step-by-Step Tasks

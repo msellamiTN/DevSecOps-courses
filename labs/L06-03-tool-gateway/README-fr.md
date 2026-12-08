@@ -52,6 +52,26 @@ Chaque lecture est une donnée non fiable ; chaque action est soumise à la port
 
 ## 7. LEARN — Contexte
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant A as Agent
+    participant GW as Passerelle d'outils
+    participant O as OPA tools.rego
+    participant T as Outils (vault_read/shell_exec)
+    A->>GW: appelle un outil pour la tâche
+    GW->>O: évalue {task, tool}
+    O->>O: default allow := false + règles allow
+    alt permis
+        O-->>GW: autorise
+        GW->>T: exécute
+    else refusé
+        O-->>GW: refuse
+        GW-->>A: refusé + journal d'audit
+    end
+```
+
 L'injection de prompt n'est pas un problème de filtrage : aucun scanner n'attrape toutes les paraphrases. Le contrôle qui *fonctionne* est la **moindre agence** — le modèle peut être trompé jusqu'à *demander* `vault_read`, mais une allowlist à portée tâche le refuse, et le journal rend la tentative visible. Les paliers d'autonomie suivent le risque : actions à faible risque auto-autorisées, irréversibles exigeant un humain, critiques (secrets prod, suppressions) interdites à tout agent.
 
 > **Variante deck (atelier 06.3) :** le `policy/tools.rego` du deck avec `default allow := false`, `allowed := {"review-pr": {"git_read","comment"}}`, `opa test` + replays `pytest tests/injection`, et la table des paliers d'autonomie.

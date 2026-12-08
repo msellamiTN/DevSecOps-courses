@@ -87,6 +87,25 @@ N'insérez jamais de credentials réels, clés privées, données client ou arte
 
 ## 7. LEARN — Modèle d'assurance de release
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant Dev as Apprenant
+    participant G as Portails (unit/sast/sca)
+    participant I as Image
+    participant SC as Chaîne (sbom/sign/prov)
+    participant K as K8s + admission
+    participant M as capstone-manifest.json
+    Dev->>G: contrôles pré-build → PASS
+    G->>I: build + scan conteneur
+    I->>SC: sbom + signature + provenance
+    SC->>K: promotion → admission → déploiement
+    K->>K: dast + nettoyage
+    Dev->>M: statut de chaque contrôle + sha256 de preuve
+    M-->>Dev: release défendable
+```
+
 Une chaîne de preuves de release n'est jamais plus forte que sa liaison de confiance la plus faible :
 
 - Un digest identifie des octets ; il ne prouve pas qui les a construits.

@@ -56,6 +56,23 @@ Docker Engine, Trivy épinglé selon la chaîne d'outils du cours (voir L02-01),
 
 ## 7. LEARN — Comprendre le contexte
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant Dev as Apprenant
+    participant Reg as Registre
+    participant DF as Dockerfile
+    participant Img as Image
+    participant T as Trivy
+    Dev->>Reg: docker pull python:3.12-slim
+    Reg-->>Dev: digest sha256:…
+    Dev->>DF: épingle FROM @sha256 + USER non-root
+    DF->>Img: docker build
+    Img->>T: re-scan
+    T-->>Dev: moins de findings + base reproductible
+```
+
 Utilisez des images de base minimales et maintenues, l'épinglage par digest, les builds multi-stage, les utilisateurs non-root, les chemins modifiables explicitement déclarés et les health checks. Gardez les secrets hors des arguments de build, variables d'environnement et couches d'image.
 
 Le mode non-root ne suffit pas à lui seul : examinez aussi les capacités Linux, seccomp/AppArmor, l'exposition réseau, les montages modifiables et la surface d'attaque du noyau.

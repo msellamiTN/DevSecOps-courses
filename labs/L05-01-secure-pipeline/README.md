@@ -56,6 +56,25 @@ Forked pull requests are untrusted input. They must not receive deployment crede
 
 ## 7. LEARN — Security controls
 
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant PR as Pull Request
+    participant W as Workflow
+    participant P as workflow_policy.py
+    participant S as Secrets
+    PR->>W: trigger (pull_request)
+    W->>P: permissions write-all? secrets echoed?
+    alt insecure
+        P-->>PR: findings — least-privilege violated
+        PR->>W: fix: job permissions + masked secrets
+        W->>P: recheck → clean
+    else secure
+        P-->>PR: policy PASS
+    end
+```
+
 Review the workflow permissions model, event trust, action supply-chain risk, secret contexts, environment protection and OIDC trust conditions. A job that only builds source should not receive package-write or deployment permissions.
 
 ## 8. BUILD — Step-by-Step Tasks

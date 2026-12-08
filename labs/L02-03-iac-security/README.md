@@ -75,6 +75,24 @@ flowchart TD
 
 ## 7. LEARN — Context
 
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant Dev as Learner
+    participant TF as main.tf
+    participant K8s as deployment.yaml
+    participant T as trivy config
+    Dev->>TF: insecure SG (0.0.0.0/0)
+    Dev->>K8s: privileged container
+    TF->>T: scan
+    K8s->>T: scan
+    T-->>Dev: AVD findings (open ingress, privileged)
+    Dev->>TF: narrow CIDR
+    Dev->>K8s: runAsNonRoot + drop caps
+    TF->>T: rescan → clean
+```
+
 Static scanners inspect declared configuration. They do not prove effective cloud permissions, runtime reachability, admission-controller behavior or drift. A scan does not replace plan review, cloud policy or runtime posture management.
 
 ## 8. BUILD — Step-by-Step Tasks

@@ -50,6 +50,24 @@ Python 3.12+, Git, un éditeur de texte. L02-01 et L02-03 terminés (vous savez 
 
 ## 7. LEARN — Contexte
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant Dev as Apprenant
+    participant SR as scan-report.json
+    participant EX as exceptions.json
+    participant G as Portail
+    Dev->>SR: analyse les findings
+    Dev->>EX: justification + expires + approver par id
+    EX->>G: valide (champs, dates, longueur)
+    alt expiré/vide
+        G-->>Dev: FAIL — non défendable
+    else gouverné
+        G-->>Dev: PASS — acceptation de risque auditée
+    end
+```
+
 Un CRITICAL du scanner n'est pas votre CRITICAL : la sévérité est calculée sans contexte d'atteignabilité. Une **exception** consigne « nous acceptons ce risque résiduel, pour cette raison, jusqu'à cette date, approuvé par cette personne ». En environnements régulés (PCI-DSS, SOC 2) les exceptions sont elles-mêmes des preuves d'audit — les non signées ou perpétuelles font échouer les audits et, pire, suppriment les findings pour toujours. L'expiration force la révision ; `.trivyignore` de trivy et les déclarations VEX sont les équivalents opérationnels de ce registre.
 
 > **Variante deck (atelier 02.4) :** cet atelier implémente « Gérer les exceptions » (1,5 h) — le deck applique le même registre à la politique de porte CI introduite au module 05.

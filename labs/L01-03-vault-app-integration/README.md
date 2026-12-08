@@ -56,6 +56,21 @@ The Python sample uses only the standard library. The image defaults to UID/GID 
 
 ## 7. LEARN — Context
 
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant App as app.py
+    participant V as Vault :8200
+    participant KV as KV v2 secret
+    App->>V: POST /v1/auth/approle/login
+    V-->>App: client token
+    App->>KV: GET /v1/secret/data/securebank/db
+    KV-->>App: username + password [REDACTED]
+    App->>V: POST /v1/auth/token/revoke-self
+    V-->>App: token revoked — least privilege honored
+```
+
 A secret should be retrieved at runtime through an authenticated and authorized channel. Building a secret into an image makes it available to anyone who can inspect image layers or build metadata. Passing secrets through command-line arguments or logs can also expose them.
 
 AppRole is used here to teach machine authentication. In production, prefer an identity-native mechanism such as Kubernetes auth, JWT/OIDC or cloud workload identity where appropriate. If AppRole is used, SecretID delivery, wrapping, storage, renewal and revocation must be engineered explicitly.

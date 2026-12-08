@@ -51,6 +51,24 @@ Docker Engine + CLI fonctionnels (L00-01). Récupérez `python:3.12-slim` une fo
 
 ## 7. LEARN — Contexte
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant Dev as Apprenant
+    participant DF as Dockerfile
+    participant B as docker build
+    participant C as Conteneur d2-app
+    participant V as verify.py
+    Dev->>DF: USER 10001 + EXPOSE + HEALTHCHECK
+    DF->>B: docker build -t d2-app:local
+    B->>C: docker run -d -p 8080:8080
+    C->>C: processus en uid=10001
+    C-->>Dev: GET /health → {"status":"ok"}
+    Dev->>V: run-evidence.txt
+    V-->>Dev: 5/5 PASS
+```
+
 `USER` n'est pas un durcissement optionnel : un processus root dans un conteneur qui s'échappe obtient des capacités équivalentes à root sur l'interface noyau de l'hôte. `HEALTHCHECK` rend « est-il vivant » observable par le moteur, pas seulement par vous. Épingler la base par digest (L02-02 le fait complètement) garantit que la base auditée est celle exécutée.
 
 > **Variante deck (atelier 00.3) :** « Application fil rouge en conteneur » (1,5 h) — `d2-app`/`d2-notes` est le pendant fil-rouge de SecureBank ; le contrôle non-root du deck est `docker rm -f d2-app` + `id`.

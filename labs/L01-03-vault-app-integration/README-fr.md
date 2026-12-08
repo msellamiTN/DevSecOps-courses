@@ -58,6 +58,21 @@ Le conteneur conserve néanmoins un système de fichiers en lecture seule, les c
 
 ## 7. LEARN — Comprendre le contexte
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant App as app.py
+    participant V as Vault :8200
+    participant KV as secret KV v2
+    App->>V: POST /v1/auth/approle/login
+    V-->>App: token client
+    App->>KV: GET /v1/secret/data/securebank/db
+    KV-->>App: username + password [REDACTED]
+    App->>V: POST /v1/auth/token/revoke-self
+    V-->>App: token révoqué — moindre privilège honoré
+```
+
 Un secret doit être récupéré à l'exécution via un canal authentifié et autorisé. Intégrer un secret dans une image le rend accessible à toute personne capable d'inspecter les couches de l'image ou les métadonnées de build. Le passage de secrets par les arguments de ligne de commande ou les journaux peut également les exposer.
 
 AppRole est utilisé ici pour enseigner l'authentification machine. En production, privilégiez un mécanisme natif d'identité tel que Kubernetes auth, JWT/OIDC ou l'identité de workload cloud, selon le contexte. Si AppRole est utilisé, la distribution, le wrapping, le stockage, le renouvellement et la révocation du SecretID doivent être conçus explicitement.

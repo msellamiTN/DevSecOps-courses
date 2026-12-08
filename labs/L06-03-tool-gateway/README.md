@@ -44,6 +44,26 @@ Every read is untrusted data; every action is gated. The injection may still *co
 - `solution/`: policy + decision log + replay evidence.
 
 ## 7. LEARN — Context
+
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant A as Agent
+    participant GW as Tool gateway
+    participant O as OPA tools.rego
+    participant T as Tools (vault_read/shell_exec)
+    A->>GW: call tool for task
+    GW->>O: eval input {task, tool}
+    O->>O: default allow := false + allow rules
+    alt permitted
+        O-->>GW: allow
+        GW->>T: execute
+    else denied
+        O-->>GW: deny
+        GW-->>A: refused + audit log
+    end
+```
 Prompt injection is not a filtering problem: no scanner catches every paraphrase. The control that *does* work is **least agency** — the model may be fooled into *requesting* `vault_read`, but a task-scoped allowlist refuses it, and the log makes the attempt visible. Autonomy tiers follow risk: low-risk actions auto-allow, irreversible ones need a human, critical ones (prod secrets, deletes) are forbidden to any agent.
 
 > **Deck variant (lab 06.3):** the deck's `policy/tools.rego` with `default allow := false`, `allowed := {"review-pr": {"git_read","comment"}}`, `opa test` + `pytest tests/injection` replays, and the autonomy-tier table.

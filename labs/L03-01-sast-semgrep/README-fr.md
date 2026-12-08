@@ -79,6 +79,21 @@ Conservez les rapports générés hors des répertoires versionnés, sauf s'ils 
 
 ## 7. LEARN — Comprendre le contexte
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant Dev as Apprenant
+    participant Src as Code source
+    participant SG as Semgrep + règles
+    participant F as Findings (SARIF)
+    Dev->>SG: semgrep --config <règles> <cible>
+    SG->>Src: analyse motifs + taint
+    Src-->>SG: correspondances par règle
+    SG-->>F: findings tagués par sévérité
+    F-->>Dev: fichier:ligne + règle → corriger ou justifier
+```
+
 Le SAST inspecte le code source sans exécuter l'application. Un finding est un signal qui doit être examiné, et non une vulnérabilité dont l'exploitation est automatiquement confirmée. La précision d'une règle dépend notamment de la syntaxe, du support du langage, du contexte et de la couverture.
 
 **Notions à maîtriser :**

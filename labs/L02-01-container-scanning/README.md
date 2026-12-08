@@ -69,6 +69,21 @@ The scanner is a reporting tool, not an enforcement point: triage and the gate a
 
 ## 7. LEARN — Context
 
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant Dev as Learner
+    participant Img as Image
+    participant T as Trivy
+    participant R as Report
+    Dev->>Img: docker pull / build
+    Img->>T: trivy image <name>
+    T->>T: match CVE db (OS + app pkgs)
+    T-->>R: findings by severity
+    R-->>Dev: HIGH/CRIT list → triage input
+```
+
 Trivy can inspect image packages, filesystem dependencies, secrets and configuration. These scanners have different coverage. A successful scan proves only that the scan completed. Vulnerability results depend on the DB snapshot; do not promise a fixed CVE count.
 
 ## 8. BUILD — Step-by-Step Tasks

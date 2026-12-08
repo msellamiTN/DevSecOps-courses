@@ -45,6 +45,25 @@ Understanding of GitHub Actions (L05-01). No cluster — this lab is pure YAML/a
 - `solution/`: gated workflow + owner rule.
 
 ## 7. LEARN — Context
+
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant A as Agent
+    participant PR as PR + label agent-generated
+    participant W as Workflow gates
+    participant H as Human (CODEOWNERS)
+    A->>PR: open PR with changes
+    PR->>W: if label agent-generated → gates run
+    W-->>PR: checks reported
+    PR->>H: CODEOWNERS requires human review
+    alt approved
+        H-->>PR: merge allowed
+    else not approved
+        H-->>PR: blocked — no agent self-merge
+    end
+```
 Generated code fails differently than human code: more volume, subtler flaws, plausible-but-wrong output. The control model inverts "trust then verify" into "verify always" — every agent PR carries a provenance label, runs the whole battery, and waits for a named human. `pull_request` (not `pull_request_target`) matters even more here: agent-authored workflows must never get repo-token privileges on untrusted code.
 
 > **Deck variant (lab 06.1):** the deck's agent-PR gate — label + scans + human CODEOWNER + branch-scoped token. `gh pr checks 42` is the reviewer's verification view.

@@ -45,6 +45,23 @@ Python 3.12+, Git, a text editor. L03-01→L03-03 completed (you recognize the f
 - `solution/`: a complete register + summary for comparison.
 
 ## 7. LEARN — Context
+
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant Dev as Learner
+    participant F as Fixtures (sast/sca/dast)
+    participant R as findings-register.json
+    participant A as ASVS map
+    participant G as Gate
+    F-->>Dev: 6 raw findings
+    Dev->>R: cover each id exactly once
+    Dev->>A: weakness class → Vx.y.z
+    Dev->>R: decision + justification + evidence
+    R->>G: coverage + mapping + audit rules
+    G-->>Dev: defensible triage or FAIL
+```
 A finding without a disposition is worse than no scan: it proves you knew and did nothing. ASVS gives each disposition a verifiable anchor — "fixed per V5.3.3" is checkable; "fixed XSS" is not. The decision taxonomy matters: `fix` removes the cause, `mitigate` reduces exploitability, `accept`/`exception` accept residual risk and therefore demand written justification (same rule as L02-04's exception register).
 
 > **Deck variant (lab 03.4):** this lab implements the deck's "Triage et correspondance ASVS" (2 h) — `evidence/03.3-triage.md` in the deck equals `practice/triage-summary.md` here.

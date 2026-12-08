@@ -77,6 +77,21 @@ Ne renommez pas cette archive en manifeste OCI de registre : le sujet de cet ate
 
 ## 7. LEARN — Comprendre le contexte
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant B as Builder
+    participant A as Attestation (SLSA)
+    participant R as Journal Rekor
+    participant V as Vérificateur
+    B->>A: entrées du build : dépôt + révision + étapes
+    A->>R: provenance signée
+    V->>A: vérifie artefact ↔ provenance
+    A-->>V: identité builder + source_revision concordants
+    V-->>V: décision de confiance — construit où déclaré ?
+```
+
 Une attestation est une déclaration signée à propos d'un sujet et d'un prédicat. La provenance décrit l'origine et le processus de build.
 
 Trouver une attestation ne suffit pas. Il faut vérifier :

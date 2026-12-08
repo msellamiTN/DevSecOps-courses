@@ -51,6 +51,26 @@ Binaire `conftest` (ou `opa`) — installez via `go install github.com/open-poli
 
 ## 7. LEARN — Contexte
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant Dev as Apprenant
+    participant M as Manifeste K8s
+    participant O as OPA/conftest
+    participant R as securebank.rego
+    Dev->>R: règles deny (runAsNonRoot, digest, caps)
+    M->>O: conftest test -p policy
+    O->>R: évalue l'entrée vs règles deny
+    alt violation
+        R-->>O: messages deny
+        O-->>Dev: FAIL avec message
+    else conforme
+        R-->>O: aucun deny
+        O-->>Dev: PASS — déployable
+    end
+```
+
 `deny contains msg if { ... }` en Rego se déclenche une fois par violation — les règles sont additives, trois règles produisent trois findings. `some c in input.spec.template.spec.containers` itère les conteneurs ; `sprintf` construit le message d'audit. Les mêmes invariants que L04-04 applique en `ValidatingAdmissionPolicy` CEL vivent ici en Rego — la politique déclarative est le langage commun ; le moteur diffère selon le point d'application.
 
 > **Variante deck (atelier 05.2) :** « Politiques as code » (2,5 h) — même chaîne d'outils OPA/Conftest sur le pipeline de release.

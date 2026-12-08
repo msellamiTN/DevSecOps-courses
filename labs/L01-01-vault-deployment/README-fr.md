@@ -68,6 +68,21 @@ Le fichier réel `.env` est généré localement et ignoré par Git. Il contient
 
 ## 7. LEARN — Comprendre le contexte
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant Op as Opérateur
+    participant CP as docker compose
+    participant V as Vault (dev)
+    participant API as API Vault :8200
+    Op->>CP: scripts/start.sh
+    CP->>V: démarre le conteneur vault
+    V->>V: init + descellement auto (mode dev)
+    Op->>API: GET /v1/sys/health
+    API-->>Op: sealed=false, initialized=true
+```
+
 Vault centralise l'accès aux secrets à travers des requêtes API authentifiées et l'évaluation de politiques. Un déploiement de production exige une conception rigoureuse du backend de stockage, du mécanisme de seal, de TLS, de l'authentification, de l'audit, de la disponibilité, des sauvegardes, de la reprise et des contrôles opérationnels.
 
 Cet atelier utilise volontairement le mode développement pour réduire les difficultés d'installation. Il ne représente pas une architecture de production :

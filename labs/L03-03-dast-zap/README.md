@@ -42,6 +42,21 @@ Python 3.12+, Docker Engine or Docker Desktop, pinned ZAP stable image digest do
 - The app is a synthetic training fixture, never a production template.
 
 ## 7. LEARN — Context
+
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant Dev as Learner
+    participant Z as OWASP ZAP
+    participant App as Running app :8080
+    participant R as Alert report
+    Dev->>Z: zap baseline -t http://app:8080
+    Z->>App: spider + passive/active probes
+    App-->>Z: responses (headers, forms, cookies)
+    Z-->>R: alerts by risk (missing headers, injection)
+    R-->>Dev: runtime findings → fix or except
+```
 DAST observes a running application from the outside. A passive baseline identifies selected issues but cannot prove absence of vulnerabilities or replace code review, SAST, SCA or manual validation.
 
 > **Deck variant (lab 03.3):** the deck runs an **active** ZAP scan (`zap-full-scan.py`) rather than this lab's passive baseline. Active scanning sends attack payloads — only ever run it against your own disposable lab target. Passive (this lab) finds headers/misconfig without touching the app; active additionally probes for injection — record which mode produced your evidence.

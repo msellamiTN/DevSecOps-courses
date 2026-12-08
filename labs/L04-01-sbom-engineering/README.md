@@ -57,6 +57,21 @@ Use synthetic images and metadata only.
 - `schemas/openvex-governance.schema.json`
 
 ## 7. LEARN — Context
+
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant Dev as Learner
+    participant Img as Image/artifact
+    participant Sy as Syft
+    participant B as sbom.cdx.json
+    participant R as Risk decision
+    Img->>Sy: inventory packages
+    Sy-->>B: components + versions + licenses
+    B->>R: per-component accept/flag
+    R-->>Dev: supply-chain visibility evidence
+```
 An SBOM is an inventory, not a vulnerability verdict, signature or completeness guarantee. CycloneDX and SPDX may model relationships and metadata differently. Scanner output depends on tool version, database freshness and image visibility.
 
 > **Deck variant (labs 04.1–04.2):** the deck uses **Syft** to generate (`syft $IMG -o cyclonedx-json > sbom.cdx.json`) and **Grype** to scan the SBOM (`grype sbom:sbom.cdx.json`) — the key property is that scanning the SBOM detects newly-disclosed CVEs *without rebuilding the image*. This lab uses Trivy for both; the Syft+Grype pair is an equivalent toolchain. Whatever tool you use, the artifact binding (`sbom.sha256`) is the control.

@@ -47,6 +47,23 @@ Python 3.12+, Git, `sha256sum` (coreutils — present on Linux/macOS/WSL2; Git B
 - `solution/`: a complete, hash-valid pack.
 
 ## 7. LEARN — Context
+
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant Dev as Learner
+    participant E as Evidence files
+    participant H as sha256sum
+    participant X as evidence-index.json
+    participant G as Gate
+    Dev->>E: collect per-lab outputs
+    E->>H: hash each artifact
+    H-->>Dev: sha256 values
+    Dev->>X: entries: file + hash + description
+    X->>G: completeness + integrity check
+    G-->>Dev: tamper-evident pack
+```
 An evidence pack answers "prove it" once, permanently: rather than re-running every lab, the reviewer recomputes digests. Two documents, two audiences — the **index** is JSON a gate consumes; the **manifest** is prose a human reads. This is exactly what L05-02's `capstone-manifest.json` does across 13 controls.
 
 > **Deck variant (lab 05.3):** the deck's "Dossier de preuves" (1,5 h) — same deliverable; the deck collects `evidence/NN.*` files per module.

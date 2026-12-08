@@ -44,6 +44,27 @@ Git 2.34+, `gpg` (ships with Git Bash and Ubuntu) or an SSH key for SSH signing,
 - `solution/`: example evidence files showing expected shape.
 
 ## 7. LEARN — Context
+
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant Dev as Developer
+    participant C as git commit
+    participant H as pre-commit hook
+    participant GL as gitleaks
+    participant K as GPG
+    Dev->>C: git commit -m "..."
+    C->>H: staged diff
+    H->>GL: protect --staged
+    alt secret found
+        GL-->>Dev: BLOCK — names the leak
+    else clean
+        GL-->>C: no leaks
+        C->>K: sign commit (KEYID)
+        K-->>Dev: signed commit accepted
+    end
+```
 Commit signing binds authorship to a private key — anyone can set `user.name`; only the keyholder can produce a valid signature. GitHub marks such commits "Verified". gitleaks scans diffs/files against secret patterns; a **pre-commit** hook stops the secret before history records it — after push it's already public (revocation required, deletion insufficient).
 
 > **Deck variant (lab 00.2):** the deck's "Git sécurisé" (1,5 h) — signed repo, gitleaks hook, `git rm --cached` recovery. Same lab; evidence names differ.

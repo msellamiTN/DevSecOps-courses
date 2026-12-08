@@ -46,6 +46,22 @@ Python 3.12+ with `python3-venv`, Git, pip, pip-audit 2.10.1 (CI reference), Tri
 - The Academy CI generates CycloneDX and SPDX inventories from the hardened SecureBank image; this is distinct from a Python environment inventory.
 
 ## 7. LEARN — Context
+
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant Dev as Learner
+    participant M as Manifest/lockfile
+    participant S as SCA scanner
+    participant DB as Vuln DB (OSV/GHSA)
+    Dev->>S: scan dependencies
+    S->>M: resolve direct + transitive
+    M-->>S: package@version list
+    S->>DB: match CVE/GHSA
+    DB-->>S: affected ranges
+    S-->>Dev: vuln deps → pin/upgrade → rescan
+```
 SCA identifies known advisories associated with packages. Presence does not alone prove reachability or exploitability; absence does not prove safety. Record advisory source and update time because vulnerability intelligence is dynamic.
 
 > **Deck variant (lab 03.2):** the instructor deck performs this audit with `trivy fs` instead of pip-audit — e.g. `trivy fs --scanners vuln --format json -o evidence/sca.json .` scans manifests *and* can emit a CycloneDX SBOM in the same tool. pip-audit is the Python-native reference used here; `trivy fs` generalizes to polyglot trees. Either satisfies the SCA control — record which tool produced your evidence.

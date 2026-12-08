@@ -87,6 +87,21 @@ Le validateur SBOM est volontairement un contrôle de cohérence léger. Il ne r
 
 ## 7. LEARN — Comprendre le contexte
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant Dev as Apprenant
+    participant Img as Image/artefact
+    participant Sy as Syft
+    participant B as sbom.cdx.json
+    participant R as Décision de risque
+    Img->>Sy: inventaire des paquets
+    Sy-->>B: composants + versions + licences
+    B->>R: acceptation/marquage par composant
+    R-->>Dev: preuve de visibilité supply-chain
+```
+
 Un SBOM est un inventaire, pas un verdict de vulnérabilité, une signature ou une garantie d'exhaustivité. CycloneDX et SPDX peuvent représenter les relations entre composants et les métadonnées de manière différente. Les résultats du scanner dépendent de sa version, de la fraîcheur de la base de vulnérabilités et de la visibilité de l'image.
 
 **Les contrôles répondent à des questions différentes :**

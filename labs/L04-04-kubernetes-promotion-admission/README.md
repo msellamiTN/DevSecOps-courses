@@ -76,6 +76,27 @@ kubectl cluster-info --context kind-l04-04
 
 ## 7. LEARN — Security invariants
 
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant Op as Operator
+    participant PR as Promotion Request
+    participant K as K8s Admission
+    participant Sig as Signature check
+    participant D as Deploy
+    Op->>PR: promote artifact (uid + fencing token)
+    PR->>K: admit pod spec
+    K->>Sig: digest pinned? provenance verified?
+    alt verified
+        Sig-->>K: allow
+        K->>D: rollout
+    else unverified
+        Sig-->>K: deny
+        K-->>Op: admission rejected
+    end
+```
+
 Reference: [Kubernetes Validating Admission Policy documentation](https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/) — VAP is stable in Kubernetes 1.30. The workflow waits for the v1.30 CEL type-check status field rather than relying on later-version condition fields.
 
 1. Only the dedicated promotion effect receiver may mutate protected Deployments.

@@ -45,6 +45,21 @@ Python 3.12+, Git, Semgrep CLI 1.188.0 (CI reference), shell or PowerShell, and 
 - Keep generated reports outside tracked source unless sanitized.
 
 ## 7. LEARN — Context
+
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant Dev as Learner
+    participant Src as Source code
+    participant SG as Semgrep + rules
+    participant F as Findings (SARIF)
+    Dev->>SG: semgrep --config <rules> <target>
+    SG->>Src: pattern + taint analysis
+    Src-->>SG: matches by rule id
+    SG-->>F: severity-tagged findings
+    F-->>Dev: file:line + rule → fix or justify
+```
 SAST inspects source without executing the application. A match is a lead for review, not a confirmed exploitable vulnerability. Rule precision depends on syntax, language support, context and coverage.
 
 ## 8. BUILD — Step-by-Step Tasks

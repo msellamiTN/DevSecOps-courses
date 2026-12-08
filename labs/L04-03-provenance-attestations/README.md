@@ -47,6 +47,21 @@ GitHub CLI with attestation support, GitHub Actions OIDC/attestation permissions
 - The subject is the exported image archive; do not relabel it as an OCI registry manifest.
 
 ## 7. LEARN — Context
+
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant B as Builder
+    participant A as Attestation (SLSA)
+    participant R as Rekor log
+    participant V as Verifier
+    B->>A: build inputs: source repo + revision + steps
+    A->>R: signed provenance entry
+    V->>A: verify artifact ↔ provenance
+    A-->>V: builder identity + source_revision match
+    V-->>V: trust decision — was it built where it claims?
+```
 An attestation is a signed statement about a subject and predicate. Provenance describes build origin/process. Finding an attestation is not enough: verify signer workflow, repository, source ref, subject digest and builder identity.
 
 ## 8. BUILD — Step-by-Step Tasks

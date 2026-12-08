@@ -43,6 +43,26 @@ Policy-as-code shifts enforcement left — the manifest is rejected *before* rea
 - `solution/policy/securebank.rego`: all three rules.
 
 ## 7. LEARN — Context
+
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant Dev as Learner
+    participant M as K8s manifest
+    participant O as OPA/conftest
+    participant R as securebank.rego
+    Dev->>R: deny rules (runAsNonRoot, digest, caps)
+    M->>O: conftest test -p policy
+    O->>R: evaluate input vs deny rules
+    alt violation
+        R-->>O: deny msgs
+        O-->>Dev: FAIL with message
+    else compliant
+        R-->>O: no denies
+        O-->>Dev: PASS — deployable
+    end
+```
 Rego `deny contains msg if { ... }` fires once per violation — rules are additive, so three rules produce three findings. `some c in input.spec.template.spec.containers` iterates containers; `sprintf` builds the audit message. The same invariants L04-04 enforces as CEL `ValidatingAdmissionPolicy` live here as Rego — declarative policy is the shared language; the engine differs by enforcement point.
 
 > **Deck variant (lab 05.2):** the deck's "Politiques as code" (2,5 h) — same OPA/Conftest toolchain on the release pipeline.

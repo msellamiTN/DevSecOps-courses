@@ -41,6 +41,23 @@ Vault dev server running (L01-01), `VAULT_ADDR`/`VAULT_TOKEN` set, AppRole conce
 - `solution/`: deny-by-default policy + role/deny captures.
 
 ## 7. LEARN — Context
+
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant A as Agent
+    participant V as Vault
+    participant P as agent-reviewer.hcl
+    participant S as Secrets
+    A->>V: AppRole login (agent identity)
+    V->>P: attach policy — read-only, one path
+    P-->>V: capabilities [read] on d2-app only
+    A->>S: GET secret/data/d2-app/*
+    S-->>A: allowed
+    A->>S: GET sys/* or write attempt
+    S-->>A: 403 — scoped identity enforced
+```
 An agent's blast radius = its token's scope × TTL. Per-agent identity makes attribution exact; deny-by-default makes injection attempts harmless (worst case: the agent *asks* for prod, gets 403, and the ask is logged); short TTL bounds any leak; "no secret in context" keeps tokens in tools, never in prompts where they could be exfiltrated by output.
 
 > **Deck variant (lab 06.2):** the deck's flow — `policies/agent-reviewer.hcl` reading `secret/data/d2-app/ci`, `token_ttl=15m`, and the proven `403` on `secret/d2-app/prod`.

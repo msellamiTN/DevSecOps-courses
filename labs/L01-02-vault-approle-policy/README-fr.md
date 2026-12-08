@@ -62,6 +62,26 @@ Les scripts créent des valeurs secrètes synthétiques et aléatoires. Le Secre
 
 ## 7. LEARN — Comprendre le contexte
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant Adm as Admin
+    participant V as Vault
+    participant App as Application
+    participant KV as secret/data/securebank/db
+    Adm->>V: policy write app-read (lecture seule)
+    Adm->>V: enable approle + création du rôle
+    App->>V: POST /v1/auth/approle/login (role_id + secret_id)
+    V-->>App: token (politique app-read)
+    App->>KV: GET secret (X-Vault-Token)
+    alt chemin autorisé
+        KV-->>App: identifiants db
+    else autre chemin
+        KV-->>App: 403 refusé
+    end
+```
+
 KV v2 stocke des versions des données secrètes et expose des chemins API distincts pour les données et les métadonnées. Une politique ACL qui autorise la lecture d'un secret KV v2 doit utiliser le chemin `secret/data/...`.
 
 AppRole est une méthode d'authentification destinée aux machines :

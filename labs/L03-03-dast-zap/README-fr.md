@@ -67,6 +67,21 @@ curl --version
 
 ## 7. LEARN — Comprendre le contexte
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant Dev as Apprenant
+    participant Z as OWASP ZAP
+    participant App as App en cours :8080
+    participant R as Rapport d'alertes
+    Dev->>Z: zap baseline -t http://app:8080
+    Z->>App: spider + sondes passives/actives
+    App-->>Z: réponses (en-têtes, formulaires, cookies)
+    Z-->>R: alertes par risque (en-têtes manquants, injection)
+    R-->>Dev: findings runtime → corriger ou excepter
+```
+
 Le DAST observe une application en fonctionnement depuis l'extérieur. Un scan passif baseline détecte certains problèmes, mais ne peut pas prouver l'absence de vulnérabilités et ne remplace ni la revue de code, ni le SAST, ni la SCA, ni les validations manuelles.
 
 **Modes de scan :**

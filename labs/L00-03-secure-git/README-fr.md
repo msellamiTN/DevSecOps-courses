@@ -52,6 +52,27 @@ Git 2.34+, `gpg` (fourni avec Git Bash et Ubuntu) ou une clé SSH pour la signat
 
 ## 7. LEARN — Contexte
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant Dev as Développeur
+    participant C as git commit
+    participant H as hook pre-commit
+    participant GL as gitleaks
+    participant K as GPG
+    Dev->>C: git commit -m "..."
+    C->>H: diff indexé
+    H->>GL: protect --staged
+    alt secret trouvé
+        GL-->>Dev: BLOQUÉ — nomme la fuite
+    else propre
+        GL-->>C: aucune fuite
+        C->>K: signe le commit (KEYID)
+        K-->>Dev: commit signé accepté
+    end
+```
+
 La signature de commit lie la paternité à une clé privée — n'importe qui peut renseigner `user.name` ; seul le détenteur de la clé peut produire une signature valide. GitHub marque ces commits « Verified ». gitleaks analyse diffs et fichiers à la recherche de motifs de secrets ; un hook **pre-commit** bloque le secret avant que l'historique ne l'enregistre — après le push il est déjà public (révocation obligatoire, la suppression ne suffit pas).
 
 > **Variante deck (atelier 00.2) :** « Git sécurisé » (1,5 h) — dépôt signé, hook gitleaks, récupération `git rm --cached`. Même atelier ; les noms de preuves diffèrent.

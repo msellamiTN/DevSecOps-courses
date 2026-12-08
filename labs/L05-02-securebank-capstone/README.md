@@ -74,6 +74,25 @@ Never insert real credentials, private keys, customer data or production artifac
 
 ## 7. LEARN — Release Assurance Model
 
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant Dev as Learner
+    participant G as Gates (unit/sast/sca)
+    participant I as Image
+    participant SC as Supply chain (sbom/sign/prov)
+    participant K as K8s + admission
+    participant M as capstone-manifest.json
+    Dev->>G: pre-build controls → PASS
+    G->>I: build + container scan
+    I->>SC: sbom + signature + provenance
+    SC->>K: promotion → admission → deploy
+    K->>K: dast + cleanup
+    Dev->>M: every control status + evidence sha256
+    M-->>Dev: defensible release
+```
+
 A release evidence chain is only as strong as its weakest trust binding:
 - A digest identifies bytes; it does not establish who built them.
 - A signature proves a signer/key signed a payload under a trust model; it does not prove the artifact is safe.

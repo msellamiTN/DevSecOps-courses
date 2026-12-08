@@ -63,6 +63,25 @@ cosign version | grep GitVersion                               # expect v3.1.6
 - Never use production keys or publish learner images to public registries.
 
 ## 7. LEARN — Context
+
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant CI as CI runner
+    participant C as Cosign
+    participant FS as Fulcio + Rekor
+    participant V as Verifier
+    CI->>C: sign artifact (keyless)
+    C->>FS: OIDC identity → short-lived cert + transparency log
+    FS-->>C: signature bundle
+    V->>C: verify (identity + issuer + sha256)
+    alt identity matches policy
+        C-->>V: verified — trusted artifact
+    else mismatch
+        C-->>V: reject
+    end
+```
 A digest identifies bytes. A signature binds a signer/key to bytes under a trust model. Verification must constrain signer identity and issuer; cryptographic validity under an unconstrained identity is insufficient. A validly signed artifact may still contain vulnerabilities.
 
 > **Deck variant (lab 04.3):** the deck pushes the image to a local registry (`localhost:5000/d2-app@sha256:...`) and signs the **digest reference** with a cosign keypair. That is exactly this lab's local-keypair path — the registry reference is interchangeable with the exported tarball provided the same sha256 digest is signed and verified.

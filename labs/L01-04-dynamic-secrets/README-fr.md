@@ -71,6 +71,23 @@ flowchart LR
 
 ## 7. LEARN — Comprendre
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant V as Vault
+    participant PG as PostgreSQL
+    participant App as Application
+    V->>PG: CREATE ROLE {{name}} VALID UNTIL {{expiration}}
+    PG-->>V: rôle créé (bail)
+    V-->>App: username + password dynamiques (TTL)
+    App->>PG: connexion + SELECT
+    Note over V,PG: TTL expiré → bail révoqué
+    V->>PG: DROP OWNED BY + DROP ROLE
+    App->>PG: tentative de reconnexion
+    PG-->>App: AUTHENTICATION_DENIED
+```
+
 Un mot de passe statique stocké dans KV est durable et nécessite une rotation manuelle. Un identifiant dynamique est créé à la demande : Vault exécute les `creation_statements` dans PostgreSQL, retourne le compte généré et l'associe à un lease.
 
 Vault gère le TTL et l'état du lease. PostgreSQL fournit une seconde barrière via `VALID UNTIL` : même si Vault devient indisponible au moment de l'expiration, PostgreSQL refuse le compte expiré. Lors de la révocation, Vault exécute `revocation_statements` — ici `DROP ROLE` — et supprime l'identité.

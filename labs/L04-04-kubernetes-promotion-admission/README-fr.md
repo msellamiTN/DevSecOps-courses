@@ -97,6 +97,27 @@ Examinez les fichiers de référence avant de modifier quoi que ce soit :
 
 ## 7. LEARN — Invariants de sécurité
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant Op as Opérateur
+    participant PR as Demande de promotion
+    participant K as Admission K8s
+    participant Sig as Contrôle signature
+    participant D as Déploiement
+    Op->>PR: promeut l'artefact (uid + fencing token)
+    PR->>K: admet le pod spec
+    K->>Sig: digest épinglé ? provenance vérifiée ?
+    alt vérifié
+        Sig-->>K: autorise
+        K->>D: rollout
+    else non vérifié
+        Sig-->>K: refuse
+        K-->>Op: admission rejetée
+    end
+```
+
 Référence : [documentation Kubernetes Validating Admission Policy](https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/). VAP est stable dans Kubernetes 1.30. Le workflow attend le statut de vérification de types CEL de la version 1.30 et n'utilise pas des champs de condition introduits dans des versions ultérieures.
 
 Les invariants à démontrer :

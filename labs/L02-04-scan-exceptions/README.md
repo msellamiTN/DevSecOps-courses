@@ -42,6 +42,24 @@ Python 3.12+, Git, a text editor. L02-01 and L02-03 completed (you know what the
 - `solution/`: a compliant register + triage note.
 
 ## 7. LEARN — Context
+
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant Dev as Learner
+    participant SR as scan-report.json
+    participant EX as exceptions.json
+    participant G as Gate
+    Dev->>SR: review findings
+    Dev->>EX: justification + expires + approver per id
+    EX->>G: validate (fields, dates, length)
+    alt expired/empty
+        G-->>Dev: FAIL — not defensible
+    else governed
+        G-->>Dev: PASS — audited risk acceptance
+    end
+```
 A scanner's CRITICAL is not your CRITICAL: severity is computed without reachability context. An **exception** records "we accept this residual risk, for this reason, until this date, approved by this person." In regulated environments (PCI-DSS, SOC 2) exceptions are audit evidence themselves — unsigned or perpetual ones fail audits and, worse, silently suppress findings forever. Expiry forces re-review; `trivy`'s `.trivyignore` and VEX statements are the operational counterparts of this register.
 
 > **Deck variant (lab 02.4):** this lab implements the deck's "Gérer les exceptions" (1,5 h) — the deck applies the same register to the CI gate policy introduced in module 05.

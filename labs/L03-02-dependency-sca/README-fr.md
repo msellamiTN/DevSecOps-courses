@@ -74,6 +74,22 @@ trivy --version
 
 ## 7. LEARN — Comprendre le contexte
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant Dev as Apprenant
+    participant M as Manifeste/lockfile
+    participant S as Scanner SCA
+    participant DB as Base vulns (OSV/GHSA)
+    Dev->>S: scan des dépendances
+    S->>M: résout directes + transitives
+    M-->>S: liste paquet@version
+    S->>DB: corrèle CVE/GHSA
+    DB-->>S: plages affectées
+    S-->>Dev: deps vulnérables → épingler/maj → re-scan
+```
+
 La SCA identifie les avis de sécurité connus associés aux paquets. La présence d'un paquet vulnérable ne prouve pas à elle seule que le code vulnérable est atteignable ou exploitable ; l'absence d'avis ne prouve pas que le composant est sûr.
 
 Consignez la source des avis et l'heure de mise à jour des données, car le renseignement sur les vulnérabilités évolue.

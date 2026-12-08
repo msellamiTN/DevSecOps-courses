@@ -46,6 +46,22 @@ Cosign (L04-02 toolchain), Python 3.12+. No cluster or model endpoint needed —
 - `solution/`: complete pinned AI-BOM + verify evidence.
 
 ## 7. LEARN — Context
+
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant Dev as Learner
+    participant M as Model/artifact
+    participant B as aibom.cdx.json
+    participant P as Provenance
+    participant D as Trust decision
+    M->>B: declare components + licenses
+    B->>P: origin + signature + hashes
+    P-->>Dev: verified chain
+    Dev->>D: deploy / quarantine / reject
+    Note over Dev,D: AI supply chain = same rigor as code
+```
 CycloneDX 1.6 types these components natively: `machine-learning-model`, `application` (your MCP servers), `data`/`file` (the prompt). Version pinning differs by component: an MCP server is an image-like artifact → `sha256:` version; a prompt is content → `hashes` entry. Signing transfers M04's whole argument: *what's not signed and traced doesn't run.*
 
 > **Deck variant (lab 06.4):** the deck's AI-BOM with `machine-learning-model`, `mcp-*` servers at `sha256:`, `system-prompt` hash, `cosign sign-blob --bundle` + `Verified OK`.

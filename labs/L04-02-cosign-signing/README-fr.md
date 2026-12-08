@@ -91,6 +91,25 @@ cosign version | grep GitVersion                               # attendu : v3.1.
 
 ## 7. LEARN — Comprendre le contexte
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant CI as Runner CI
+    participant C as Cosign
+    participant FS as Fulcio + Rekor
+    participant V as Vérificateur
+    CI->>C: signe l'artefact (keyless)
+    C->>FS: identité OIDC → cert éphémère + journal transparence
+    FS-->>C: bundle de signature
+    V->>C: verify (identité + émetteur + sha256)
+    alt identité conforme à la politique
+        C-->>V: vérifié — artefact de confiance
+    else non conforme
+        C-->>V: rejeté
+    end
+```
+
 Un digest identifie des octets. Une signature lie un signataire ou une clé à ces octets selon un modèle de confiance. La vérification doit contraindre l'identité du signataire et l'émetteur ; une validité cryptographique sous une identité non contrainte est insuffisante.
 
 Une signature valide ne prouve pas que l'artefact ne contient aucune vulnérabilité.

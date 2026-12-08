@@ -56,6 +56,26 @@ The scripts create random synthetic secret values. The AppRole SecretID is writt
 
 ## 7. LEARN — Context
 
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant Adm as Admin
+    participant V as Vault
+    participant App as Application
+    participant KV as secret/data/securebank/db
+    Adm->>V: policy write app-read (read only)
+    Adm->>V: enable approle + create role
+    App->>V: POST /v1/auth/approle/login (role_id + secret_id)
+    V-->>App: token (policy app-read)
+    App->>KV: GET secret (X-Vault-Token)
+    alt allowed path
+        KV-->>App: db credentials
+    else other path
+        KV-->>App: 403 denied
+    end
+```
+
 KV v2 stores versioned secret data and exposes separate data and metadata API paths. An ACL policy granting read access to a KV v2 secret uses the `secret/data/...` path.
 
 AppRole is a machine authentication method. RoleID identifies the role; SecretID acts as a credential used to authenticate. A successful login returns a Vault client token carrying the role's policies and TTL constraints.

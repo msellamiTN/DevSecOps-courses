@@ -72,6 +72,23 @@ flowchart LR
 
 ## 7. LEARN — Context
 
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant V as Vault
+    participant PG as PostgreSQL
+    participant App as Application
+    V->>PG: CREATE ROLE {{name}} VALID UNTIL {{expiration}}
+    PG-->>V: role created (lease)
+    V-->>App: dynamic username + password (TTL)
+    App->>PG: connect + SELECT
+    Note over V,PG: TTL expires → lease revoked
+    V->>PG: DROP OWNED BY + DROP ROLE
+    App->>PG: reconnect attempt
+    PG-->>App: AUTHENTICATION_DENIED
+```
+
 A static password stored in KV is long-lived and requires manual rotation. A dynamic credential is created on demand: Vault executes `creation_statements` in PostgreSQL, returns the generated identity and associates it with a lease.
 
 Vault's TTL controls the lease lifecycle. PostgreSQL's `VALID UNTIL` is a second enforcement layer: even if Vault becomes unavailable at the expiry boundary, PostgreSQL rejects the expired login. When the lease is revoked, Vault executes `revocation_statements` (here, `DROP ROLE`) and removes the identity.

@@ -55,6 +55,23 @@ Python 3.12+, Git, `sha256sum` (coreutils — présent sous Linux/macOS/WSL2 ; G
 
 ## 7. LEARN — Contexte
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant Dev as Apprenant
+    participant E as Fichiers de preuve
+    participant H as sha256sum
+    participant X as evidence-index.json
+    participant G as Portail
+    Dev->>E: collecte les sorties par atelier
+    E->>H: hache chaque artefact
+    H-->>Dev: valeurs sha256
+    Dev->>X: entrées : fichier + hash + description
+    X->>G: complétude + intégrité
+    G-->>Dev: pack infalsifiable
+```
+
 Un dossier de preuves répond à « prouvez-le » une fois, de façon permanente : plutôt que de ré-exécuter chaque atelier, le relecteur recalcule les digests. Deux documents, deux publics — l'**index** est un JSON qu'une porte consomme ; le **manifeste** est la prose qu'un humain lit. C'est exactement ce que `capstone-manifest.json` de L05-02 fait sur 13 contrôles.
 
 > **Variante deck (atelier 05.3) :** « Dossier de preuves » (1,5 h) — même livrable ; le deck collecte des fichiers `evidence/NN.*` par module.

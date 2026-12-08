@@ -110,6 +110,24 @@ Do not add credentials or personal data to any report.
 
 ## 7. LEARN — Context
 
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant L as Learner
+    participant H as Windows Host
+    participant G as devsec Guest
+    participant D as Docker Daemon
+    L->>H: vagrant up devsec --provider=hyperv
+    H->>G: provision base + scripts
+    L->>G: installer.sh socle
+    G->>D: install docker.io + compose v2
+    L->>D: docker ps (docker group, no sudo)
+    D-->>L: permission granted
+    L->>G: preflight.sh → readiness-report.txt
+    G-->>L: PREFLIGHT: PASS
+```
+
 A successful `docker --version` proves only that a CLI binary can be invoked. It does not prove that the daemon is running or that the current user can access it. This lab checks both the client and server sides.
 
 ## 8. BUILD — Step-by-Step Tasks

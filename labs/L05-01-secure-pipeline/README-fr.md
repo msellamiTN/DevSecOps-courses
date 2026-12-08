@@ -65,6 +65,25 @@ La politique impose l'absence de pull_request_target et workflow_run, des permis
 
 ## 7. LEARN — Contrôles de sécurité
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant PR as Pull Request
+    participant W as Workflow
+    participant P as workflow_policy.py
+    participant S as Secrets
+    PR->>W: déclencheur (pull_request)
+    W->>P: permissions write-all ? secrets affichés ?
+    alt non sécurisé
+        P-->>PR: findings — moindre privilège violé
+        PR->>W: corrige : permissions job + secrets masqués
+        W->>P: re-vérifie → propre
+    else sécurisé
+        P-->>PR: politique PASS
+    end
+```
+
 ### Permissions GITHUB_TOKEN
 
 Un job qui ne fait que checkout, compiler et tester le code ne doit pas recevoir de permissions package-write ou deployment. Déclarez explicitement les permissions :

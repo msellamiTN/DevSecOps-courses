@@ -79,6 +79,21 @@ Le scanner est un outil de reporting, pas un point d'application des politiques.
 
 ## 7. LEARN — Comprendre le contexte
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant Dev as Apprenant
+    participant Img as Image
+    participant T as Trivy
+    participant R as Rapport
+    Dev->>Img: docker pull / build
+    Img->>T: trivy image <name>
+    T->>T: corrèle base CVE (OS + paquets app)
+    T-->>R: findings par sévérité
+    R-->>Dev: liste HIGH/CRIT → entrée du triage
+```
+
 Trivy peut inspecter les paquets d'une image, les dépendances d'un système de fichiers, les secrets et la configuration. Ces scanners n'ont pas la même couverture. Un scan réussi prouve uniquement que l'analyse s'est terminée. Les résultats de vulnérabilités dépendent de l'instantané de la base : ne promettez pas un nombre fixe de CVE.
 
 ## 8. BUILD — Travaux étape par étape

@@ -84,6 +84,24 @@ flowchart TD
 
 ## 7. LEARN — Comprendre le contexte
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant Dev as Apprenant
+    participant TF as main.tf
+    participant K8s as deployment.yaml
+    participant T as trivy config
+    Dev->>TF: SG non sécurisé (0.0.0.0/0)
+    Dev->>K8s: conteneur privilégié
+    TF->>T: scan
+    K8s->>T: scan
+    T-->>Dev: findings AVD (ingress ouvert, privilège)
+    Dev->>TF: CIDR restreint
+    Dev->>K8s: runAsNonRoot + caps retirées
+    TF->>T: re-scan → propre
+```
+
 Les scanners statiques inspectent la configuration déclarée. Ils ne prouvent pas les permissions cloud effectives, l'accessibilité runtime, le comportement d'un contrôleur d'admission ni la dérive de configuration. Un scan ne remplace ni la revue de plan, ni les politiques cloud, ni la gestion de posture runtime.
 
 ## 8. BUILD — Travaux étape par étape

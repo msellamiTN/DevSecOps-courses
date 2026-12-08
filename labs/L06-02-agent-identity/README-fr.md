@@ -49,6 +49,23 @@ Serveur Vault dev en cours (L01-01), `VAULT_ADDR`/`VAULT_TOKEN` définis, concep
 
 ## 7. LEARN — Contexte
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant A as Agent
+    participant V as Vault
+    participant P as agent-reviewer.hcl
+    participant S as Secrets
+    A->>V: login AppRole (identité agent)
+    V->>P: politique attachée — lecture seule, un chemin
+    P-->>V: capabilities [read] sur d2-app seul
+    A->>S: GET secret/data/d2-app/*
+    S-->>A: autorisé
+    A->>S: GET sys/* ou tentative d'écriture
+    S-->>A: 403 — identité limitée appliquée
+```
+
 Le rayon de blast d'un agent = portée de son jeton × TTL. L'identité par agent rend l'attribution exacte ; le deny-by-default rend les injections inoffensives (pire cas : l'agent *demande* la prod, reçoit 403, et la demande est journalisée) ; le TTL court borne toute fuite ; « pas de secret dans le contexte » garde les jetons dans les outils, jamais dans les prompts où la sortie pourrait les exfiltrer.
 
 > **Variante deck (atelier 06.2) :** le flux du deck — `policies/agent-reviewer.hcl` lisant `secret/data/d2-app/ci`, `token_ttl=15m`, et le `403` prouvé sur `secret/d2-app/prod`.

@@ -67,6 +67,25 @@ Files:
 
 ## 7. LEARN — STRIDE and risk
 
+The request flow this lab secures:
+
+```mermaid
+sequenceDiagram
+    participant Dev as Dev Team
+    participant M as threat-model.json
+    participant G as Gate (STRIDE)
+    participant R as verify.py
+    Dev->>M: assets + boundaries + flows + threats
+    M->>G: validate (refs + risk = impact × likelihood)
+    alt defect
+        G-->>Dev: FLOW-002 / THREAT-003 FAIL
+        Dev->>M: fix refs
+        M->>G: re-validate
+    end
+    G-->>R: PASS
+    R-->>Dev: LAB SCORE 4/4
+```
+
 STRIDE categories are Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service and Elevation of Privilege. A threat scenario describes an attacker goal and a path through a trust boundary. A mitigation is a control; a residual risk is what remains after the control.
 
 Risk score is `impact × likelihood`, each scored 1–5. Ratings are Low (1–4), Medium (5–9), High (10–16) and Critical (17–25). The score supports prioritization; it is not a probability or a substitute for expert judgment.

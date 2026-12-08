@@ -122,6 +122,24 @@ Fichiers importants :
 
 ## 7. LEARN — Comprendre le contexte
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant L as Apprenant
+    participant H as Hôte Windows
+    participant G as Invité devsec
+    participant D as Démon Docker
+    L->>H: vagrant up devsec --provider=hyperv
+    H->>G: provisionnement base + scripts
+    L->>G: installer.sh socle
+    G->>D: installe docker.io + compose v2
+    L->>D: docker ps (groupe docker, sans sudo)
+    D-->>L: accès accordé
+    L->>G: preflight.sh → readiness-report.txt
+    G-->>L: PREFLIGHT: PASS
+```
+
 Une commande `docker --version` réussie prouve uniquement qu'un binaire client peut être exécuté. Elle ne prouve pas que le daemon est démarré ni que l'utilisateur courant peut y accéder. Cet atelier vérifie donc les deux côtés : le client et le serveur Docker.
 
 ## 8. BUILD — Travaux étape par étape

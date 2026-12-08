@@ -53,6 +53,23 @@ Python 3.12+, Git, un éditeur de texte. L03-01→L03-03 terminés (vous reconna
 
 ## 7. LEARN — Contexte
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant Dev as Apprenant
+    participant F as Fixtures (sast/sca/dast)
+    participant R as findings-register.json
+    participant A as Correspondance ASVS
+    participant G as Portail
+    F-->>Dev: 6 findings bruts
+    Dev->>R: couvre chaque id une fois
+    Dev->>A: classe de faiblesse → Vx.y.z
+    Dev->>R: décision + justification + preuve
+    R->>G: couverture + mapping + règles d'audit
+    G-->>Dev: triage défendable ou FAIL
+```
+
 Un finding sans décision est pire qu'aucune analyse : il prouve que vous saviez et n'avez rien fait. ASVS donne à chaque décision un ancrage vérifiable — « corrigé selon V5.3.3 » se contrôle ; « XSS corrigé » non. La taxonomie compte : `fix` supprime la cause, `mitigate` réduit l'exploitabilité, `accept`/`exception` acceptent un risque résiduel et exigent donc une justification écrite (même règle que le registre d'exceptions de L02-04).
 
 > **Variante deck (atelier 03.4) :** cet atelier implémente « Triage et correspondance ASVS » (2 h) — `evidence/03.3-triage.md` du deck équivaut à `practice/triage-summary.md` ici.

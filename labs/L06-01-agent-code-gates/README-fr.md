@@ -53,6 +53,25 @@ Compréhension de GitHub Actions (L05-01). Pas de cluster — l'atelier est du t
 
 ## 7. LEARN — Contexte
 
+Le flux de requêtes que cet atelier sécurise :
+
+```mermaid
+sequenceDiagram
+    participant A as Agent
+    participant PR as PR + label agent-generated
+    participant W as Portails du workflow
+    participant H as Humain (CODEOWNERS)
+    A->>PR: ouvre une PR avec changements
+    PR->>W: si label agent-generated → portails lancés
+    W-->>PR: checks rapportés
+    PR->>H: CODEOWNERS exige une revue humaine
+    alt approuvé
+        H-->>PR: merge autorisé
+    else non approuvé
+        H-->>PR: bloqué — pas d'auto-merge agent
+    end
+```
+
 Le code généré échoue différemment du code humain : plus de volume, des défauts plus subtils, des sorties plausibles-mais-fausses. Le modèle de contrôle inverse « faire confiance puis vérifier » en « toujours vérifier » — chaque PR d'agent porte un label de provenance, exécute toute la batterie, et attend un humain nommé. `pull_request` (et non `pull_request_target`) compte encore plus ici : les workflows écrits par agent ne doivent jamais obtenir les privilèges du jeton du dépôt sur du code non fiable.
 
 > **Variante deck (atelier 06.1) :** la porte de PR d'agent du deck — label + analyses + CODEOWNER humain + jeton à portée branche. `gh pr checks 42` est la vue de vérification du relecteur.
