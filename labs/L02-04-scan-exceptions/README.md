@@ -143,19 +143,43 @@ Expect `LAB SCORE: 5/5 PASS`.
 2. What breaks if `expires` allows past dates?
 
 ## 10. BREAK — Controlled Failure
+
+**Step 1 — Back up your register, then expire the first exception:**
+
 ```bash
-# Break 1: expired exception
+cp "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/practice/exceptions.json" /tmp/exceptions.bak.json
 python3 - <<'PY'
-import json,pathlib
-p=pathlib.Path("labs/L02-04-scan-exceptions/practice/exceptions.json")
+import json,pathlib,subprocess
+root=subprocess.check_output(["git","rev-parse","--show-toplevel"],text=True).strip()
+p=pathlib.Path(root)/"labs/L02-04-scan-exceptions/practice/exceptions.json"
 d=json.loads(p.read_text()); d["exceptions"][0]["expires"]="2020-01-01"
 p.write_text(json.dumps(d,indent=2))
 PY
-python3 "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/validation/verify.py" --target practice   # expect FAIL on Task 3
 ```
 
+**Step 2 — Run the grader — Task 3 must fail:**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/validation/verify.py" --target practice
+```
+
+Expected: `[FAIL] Task 3` — the expired exception is rejected.
+
 ## 11. FIX — Diagnosis and Remediation
-Restore the future expiry (`git checkout` won't help — practice/ is yours; edit the date back), re-run the grader, confirm 5/5. Then try removing a justification and observe Task 2 fail.
+
+**Step 1 — Restore the future expiry.** `git checkout` won't help — `practice/` is yours; restore from the backup (or edit the date back with `code`):
+
+```bash
+cp /tmp/exceptions.bak.json "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/practice/exceptions.json"
+```
+
+**Step 2 — Re-run the grader — confirm 5/5:**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/validation/verify.py" --target practice
+```
+
+Expected: `LAB SCORE: 5/5 PASS`. Optional second break: remove one `justification` field and watch Task 2 fail.
 
 ## 12. EXPLAIN — Engineering Reasoning
 Be ready to defend: why is "reachability" the only honest basis for an exception? Why does expiry convert a permanent blind spot into scheduled re-review? What is the difference between an exception (risk acceptance) and a false positive (scanner error)?

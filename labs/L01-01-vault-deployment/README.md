@@ -163,10 +163,16 @@ LAB SCORE: 4/4 PASS
 
 ## 10. BREAK — Controlled Failure
 
-Stop the Vault service:
+**Step 1 — Stop the Vault service:**
 
 ```bash
+cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 docker compose stop vault
+```
+
+**Step 2 — Prove the service is down (two signals):**
+
+```bash
 docker compose exec -T vault vault status; echo "exit=$?"
 curl -s -o /dev/null -w "health -> %{http_code}\n" http://127.0.0.1:8200/v1/sys/health || true
 ```
@@ -175,13 +181,22 @@ Expected: `curl` reports `000`/connection refused and the exec fails — a stopp
 
 ## 11. FIX — Diagnosis and Remediation
 
-Restart the service:
+**Step 1 — Restart the service:**
 
 ```bash
+cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 docker compose start vault
 docker compose ps
-docker compose exec -T vault vault status
 ```
+
+**Step 2 — Confirm Vault answers again:**
+
+```bash
+docker compose exec -T vault vault status
+curl -s -o /dev/null -w "health -> %{http_code}\n" http://127.0.0.1:8200/v1/sys/health
+```
+
+Expected: `vault status` prints the seal table and health returns `200`.
 
 Use the troubleshooting chain:
 

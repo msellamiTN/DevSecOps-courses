@@ -132,13 +132,18 @@ Capture ZAP image digest/version, target URL, UTC time, before/after reports, po
 
 ## 10. BREAK — Controlled Failure
 
-Run the *vulnerable* baseline server and confirm the reflected XSS reaches the scanner. In one terminal:
+**Step 1 — Start the *vulnerable* baseline server and confirm the reflected XSS:**
 
 ```bash
 python3 "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/app/vulnerable_server.py" &
 sleep 1
 curl -s "http://127.0.0.1:8090/profile?name=<script>alert(1)</script>" | grep -o "<script>alert"   # reflected unescaped
-docker run --rm --network host -v "$PWD/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \
+```
+
+**Step 2 — Run the ZAP baseline against it, then stop the server:**
+
+```bash
+docker run --rm --network host -v "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \
   ghcr.io/zaproxy/zaproxy:stable \
   zap-baseline.py -t "http://127.0.0.1:8090/profile?name=test" -J zap-before.json 2>&1 | tail -4
 kill %1 2>/dev/null
@@ -148,14 +153,21 @@ Expected: unescaped `<script>` reflected; baseline reports WARN alerts (missing 
 
 ## 11. FIX — Diagnosis and Remediation
 
-Inspect the exact response and alert evidence, identify the missing controls (headers + `html.escape`), remediate `practice/server.py`, restart it fully detached and rerun:
+**Step 1 — Remediate `practice/server.py`** — inspect the exact response and alert evidence, identify the missing controls (headers + `html.escape`).
+
+**Step 2 — Restart the fixed server fully detached and verify escaping + headers:**
 
 ```bash
 nohup python3 "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice/server.py" >/tmp/zap-server.log 2>&1 &
 sleep 1
 curl -s "http://127.0.0.1:8090/profile?name=<script>alert(1)</script>" | grep -o "alert(1)"   # escaped now
 curl -si http://127.0.0.1:8090/profile?name=test | grep -iE "x-content-type|content-security"
-docker run --rm --network host -v "$PWD/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \
+```
+
+**Step 3 — Rerun the ZAP baseline and compare before/after:**
+
+```bash
+docker run --rm --network host -v "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \
   ghcr.io/zaproxy/zaproxy:stable \
   zap-baseline.py -t "http://127.0.0.1:8090/profile?name=test" -J zap-after.json 2>&1 | tail -4
 ```

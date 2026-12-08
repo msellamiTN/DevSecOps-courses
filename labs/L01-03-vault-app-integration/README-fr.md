@@ -211,11 +211,16 @@ LAB SCORE: 3/3 PASS
 
 ## 10. BREAK — Panne contrôlée
 
-Masquez le fichier SecretID. Ne le supprimez pas : renommez-le afin de pouvoir le restaurer :
+**Étape 1 — Masquez le fichier SecretID.** Ne le supprimez pas : renommez-le afin de pouvoir le restaurer :
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 mv .app-credentials/secret_id .app-credentials/secret_id.bak
+```
+
+**Étape 2 — Lancez l'application et observez l'échec de connexion :**
+
+```bash
 docker compose --profile application run --rm \
   -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" app 2>&1 | tail -5; echo "exit=$?"
 ```
@@ -228,15 +233,27 @@ docker compose --profile application run --rm \
 
 ## 11. FIX — Diagnostic et remédiation
 
-Restaurez les identifiants en relançant la configuration, qui génère un nouveau SecretID à usage unique :
+**Étape 1 — Restaurez le fichier d'identifiants :**
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 mv .app-credentials/secret_id.bak .app-credentials/secret_id 2>/dev/null || true
-bash ./scripts/configure-approle.sh
-docker compose --profile application run --rm \
-  -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" app | tail -5   # attendre APPROLE_LOGIN/KV_V2_READ/TOKEN_REVOKE: PASS
 ```
+
+**Étape 2 — Regénérez un SecretID à usage unique :**
+
+```bash
+bash ./scripts/configure-approle.sh
+```
+
+**Étape 3 — Relancez l'application :**
+
+```bash
+docker compose --profile application run --rm \
+  -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" app | tail -5
+```
+
+**Attendu :** `APPROLE_LOGIN`, `KV_V2_READ`, `TOKEN_REVOKE` tous `PASS`.
 
 Utilisez la chaîne de dépannage et expliquez si l'échec se produit avant l'authentification, pendant l'authentification ou lors de l'autorisation de lecture du secret.
 

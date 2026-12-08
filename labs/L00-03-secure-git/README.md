@@ -199,22 +199,47 @@ Expect `LAB SCORE: 4/4 PASS` **once Tasks 1–4 are complete**. `[FAIL]` lines m
 2. What does a client-side hook fail to protect against?
 
 ## 10. BREAK — Controlled Failure
+
+**Step 1 — Create a scratch repo and install the manual hook** (works with or without the `pre-commit` framework):
+
 ```bash
-# Try committing the planted secret into a scratch repo with the hook active.
-# Works with or without the `pre-commit` framework — installs the manual hook:
 R="$(git rev-parse --show-toplevel)"
 mkdir -p /tmp/leaky && cd /tmp/leaky && git init -q
 printf '#!/usr/bin/env bash\nexec gitleaks protect --staged -v\n' > .git/hooks/pre-commit
 chmod +x .git/hooks/pre-commit
+```
+
+**Step 2 — Plant the secret and try to commit:**
+
+```bash
 cp "$R/labs/L00-03-secure-git/fixtures/planted-secret/app.config" .
-git add app.config && git commit -m "add config"   # expect: hook BLOCKS the commit
+git add app.config && git commit -m "add config"; echo "exit=$?"
 cd "$R"
 ```
 
-Expected: the commit is **rejected** with a gitleaks finding naming `AKIAIOSFODNN7EXAMPLE` — a client-side control firing before history records the secret. If you have the `pre-commit` framework you may instead run `pre-commit install` in the scratch repo; the manual hook above is the dependency-free equivalent.
+Expected: `exit=1` — the commit is **rejected** with a gitleaks finding naming `AKIAIOSFODNN7EXAMPLE` — a client-side control firing before history records the secret. If you have the `pre-commit` framework you may instead run `pre-commit install` in the scratch repo; the manual hook above is the dependency-free equivalent.
 
 ## 11. FIX — Diagnosis and Remediation
-If a secret did reach history: rotate it at the source first, then scrub (`git rm --cached` + history rewrite for local-only). Verify with a clean gitleaks run — this lab's Task 4 evidence.
+
+**Step 1 — If the secret reached the index/history, unstage and scrub it:**
+
+```bash
+cd /tmp/leaky
+git rm --cached app.config
+rm -f app.config
+git status --short    # working tree clean, app.config untracked-removed
+cd "$(git rev-parse --show-toplevel)"
+```
+
+(For a real repository where the secret was already committed or pushed: rotate it at the source first, then rewrite history — `git rm --cached` alone does not purge history.)
+
+**Step 2 — Verify clean with a gitleaks run** — the same command as Task 4:
+
+```bash
+gitleaks detect --source /tmp/leaky --config "$(git rev-parse --show-toplevel)/labs/L00-03-secure-git/starter/.gitleaks.toml" --redact -v
+```
+
+Expected: `no leaks found`.
 
 ## 12. EXPLAIN — Engineering Reasoning
 Be ready to defend: why is signature verification an attribution control rather than an integrity control? Why does pre-commit gitleaks *reduce* but not *eliminate* secret-leak risk?

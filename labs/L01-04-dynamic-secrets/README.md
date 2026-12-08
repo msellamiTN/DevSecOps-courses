@@ -279,14 +279,70 @@ Knowledge check:
 
 ## 10. BREAK — Controlled Failure
 
-Use the starter SQL (without `VALID UNTIL`) to reconfigure the Vault role and mint a fresh credential. Verify that PostgreSQL's `rolvaliduntil` is not set for that generated role. The positive grader must fail Task 1. Restore the solution SQL before continuing.
+**Step 1 — Push the starter SQL (no `VALID UNTIL`) into the Vault container:**
+
+```bash
+cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
+set -a; . ./.env; set +a
+docker cp "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/starter/database-role.sql" "$(docker compose ps -q vault)":/tmp/database-role.sql
+```
+
+**Step 2 — Reconfigure the role with the weakened SQL:**
+
+```bash
+docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault write database/roles/app-readonly \
+  db_name=appdb \
+  creation_statements=@/tmp/database-role.sql \
+  revocation_statements=@/tmp/revocation-statements.sql \
+  default_ttl=10m max_ttl=1h
+```
+
+(`/tmp/revocation-statements.sql` was already copied in Task 2 — re-run its `docker cp` line if the container was recreated.)
+
+**Step 3 — Mint a fresh credential and prove `rolvaliduntil` is unset:**
+
+```bash
+docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault read -format=json database/creds/app-readonly \
+  > /tmp/broken-creds.json
+BROKEN_USER="$(python3 -c "import json;print(json.load(open('/tmp/broken-creds.json'))['data']['username'])")"
+DB_ROOT_PASSWORD="$(cat "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/.postgres-root-password")"
+docker exec -e PGPASSWORD="$DB_ROOT_PASSWORD" lab-pg \
+  psql -h 127.0.0.1 -U postgres -d appdb -Atqc \
+  "SELECT rolname, rolvaliduntil FROM pg_roles WHERE rolname = '$BROKEN_USER'"
+```
+
+Expected: the role row prints with an **empty** `rolvaliduntil` — PostgreSQL will never expire it.
+
+**Step 4 — Run the positive grader — Task 1 must fail:**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/validation/verify.py" --target practice
+```
+
+Expected: `[FAIL] Task 1` — `rolvaliduntil` evidence is missing. Restore the corrected role in §11 before continuing.
 
 ## 11. FIX — Diagnosis and Remediation
+
+**Step 1 — Re-upload your corrected SQL and reconfigure the role:**
+
+```bash
+cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
+set -a; . ./.env; set +a
+docker cp "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/database-role.sql" "$(docker compose ps -q vault)":/tmp/database-role.sql
+docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault write database/roles/app-readonly \
+  db_name=appdb \
+  creation_statements=@/tmp/database-role.sql \
+  revocation_statements=@/tmp/revocation-statements.sql \
+  default_ttl=10m max_ttl=1h
+```
+
+**Step 2 — Issue a fresh lease and repeat the lifecycle check** (SELECT succeeds, INSERT denied, `rolvaliduntil` set, revoke removes the role) — re-run Task 3–5 commands and the grader.
+
+**Step 3 — If it still fails, diagnose by symptom:**
 
 - If Vault cannot connect to PostgreSQL, inspect the shared Docker network and resolve `lab-pg` from the Vault container. Do not replace the hostname with `127.0.0.1`.
 - If the generated user can write, inspect `creation_statements` and ensure the grant is SELECT-only.
 - If the user remains after revoke, inspect the configured `revocation_statements`, the lease ID used and the Vault database plugin logs.
-- Reapply the corrected role, issue a fresh lease and repeat the full lifecycle.
 
 ## 12. EXPLAIN — Engineering Reasoning
 

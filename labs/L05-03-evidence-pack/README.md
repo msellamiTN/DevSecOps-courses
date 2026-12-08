@@ -149,14 +149,35 @@ Expect `LAB SCORE: 5/5 PASS`.
 2. What do index and manifest each optimize for?
 
 ## 10. BREAK — Controlled Failure
+**Step 1 — Tamper one artifact after indexing** (the hash binding must break):
+
 ```bash
-# Tamper one artifact after indexing — binding must break:
 echo "tampered" >> "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/practice/evidence/l00-01-readiness.txt"
-python3 "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/validation/verify.py" --target practice   # expect FAIL on Task 3
 ```
 
+**Step 2 — Run the grader — Task 3 must fail:**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/validation/verify.py" --target practice
+```
+
+Expected: `[FAIL] Task 3`.
+
 ## 11. FIX — Diagnosis and Remediation
-Restore the artifact (`cp ../../fixtures/sample-evidence/l00-01-readiness.txt evidence/` — relative to the lab dir), re-run, confirm 5/5. The lesson: post-index mutation is indistinguishable from tampering.
+
+**Step 1 — Restore the artifact from the fixture:**
+
+```bash
+cp "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/fixtures/sample-evidence/l00-01-readiness.txt" "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/practice/evidence/l00-01-readiness.txt"
+```
+
+**Step 2 — Re-run the grader — confirm 5/5:**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/validation/verify.py" --target practice
+```
+
+Expected: `LAB SCORE: 5/5 PASS`. The lesson: post-index mutation is indistinguishable from tampering.
 
 ## 12. EXPLAIN — Engineering Reasoning
 Be ready to defend: why collect evidence per-phase rather than reconstructing at the end? What can a digest *not* prove about an artifact (hint: authenticity of content vs. integrity of bytes)?

@@ -149,7 +149,7 @@ LAB SCORE: 3/3 PASS
 
 ## 10. BREAK — Controlled Failure
 
-Scan the synthetic fake-token fixture — it is not a valid credential, but the scanner must still report it:
+**Step 1 — Scan the synthetic fake-token fixture** (it is not a valid credential, but the scanner must still report it):
 
 ```bash
 trivy fs --secret-config "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/trivy-secret.yaml" \
@@ -162,14 +162,21 @@ Expected: a `secret` finding naming the fixture file. Capture the finding withou
 
 **SYMPTOM → EVIDENCE → DIAGNOSIS → ROOT CAUSE → FIX → VALIDATION → PREVENTION**
 
-Remove the synthetic secret (or scan a clean copy) and rescan — the finding must disappear:
+**Step 1 — Produce a clean copy of the fixture** (remove the synthetic secret without touching the original):
 
 ```bash
 cp "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/secret-fixture.conf" /tmp/clean.conf
 sed -i 's/=.*/=<removed>/' /tmp/clean.conf
-trivy fs --secret-config "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/trivy-secret.yaml" \
-  --scanners secret --format table /tmp/clean.conf   # expect: no secret findings
 ```
+
+**Step 2 — Rescan the clean copy — the finding must disappear:**
+
+```bash
+trivy fs --secret-config "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/trivy-secret.yaml" \
+  --scanners secret --format table /tmp/clean.conf
+```
+
+Expected: no secret findings.
 
 If a real credential is ever found, revoke/rotate it first; deleting a line alone is insufficient. Preserve unrelated findings and avoid broad exclusions.
 

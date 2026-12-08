@@ -192,12 +192,18 @@ LAB SCORE: 4/4 PASS
 
 ## 10. BREAK — Panne contrôlée
 
-Arrêtez le service Vault :
+**Étape 1 — Arrêtez le service Vault :**
 
 ```bash
+cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 docker compose stop vault
+```
+
+**Étape 2 — Prouvez que le service est arrêté (deux signaux) :**
+
+```bash
 docker compose exec -T vault vault status; echo "exit=$?"
-curl -s -o /dev/null -w "health -> %{http_code}\\n" http://127.0.0.1:8200/v1/sys/health || true
+curl -s -o /dev/null -w "health -> %{http_code}\n" http://127.0.0.1:8200/v1/sys/health || true
 ```
 
 **Explication :**
@@ -210,13 +216,22 @@ curl -s -o /dev/null -w "health -> %{http_code}\\n" http://127.0.0.1:8200/v1/sys
 
 ## 11. FIX — Diagnostic et remédiation
 
-Redémarrez le service :
+**Étape 1 — Redémarrez le service :**
 
 ```bash
+cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 docker compose start vault
 docker compose ps
-docker compose exec -T vault vault status
 ```
+
+**Étape 2 — Confirmez que Vault répond à nouveau :**
+
+```bash
+docker compose exec -T vault vault status
+curl -s -o /dev/null -w "health -> %{http_code}\n" http://127.0.0.1:8200/v1/sys/health
+```
+
+**Attendu :** `vault status` affiche le tableau de scellement et le health renvoie `200`.
 
 **Explication :** `start` redémarre le conteneur existant ; `ps` permet de contrôler son état ; `vault status` vérifie que Vault a retrouvé un état opérationnel.
 

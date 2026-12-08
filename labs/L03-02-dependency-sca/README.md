@@ -121,24 +121,39 @@ LAB SCORE: 2/2 PASS
 
 ## 10. BREAK — Controlled Failure
 
-Re-pin the vulnerable version in a throwaway copy and rescan — the advisories must reappear:
+**Step 1 — Re-pin the vulnerable version in a throwaway copy** (never regress `practice/requirements.txt` — work on `/tmp` files):
 
 ```bash
 cp "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/practice/requirements.txt" /tmp/req-broken.txt
 sed -i 's/^urllib3==.*/urllib3==1.25.8/' /tmp/req-broken.txt
 python3 -m pip install -q -r /tmp/req-broken.txt --target /tmp/sca-broken-lib 2>/dev/null
+```
+
+**Step 2 — Re-audit the downgraded pin:**
+
+```bash
 python3 -m pip_audit -r /tmp/req-broken.txt 2>&1 | tail -6; echo "exit=$?"
 ```
 
-Expected: ~20 advisories reappear for `urllib3 1.25.8` and the audit exits non-zero. Keep this exercise inside the disposable `/tmp` files — never regress `practice/requirements.txt`.
+Expected: ~20 advisories reappear for `urllib3 1.25.8` and the audit exits non-zero.
 
 ## 11. FIX — Diagnosis and Remediation
 
-Identify the affected range and supported fixed release, restore the patched pin, recreate the environment and rerun SCA:
+**Step 1 — Identify the affected range and supported fixed release, then restore the patched pin:**
 
 ```bash
 sed -i 's/^urllib3==.*/urllib3==2.8.0/' /tmp/req-broken.txt
+```
+
+**Step 2 — Re-audit and confirm clean:**
+
+```bash
 python3 -m pip_audit -r /tmp/req-broken.txt   # expect: no known vulnerabilities
+```
+
+**Step 3 — Confirm `practice/` still passes:**
+
+```bash
 python3 "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/validation/verify.py" --target practice
 ```
 

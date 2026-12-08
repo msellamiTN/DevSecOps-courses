@@ -150,19 +150,43 @@ Expect `LAB SCORE: 5/5 PASS`.
 2. What distinguishes `mitigate` from `exception`?
 
 ## 10. BREAK — Controlled Failure
+
+**Step 1 — Back up the register, then drop one finding:**
+
 ```bash
-# Break: drop one finding — coverage must fail
+cp "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/practice/findings-register.json" /tmp/register.bak.json
 python3 - <<'PY'
-import json,pathlib
-p=pathlib.Path("labs/L03-04-findings-triage-asvs/practice/findings-register.json")
+import json,pathlib,subprocess
+root=subprocess.check_output(["git","rev-parse","--show-toplevel"],text=True).strip()
+p=pathlib.Path(root)/"labs/L03-04-findings-triage-asvs/practice/findings-register.json"
 d=json.loads(p.read_text()); d["findings"]=d["findings"][:-1]
 p.write_text(json.dumps(d,indent=2))
 PY
-python3 "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/validation/verify.py" --target practice   # expect FAIL on Task 2
 ```
 
+**Step 2 — Run the grader — coverage must fail:**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/validation/verify.py" --target practice
+```
+
+Expected: `[FAIL] Task 2`.
+
 ## 11. FIX — Diagnosis and Remediation
-Re-add the dropped entry, re-run, confirm 5/5. Then set one entry's `asvs` to free text (e.g. `"xss"`) and watch Task 3 fail — the schema is what makes dispositions machine-checkable.
+
+**Step 1 — Restore the dropped entry from the backup:**
+
+```bash
+cp /tmp/register.bak.json "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/practice/findings-register.json"
+```
+
+**Step 2 — Re-run and confirm 5/5:**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/validation/verify.py" --target practice
+```
+
+Expected: `LAB SCORE: 5/5 PASS`. Optional second break: set one entry's `asvs` to free text (e.g. `"xss"`) and watch Task 3 fail — the schema is what makes dispositions machine-checkable.
 
 ## 12. EXPLAIN — Engineering Reasoning
 Be ready to defend: why is coverage-checking (no missing *and* no invented) the integrity property of a triage register? Why does an ASVS anchor make a disposition verifiable while "fixed" alone doesn't?

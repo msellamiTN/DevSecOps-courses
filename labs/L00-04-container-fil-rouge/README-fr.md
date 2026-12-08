@@ -219,18 +219,53 @@ Attendu : `LAB SCORE: 5/5 PASS` **une fois les tâches 1–4 terminées**.
 
 ## 10. BREAK — Échec contrôlé
 
+**Étape 1 — Sauvegardez votre Dockerfile durci, puis revenez au Dockerfile de départ** (root, sans healthcheck) :
+
 ```bash
 R="$(git rev-parse --show-toplevel)"
-# Revenez au Dockerfile de départ (root, sans healthcheck) :
+cp "$R/labs/L00-04-container-fil-rouge/practice/Dockerfile" /tmp/Dockerfile.hardened
 cp "$R/labs/L00-04-container-fil-rouge/starter/Dockerfile" "$R/labs/L00-04-container-fil-rouge/practice/Dockerfile"
-python3 "$R/labs/L00-04-container-fil-rouge/validation/verify.py" --target "$R/labs/L00-04-container-fil-rouge/practice"   # attendu : FAIL tâche 2
-# Et observez le symptôme à l'exécution :
-docker build -t d2-app:bad "$R/labs/L00-04-container-fil-rouge/starter" && docker run --rm d2-app:bad id   # uid=0(root)
 ```
+
+**Étape 2 — Lancez le validateur — la tâche 2 doit échouer :**
+
+```bash
+python3 "$R/labs/L00-04-container-fil-rouge/validation/verify.py" --target "$R/labs/L00-04-container-fil-rouge/practice"
+```
+
+Attendu : `[FAIL] Task 2` — les contrôles du Dockerfile durci ne correspondent plus.
+
+**Étape 3 — Observez le symptôme à l'exécution :**
+
+```bash
+docker build -t d2-app:bad "$R/labs/L00-04-container-fil-rouge/starter" && docker run --rm d2-app:bad id
+```
+
+Attendu : `uid=0(root)` — le conteneur s'exécute en root.
 
 ## 11. FIX — Diagnostic et remédiation
 
-Restaurez votre Dockerfile durci, rebuild, relancez les commandes de preuve, confirmez 5/5. Le symptôme à reconnaître : `docker exec <c> id` qui renvoie `uid=0`.
+**Étape 1 — Restaurez votre Dockerfile durci :**
+
+```bash
+R="$(git rev-parse --show-toplevel)"
+cp /tmp/Dockerfile.hardened "$R/labs/L00-04-container-fil-rouge/practice/Dockerfile"
+```
+
+**Étape 2 — Rebuildez et confirmez l'exécution non-root :**
+
+```bash
+docker build -t d2-app "$R/labs/L00-04-container-fil-rouge/practice"
+docker run --rm d2-app id    # attendu : uid=10001(appuser)
+```
+
+**Étape 3 — Relancez les commandes de preuve et le validateur — confirmez 5/5 :**
+
+```bash
+python3 "$R/labs/L00-04-container-fil-rouge/validation/verify.py" --target "$R/labs/L00-04-container-fil-rouge/practice"
+```
+
+Attendu : `LAB SCORE: 5/5 PASS`. Le symptôme à reconnaître sur le terrain : `docker exec <c> id` qui renvoie `uid=0`.
 
 ## 12. EXPLAIN — Raisonnement ingénierie
 

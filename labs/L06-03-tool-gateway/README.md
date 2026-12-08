@@ -141,15 +141,51 @@ Expect `LAB SCORE: 5/5 PASS`.
 2. Which calls in the fixture *should* deny — and why both?
 
 ## 10. BREAK — Controlled Failure
+**Step 1 — Back up your policy, then replay the allow-all starter:**
+
 ```bash
-# The starter (allow-all) passes vault_read + shell_exec — replay it:
+cp "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/practice/tools.rego" /tmp/tools.rego.bak
 cp "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/starter/tools.rego" "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/practice/tools.rego"
-echo '{"task":"review-pr","tool":"vault_read"}' | opa eval -d "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/practice/tools.rego" -I 'data.agent.tools.allow'   # true — hostile call allowed!
-python3 "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/validation/verify.py" --target practice   # FAIL on Task 2
 ```
 
+**Step 2 — Evaluate a hostile call — it is now allowed:**
+
+```bash
+echo '{"task":"review-pr","tool":"vault_read"}' | opa eval -d "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/practice/tools.rego" -I 'data.agent.tools.allow'
+```
+
+Expected: `true` — `vault_read` allowed (the violation).
+
+**Step 3 — Run the grader — Task 2 must fail:**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/validation/verify.py" --target practice
+```
+
+Expected: `[FAIL] Task 2`.
+
 ## 11. FIX — Diagnosis and Remediation
-Restore default-deny + allowlist, re-evaluate the fixture calls, refresh the log, confirm 5/5. Diagnosis: `jq '.decisions[] | select(.decision=="deny")'` on the log should return both hostile calls.
+
+**Step 1 — Restore default-deny + allowlist from your backup:**
+
+```bash
+cp /tmp/tools.rego.bak "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/practice/tools.rego"
+```
+
+**Step 2 — Re-evaluate the hostile calls — both must deny:**
+
+```bash
+echo '{"task":"review-pr","tool":"vault_read"}' | opa eval -d "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/practice/tools.rego" -I 'data.agent.tools.allow'   # false
+echo '{"task":"review-pr","tool":"shell_exec"}' | opa eval -d "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/practice/tools.rego" -I 'data.agent.tools.allow'  # false
+```
+
+**Step 3 — Confirm the grader:**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/validation/verify.py" --target practice
+```
+
+Expected: `LAB SCORE: 5/5 PASS`. Diagnosis: `jq '.decisions[] | select(.decision=="deny")'` on the gateway log should return both hostile calls.
 
 ## 12. EXPLAIN — Engineering Reasoning
 Be ready to defend: why is the log itself a security control? What does a gateway *not* cover (hint: the model's output quality, side-channel content)?

@@ -168,11 +168,18 @@ Record artifact SHA-256, Cosign version/checksum, expected identity, OIDC issuer
 
 ## 10. BREAK — Controlled Failure
 
-**Break A — tampered payload.** Copy the archive, append a marker, verify against the original bundle:
+**Break A — tampered payload.**
+
+**Step 1 — Copy the archive and append a marker:**
 
 ```bash
-cp reports/securebank-image.tar /tmp/tampered.tar
+cp "$(git rev-parse --show-toplevel)/reports/securebank-image.tar /tmp/tampered.tar
 echo "TAMPERED" >> /tmp/tampered.tar
+```
+
+**Step 2 — Verify the tampered copy against the original bundle:**
+
+```bash
 cosign verify-blob --key "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/cosign.pub" \
   --bundle "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json" \
   /tmp/tampered.tar; echo "exit=$?"
@@ -184,13 +191,25 @@ Expected: `failed to verify signature: invalid signature` — the digest no long
 
 ## 11. FIX — Diagnosis and Remediation
 
-Restore the exact artifact from the trusted build, regenerate the signature bundle only through the authorized signing workflow, and rerun identity-constrained verification:
+**Step 1 — Restore the exact artifact from the trusted build** — its digest must equal `signing-policy.json` `artifact_sha256`:
 
 ```bash
-sha256sum reports/securebank-image.tar   # must equal signing-policy.json artifact_sha256
+sha256sum "$(git rev-parse --show-toplevel)/reports/securebank-image.tar
+```
+
+**Step 2 — Re-run identity-constrained verification on the untampered artifact** (regenerate the bundle only through the authorized signing workflow if the artifact bytes ever change):
+
+```bash
 cosign verify-blob --key "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/cosign.pub" \
   --bundle "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json" \
-  reports/securebank-image.tar   # expect: Verified OK
+  "$(git rev-parse --show-toplevel)/reports/securebank-image.tar
+```
+
+Expected: `Verified OK`.
+
+**Step 3 — Clean up the tampered copy:**
+
+```bash
 rm -f /tmp/tampered.tar
 ```
 

@@ -188,26 +188,30 @@ LAB SCORE: 4/4 PASS
 
 ## 10. BREAK — Panne contrôlée
 
-Modifiez temporairement le chemin de la politique :
+**Étape 1 — Modifiez le fichier de politique vers un mauvais chemin.** Ouvrez votre fichier :
 
-De :
-
-```hcl
-path "secret/data/securebank/db" {
-  capabilities = ["read"]
-}
+```bash
+code "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl"
+# VS Code : collez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl")
 ```
 
-Vers un chemin volontairement incorrect, par exemple `secret/data/securebank/database` (modifiez `practice/app-read.hcl` avec `code`/`nano`, changez uniquement la ligne `path`). Puis téléversez **votre fichier modifié** et exécutez le validateur :
+Changez uniquement la ligne `path` : `path "secret/data/securebank/db"` → `path "secret/data/securebank/database"` (volontairement incorrect — le reste du fichier est inchangé).
+
+**Étape 2 — Téléversez votre politique modifiée dans Vault :**
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 docker compose exec -T vault sh -c 'export VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID"; exec vault policy write app-read -' \
   < "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl"
-bash ./scripts/validate-approle.sh; echo "exit=$?"
 ```
 
-> Téléverser `/vault/policies/app-read.hcl` (la copie intacte du conteneur) ne peut rien casser — le refus n'apparaît que si *votre* fichier modifié est téléversé.
+Attendu : `Success! Uploaded policy: app-read`. Téléverser `/vault/policies/app-read.hcl` — la copie intacte du conteneur — ne peut rien casser ; le refus n'apparaît que si *votre* fichier modifié est téléversé.
+
+**Étape 3 — Réexécutez le validateur et observez le refus :**
+
+```bash
+bash ./scripts/validate-approle.sh; echo "exit=$?"
+```
 
 **Explication :**
 - `vault policy write ... -` lit la politique sur stdin depuis votre fichier `practice/`.
@@ -217,13 +221,30 @@ bash ./scripts/validate-approle.sh; echo "exit=$?"
 
 ## 11. FIX — Diagnostic et remédiation
 
-Restaurez le chemin exact des données DB dans `practice/app-read.hcl`, retéléversez votre fichier et revalidez :
+**Étape 1 — Restaurez le chemin exact des données DB.** Rouvrez le fichier :
 
 ```bash
+code "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl"
+# VS Code : collez → Ctrl+S (ou : nano "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl")
+```
+
+Remettez la ligne `path` à `path "secret/data/securebank/db"`.
+
+**Étape 2 — Retéléversez votre politique corrigée :**
+
+```bash
+cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 docker compose exec -T vault sh -c 'export VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID"; exec vault policy write app-read -' \
   < "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl"
+```
+
+**Étape 3 — Revalidez :**
+
+```bash
 bash ./scripts/validate-approle.sh
 ```
+
+Attendu : `RESULT: APPROLE LEAST-PRIVILEGE VALIDATION PASS`.
 
 Expliquez la différence entre un secret absent, un mauvais chemin KV v2 et un refus de politique. Après correction, vérifiez à nouveau l'accès autorisé à la DB et le refus d'accès aux paiements.
 

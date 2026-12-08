@@ -152,14 +152,36 @@ Expect `LAB SCORE: 5/5 PASS`.
 2. What does CODEOWNERS add that required-reviewer settings alone don't?
 
 ## 10. BREAK — Controlled Failure
+**Step 1 — Back up the workflow, then remove the label gate** (the workflow now applies to every PR — or none):
+
 ```bash
-# Remove the label gate — workflow now applies to every PR (or none):
+cp "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice/agent-pr.yml" /tmp/agent-pr.yml.bak
 sed -i "/agent-generated/d" "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice/agent-pr.yml"
-python3 "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/validation/verify.py" --target practice   # expect FAIL on Task 2
 ```
 
+**Step 2 — Run the grader — Task 2 must fail:**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/validation/verify.py" --target practice
+```
+
+Expected: `[FAIL] Task 2`.
+
 ## 11. FIX — Diagnosis and Remediation
-Restore the `if:` line, re-run, confirm 5/5. Also try deleting a scan step — Task 3 fails; the gate is only as strong as its weakest removal.
+
+**Step 1 — Restore the `if:` line from the backup:**
+
+```bash
+cp /tmp/agent-pr.yml.bak "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice/agent-pr.yml"
+```
+
+**Step 2 — Re-run and confirm 5/5:**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/validation/verify.py" --target practice
+```
+
+Expected: `LAB SCORE: 5/5 PASS`. Optional second break: delete one scan step — Task 3 fails; the gate is only as strong as its weakest removal.
 
 ## 12. EXPLAIN — Engineering Reasoning
 Be ready to defend: why are agent PRs *stricter* rather than trusted-equally? Which of the four controls is the accountability control vs the correctness controls?

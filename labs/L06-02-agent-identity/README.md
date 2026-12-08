@@ -148,15 +148,63 @@ Expect `LAB SCORE: 4/4 PASS`.
 2. What does the 403 prove that a policy review alone doesn't?
 
 ## 10. BREAK — Controlled Failure
+**Step 1 — Upload the too-broad starter policy** (`secret/data/d2-app/*` wildcard):
+
 ```bash
-# The starter policy is too broad — verify the agent can reach outside its lane:
 vault policy write agent-reviewer "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/starter/agent-reviewer.hcl"
-# re-login and try  vault kv get secret/d2-app/prod  → now reads under d2-app/* wildcard
-python3 "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/validation/verify.py" --target practice   # FAIL on Task 2
 ```
 
+**Step 2 — Re-login as the agent** (mint a fresh token bound to the updated policy):
+
+```bash
+ROLE_ID=$(vault read -field=role_id auth/approle/role/agent-reviewer/role-id)
+SECRET_ID=$(vault write -f -field=secret_id auth/approle/role/agent-reviewer/secret-id)
+export AGENT_TOKEN=$(vault write -field=token auth/approle/login role_id=$ROLE_ID secret_id=$SECRET_ID)
+```
+
+**Step 3 — Attempt the out-of-lane read — it now succeeds:**
+
+```bash
+VAULT_TOKEN=$AGENT_TOKEN vault kv get secret/d2-app/prod
+```
+
+Expected: the secret **reads** — the agent escaped its lane (this is the violation, not a pass).
+
+**Step 4 — Run the grader — Task 2 must fail:**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/validation/verify.py" --target practice
+```
+
+Expected: `[FAIL] Task 2`.
+
 ## 11. FIX — Diagnosis and Remediation
-Re-apply your least-privilege policy, mint a fresh token, re-capture the 403, confirm 4/4. Diagnosis habit: `vault token capabilities $AGENT_TOKEN secret/data/d2-app/prod` shows exactly what a token may do.
+
+**Step 1 — Re-apply your least-privilege policy:**
+
+```bash
+vault policy write agent-reviewer "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/practice/agent-reviewer.hcl"
+```
+
+**Step 2 — Mint a fresh token:**
+
+```bash
+export AGENT_TOKEN=$(vault write -field=token auth/approle/login role_id=$ROLE_ID secret_id=$SECRET_ID)
+```
+
+**Step 3 — Re-capture the 403 on the prod path:**
+
+```bash
+VAULT_TOKEN=$AGENT_TOKEN vault kv get secret/d2-app/prod   # expect: Code: 403
+```
+
+**Step 4 — Confirm the grader:**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/validation/verify.py" --target practice
+```
+
+Expected: `LAB SCORE: 4/4 PASS`. Diagnosis habit: `vault token capabilities $AGENT_TOKEN secret/data/d2-app/prod` shows exactly what a token may do.
 
 ## 12. EXPLAIN — Engineering Reasoning
 Be ready to defend: why does "the agent never sees the token" matter (token lives in the tool wrapper, not the prompt)? Which of identity/scope/TTL/context-hygiene covers which failure?

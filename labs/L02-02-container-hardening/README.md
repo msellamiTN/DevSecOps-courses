@@ -194,7 +194,7 @@ LAB SCORE: 5/5 PASS
 
 ## 10. BREAK — Controlled Failure
 
-Build the intentionally weakened variant and prove the regression is observable:
+**Step 1 — Build the intentionally weakened variant:**
 
 ```bash
 docker build -t securebank-api:root-regression \
@@ -206,16 +206,19 @@ docker build -t securebank-api:root-regression \
 docker image inspect securebank-api:root-regression --format 'User={{.Config.User}}'
 ```
 
-Expected: `User=` empty (defaults to root). Reintroduce one weakness at a time in your `practice/Dockerfile` — remove `USER`, add a broad capability, or an unnecessary package — and capture which grader check detects each regression.
+Expected: `User=` empty (defaults to root).
+
+**Step 2 — Reintroduce one weakness at a time in your `practice/Dockerfile`** — remove `USER`, add a broad capability, or an unnecessary package — and capture which grader check detects each regression.
 
 ## 11. FIX — Diagnosis and Remediation
 
 **SYMPTOM → EVIDENCE → DIAGNOSIS → ROOT CAUSE → FIX → VALIDATION → PREVENTION**
 
-Restore hardened settings, explain the property each change restores, and prove functional behavior remains correct:
+**Step 1 — Restore hardened settings** in `practice/Dockerfile` (re-add `USER`/`chown`/digest pin — Task 2 content), explaining the property each change restores.
+
+**Step 2 — Rebuild and prove functional behavior remains correct:**
 
 ```bash
-# restore USER/chown/digest pin in practice/Dockerfile, then:
 docker build -t securebank-api:practice -f "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile" "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice"
 docker image inspect securebank-api:practice --format 'User={{.Config.User}}'   # expect 10001:10001
 docker run --rm --read-only --cap-drop ALL securebank-api:practice id 2>/dev/null || \

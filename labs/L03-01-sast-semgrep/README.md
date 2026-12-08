@@ -137,25 +137,39 @@ Also verify the baseline CI fixtures: `fixtures/vulnerable_app.py` triggers `d2a
 
 ## 10. BREAK — Controlled Failure
 
-Introduce a second unsafe sink in a copy of your remediated file, then rescan — the finding must reappear:
+**Step 1 — Introduce a second unsafe sink in a copy** of your remediated file (do not alter the baseline evidence — work on the `/tmp` copy):
 
 ```bash
 cp "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice/app.py" /tmp/app-broken.py
 # reintroduce a raw interpolation, e.g. change escape(...) output back to {name}
 sed -i 's/{html\.escape(/{/g' /tmp/app-broken.py 2>/dev/null || true
+```
+
+**Step 2 — Rescan the broken copy — the finding must reappear:**
+
+```bash
 ~/venvs/semgrep-lab/bin/semgrep --config "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/rules" /tmp/app-broken.py 2>/dev/null || \
   python3 -m semgrep --config "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/rules" /tmp/app-broken.py
 ```
 
-Expected: `python.unsafe-html-interpolation` fires again on the unescaped path. Do not alter the baseline evidence — work on the `/tmp` copy.
+Expected: `python.unsafe-html-interpolation` fires again on the unescaped path.
 
 ## 11. FIX — Diagnosis and Remediation
 
-Use **SYMPTOM → EVIDENCE → DIAGNOSIS → ROOT CAUSE → FIX → VALIDATION → PREVENTION**. Correct the unsafe data flow (contextual output encoding via `html.escape`, or parameterized access), then rerun both fixtures and your practice scan:
+Use **SYMPTOM → EVIDENCE → DIAGNOSIS → ROOT CAUSE → FIX → VALIDATION → PREVENTION**.
+
+**Step 1 — Correct the unsafe data flow** in the copy (contextual output encoding via `html.escape`, or parameterized access), then rerun the scan on it:
 
 ```bash
-python3 -m semgrep --config "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/rules" /tmp/app-broken.py   # fixed copy: 0 findings
-python3 "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/validation/verify.py" --target practice        # your practice/ still passes
+python3 -m semgrep --config "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/rules" /tmp/app-broken.py
+```
+
+Expected: 0 findings on the fixed copy.
+
+**Step 2 — Confirm your real `practice/` still passes:**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/validation/verify.py" --target practice
 ```
 
 ## 12. EXPLAIN — Engineering Reasoning

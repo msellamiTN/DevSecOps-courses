@@ -139,6 +139,8 @@ Record image ID/digest, Trivy version/database timestamp, SBOM document identity
 
 **Break A — stale hash sidecar.** Modify one SBOM record without regenerating `sbom.sha256`:
 
+**Step 1 — Tamper a copy of the CycloneDX report:**
+
 ```bash
 cp "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" /tmp/cdx-tampered.json
 python3 - <<'PYEOF'
@@ -147,7 +149,12 @@ d=json.load(open("/tmp/cdx-tampered.json"))
 d["components"][0]["name"]="tampered-name"
 json.dump(d,open("/tmp/cdx-tampered.json","w"))
 PYEOF
-python3 scripts/module-04/sbom_validate.py --cyclonedx /tmp/cdx-tampered.json \
+```
+
+**Step 2 — Re-run the validator — the hash binding must break:**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/scripts/module-04/sbom_validate.py --cyclonedx /tmp/cdx-tampered.json \
   --spdx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json" \
   --hashes "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom.sha256"; echo "exit=$?"
 ```
@@ -158,15 +165,27 @@ Expected: `FAIL` — hash mismatch proves the sidecar is bound to exact bytes.
 
 ## 11. FIX — Diagnosis and Remediation
 
-Regenerate the SBOM from the exact image, regenerate hashes and rerun validation:
+**Step 1 — Regenerate the SBOM from the exact image:**
 
 ```bash
 trivy image --format cyclonedx --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" securebank-api:hardened-ci
-(cd "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice" && sha256sum securebank.cdx.json securebank.spdx.json > sbom.sha256)
-python3 scripts/module-04/sbom_validate.py --cyclonedx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" \
-  --spdx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json" \
-  --hashes "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom.sha256"   # expect PASS
 ```
+
+**Step 2 — Regenerate the hash sidecar over both SBOMs:**
+
+```bash
+(cd "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice" && sha256sum securebank.cdx.json securebank.spdx.json > sbom.sha256)
+```
+
+**Step 3 — Re-run validation:**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/scripts/module-04/sbom_validate.py --cyclonedx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" \
+  --spdx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json" \
+  --hashes "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom.sha256"
+```
+
+Expected: `PASS`.
 
 For vulnerability findings, update/rebuild the artifact or document a policy-approved exception; never edit scanner output to pretend a vulnerability was fixed.
 

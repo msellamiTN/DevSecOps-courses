@@ -159,36 +159,59 @@ LAB SCORE: 4/4 PASS
 
 ## 10. BREAK — Controlled Failure
 
-Temporarily change the policy path from:
+**Step 1 — Edit the policy file to a wrong path.** Open your file:
 
-```hcl
-path "secret/data/securebank/db" {
-  capabilities = ["read"]
-}
+```bash
+code "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl"
+# VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl")
 ```
 
-to a deliberately incorrect path such as `secret/data/securebank/database` (edit `practice/app-read.hcl` with `code`/`nano`, change only the `path` line). Then upload **your modified file** and run the validator:
+Change only the `path` line: `path "secret/data/securebank/db"` → `path "secret/data/securebank/database"` (deliberately incorrect — leave the rest of the file unchanged).
+
+**Step 2 — Upload your modified policy to Vault:**
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 docker compose exec -T vault sh -c 'export VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID"; exec vault policy write app-read -' \
   < "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl"
+```
+
+Expected: `Success! Uploaded policy: app-read`. Uploading `/vault/policies/app-read.hcl` — the container's pristine copy — cannot break anything; the denial only appears when *your* edited file is uploaded.
+
+**Step 3 — Re-run the validator and observe the denial:**
+
+```bash
 bash ./scripts/validate-approle.sh; echo "exit=$?"
 ```
 
-> Uploading `/vault/policies/app-read.hcl` (the container's pristine copy) cannot break anything — the denial only appears when *your* edited file is uploaded.
-
-Expected: the KV read step reports `permission denied` — a *policy denial*, not a missing secret. Do not broaden the policy to `secret/*` as a shortcut.
+Expected: the KV read step reports `permission denied` and the script exits non-zero — a *policy denial*, not a missing secret. Do not broaden the policy to `secret/*` as a shortcut.
 
 ## 11. FIX — Diagnosis and Remediation
 
-Restore the exact database data path in `practice/app-read.hcl`, re-upload your file and re-validate:
+**Step 1 — Restore the exact database data path.** Reopen the file:
 
 ```bash
+code "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl"
+# VS Code: paste → Ctrl+S (or: nano "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl")
+```
+
+Set the `path` line back to `path "secret/data/securebank/db"`.
+
+**Step 2 — Re-upload your corrected policy:**
+
+```bash
+cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 docker compose exec -T vault sh -c 'export VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID"; exec vault policy write app-read -' \
   < "$(git rev-parse --show-toplevel)/labs/L01-02-vault-approle-policy/practice/app-read.hcl"
+```
+
+**Step 3 — Re-validate:**
+
+```bash
 bash ./scripts/validate-approle.sh
 ```
+
+Expected: `RESULT: APPROLE LEAST-PRIVILEGE VALIDATION PASS`.
 
 Explain the difference between a missing secret, a wrong KV v2 path and a policy denial.
 

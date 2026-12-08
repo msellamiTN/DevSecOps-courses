@@ -210,23 +210,46 @@ Attendu : `LAB SCORE: 4/4 PASS` **une fois les tâches 1–4 terminées**. Des l
 
 ## 10. BREAK — Échec contrôlé
 
+**Étape 1 — Créez un dépôt jetable et installez le hook manuel** (fonctionne avec ou sans le framework `pre-commit`) :
+
 ```bash
-# Tentez de commiter le secret implanté dans un dépôt jetable avec le hook actif.
-# Fonctionne avec ou sans le framework `pre-commit` — installe le hook manuel :
 R="$(git rev-parse --show-toplevel)"
 mkdir -p /tmp/leaky && cd /tmp/leaky && git init -q
 printf '#!/usr/bin/env bash\nexec gitleaks protect --staged -v\n' > .git/hooks/pre-commit
 chmod +x .git/hooks/pre-commit
+```
+
+**Étape 2 — Déposez le secret et tentez le commit :**
+
+```bash
 cp "$R/labs/L00-03-secure-git/fixtures/planted-secret/app.config" .
-git add app.config && git commit -m "add config"   # attendu : le hook BLOQUE le commit
+git add app.config && git commit -m "add config"; echo "exit=$?"
 cd "$R"
 ```
 
-Attendu : le commit est **rejeté** avec un finding gitleaks nommant `AKIAIOSFODNN7EXAMPLE` — un contrôle côté client qui se déclenche avant que l'historique n'enregistre le secret. Si vous disposez du framework `pre-commit`, vous pouvez aussi lancer `pre-commit install` dans le dépôt jetable ; le hook manuel ci-dessus est l'équivalent sans dépendance.
+Attendu : `exit=1` — le commit est **rejeté** avec un finding gitleaks nommant `AKIAIOSFODNN7EXAMPLE` — un contrôle côté client qui se déclenche avant que l'historique n'enregistre le secret. Si vous disposez du framework `pre-commit`, vous pouvez aussi lancer `pre-commit install` dans le dépôt jetable ; le hook manuel ci-dessus est l'équivalent sans dépendance.
 
 ## 11. FIX — Diagnostic et remédiation
 
-Si un secret a atteint l'historique : révoquez-le à la source d'abord, puis nettoyez (`git rm --cached` + réécriture d'historique en local uniquement). Vérifiez par une analyse gitleaks propre — la preuve de la tâche 4 de cet atelier.
+**Étape 1 — Si le secret a atteint l'index/l'historique, retirez-le et nettoyez :**
+
+```bash
+cd /tmp/leaky
+git rm --cached app.config
+rm -f app.config
+git status --short    # arbre de travail propre
+cd "$(git rev-parse --show-toplevel)"
+```
+
+(Pour un vrai dépôt où le secret a déjà été commité ou poussé : révoquez-le à la source d'abord, puis réécrivez l'historique — `git rm --cached` seul ne purge pas l'historique.)
+
+**Étape 2 — Vérifiez par une analyse gitleaks propre** — la même commande que la tâche 4 :
+
+```bash
+gitleaks detect --source /tmp/leaky --config "$(git rev-parse --show-toplevel)/labs/L00-03-secure-git/starter/.gitleaks.toml" --redact -v
+```
+
+Attendu : `no leaks found`.
 
 ## 12. EXPLAIN — Raisonnement ingénierie
 

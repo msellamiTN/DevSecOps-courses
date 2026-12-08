@@ -164,11 +164,15 @@ Academy Quality also runs this policy over every workflow under `.github/workflo
 
 ## 10. BREAK — Controlled Failure
 
-Introduce one violation in a copy and prove the validator catches each independently:
+**Step 1 — Copy your pipeline to a disposable file:**
 
 ```bash
 cp "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml" /tmp/weakened.yml
+```
 
+**Step 2 — Introduce ONE violation (run one option at a time, revert between tries):**
+
+```bash
 # Option 1 — mutable tag:
 sed -i 's#actions/checkout@[0-9a-f]\{40\}#actions/checkout@v4#' /tmp/weakened.yml
 # Option 2 — write-all token:
@@ -176,7 +180,7 @@ sed -i 's/^permissions:/permissions: write-all\n# disabled:/' /tmp/weakened.yml
 # Option 3 — privileged PR trigger:
 sed -i 's/^  pull_request:/  pull_request_target:/' /tmp/weakened.yml
 
-python3 scripts/module-05/workflow_policy.py --workflow /tmp/weakened.yml \
+python3 "$(git rev-parse --show-toplevel)/scripts/module-05/workflow_policy.py --workflow /tmp/weakened.yml \
   --policy "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/policy/workflow-security-policy.json"; echo "exit=$?"
 ```
 
@@ -186,7 +190,16 @@ Expected: `status: FAIL` with a specific `code` (ACTION-001, PERM-002, TRIGGER-0
 
 **SYMPTOM → EVIDENCE → DIAGNOSIS → ROOT CAUSE → FIX → VALIDATION → PREVENTION**
 
-Fix the trust boundary, not just the reported line. Explain which actor controls the workflow input and what token/secret it can access.
+**Step 1 — Re-run the validator on your untouched `practice/` file** (the breaks lived in `/tmp` — nothing to restore):
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/scripts/module-05/workflow_policy.py --workflow "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml" \
+  --policy "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/policy/workflow-security-policy.json"
+```
+
+Expected: `status: PASS`.
+
+**Step 2 — Write up the diagnosis:** fix the trust boundary, not just the reported line. Explain which actor controls the workflow input and what token/secret it can access.
 
 ## 12. EXPLAIN — Engineering Reasoning
 

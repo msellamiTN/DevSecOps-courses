@@ -156,15 +156,43 @@ Expect `LAB SCORE: 5/5 PASS`.
 2. What does PaC in CI add on top of L04-04's admission-time VAPs?
 
 ## 10. BREAK — Controlled Failure
+**Step 1 — Back up your policy, then weaken the digest rule so `latest` slips through:**
+
 ```bash
-# Weaken the digest rule so `latest` slips through:
+cp "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/policy/securebank.rego" /tmp/securebank.rego.bak
 sed -i 's/@sha256:/:1.0.0/' "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/policy/securebank.rego"
-conftest test "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/fixtures/insecure-deployment.yaml" -p "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/policy"
-# note: image still 'securebank-api:latest' — rule no longer fires → violations drop to 2
 ```
 
+**Step 2 — Re-test the insecure fixture:**
+
+```bash
+conftest test "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/fixtures/insecure-deployment.yaml" -p "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/policy"
+```
+
+Expected: the image is still `securebank-api:latest` but the digest rule no longer fires → violations drop to 2.
+
 ## 11. FIX — Diagnosis and Remediation
-Restore `@sha256:`, re-run both conftest captures, confirm grader 5/5. The lesson: a policy change silently widens what's admissible — treat the rego diff like a security review.
+
+**Step 1 — Restore `@sha256:` from the backup:**
+
+```bash
+cp /tmp/securebank.rego.bak "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/policy/securebank.rego"
+```
+
+**Step 2 — Re-run both conftest captures:**
+
+```bash
+conftest test "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/fixtures/insecure-deployment.yaml" -p "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/policy"   # violations back to 3
+conftest test "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/fixtures/secure-deployment.yaml" -p "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/policy"     # still clean
+```
+
+**Step 3 — Confirm the grader:**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/validation/verify.py" --target practice
+```
+
+Expected: `LAB SCORE: 5/5 PASS`. The lesson: a policy change silently widens what's admissible — treat the rego diff like a security review.
 
 ## 12. EXPLAIN — Engineering Reasoning
 Be ready to defend: why express these rules in Rego *and* CEL rather than choosing one? What can't conftest see that admission control can (hint: live cluster state, identity, fencing tokens)?

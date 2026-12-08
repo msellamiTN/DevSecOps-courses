@@ -141,21 +141,54 @@ Expect `LAB SCORE: 5/5 PASS`.
 2. What does the startup check do that signing alone doesn't?
 
 ## 10. BREAK — Controlled Failure
+**Step 1 — Back up the AI-BOM, then drop the prompt's `hashes` entry** (an unlisted-content swap becomes undetectable):
+
 ```bash
-# Drop the prompt's hash — unlisted-content swap undetectable:
+cp "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json" /tmp/aibom.bak.json
 python3 - <<'PY'
-import json,pathlib
-p=pathlib.Path("labs/L06-04-ai-supply-chain/practice/aibom.cdx.json")
+import json,pathlib,subprocess
+root=subprocess.check_output(["git","rev-parse","--show-toplevel"],text=True).strip()
+p=pathlib.Path(root)/"labs/L06-04-ai-supply-chain/practice/aibom.cdx.json"
 d=json.loads(p.read_text())
 for c in d["components"]:
     if "prompt" in c.get("name",""): c.pop("hashes",None)
 p.write_text(json.dumps(d,indent=2))
 PY
-python3 "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/validation/verify.py" --target practice   # FAIL on Task 4
 ```
 
+**Step 2 — Run the grader — Task 4 must fail:**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/validation/verify.py" --target practice
+```
+
+Expected: `[FAIL] Task 4`.
+
 ## 11. FIX — Diagnosis and Remediation
-Restore the `hashes` entry with a recomputed `sha256sum`, re-sign (the BOM changed → new signature), re-verify, confirm 5/5.
+
+**Step 1 — Restore the `hashes` entry** — from the backup, or by recomputing `sha256sum` on the prompt file:
+
+```bash
+cp /tmp/aibom.bak.json "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json"
+```
+
+**Step 2 — Re-sign the BOM** (its bytes changed → the old bundle is stale) and re-verify:
+
+```bash
+cd "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain"
+cosign sign-blob --bundle practice/aibom.bundle --key cosign.key "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json" --yes
+cosign verify-blob --bundle practice/aibom.bundle --key cosign.pub "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json"
+```
+
+Expected: `Verified OK`.
+
+**Step 3 — Confirm the grader:**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/validation/verify.py" --target practice
+```
+
+Expected: `LAB SCORE: 5/5 PASS`.
 
 ## 12. EXPLAIN — Engineering Reasoning
 Be ready to defend: is an MCP server an application or a library? (Doesn't matter for the control — what matters is that it's inventoried + pinned + signed.) What class of attack does the startup check address?

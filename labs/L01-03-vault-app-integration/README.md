@@ -195,11 +195,16 @@ LAB SCORE: 3/3 PASS
 
 ## 10. BREAK — Controlled Failure
 
-Hide the SecretID file (do not delete it — rename so you can restore if needed):
+**Step 1 — Hide the SecretID file** (do not delete it — rename so you can restore if needed):
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 mv .app-credentials/secret_id .app-credentials/secret_id.bak
+```
+
+**Step 2 — Run the app and observe the login failure:**
+
+```bash
 docker compose --profile application run --rm \
   -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" app 2>&1 | tail -5; echo "exit=$?"
 ```
@@ -210,15 +215,27 @@ Alternative break — consume the one-use SecretID once, then run again without 
 
 ## 11. FIX — Diagnosis and Remediation
 
-Restore credentials by rerunning (regenerates a fresh one-use SecretID):
+**Step 1 — Restore the credentials file:**
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 mv .app-credentials/secret_id.bak .app-credentials/secret_id 2>/dev/null || true
-bash ./scripts/configure-approle.sh
-docker compose --profile application run --rm \
-  -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" app | tail -5   # expect APPROLE_LOGIN/KV_V2_READ/TOKEN_REVOKE: PASS
 ```
+
+**Step 2 — Regenerate a fresh one-use SecretID:**
+
+```bash
+bash ./scripts/configure-approle.sh
+```
+
+**Step 3 — Re-run the app:**
+
+```bash
+docker compose --profile application run --rm \
+  -v "$(git rev-parse --show-toplevel)/labs/L01-03-vault-app-integration/practice/app.py:/app/app.py:ro" app | tail -5
+```
+
+Expected: `APPROLE_LOGIN`, `KV_V2_READ`, `TOKEN_REVOKE` all `PASS`.
 
 Use the troubleshooting chain and explain whether the failure occurred before authentication, during authentication or during secret authorization.
 

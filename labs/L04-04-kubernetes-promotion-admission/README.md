@@ -246,9 +246,14 @@ This closes the integration gap between the PostgreSQL fence and the Kubernetes 
 
 In a **disposable copy** of the probe manifest, break one invariant at a time and send it as the *receiver* — each must be denied by VAP even though the identity is correct:
 
+**Step 1 — Copy the probe manifest to a disposable file:**
+
 ```bash
 ns=supply-chain-system; rcv=system:serviceaccount:${ns}:promotion-effect-receiver
 cp "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml" /tmp/probe.yaml
+```
+
+**Step 2 — Run each break against the admission webhook:**
 
 # Break A — mutable image tag (no digest pin):
 sed 's#@sha256:[a-f0-9]*#:latest#' /tmp/probe.yaml | kubectl apply -f - --as=$rcv   # DENY: image must be pinned
@@ -266,6 +271,17 @@ Do not weaken the policy to make a request pass — modify only the request, and
 ## 12. FIX — Diagnosis
 
 **SYMPTOM → EVIDENCE → DIAGNOSIS → ROOT CAUSE → FIX → VALIDATION → PREVENTION**
+
+**Step 1 — Apply the intact probe as the receiver — it must be accepted:**
+
+```bash
+ns=supply-chain-system; rcv=system:serviceaccount:supply-chain-system:promotion-effect-receiver
+kubectl apply -f "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml" --as=$rcv
+```
+
+Expected: the Deployment is created — correct identity plus all invariants satisfied.
+
+**Step 2 — Contrast the denial types** (this is the diagnostic skill): an RBAC denial means the request never reached admission; a VAP denial returns a policy `message:`. Compare the `kubectl` error text for the direct-writer apply (Break D) versus a receiver apply with a broken invariant (Breaks A–C) — they fail at different layers.
 
 The workflow must distinguish an RBAC denial from an admission-policy denial. A test that fails before reaching admission is not evidence that admission worked.
 

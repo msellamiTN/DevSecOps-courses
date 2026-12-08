@@ -153,6 +153,8 @@ Require one expected SLSA v1 statement, matching subject SHA-256, source reposit
 
 Mutate a copy of your report — one claim at a time — and prove each is rejected:
 
+**Step 1 — Copy the report and mutate one claim:**
+
 ```bash
 cp "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/provenance-verification.json" /tmp/bad.json
 
@@ -163,26 +165,32 @@ r=json.load(open("/tmp/bad.json"))
 r[0]["verificationResult"]["statement"]["subject"][0]["digest"]["sha256"]="0"*64
 json.dump(r,open("/tmp/bad.json","w"))
 PYEOF
-python3 scripts/module-04/attestation_evidence.py --report /tmp/bad.json \
-  --artifact reports/securebank-image.tar \
+python3 "$(git rev-parse --show-toplevel)/scripts/module-04/attestation_evidence.py --report /tmp/bad.json \
+  --artifact "$(git rev-parse --show-toplevel)/reports/securebank-image.tar \
   --repository OWNER/REPOSITORY --revision <commit> --ref refs/heads/main \
   --workflow-path .github/workflows/academy-quality.yml --output /tmp/x.json; echo "exit=$?"
 ```
 
-Expected: `REJECT ... matched=0`. Repeat for a mismatched `gitCommit`, wrong `workflow.path`, and a foreign `builder.id` — each must independently fail closed. Do not edit signed attestations and present them as authentic.
+**Step 2 — Repeat for each claim** — a mismatched `gitCommit`, wrong `workflow.path`, and a foreign `builder.id` — each must independently fail closed.
+
+Expected: `REJECT ... matched=0`. Do not edit signed attestations and present them as authentic.
 
 ## 11. FIX — Diagnosis and Remediation
 
-Identify which claim is mismatched, rebuild from the intended protected source revision, regenerate provenance through the trusted workflow and rerun constrained verification:
+**Step 1 — Identify which claim is mismatched**, rebuild from the intended protected source revision and regenerate provenance through the trusted workflow.
+
+**Step 2 — Re-run the constrained verification on your real report:**
 
 ```bash
-python3 scripts/module-04/attestation_evidence.py \
+python3 "$(git rev-parse --show-toplevel)/scripts/module-04/attestation_evidence.py \
   --report "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/provenance-verification.json" \
-  --artifact reports/securebank-image.tar \
+  --artifact "$(git rev-parse --show-toplevel)/reports/securebank-image.tar \
   --repository OWNER/REPOSITORY --revision <commit> --ref refs/heads/main \
   --workflow-path .github/workflows/academy-quality.yml \
-  --output "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/provenance-evidence.json"   # expect PASS
+  --output "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/provenance-evidence.json"
 ```
+
+Expected: `PASS`.
 
 Re-evaluate the full evidence bundle after any artifact change — a new digest invalidates every downstream claim.
 

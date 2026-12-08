@@ -206,17 +206,54 @@ Expect `LAB SCORE: 5/5 PASS`.
 2. What does HEALTHCHECK change operationally vs. just curling manually?
 
 ## 10. BREAK — Controlled Failure
+
+**Step 1 — Back up your hardened Dockerfile, then revert `practice/` to the starter** (root, no healthcheck):
+
 ```bash
 R="$(git rev-parse --show-toplevel)"
-# Revert to the starter Dockerfile (root, no healthcheck):
+cp "$R/labs/L00-04-container-fil-rouge/practice/Dockerfile" /tmp/Dockerfile.hardened
 cp "$R/labs/L00-04-container-fil-rouge/starter/Dockerfile" "$R/labs/L00-04-container-fil-rouge/practice/Dockerfile"
-python3 "$R/labs/L00-04-container-fil-rouge/validation/verify.py" --target "$R/labs/L00-04-container-fil-rouge/practice"   # expect FAIL on Task 2
-# And observe the runtime symptom:
-docker build -t d2-app:bad "$R/labs/L00-04-container-fil-rouge/starter" && docker run --rm d2-app:bad id   # uid=0(root)
 ```
 
+**Step 2 — Run the grader — it must fail Task 2:**
+
+```bash
+python3 "$R/labs/L00-04-container-fil-rouge/validation/verify.py" --target "$R/labs/L00-04-container-fil-rouge/practice"
+```
+
+Expected: `[FAIL] Task 2` — the hardened Dockerfile checks no longer match.
+
+**Step 3 — Observe the runtime symptom directly:**
+
+```bash
+docker build -t d2-app:bad "$R/labs/L00-04-container-fil-rouge/starter" && docker run --rm d2-app:bad id
+```
+
+Expected: `uid=0(root)` — the container runs as root.
+
 ## 11. FIX — Diagnosis and Remediation
-Restore your hardened Dockerfile, rebuild, re-run the evidence commands, confirm 5/5. The runtime symptom to recognize: `docker exec <c> id` returning `uid=0`.
+
+**Step 1 — Restore your hardened Dockerfile:**
+
+```bash
+R="$(git rev-parse --show-toplevel)"
+cp /tmp/Dockerfile.hardened "$R/labs/L00-04-container-fil-rouge/practice/Dockerfile"
+```
+
+**Step 2 — Rebuild and confirm the runtime is non-root:**
+
+```bash
+docker build -t d2-app "$R/labs/L00-04-container-fil-rouge/practice"
+docker run --rm d2-app id    # expect: uid=10001(appuser)
+```
+
+**Step 3 — Re-run the evidence commands and the grader — confirm 5/5:**
+
+```bash
+python3 "$R/labs/L00-04-container-fil-rouge/validation/verify.py" --target "$R/labs/L00-04-container-fil-rouge/practice"
+```
+
+Expected: `LAB SCORE: 5/5 PASS`. The runtime symptom to recognize in the field: `docker exec <c> id` returning `uid=0`.
 
 ## 12. EXPLAIN — Engineering Reasoning
 Be ready to defend: why is "it works" not evidence of a secure container? Which of your Dockerfile lines map to which container runtime guarantees?
