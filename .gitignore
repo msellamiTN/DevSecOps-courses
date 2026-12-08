@@ -25,6 +25,7 @@ artifacts/
 # Learner-generated practice artifacts (only practice/README.md placeholders are tracked)
 labs/*/practice/*
 !labs/*/practice/README.md
+labs/*/.postgres-root-password
 .DS_Store
 Thumbs.db
 

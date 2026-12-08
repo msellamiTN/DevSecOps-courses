@@ -69,6 +69,7 @@ flowchart LR
 - `solution/dynamic-creds.json`: redacted schema example; not a real credential.
 - `solution/dynamic-creds-summary.json`: safe metadata example.
 - `validation/verify.py`: positive/negative learner artifact grader.
+- `scripts/`: paste-proof helpers — `start-postgres.sh`, `configure-database-engine.sh`, `reconfigure-role.sh`, `mint-dynamic-creds.sh`, `read-dynamic-creds.sh`, `check-role-expiry.sh`, `revoke-lease.sh`, `cleanup.sh`.
 
 ## 7. LEARN — Context
 
@@ -145,7 +146,14 @@ Do not grant INSERT, UPDATE, DELETE, ALL, CREATEDB or CREATEROLE. PostgreSQL rej
 
 ### Task 2 — Start PostgreSQL on the same private network as Vault
 
-Start the shared Vault sandbox and discover its Compose network:
+One command — it starts the shared Vault sandbox, discovers its Compose network, generates the local root password (git-ignored, never printed), launches `lab-pg` and waits for readiness:
+
+```bash
+bash "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/scripts/start-postgres.sh"
+```
+
+<details>
+<summary>The raw commands the script runs</summary>
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
@@ -167,7 +175,16 @@ docker run -d --name lab-pg --network "$VAULT_NETWORK" --network-alias lab-pg \
 until docker exec lab-pg pg_isready -U postgres -d appdb; do sleep 1; done
 ```
 
-Configure the Vault database engine. The `lab-pg` DNS alias is the address Vault can resolve from its container:
+</details>
+
+Configure the Vault database engine — one command enables the `database` mount (skipped if already mounted), writes `database/config/appdb` against the `lab-pg` DNS alias, then writes `database/roles/app-readonly` from your practice SQL:
+
+```bash
+bash "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/scripts/configure-database-engine.sh"
+```
+
+<details>
+<summary>The raw commands the script runs</summary>
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
@@ -191,9 +208,18 @@ docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault wri
 cd ../..
 ```
 
+</details>
+
 ### Task 3 — Read a dynamic credential and test SELECT-only access
 
-The raw Vault response is a secret. Store it locally with restrictive permissions; do not print it, commit it or upload it:
+The raw Vault response is a secret — the script stores it in a mode-0600 local file and never prints it. It then proves SELECT works, an INSERT is denied, `rolvaliduntil` is set, and writes the sanitized `dynamic-creds-summary.json` (no username, password or lease ID):
+
+```bash
+bash "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/scripts/read-dynamic-creds.sh"
+```
+
+<details>
+<summary>The raw commands the script runs</summary>
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
@@ -235,18 +261,25 @@ Path("labs/L01-04-dynamic-secrets/practice/dynamic-creds-summary.json").write_te
 PY
 ```
 
+</details>
+
 ### Task 4 — Revoke and prove role deletion
 
-Reload the local values if you opened a new terminal:
+One command — it re-reads the stored credential, revokes the lease, proves authentication is now denied, confirms the role vanished from `pg_roles` and writes `revoke-evidence.txt`:
+
+```bash
+bash "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/scripts/revoke-lease.sh"
+```
+
+<details>
+<summary>The raw commands the script runs</summary>
 
 ```bash
 DYNAMIC_USERNAME="$(python3 -c "import json;print(json.load(open('labs/L01-04-dynamic-secrets/practice/dynamic-creds.json'))['data']['username'])")"
 DYNAMIC_PASSWORD="$(python3 -c "import json;print(json.load(open('labs/L01-04-dynamic-secrets/practice/dynamic-creds.json'))['data']['password'])")"
 LEASE_ID="$(python3 -c "import json;print(json.load(open('labs/L01-04-dynamic-secrets/practice/dynamic-creds.json'))['lease_id'])")"
 DB_ROOT_PASSWORD="$(cat "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/.postgres-root-password)"
-```
 
-```bash
 cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 set -a; . ./.env; set +a
 docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault lease revoke -sync "$LEASE_ID"
@@ -271,6 +304,8 @@ ROLE_REMOVED=PASS
 EOF
 ```
 
+</details>
+
 ## 9. VALIDATE — Automated Self-Check
 
 ```bash
@@ -288,17 +323,20 @@ Knowledge check:
 
 ## 10. BREAK — Controlled Failure
 
-**Step 1 — Push the starter SQL (no `VALID UNTIL`) into the Vault container:**
+**Step 1 — Reconfigure the role with the weakened starter SQL** (no `VALID UNTIL`) — the script copies it into the Vault container and rewrites the role:
+
+```bash
+bash "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/scripts/reconfigure-role.sh" starter/database-role.sql
+```
+
+<details>
+<summary>The raw commands the script runs</summary>
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 set -a; . ./.env; set +a
 docker cp "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/starter/database-role.sql" "$(docker compose ps -q vault)":/tmp/database-role.sql
-```
-
-**Step 2 — Reconfigure the role with the weakened SQL:**
-
-```bash
+docker cp "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/revocation-statements.sql" "$(docker compose ps -q vault)":/tmp/revocation-statements.sql
 docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault write database/roles/app-readonly \
   db_name=appdb \
   creation_statements=@/tmp/database-role.sql \
@@ -306,11 +344,21 @@ docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault wri
   default_ttl=10m max_ttl=1h
 ```
 
-(`/tmp/revocation-statements.sql` was already copied in Task 2 — re-run its `docker cp` line if the container was recreated.)
+</details>
 
-**Step 3 — Mint a fresh credential and prove `rolvaliduntil` is unset:**
+**Step 2 — Mint a fresh credential and prove `rolvaliduntil` is unset:**
 
 ```bash
+BROKEN_USER="$(bash "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/scripts/mint-dynamic-creds.sh" /tmp/broken-creds.json)"
+bash "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/scripts/check-role-expiry.sh" "$BROKEN_USER"
+```
+
+<details>
+<summary>The raw commands the scripts run</summary>
+
+```bash
+cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
+set -a; . ./.env; set +a
 docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault read -format=json database/creds/app-readonly \
   > /tmp/broken-creds.json
 BROKEN_USER="$(python3 -c "import json;print(json.load(open('/tmp/broken-creds.json'))['data']['username'])")"
@@ -320,9 +368,11 @@ docker exec -e PGPASSWORD="$DB_ROOT_PASSWORD" lab-pg \
   "SELECT rolname, rolvaliduntil FROM pg_roles WHERE rolname = '$BROKEN_USER'"
 ```
 
+</details>
+
 Expected: the role row prints with an **empty** `rolvaliduntil` — PostgreSQL will never expire it.
 
-**Step 4 — Run the positive grader — Task 1 must fail:**
+**Step 3 — Run the positive grader — Task 1 must fail:**
 
 ```bash
 python3 "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/validation/verify.py" --target practice
@@ -332,20 +382,19 @@ Expected: `[FAIL] Task 1` — `rolvaliduntil` evidence is missing. Restore the c
 
 ## 11. FIX — Diagnosis and Remediation
 
-**Step 1 — Re-upload your corrected SQL and reconfigure the role:**
+**Step 1 — Re-upload your corrected SQL and reconfigure the role** (no argument = practice files):
 
 ```bash
-cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
-set -a; . ./.env; set +a
-docker cp "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/database-role.sql" "$(docker compose ps -q vault)":/tmp/database-role.sql
-docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault write database/roles/app-readonly \
-  db_name=appdb \
-  creation_statements=@/tmp/database-role.sql \
-  revocation_statements=@/tmp/revocation-statements.sql \
-  default_ttl=10m max_ttl=1h
+bash "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/scripts/reconfigure-role.sh"
 ```
 
-**Step 2 — Issue a fresh lease and repeat the lifecycle check** (SELECT succeeds, INSERT denied, `rolvaliduntil` set, revoke removes the role) — re-run Task 3–5 commands and the grader.
+**Step 2 — Issue a fresh lease and repeat the lifecycle check** (SELECT succeeds, INSERT denied, `rolvaliduntil` set, revoke removes the role):
+
+```bash
+bash "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/scripts/read-dynamic-creds.sh"
+bash "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/scripts/revoke-lease.sh"
+python3 "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/validation/verify.py" --target practice
+```
 
 **Step 3 — If it still fails, diagnose by symptom:**
 
@@ -375,6 +424,13 @@ The solution contains no live credentials. Real lease IDs and passwords must nev
 ## 15. CLEANUP
 
 ```bash
+bash "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/scripts/cleanup.sh"
+```
+
+<details>
+<summary>The raw commands the script runs</summary>
+
+```bash
 cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 set -a; . ./.env; set +a
 docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault secrets disable database || true
@@ -384,6 +440,8 @@ rm -f "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/.postgres-ro
   "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/dynamic-creds.json"
 # Stop the shared Vault sandbox only when no other Module 01 lab is using it.
 ```
+
+</details>
 
 ## 16. Evidence Checklist
 
