@@ -67,8 +67,39 @@ Un finding sans décision est pire qu'aucune analyse : il prouve que vous saviez
 ```bash
 R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
 git checkout -B practice/L03-04        # -B réinitialise si la branche existe déjà
-cp "$R/labs/L03-04-findings-triage-asvs/starter/findings-register.json" \
-   "$R/labs/L03-04-findings-triage-asvs/practice/findings-register.json"
+mkdir -p "$R/labs/L03-04-findings-triage-asvs/practice"
+```
+
+Créez `practice/findings-register.json` — copiez ce code :
+
+```json
+{
+  "register": "securebank findings triage",
+  "findings": [
+    {
+      "id": "SAST-001",
+      "source": "sast",
+      "severity": "HIGH",
+      "asvs": "",
+      "decision": "accept",
+      "justification": "",
+      "evidence": ""
+    }
+  ]
+}
+```
+
+```bash
+nano "$R/labs/L03-04-findings-triage-asvs/practice/findings-register.json"   # collez → Ctrl+X → Y → Entrée
+```
+
+??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"
+    ```bash
+    cp "$R/labs/L03-04-findings-triage-asvs/starter/findings-register.json" \
+       "$R/labs/L03-04-findings-triage-asvs/practice/findings-register.json"
+    ```
+
+```bash
 for f in "$R"/labs/L03-04-findings-triage-asvs/fixtures/*.json; do
   echo "== $f"; python3 -c "import json,sys; [print(' ', x['id'], x['severity'], '-', x['title']) for x in json.load(open('$f'))['findings']]"
 done | tee "$R/labs/L03-04-findings-triage-asvs/practice/findings-review.txt"

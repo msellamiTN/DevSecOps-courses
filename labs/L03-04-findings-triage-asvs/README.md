@@ -58,7 +58,38 @@ A finding without a disposition is worse than no scan: it proves you knew and di
 
 ```bash
 git checkout -b practice/L03-04
-cp labs/L03-04-findings-triage-asvs/starter/findings-register.json labs/L03-04-findings-triage-asvs/practice/findings-register.json
+mkdir -p labs/L03-04-findings-triage-asvs/practice
+```
+
+Create `practice/findings-register.json` — copy this code:
+
+```json
+{
+  "register": "securebank findings triage",
+  "findings": [
+    {
+      "id": "SAST-001",
+      "source": "sast",
+      "severity": "HIGH",
+      "asvs": "",
+      "decision": "accept",
+      "justification": "",
+      "evidence": ""
+    }
+  ]
+}
+```
+
+```bash
+nano labs/L03-04-findings-triage-asvs/practice/findings-register.json   # paste → Ctrl+X → Y → Enter
+```
+
+??? "Shortcut — copy the ready-made file instead of pasting"
+    ```bash
+    cp labs/L03-04-findings-triage-asvs/starter/findings-register.json labs/L03-04-findings-triage-asvs/practice/findings-register.json
+    ```
+
+```bash
 for f in labs/L03-04-findings-triage-asvs/fixtures/*.json; do
   echo "== $f"; python3 -c "import json,sys; [print(' ', x['id'], x['severity'], '-', x['title']) for x in json.load(open('$f'))['findings']]"
 done | tee labs/L03-04-findings-triage-asvs/practice/findings-review.txt
