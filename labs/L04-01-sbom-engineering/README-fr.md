@@ -143,12 +143,12 @@ Un hash SHA-256 prouve une cohérence avec une valeur de référence, mais ne pr
    ```bash
    # module-01-vault embarque Portainer ; tout autre lab utilise start-or-create :
    docker start data2ai-portainer 2>/dev/null || docker run -d --name data2ai-portainer --restart unless-stopped \
-     -p 127.0.0.1:9000:9000 -v /var/run/docker.sock:/var/run/docker.sock:ro -v portainer-data:/data \
+     -p 9000:9000 -p 9443:9443 -v /var/run/docker.sock:/var/run/docker.sock:ro -v portainer-data:/data \
      portainer/portainer-ce:lts --http-enabled
      docker logs data2ai-portainer 2>&1 | grep setup_token   # requis a la premiere connexion
    ```
    
-   Ouvrez `https://localhost:9443` (certificat auto-signé — acceptez l'avertissement) ou `http://localhost:9000`. À la première connexion, collez le `setup_token` affiché ci-dessus, puis créez le mot de passe admin. Tous les conteneurs du lab sont sous **Home -> local**.
+   Ouvrez `https://localhost:9443` dans la VM ou `https://<ip-de-la-vm>:9443` depuis l'hôte (`hostname -I` donne l'IP ; certificat auto-signé — acceptez l'avertissement). À la première connexion, collez le `setup_token` affiché ci-dessus, puis créez le mot de passe admin. Tous les conteneurs du lab sont sous **Home -> local**.
    
    </details>
 

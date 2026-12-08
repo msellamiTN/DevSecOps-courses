@@ -125,7 +125,7 @@ This lab deliberately uses development mode to minimize setup friction. It is no
    docker logs data2ai-portainer 2>&1 | grep setup_token   # required at first login
    ```
 
-   In the VM browser open **`https://localhost:9443`** (self-signed cert — accept the warning) or **`http://localhost:9000`**. On the first visit, paste the `setup_token` printed by the command above, then create the local admin password (it never leaves the lab VM). Then **Home → local** lists `data2ai-vault-lab`: click it for live state, logs, and stats. Keep this tab — every later lab's containers appear here too.
+   In a browser open **`https://localhost:9443`** from inside the VM, or **`https://<vm-ip>:9443`** from the host (`hostname -I` shows the IP; self-signed cert — accept the warning). On the first visit, paste the `setup_token` printed by the command above, then create the local admin password. Then **Home → local** lists `data2ai-vault-lab`: click it for live state, logs, and stats. Keep this tab — every later lab's containers appear here too.
 
 ### Task 2 — Inspect Vault health, status, and `.env` isolation
 

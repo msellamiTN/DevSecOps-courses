@@ -91,12 +91,12 @@ cd "$R/labs/L00-03-secure-git" && mkdir -p practice
 ```bash
 # module-01-vault ships Portainer; any other lab uses start-or-create:
 docker start data2ai-portainer 2>/dev/null || docker run -d --name data2ai-portainer --restart unless-stopped \
-  -p 127.0.0.1:9000:9000 -v /var/run/docker.sock:/var/run/docker.sock:ro -v portainer-data:/data \
+  -p 9000:9000 -p 9443:9443 -v /var/run/docker.sock:/var/run/docker.sock:ro -v portainer-data:/data \
   portainer/portainer-ce:lts --http-enabled
   docker logs data2ai-portainer 2>&1 | grep setup_token   # required at first login
 ```
 
-Open `https://localhost:9443` (self-signed — accept the warning) or `http://localhost:9000`. At first login, paste the `setup_token` printed above, then create the admin password. Every lab container is under **Home -> local**.
+Open `https://localhost:9443` inside the VM or `https://<vm-ip>:9443` from the host (`hostname -I` shows the IP; self-signed — accept the warning). At first login, paste the `setup_token` printed above, then create the admin password. Every lab container is under **Home -> local**.
 
 </details>
 
