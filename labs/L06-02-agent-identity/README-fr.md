@@ -62,9 +62,29 @@ Le rayon de blast d'un agent = portée de son jeton × TTL. L'identité par agen
 ```bash
 R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
 git checkout -B practice/L06-02        # -B réinitialise si la branche existe déjà
-cp "$R/labs/L06-02-agent-identity/starter/agent-reviewer.hcl" \
-   "$R/labs/L06-02-agent-identity/practice/agent-reviewer.hcl"
 ```
+
+Créez `practice/agent-reviewer.hcl` — copiez ce code :
+
+```hcl
+# Agent policy — TOO BROAD: tighten to one read-only path.
+path "secret/data/d2-app/*" {
+  capabilities = ["read", "list"]
+}
+path "sys/*" {
+  capabilities = ["read"]
+}
+```
+
+```bash
+nano "$R/labs/L06-02-agent-identity/practice/agent-reviewer.hcl"   # collez → Ctrl+X → Y → Entrée
+```
+
+??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"
+    ```bash
+    cp "$R/labs/L06-02-agent-identity/starter/agent-reviewer.hcl" "$R/labs/L06-02-agent-identity/practice/agent-reviewer.hcl"
+    ```
+
 
 Remplacez les deux blocs wildcard par exactement un :
 

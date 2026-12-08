@@ -53,8 +53,30 @@ An agent's blast radius = its token's scope × TTL. Per-agent identity makes att
 
 ```bash
 git checkout -b practice/L06-02
-cp labs/L06-02-agent-identity/starter/agent-reviewer.hcl labs/L06-02-agent-identity/practice/agent-reviewer.hcl
+mkdir -p labs/L06-02-agent-identity/practice
 ```
+
+Create `practice/agent-reviewer.hcl` — copy this code (deliberately too broad — you tighten it):
+
+```hcl
+# Agent policy — TOO BROAD: tighten to one read-only path.
+path "secret/data/d2-app/*" {
+  capabilities = ["read", "list"]
+}
+path "sys/*" {
+  capabilities = ["read"]
+}
+```
+
+```bash
+nano labs/L06-02-agent-identity/practice/agent-reviewer.hcl   # paste → Ctrl+X → Y → Enter
+```
+
+??? "Shortcut — copy the ready-made file instead of pasting"
+    ```bash
+    cp labs/L06-02-agent-identity/starter/agent-reviewer.hcl labs/L06-02-agent-identity/practice/agent-reviewer.hcl
+    ```
+
 
 Replace both wildcard blocks with exactly one:
 

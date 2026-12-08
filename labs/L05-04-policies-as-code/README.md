@@ -56,8 +56,33 @@ Rego `deny contains msg if { ... }` fires once per violation — rules are addit
 ```bash
 git checkout -b practice/L05-04
 mkdir -p labs/L05-04-policies-as-code/practice/policy
-cp labs/L05-04-policies-as-code/starter/policy/securebank.rego labs/L05-04-policies-as-code/practice/policy/
 ```
+
+Create `practice/policy/securebank.rego` — copy this code:
+
+```rego
+package main
+
+# Deny containers that do not run as non-root.
+deny contains msg if {
+	some c in input.spec.template.spec.containers
+	not c.securityContext.runAsNonRoot
+	msg := sprintf("container %q must set securityContext.runAsNonRoot=true", [c.name])
+}
+
+# TODO: add a rule denying images not pinned by digest
+# TODO: add a rule denying containers with elevated securityContext capabilities
+```
+
+```bash
+nano labs/L05-04-policies-as-code/practice/policy/securebank.rego   # paste → Ctrl+X → Y → Enter
+```
+
+??? "Shortcut — copy the ready-made file instead of pasting"
+    ```bash
+    cp labs/L05-04-policies-as-code/starter/policy/securebank.rego labs/L05-04-policies-as-code/practice/policy/
+    ```
+
 
 ### Task 2 — Add the digest-pin and privileged deny rules
 

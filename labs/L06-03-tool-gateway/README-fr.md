@@ -65,9 +65,26 @@ L'injection de prompt n'est pas un problème de filtrage : aucun scanner n'attra
 ```bash
 R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
 git checkout -B practice/L06-03        # -B réinitialise si la branche existe déjà
-cp "$R/labs/L06-03-tool-gateway/starter/tools.rego" \
-   "$R/labs/L06-03-tool-gateway/practice/tools.rego"
 ```
+
+Créez `practice/tools.rego` — copiez ce code :
+
+```rego
+package agent.tools
+
+# INSECURE STARTER — everything is allowed.
+default allow := true
+```
+
+```bash
+nano "$R/labs/L06-03-tool-gateway/practice/tools.rego"   # collez → Ctrl+X → Y → Entrée
+```
+
+??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"
+    ```bash
+    cp "$R/labs/L06-03-tool-gateway/starter/tools.rego" "$R/labs/L06-03-tool-gateway/practice/tools.rego"
+    ```
+
 
 ### Tâche 2 — Deny par défaut
 

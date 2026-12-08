@@ -66,11 +66,42 @@ Le code généré échoue différemment du code humain : plus de volume, des dé
 ```bash
 R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
 git checkout -B practice/L06-01        # -B réinitialise si la branche existe déjà
-cp "$R/labs/L06-01-agent-code-gates/starter/agent-pr.yml" \
-   "$R/labs/L06-01-agent-code-gates/practice/agent-pr.yml"
-cp "$R/labs/L06-01-agent-code-gates/starter/CODEOWNERS" \
-   "$R/labs/L06-01-agent-code-gates/practice/CODEOWNERS"
+mkdir -p "$R/labs/L06-01-agent-code-gates/practice"
 ```
+
+Créez `practice/agent-pr.yml` — copiez ce code :
+
+```yaml
+name: agent-pr
+on:
+  pull_request:
+
+jobs:
+  agent-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "todo"
+```
+
+```bash
+nano "$R/labs/L06-01-agent-code-gates/practice/agent-pr.yml"   # collez → Ctrl+X → Y → Entrée
+```
+
+Créez `practice/CODEOWNERS` — copiez ce code :
+
+```text
+# Require a human review on every PR — complete the owner rule.
+```
+
+```bash
+nano "$R/labs/L06-01-agent-code-gates/practice/CODEOWNERS"   # collez → Ctrl+X → Y → Entrée
+```
+
+??? "Raccourci — copier les fichiers prêts à l'emploi au lieu de coller"
+    ```bash
+    cp "$R/labs/L06-01-agent-code-gates/starter/agent-pr.yml" "$R/labs/L06-01-agent-code-gates/practice/agent-pr.yml"
+    cp "$R/labs/L06-01-agent-code-gates/starter/CODEOWNERS" "$R/labs/L06-01-agent-code-gates/practice/CODEOWNERS"
+    ```
 
 ### Tâche 2 — Soumettre au label `agent-generated`
 

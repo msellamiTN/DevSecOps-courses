@@ -65,9 +65,33 @@ Binaire `conftest` (ou `opa`) — installez via `go install github.com/open-poli
 R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
 git checkout -B practice/L05-04        # -B réinitialise si la branche existe déjà
 mkdir -p "$R/labs/L05-04-policies-as-code/practice/policy"
-cp "$R/labs/L05-04-policies-as-code/starter/policy/securebank.rego" \
-   "$R/labs/L05-04-policies-as-code/practice/policy/"
 ```
+
+Créez `practice/policy/securebank.rego` — copiez ce code :
+
+```rego
+package main
+
+# Deny containers that do not run as non-root.
+deny contains msg if {
+	some c in input.spec.template.spec.containers
+	not c.securityContext.runAsNonRoot
+	msg := sprintf("container %q must set securityContext.runAsNonRoot=true", [c.name])
+}
+
+# TODO: add a rule denying images not pinned by digest
+# TODO: add a rule denying containers with elevated securityContext capabilities
+```
+
+```bash
+nano "$R/labs/L05-04-policies-as-code/practice/policy/securebank.rego"   # collez → Ctrl+X → Y → Entrée
+```
+
+??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"
+    ```bash
+    cp "$R/labs/L05-04-policies-as-code/starter/policy/securebank.rego" "$R/labs/L05-04-policies-as-code/practice/policy/securebank.rego"
+    ```
+
 
 ### Tâche 2 — Ajouter les règles deny digest-pin et privileged
 

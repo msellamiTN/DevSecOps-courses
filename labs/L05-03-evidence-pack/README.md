@@ -62,8 +62,33 @@ An evidence pack answers "prove it" once, permanently: rather than re-running ev
 git checkout -b practice/L05-03
 mkdir -p labs/L05-03-evidence-pack/practice/evidence
 cp labs/L05-03-evidence-pack/fixtures/sample-evidence/* labs/L05-03-evidence-pack/practice/evidence/
-cp labs/L05-03-evidence-pack/starter/evidence-index.json labs/L05-03-evidence-pack/practice/evidence-index.json
 ```
+
+Create `practice/evidence-index.json` — copy this code:
+
+```json
+{
+  "pack": "securebank release evidence index",
+  "entries": [
+    {
+      "lab": "L00-01",
+      "file": "l00-01-readiness.txt",
+      "sha256": "",
+      "description": ""
+    }
+  ]
+}
+```
+
+```bash
+nano labs/L05-03-evidence-pack/practice/evidence-index.json   # paste → Ctrl+X → Y → Enter
+```
+
+??? "Shortcut — copy the ready-made file instead of pasting"
+    ```bash
+    cp labs/L05-03-evidence-pack/starter/evidence-index.json labs/L05-03-evidence-pack/practice/evidence-index.json
+    ```
+
 
 ### Task 2 — Complete the index fields
 

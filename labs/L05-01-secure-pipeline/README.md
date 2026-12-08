@@ -68,7 +68,42 @@ Review the workflow permissions model, event trust, action supply-chain risk, se
 ```bash
 git checkout -b practice/L05-01
 mkdir -p labs/L05-01-secure-pipeline/practice
-cp labs/L05-01-secure-pipeline/starter/insecure-pipeline.yml labs/L05-01-secure-pipeline/practice/secure-pipeline.yml
+```
+
+Create `practice/secure-pipeline.yml` — copy this code (intentionally insecure — you fix it task by task):
+
+```yaml
+name: insecure-training-pipeline
+
+on:
+  pull_request_target:
+  push:
+    branches: [main]
+
+permissions: write-all
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Print deployment token
+        run: echo "${{ secrets.DEPLOY_TOKEN }}"
+      - name: Build
+        run: echo "training build"
+```
+
+```bash
+nano labs/L05-01-secure-pipeline/practice/secure-pipeline.yml   # paste → Ctrl+X → Y → Enter
+```
+
+??? "Shortcut — copy the ready-made file instead of pasting"
+    ```bash
+    cp labs/L05-01-secure-pipeline/starter/insecure-pipeline.yml labs/L05-01-secure-pipeline/practice/secure-pipeline.yml
+    ```
+
+```bash
 python3 scripts/module-05/workflow_policy.py \
   --workflow labs/L05-01-secure-pipeline/practice/secure-pipeline.yml \
   --policy labs/L05-01-secure-pipeline/policy/workflow-security-policy.json || true

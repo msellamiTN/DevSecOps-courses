@@ -56,8 +56,26 @@ Prompt injection is not a filtering problem: no scanner catches every paraphrase
 
 ```bash
 git checkout -b practice/L06-03
-cp labs/L06-03-tool-gateway/starter/tools.rego labs/L06-03-tool-gateway/practice/tools.rego
+mkdir -p labs/L06-03-tool-gateway/practice
 ```
+
+Create `practice/tools.rego` — copy this code (allow-all — you lock it down):
+
+```rego
+package agent.tools
+
+# INSECURE STARTER — everything is allowed.
+default allow := true
+```
+
+```bash
+nano labs/L06-03-tool-gateway/practice/tools.rego   # paste → Ctrl+X → Y → Enter
+```
+
+??? "Shortcut — copy the ready-made file instead of pasting"
+    ```bash
+    cp labs/L06-03-tool-gateway/starter/tools.rego labs/L06-03-tool-gateway/practice/tools.rego
+    ```
 
 ### Task 2 — Default deny
 

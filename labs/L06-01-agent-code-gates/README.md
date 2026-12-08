@@ -57,9 +57,43 @@ Generated code fails differently than human code: more volume, subtler flaws, pl
 
 ```bash
 git checkout -b practice/L06-01
-cp labs/L06-01-agent-code-gates/starter/agent-pr.yml labs/L06-01-agent-code-gates/practice/agent-pr.yml
-cp labs/L06-01-agent-code-gates/starter/CODEOWNERS labs/L06-01-agent-code-gates/practice/CODEOWNERS
+mkdir -p labs/L06-01-agent-code-gates/practice
 ```
+
+Create `practice/agent-pr.yml` — copy this code:
+
+```yaml
+name: agent-pr
+on:
+  pull_request:
+
+jobs:
+  agent-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "todo"
+```
+
+```bash
+nano labs/L06-01-agent-code-gates/practice/agent-pr.yml   # paste → Ctrl+X → Y → Enter
+```
+
+Create `practice/CODEOWNERS` — copy this code:
+
+```text
+# Require a human review on every PR — complete the owner rule.
+```
+
+```bash
+nano labs/L06-01-agent-code-gates/practice/CODEOWNERS   # paste → Ctrl+X → Y → Enter
+```
+
+??? "Shortcut — copy the ready-made files instead of pasting"
+    ```bash
+    cp labs/L06-01-agent-code-gates/starter/agent-pr.yml labs/L06-01-agent-code-gates/practice/agent-pr.yml
+    cp labs/L06-01-agent-code-gates/starter/CODEOWNERS labs/L06-01-agent-code-gates/practice/CODEOWNERS
+    ```
+
 
 ### Task 2 — Gate on the `agent-generated` label
 

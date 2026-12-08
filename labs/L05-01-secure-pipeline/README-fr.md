@@ -108,8 +108,43 @@ Pour accéder à un fournisseur cloud, privilégiez une identité OIDC de courte
 ~~~bash
 git checkout -b practice/L05-01
 mkdir -p labs/L05-01-secure-pipeline/practice
-cp labs/L05-01-secure-pipeline/starter/insecure-pipeline.yml \
-  labs/L05-01-secure-pipeline/practice/secure-pipeline.yml
+~~~
+
+Créez `practice/secure-pipeline.yml` — copiez ce code (volontairement non sécurisé — vous le corrigez tâche par tâche) :
+
+```yaml
+name: insecure-training-pipeline
+
+on:
+  pull_request_target:
+  push:
+    branches: [main]
+
+permissions: write-all
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Print deployment token
+        run: echo "${{ secrets.DEPLOY_TOKEN }}"
+      - name: Build
+        run: echo "training build"
+```
+
+```bash
+nano labs/L05-01-secure-pipeline/practice/secure-pipeline.yml   # collez → Ctrl+X → Y → Entrée
+```
+
+??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"
+    ```bash
+    cp labs/L05-01-secure-pipeline/starter/insecure-pipeline.yml \
+      labs/L05-01-secure-pipeline/practice/secure-pipeline.yml
+    ```
+
+~~~bash
 python3 scripts/module-05/workflow_policy.py \
   --workflow labs/L05-01-secure-pipeline/practice/secure-pipeline.yml \
   --policy labs/L05-01-secure-pipeline/policy/workflow-security-policy.json \

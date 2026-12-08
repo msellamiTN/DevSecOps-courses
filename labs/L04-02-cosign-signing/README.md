@@ -84,14 +84,16 @@ A digest identifies bytes. A signature binds a signer/key to bytes under a trust
 
 2. Create `practice/signing-policy.json` pinning `artifact_sha256`, exact `certificate_identity` (no `*` wildcards), and `certificate_oidc_issuer` (`https://token.actions.githubusercontent.com`):
 
-   ```bash
-   cat <<'EOF' > labs/L04-02-cosign-signing/practice/signing-policy.json
+   ```json
    {
      "artifact_sha256": "<64-hex-sha256>",
      "certificate_identity": "https://github.com/OWNER/REPOSITORY/.github/workflows/academy-quality.yml@refs/heads/main",
      "certificate_oidc_issuer": "https://token.actions.githubusercontent.com"
    }
-   EOF
+   ```
+
+   ```bash
+   nano labs/L04-02-cosign-signing/practice/signing-policy.json   # paste → Ctrl+X → Y → Enter
    ```
 
 ### Task 2 — Sign and verify the exported archive (keyless CI or local disposable keypair)

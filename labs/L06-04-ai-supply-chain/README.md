@@ -58,8 +58,30 @@ CycloneDX 1.6 types these components natively: `machine-learning-model`, `applic
 
 ```bash
 git checkout -b practice/L06-04
-cp labs/L06-04-ai-supply-chain/starter/aibom.cdx.json labs/L06-04-ai-supply-chain/practice/aibom.cdx.json
+mkdir -p labs/L06-04-ai-supply-chain/practice
 ```
+
+Create `practice/aibom.cdx.json` — copy this code:
+
+```json
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "components": [
+    {"type": "application", "name": "d2-notes-api", "version": "0.4"}
+  ]
+}
+```
+
+```bash
+nano labs/L06-04-ai-supply-chain/practice/aibom.cdx.json   # paste → Ctrl+X → Y → Enter
+```
+
+??? "Shortcut — copy the ready-made file instead of pasting"
+    ```bash
+    cp labs/L06-04-ai-supply-chain/starter/aibom.cdx.json labs/L06-04-ai-supply-chain/practice/aibom.cdx.json
+    ```
+
 
 ### Task 2 — Add the ML model
 

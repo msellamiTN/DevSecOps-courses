@@ -67,9 +67,29 @@ CycloneDX 1.6 type ces composants nativement : `machine-learning-model`, `applic
 ```bash
 R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe quel dossier du dépôt
 git checkout -B practice/L06-04        # -B réinitialise si la branche existe déjà
-cp "$R/labs/L06-04-ai-supply-chain/starter/aibom.cdx.json" \
-   "$R/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json"
 ```
+
+Créez `practice/aibom.cdx.json` — copiez ce code :
+
+```json
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "components": [
+    {"type": "application", "name": "d2-notes-api", "version": "0.4"}
+  ]
+}
+```
+
+```bash
+nano "$R/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json"   # collez → Ctrl+X → Y → Entrée
+```
+
+??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"
+    ```bash
+    cp "$R/labs/L06-04-ai-supply-chain/starter/aibom.cdx.json" "$R/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json"
+    ```
+
 
 ### Tâche 2 — Ajouter le modèle ML
 

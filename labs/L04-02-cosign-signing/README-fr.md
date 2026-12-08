@@ -127,18 +127,21 @@ Une signature valide ne prouve pas que l'artefact ne contient aucune vulnérabil
 
    Le document doit épingler `artifact_sha256`, une `certificate_identity` exacte (sans wildcard `*`) et `certificate_oidc_issuer` (`https://token.actions.githubusercontent.com`) :
 
-   ```bash
-   cat <<'EOF' > labs/L04-02-cosign-signing/practice/signing-policy.json
+   Copiez ce code dans `practice/signing-policy.json` :
+
+   ```json
    {
      "artifact_sha256": "<64-hex-sha256>",
      "certificate_identity": "https://github.com/OWNER/REPOSITORY/.github/workflows/academy-quality.yml@refs/heads/main",
      "certificate_oidc_issuer": "https://token.actions.githubusercontent.com"
    }
-   EOF
+   ```
+
+   ```bash
+   nano labs/L04-02-cosign-signing/practice/signing-policy.json   # collez → Ctrl+X → Y → Entrée
    ```
 
    **Explication :**
-   - `cat <<'EOF'` écrit exactement le contenu du bloc jusqu'au marqueur `EOF`.
    - Remplacez `<64-hex-sha256>` par la valeur réellement calculée.
    - Remplacez `OWNER/REPOSITORY` par le dépôt autorisé.
    - Le chemin de workflow et la référence doivent correspondre à l'identité attendue par votre politique.

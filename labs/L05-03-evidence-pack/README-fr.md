@@ -71,9 +71,33 @@ R="$(git rev-parse --show-toplevel)"   # ancre : fonctionne depuis n'importe que
 git checkout -B practice/L05-03        # -B réinitialise si la branche existe déjà
 mkdir -p "$R/labs/L05-03-evidence-pack/practice/evidence"
 cp "$R"/labs/L05-03-evidence-pack/fixtures/sample-evidence/* "$R/labs/L05-03-evidence-pack/practice/evidence/"
-cp "$R/labs/L05-03-evidence-pack/starter/evidence-index.json" \
-   "$R/labs/L05-03-evidence-pack/practice/evidence-index.json"
 ```
+
+Créez `practice/evidence-index.json` — copiez ce code :
+
+```json
+{
+  "pack": "securebank release evidence index",
+  "entries": [
+    {
+      "lab": "L00-01",
+      "file": "l00-01-readiness.txt",
+      "sha256": "",
+      "description": ""
+    }
+  ]
+}
+```
+
+```bash
+nano "$R/labs/L05-03-evidence-pack/practice/evidence-index.json"   # collez → Ctrl+X → Y → Entrée
+```
+
+??? "Raccourci — copier le fichier prêt à l'emploi au lieu de coller"
+    ```bash
+    cp "$R/labs/L05-03-evidence-pack/starter/evidence-index.json" "$R/labs/L05-03-evidence-pack/practice/evidence-index.json"
+    ```
+
 
 ### Tâche 2 — Compléter les champs de l'index
 

@@ -130,10 +130,78 @@ Ne contournez pas un gate pour rendre le pipeline vert. Si une dépendance ou un
 ~~~bash
 git checkout -b practice/L05-02
 mkdir -p labs/L05-02-securebank-capstone/practice/evidence
-cp labs/L05-02-securebank-capstone/starter/capstone-manifest.template.json \
-  labs/L05-02-securebank-capstone/practice/capstone-manifest.json
 git rev-parse HEAD | tee labs/L05-02-securebank-capstone/practice/evidence/source.txt
 ~~~
+
+Créez `practice/capstone-manifest.json` — copiez le gabarit ci-dessous (vous remplissez chaque champ `NOT_RUN`/`null`/`""` tâche par tâche) :
+
+```json
+{
+  "schema_version": 1,
+  "source": {
+    "repository": "Data2AI-SARL/securebank",
+    "revision": "<full-40-character-commit-sha>"
+  },
+  "artifact": {
+    "name": "securebank-api",
+    "digest": "sha256:<64-lowercase-hex>"
+  },
+  "controls": {
+    "unit": { "status": "NOT_RUN", "evidence_file": null, "evidence_sha256": null },
+    "sast": { "status": "NOT_RUN", "evidence_file": null, "evidence_sha256": null },
+    "sca": { "status": "NOT_RUN", "evidence_file": null, "evidence_sha256": null },
+    "container": { "status": "NOT_RUN", "evidence_file": null, "evidence_sha256": null },
+    "iac": { "status": "NOT_RUN", "evidence_file": null, "evidence_sha256": null },
+    "sbom": {
+      "status": "NOT_RUN", "evidence_file": null, "evidence_sha256": null,
+      "artifact_digest": "sha256:<same-artifact-digest>"
+    },
+    "signature": {
+      "status": "NOT_RUN", "evidence_file": null, "evidence_sha256": null,
+      "artifact_digest": "sha256:<same-artifact-digest>",
+      "verified": false, "signer_identity": "", "issuer": ""
+    },
+    "provenance": {
+      "status": "NOT_RUN", "evidence_file": null, "evidence_sha256": null,
+      "artifact_digest": "sha256:<same-artifact-digest>",
+      "source_revision": "<same-source-commit-sha>",
+      "verified": false, "builder_identity": "",
+      "source_repository": "Data2AI-SARL/securebank"
+    },
+    "promotion": {
+      "status": "NOT_RUN", "evidence_file": null, "evidence_sha256": null,
+      "artifact_digest": "sha256:<same-artifact-digest>",
+      "promotion_request_uid": "", "idempotency_key": "", "fencing_token": 0
+    },
+    "deployment": {
+      "status": "NOT_RUN", "evidence_file": null, "evidence_sha256": null,
+      "artifact_digest": "sha256:<same-artifact-digest>",
+      "namespace": "", "deployment_name": "", "image_digest": "sha256:<same-artifact-digest>"
+    },
+    "admission": {
+      "status": "NOT_RUN", "evidence_file": null, "evidence_sha256": null,
+      "artifact_digest": "sha256:<same-artifact-digest>"
+    },
+    "dast": {
+      "status": "NOT_RUN", "evidence_file": null, "evidence_sha256": null,
+      "artifact_digest": "sha256:<same-artifact-digest>",
+      "target": "", "tested_artifact_digest": "sha256:<same-artifact-digest>",
+      "result": "NOT_RUN"
+    },
+    "cleanup": { "status": "NOT_RUN", "evidence_file": null, "evidence_sha256": null }
+  }
+}
+```
+
+```bash
+nano labs/L05-02-securebank-capstone/practice/capstone-manifest.json   # collez → Ctrl+X → Y → Entrée
+```
+
+??? "Raccourci — copier le gabarit prêt à l'emploi au lieu de coller"
+    ```bash
+    cp labs/L05-02-securebank-capstone/starter/capstone-manifest.template.json \
+      labs/L05-02-securebank-capstone/practice/capstone-manifest.json
+    ```
 
 **Explication :**
 - git checkout -b crée la branche de pratique.
