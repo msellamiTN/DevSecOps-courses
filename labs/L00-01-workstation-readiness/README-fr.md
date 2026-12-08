@@ -124,47 +124,44 @@ Une commande `docker --version` réussie prouve uniquement qu'un binaire client 
 
 - **Répertoire de travail :** n'importe lequel.
 - **Fichier cible :** aucun — cette tâche configure l'hôte.
-- **Objectif :** installer Docker Engine et le plugin Compose v2 depuis le dépôt APT officiel de Docker, puis autoriser l'utilisateur courant à accéder au daemon sans `sudo`.
+- **Objectif :** installer Docker Engine et le plugin Compose v2, puis autoriser l'utilisateur courant à accéder au daemon sans `sudo`.
 - **À ignorer si :** `docker info` fonctionne déjà avec votre utilisateur. Pour WSL2 avec Docker Desktop, activez plutôt l'intégration WSL dans les paramètres Docker Desktop.
 
-1. **Installer le dépôt APT Docker et les paquets.**
+1. **Dans l'invité `devsec`, lancez l'installateur du cours** — il installe `docker.io` + `docker-compose-v2`, vous ajoute au groupe `docker` et démarre le service en une seule commande (le bootstrap du §6 l'a déjà exécutée) :
 
    ```bash
-   sudo apt-get update
-   sudo apt-get install -y ca-certificates curl
-   sudo install -m 0755 -d /etc/apt/keyrings
-   sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-   sudo chmod a+r /etc/apt/keyrings/docker.asc
-   echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
-     | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
-   sudo apt-get update
-   sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-   ```
-
-   **Rôle des commandes :**
-   - `apt-get update` actualise l'index local des paquets.
-   - `ca-certificates` et `curl` fournissent les certificats et le client HTTP nécessaires.
-   - `install -d` crée le répertoire de clés APT avec les permissions demandées.
-   - `curl` récupère la clé de signature officielle ; `chmod a+r` la rend lisible par APT.
-   - La commande `echo ... | tee` enregistre le dépôt Docker en utilisant l'architecture et le nom de version Ubuntu détectés automatiquement.
-   - Le dernier `apt-get install` installe le moteur, le client, containerd, Buildx et Compose v2.
-
-   🔐 **Note sécurité :** le dépôt est configuré avec une clé dédiée dans `/etc/apt/keyrings` et l'option `signed-by`. Ne désactivez pas la vérification des signatures APT.
-
-2. **Autoriser l'utilisateur à joindre le daemon sans `sudo`.**
-
-   ```bash
-   sudo usermod -aG docker "$USER"
+   ~/formation/scripts/installer.sh socle
    newgrp docker    # ou déconnectez-vous puis ouvrez une nouvelle session SSH/terminal
    ```
 
-   **Explication :**
-   - `usermod -aG docker` ajoute l'utilisateur courant au groupe `docker` sans remplacer ses autres groupes.
-   - L'appartenance au groupe est appliquée aux nouvelles sessions. `newgrp docker` ouvre un shell avec le nouveau groupe ; une déconnexion/reconnexion produit le même effet.
+   ??? "Pas de `~/formation/scripts/installer.sh` ? Équivalent manuel sur tout hôte Ubuntu vierge"
+       ```bash
+       sudo apt-get update
+       sudo apt-get install -y ca-certificates curl
+       sudo install -m 0755 -d /etc/apt/keyrings
+       sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+       sudo chmod a+r /etc/apt/keyrings/docker.asc
+       echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
+         | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+       sudo apt-get update
+       sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+       sudo usermod -aG docker "$USER"
+       newgrp docker
+       ```
 
-   ⚠️ **Attention :** l'appartenance au groupe `docker` confère des privilèges très élevés sur l'hôte, comparables dans de nombreux scénarios à ceux de root. Ne l'accordez qu'à un utilisateur de confiance sur une machine de laboratoire maîtrisée.
+       **Rôle des commandes :**
+       - `apt-get update` actualise l'index local des paquets.
+       - `ca-certificates` et `curl` fournissent les certificats et le client HTTP nécessaires.
+       - `install -d` crée le répertoire de clés APT avec les permissions demandées.
+       - `curl` récupère la clé de signature officielle ; `chmod a+r` la rend lisible par APT.
+       - La commande `echo ... | tee` enregistre le dépôt Docker en utilisant l'architecture et le nom de version Ubuntu détectés automatiquement.
+       - Le dernier `apt-get install` installe le moteur, le client, containerd, Buildx et Compose v2 ; `usermod -aG docker` ajoute l'utilisateur au groupe `docker` (appliqué aux nouvelles sessions).
 
-3. **Vérifier la Tâche 0.** Prouvez que le daemon est accessible et que Compose v2 est installé :
+       🔐 **Note sécurité :** le dépôt est configuré avec une clé dédiée dans `/etc/apt/keyrings` et l'option `signed-by`. Ne désactivez pas la vérification des signatures APT.
+
+       ⚠️ **Attention :** l'appartenance au groupe `docker` confère des privilèges très élevés sur l'hôte, comparables dans de nombreux scénarios à ceux de root. Ne l'accordez qu'à un utilisateur de confiance sur une machine de laboratoire maîtrisée.
+
+2. **Vérifier la Tâche 0.** Prouvez que le daemon est accessible et que Compose v2 est installé :
 
    ```bash
    docker info --format 'Server {{.ServerVersion}}'

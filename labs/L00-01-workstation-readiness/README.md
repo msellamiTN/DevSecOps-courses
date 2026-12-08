@@ -112,31 +112,32 @@ A successful `docker --version` proves only that a CLI binary can be invoked. It
 
 - **Working directory:** any
 - **Target file:** none — this task configures the host
-- **Goal:** Install Docker Engine and the Compose v2 plugin from Docker's official apt repository, then grant your user daemon access without `sudo`.
+- **Goal:** Install Docker Engine and the Compose v2 plugin, then grant your user daemon access without `sudo`.
 - **Skip when:** `docker info` already succeeds as your user (WSL2 learners using Docker Desktop: enable the WSL integration in Docker Desktop settings instead).
 
-1. Install the Docker apt repository and packages:
+1. On the `devsec` guest, run the course installer — it installs `docker.io` + `docker-compose-v2`, adds you to the `docker` group and starts the service in one shot (the §6 bootstrap already ran it):
 
    ```bash
-   sudo apt-get update
-   sudo apt-get install -y ca-certificates curl
-   sudo install -m 0755 -d /etc/apt/keyrings
-   sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-   sudo chmod a+r /etc/apt/keyrings/docker.asc
-   echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
-     | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
-   sudo apt-get update
-   sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+   ~/formation/scripts/installer.sh socle
+   newgrp docker    # or log out and back in — group membership applies to new sessions only
    ```
 
-2. Allow your user to reach the daemon without `sudo` (group membership applies to new sessions only):
+   ??? "No `~/formation/scripts/installer.sh`? Manual equivalent on any clean Ubuntu host"
+       ```bash
+       sudo apt-get update
+       sudo apt-get install -y ca-certificates curl
+       sudo install -m 0755 -d /etc/apt/keyrings
+       sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+       sudo chmod a+r /etc/apt/keyrings/docker.asc
+       echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
+         | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+       sudo apt-get update
+       sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+       sudo usermod -aG docker "$USER"
+       newgrp docker
+       ```
 
-   ```bash
-   sudo usermod -aG docker "$USER"
-   newgrp docker    # or log out and back in / open a new SSH session
-   ```
-
-3. **Verify Task 0:** Prove the daemon is reachable and Compose v2 is installed:
+2. **Verify Task 0:** Prove the daemon is reachable and Compose v2 is installed:
 
    ```bash
    docker info --format 'Server {{.ServerVersion}}'
