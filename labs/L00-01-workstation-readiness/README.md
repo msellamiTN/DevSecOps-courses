@@ -65,6 +65,16 @@ vagrant ssh devsec                     # open a shell inside the guest
 # equivalent once hosts are synced: ssh vagrant@devsec.mylab
 ```
 
+💻 **VS Code Remote-SSH** — work inside the guest from your IDE (recommended for all labs):
+
+```powershell
+vagrant ssh-config | Out-File -Append -Encoding ascii $HOME\.ssh\config   # registers host `devsec`
+```
+
+> `vagrant ssh-config` emits an OpenSSH stanza (`Host devsec`, VM IP, generated key). `Out-File -Encoding ascii` avoids the UTF-16 file that plain `>>` produces on PowerShell 5.1 — OpenSSH cannot parse UTF-16. Re-run it if the guest IP ever changes (`vagrant reload` / DHCP).
+
+Then in VS Code: **F1 → `Remote-SSH: Connect to Host…` → `devsec`** → accept the host key → open folder `~/DevSecOps-courses`. The integrated terminal and every lab command run inside the guest.
+
 🐧 **Inside the guest** (`vagrant@devsec`):
 
 ```bash
