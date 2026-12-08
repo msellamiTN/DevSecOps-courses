@@ -117,10 +117,10 @@ Une règle basée sur une expression régulière ou un motif syntaxique simplifi
 
    ```bash
    cd "$(git rev-parse --show-toplevel)"
-   git stash push -m "wip: stray tracked edits"   # parks accidental edits so checkout cannot abort (no-op if clean)
-   git checkout main && git pull   # sync the latest course content
-   git switch -c practice/L03-01 2>/dev/null || git switch practice/L03-01   # create or reuse your branch
-   git merge main --no-edit   # carry the latest fixes onto it
+   git stash push -m "wip: modifications accidentelles"   # neutralise les modifications accidentelles pour ne pas bloquer le checkout (sans effet si propre)
+   git checkout main && git pull   # synchronise le contenu du cours à jour
+   git switch -c practice/L03-01 2>/dev/null || git switch practice/L03-01   # crée ou reprend votre branche
+   git merge main --no-edit   # y reporte les derniers correctifs
    mkdir -p "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice"
    ```
 

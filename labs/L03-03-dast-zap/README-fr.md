@@ -102,10 +102,10 @@ Le DAST observe une application en fonctionnement depuis l'extérieur. Un scan p
 
    ```bash
    cd "$(git rev-parse --show-toplevel)"
-   git stash push -m "wip: stray tracked edits"   # parks accidental edits so checkout cannot abort (no-op if clean)
-   git checkout main && git pull   # sync the latest course content
-   git switch -c practice/L03-03 2>/dev/null || git switch practice/L03-03   # create or reuse your branch
-   git merge main --no-edit   # carry the latest fixes onto it
+   git stash push -m "wip: modifications accidentelles"   # neutralise les modifications accidentelles pour ne pas bloquer le checkout (sans effet si propre)
+   git checkout main && git pull   # synchronise le contenu du cours à jour
+   git switch -c practice/L03-03 2>/dev/null || git switch practice/L03-03   # crée ou reprend votre branche
+   git merge main --no-edit   # y reporte les derniers correctifs
    mkdir -p "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice" reports
    cp "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/app/vulnerable_server.py" "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice/server.py"
    ```
