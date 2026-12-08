@@ -172,17 +172,44 @@ Attendu : `LAB SCORE: 5/5 PASS`.
 
 ## 10. BREAK — Échec contrôlé
 
+**Étape 1 — Sauvegardez votre politique, puis affaiblissez la règle digest** pour laisser passer `latest` :
+
 ```bash
 R="$(git rev-parse --show-toplevel)"
-# Affaiblissez la règle digest pour laisser passer `latest` :
+cp "$R/labs/L05-04-policies-as-code/practice/policy/securebank.rego" /tmp/securebank.rego.bak
 sed -i 's/@sha256:/:1.0.0/' "$R/labs/L05-04-policies-as-code/practice/policy/securebank.rego"
-conftest test "$R/labs/L05-04-policies-as-code/fixtures/insecure-deployment.yaml" -p "$R/labs/L05-04-policies-as-code/practice/policy"
-# note : l'image reste 'securebank-api:latest' — la règle ne se déclenche plus → 2 violations
 ```
+
+**Étape 2 — Retestez la fixture non sécurisée :**
+
+```bash
+conftest test "$R/labs/L05-04-policies-as-code/fixtures/insecure-deployment.yaml" -p "$R/labs/L05-04-policies-as-code/practice/policy"
+```
+
+**Attendu :** l'image reste `securebank-api:latest` mais la règle digest ne se déclenche plus → 2 violations.
 
 ## 11. FIX — Diagnostic et remédiation
 
-Restaurez `@sha256:`, relancez les deux captures conftest, confirmez 5/5. La leçon : un changement de politique élargit silencieusement ce qui est admissible — traitez le diff rego comme une revue de sécurité.
+**Étape 1 — Restaurez `@sha256:` depuis la sauvegarde :**
+
+```bash
+cp /tmp/securebank.rego.bak "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/policy/securebank.rego"
+```
+
+**Étape 2 — Relancez les deux captures conftest :**
+
+```bash
+conftest test "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/fixtures/insecure-deployment.yaml" -p "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/policy"   # 3 violations de retour
+conftest test "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/fixtures/secure-deployment.yaml" -p "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/practice/policy"     # toujours propre
+```
+
+**Étape 3 — Confirmez le correcteur :**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L05-04-policies-as-code/validation/verify.py" --target practice
+```
+
+**Attendu :** `LAB SCORE: 5/5 PASS`. La leçon : un changement de politique élargit silencieusement ce qui est admissible — traitez le diff rego comme une revue de sécurité.
 
 ## 12. EXPLAIN — Raisonnement ingénierie
 

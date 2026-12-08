@@ -165,16 +165,37 @@ Attendu : `LAB SCORE: 5/5 PASS`.
 
 ## 10. BREAK — Échec contrôlé
 
+**Étape 1 — Sauvegardez le workflow, puis supprimez la porte à label** (le workflow s'applique à toutes les PRs — ou aucune) :
+
 ```bash
 R="$(git rev-parse --show-toplevel)"
-# Supprimez la porte à label — le workflow s'applique à toutes les PRs (ou aucune) :
+cp "$R/labs/L06-01-agent-code-gates/practice/agent-pr.yml" /tmp/agent-pr.yml.bak
 sed -i "/agent-generated/d" "$R/labs/L06-01-agent-code-gates/practice/agent-pr.yml"
-python3 "$R/labs/L06-01-agent-code-gates/validation/verify.py" --target "$R/labs/L06-01-agent-code-gates/practice"   # attendu : FAIL tâche 2
 ```
+
+**Étape 2 — Lancez le correcteur — la tâche 2 doit échouer :**
+
+```bash
+python3 "$R/labs/L06-01-agent-code-gates/validation/verify.py" --target "$R/labs/L06-01-agent-code-gates/practice"
+```
+
+**Attendu :** `[FAIL] Task 2`.
 
 ## 11. FIX — Diagnostic et remédiation
 
-Restaurez la ligne `if:`, relancez, confirmez 5/5. Essayez aussi de supprimer une étape d'analyse — la tâche 3 échoue ; la porte n'est aussi forte que son maillon le plus faible.
+**Étape 1 — Restaurez la ligne `if:` depuis la sauvegarde :**
+
+```bash
+cp /tmp/agent-pr.yml.bak "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/practice/agent-pr.yml"
+```
+
+**Étape 2 — Relancez et confirmez 5/5 :**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L06-01-agent-code-gates/validation/verify.py" --target practice
+```
+
+**Attendu :** `LAB SCORE: 5/5 PASS`. Seconde panne optionnelle : supprimez une étape d'analyse — la tâche 3 échoue ; la porte n'est aussi forte que son maillon le plus faible.
 
 ## 12. EXPLAIN — Raisonnement ingénierie
 

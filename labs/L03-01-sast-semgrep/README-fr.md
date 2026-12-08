@@ -247,12 +247,17 @@ Un correcteur vert ne remplace pas l'analyse de la précision de vos règles : l
 
 ## 10. BREAK — Panne contrôlée
 
-Introduisez un deuxième sink non sûr dans une copie du fichier corrigé, puis relancez le scan : le finding doit réapparaître.
+**Étape 1 — Introduisez un deuxième sink non sûr dans une copie** du fichier corrigé (ne modifiez pas les preuves de baseline — travaillez sur la copie `/tmp`) :
 
 ```bash
 cp "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice/app.py" /tmp/app-broken.py
 # Réintroduire une interpolation brute, par exemple remplacer la sortie escape(...) par {name}
 sed -i 's/{html\.escape(/{/g' /tmp/app-broken.py 2>/dev/null || true
+```
+
+**Étape 2 — Rescannez la copie cassée — le finding doit réapparaître :**
+
+```bash
 ~/venvs/semgrep-lab/bin/semgrep --config "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/rules" /tmp/app-broken.py 2>/dev/null || \
   python3 -m semgrep --config "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/rules" /tmp/app-broken.py
 ```
@@ -264,7 +269,7 @@ sed -i 's/{html\.escape(/{/g' /tmp/app-broken.py 2>/dev/null || true
 - La première invocation utilise le binaire Semgrep de l'environnement virtuel du laboratoire.
 - Si ce binaire n'est pas disponible ou échoue, le second membre du `||` tente l'exécution via le module Python.
 
-**Résultat attendu :** `python.unsafe-html-interpolation` doit réapparaître sur le chemin non échappé. Ne modifiez pas les preuves de baseline : travaillez uniquement sur la copie `/tmp`.
+**Résultat attendu :** `python.unsafe-html-interpolation` doit réapparaître sur le chemin non échappé.
 
 > ⚠️ Si le remplacement `sed` ne produit pas exactement le défaut attendu, éditez `/tmp/app-broken.py` manuellement, puis relancez Semgrep. Vérifiez le contenu de la copie avant de conclure que le scanner a détecté ou manqué le défaut.
 
@@ -274,16 +279,19 @@ Appliquez la chaîne obligatoire :
 
 **SYMPTÔME → PREUVE → DIAGNOSTIC → CAUSE RACINE → CORRECTION → VALIDATION → PRÉVENTION**
 
-Corrigez le flux de données non sûr en appliquant un encodage de sortie adapté au contexte, par exemple `html.escape`, ou utilisez des accès paramétrés lorsque le sink est une requête. Relancez ensuite l'analyse sur les fixtures et votre fichier de pratique :
+**Étape 1 — Corrigez le flux de données non sûr** dans la copie (encodage de sortie adapté au contexte via `html.escape`, ou accès paramétrés), puis relancez l'analyse dessus :
 
 ```bash
 python3 -m semgrep --config "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/rules" /tmp/app-broken.py
-python3 "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/validation/verify.py" --target practice
 ```
 
-**Explication :**
-- La première commande relance Semgrep sur la copie temporaire après correction. Résultat attendu pour la copie corrigée : zéro finding lié à cette règle.
-- La seconde commande vérifie que votre répertoire `practice/` conserve les critères de réussite du laboratoire.
+**Attendu :** zéro finding lié à cette règle sur la copie corrigée.
+
+**Étape 2 — Confirmez que votre `practice/` conserve les critères de réussite :**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/validation/verify.py" --target practice
+```
 
 Documentez la preuve avant/après. Expliquez pourquoi le scanner a détecté le motif, ce que la correction change dans le flux source-sink et ce que la règle ne peut toujours pas démontrer.
 

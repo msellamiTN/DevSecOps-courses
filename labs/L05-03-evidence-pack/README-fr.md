@@ -163,16 +163,36 @@ Attendu : `LAB SCORE: 5/5 PASS`.
 
 ## 10. BREAK — Échec contrôlé
 
+**Étape 1 — Altérez un artefact après indexation** (la liaison hash doit casser) :
+
 ```bash
 R="$(git rev-parse --show-toplevel)"
-# Altérez un artefact après indexation — la liaison doit casser :
 echo "tampered" >> "$R/labs/L05-03-evidence-pack/practice/evidence/l00-01-readiness.txt"
-python3 "$R/labs/L05-03-evidence-pack/validation/verify.py" --target "$R/labs/L05-03-evidence-pack/practice"   # attendu : FAIL tâche 3
 ```
+
+**Étape 2 — Lancez le correcteur — la tâche 3 doit échouer :**
+
+```bash
+python3 "$R/labs/L05-03-evidence-pack/validation/verify.py" --target "$R/labs/L05-03-evidence-pack/practice"
+```
+
+**Attendu :** `[FAIL] Task 3`.
 
 ## 11. FIX — Diagnostic et remédiation
 
-Restaurez l'artefact (`cp fixtures/sample-evidence/l00-01-readiness.txt practice/evidence/` depuis la racine du lab), relancez, confirmez 5/5. La leçon : une mutation post-indexation est indiscernable d'une altération malveillante.
+**Étape 1 — Restaurez l'artefact depuis la fixture :**
+
+```bash
+cp "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/fixtures/sample-evidence/l00-01-readiness.txt" "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/practice/evidence/l00-01-readiness.txt"
+```
+
+**Étape 2 — Relancez le correcteur — confirmez 5/5 :**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L05-03-evidence-pack/validation/verify.py" --target practice
+```
+
+**Attendu :** `LAB SCORE: 5/5 PASS`. La leçon : une mutation post-indexation est indiscernable d'une altération malveillante.
 
 ## 12. EXPLAIN — Raisonnement ingénierie
 

@@ -286,7 +286,7 @@ Les sévérités HIGH/CRITICAL et UNKNOWN/missing entraînent un rejet ou un éc
 
 ### Panne A — Sidecar de hash obsolète
 
-Modifiez un enregistrement du SBOM sans régénérer `sbom.sha256` :
+**Étape 1 — Altérez une copie du rapport CycloneDX** (sans régénérer `sbom.sha256`) :
 
 ```bash
 cp "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" /tmp/cdx-tampered.json
@@ -296,7 +296,12 @@ d=json.load(open("/tmp/cdx-tampered.json"))
 d["components"][0]["name"]="tampered-name"
 json.dump(d,open("/tmp/cdx-tampered.json","w"))
 PYEOF
-python3 scripts/module-04/sbom_validate.py --cyclonedx /tmp/cdx-tampered.json \
+```
+
+**Étape 2 — Relancez le validateur — la liaison hash doit casser :**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/scripts/module-04/sbom_validate.py --cyclonedx /tmp/cdx-tampered.json \
   --spdx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json" \
   --hashes "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom.sha256"; echo "exit=$?"
 ```
@@ -317,12 +322,22 @@ Ne modifiez jamais le rapport réel du scanner pour ensuite présenter ce rappor
 
 ## 11. FIX — Diagnostic et remédiation
 
-Pour réparer la panne de hash, régénérez le SBOM à partir de l'image exacte, recalculez les hashes et relancez le validateur :
+**Étape 1 — Régénérez le SBOM à partir de l'image exacte :**
 
 ```bash
 trivy image --format cyclonedx --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" securebank-api:hardened-ci
+```
+
+**Étape 2 — Recalculez le sidecar de hash sur les deux SBOM :**
+
+```bash
 (cd "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice" && sha256sum securebank.cdx.json securebank.spdx.json > sbom.sha256)
-python3 scripts/module-04/sbom_validate.py --cyclonedx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" \
+```
+
+**Étape 3 — Relancez le validateur :**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/scripts/module-04/sbom_validate.py --cyclonedx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" \
   --spdx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json" \
   --hashes "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom.sha256"
 ```

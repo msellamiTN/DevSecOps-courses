@@ -452,11 +452,17 @@ Cette intégration comble un manque important : des tests unitaires/intégration
 
 Dans une **copie jetable** du manifeste probe, cassez un invariant à la fois et envoyez la requête avec l'identité receiver. Chaque requête doit être refusée par VAP même si l'identité est correcte.
 
+**Étape 1 — Copiez le manifeste probe dans un fichier jetable :**
+
 ~~~bash
 ns=supply-chain-system
 rcv=system:serviceaccount:supply-chain-system:promotion-effect-receiver
 cp "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml" /tmp/probe.yaml
+~~~
 
+**Étape 2 — Exécutez chaque panne contre le webhook d'admission :**
+
+~~~bash
 # Panne A — tag mutable au lieu d'un digest :
 sed 's#@sha256:[a-f0-9]*#:latest#' /tmp/probe.yaml | kubectl apply -f - --as="$rcv"
 
@@ -484,6 +490,17 @@ kubectl apply -f /tmp/probe.yaml --as=direct-writer
 Utilisez systématiquement la séquence :
 
 **SYMPTÔME → PREUVE → DIAGNOSTIC → CAUSE RACINE → CORRECTION → VALIDATION → PRÉVENTION**
+
+**Étape 1 — Appliquez le probe intact avec l'identité receiver — il doit être accepté :**
+
+```bash
+rcv=system:serviceaccount:supply-chain-system:promotion-effect-receiver
+kubectl apply -f "$(git rev-parse --show-toplevel)/labs/L04-04-kubernetes-promotion-admission/practice/deployment-probe.yaml" --as=$rcv
+```
+
+**Attendu :** le Deployment est créé — identité correcte et tous les invariants satisfaits.
+
+**Étape 2 — Contrastez les types de refus** (la compétence de diagnostic) : un refus RBAC signifie que la requête n'atteint jamais l'admission ; un refus VAP renvoie un `message:` de politique. Comparez le texte d'erreur de l'apply direct-writer (Panne D) avec un apply receiver sur un invariant cassé (Pannes A–C) — ils échouent à des couches différentes.
 
 Le workflow doit distinguer un refus RBAC d'un refus par politique d'admission. Un test qui échoue avant d'atteindre VAP ne prouve pas que l'admission a fonctionné.
 

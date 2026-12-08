@@ -233,12 +233,17 @@ LAB SCORE: 2/2 PASS
 
 ## 10. BREAK — Panne contrôlée
 
-Réintroduisez la version vulnérable dans une copie temporaire du manifeste, puis relancez l'audit : les avis doivent réapparaître.
+**Étape 1 — Réintroduisez la version vulnérable dans une copie temporaire** (ne régressez jamais `practice/requirements.txt` — travaillez dans `/tmp`) :
 
 ```bash
 cp "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/practice/requirements.txt" /tmp/req-broken.txt
 sed -i 's/^urllib3==.*/urllib3==1.25.8/' /tmp/req-broken.txt
 python3 -m pip install -q -r /tmp/req-broken.txt --target /tmp/sca-broken-lib 2>/dev/null
+```
+
+**Étape 2 — Relancez l'audit sur le pin dégradé :**
+
+```bash
 python3 -m pip_audit -r /tmp/req-broken.txt 2>&1 | tail -6; echo "exit=$?"
 ```
 
@@ -257,18 +262,23 @@ Gardez cet exercice dans les fichiers temporaires `/tmp`. Ne réintroduisez jama
 
 ## 11. FIX — Diagnostic et remédiation
 
-Identifiez la plage affectée et la version corrigée supportée, restaurez le pin corrigé, puis relancez l'analyse :
+**Étape 1 — Identifiez la plage affectée et la version corrigée supportée, puis restaurez le pin corrigé :**
 
 ```bash
 sed -i 's/^urllib3==.*/urllib3==2.8.0/' /tmp/req-broken.txt
-python3 -m pip_audit -r /tmp/req-broken.txt
-python3 "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/validation/verify.py" --target practice
 ```
 
-**Explication :**
-- La première commande restaure le pin corrigé dans le manifeste temporaire.
-- La deuxième relance l'audit sur ce manifeste. Résultat attendu : aucune vulnérabilité connue.
-- La troisième vérifie que le manifeste et le dossier de travail officiels de l'apprenant satisfont toujours le correcteur.
+**Étape 2 — Relancez l'audit et confirmez le résultat propre :**
+
+```bash
+python3 -m pip_audit -r /tmp/req-broken.txt   # attendu : aucune vulnérabilité connue
+```
+
+**Étape 3 — Confirmez que `practice/` passe toujours :**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L03-02-dependency-sca/validation/verify.py" --target practice
+```
 
 Expliquez les impacts sur la compatibilité et le déploiement. Ne supprimez pas un finding uniquement parce que l'atteignabilité est incertaine : documentez cette incertitude et la décision de risque.
 

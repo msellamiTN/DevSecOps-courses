@@ -157,9 +157,11 @@ Attendu : `LAB SCORE: 5/5 PASS`.
 
 ## 10. BREAK — Échec contrôlé
 
+**Étape 1 — Sauvegardez l'AI-BOM, puis supprimez l'entrée `hashes` du prompt** (un échange de contenu non listé devient indétectable) :
+
 ```bash
 R="$(git rev-parse --show-toplevel)"
-# Supprimez le hash du prompt — un échange de contenu non listé devient indétectable :
+cp "$R/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json" /tmp/aibom.bak.json
 python3 - <<'PY'
 import json,pathlib,subprocess
 r=subprocess.check_output(["git","rev-parse","--show-toplevel"],text=True).strip()
@@ -169,12 +171,41 @@ for c in d["components"]:
     if "prompt" in c.get("name",""): c.pop("hashes",None)
 p.write_text(json.dumps(d,indent=2))
 PY
-python3 "$R/labs/L06-04-ai-supply-chain/validation/verify.py" --target "$R/labs/L06-04-ai-supply-chain/practice"   # FAIL tâche 4
 ```
+
+**Étape 2 — Lancez le correcteur — la tâche 4 doit échouer :**
+
+```bash
+python3 "$R/labs/L06-04-ai-supply-chain/validation/verify.py" --target "$R/labs/L06-04-ai-supply-chain/practice"
+```
+
+**Attendu :** `[FAIL] Task 4`.
 
 ## 11. FIX — Diagnostic et remédiation
 
-Restaurez l'entrée `hashes` avec un `sha256sum` recalculé, re-signez (le BOM a changé → nouvelle signature), re-vérifiez, confirmez 5/5.
+**Étape 1 — Restaurez l'entrée `hashes`** — depuis la sauvegarde, ou en recalculant `sha256sum` sur le fichier prompt :
+
+```bash
+cp /tmp/aibom.bak.json "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json"
+```
+
+**Étape 2 — Re-signez le BOM** (ses octets ont changé → l'ancien bundle est périmé) et re-vérifiez :
+
+```bash
+cd "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain"
+cosign sign-blob --bundle practice/aibom.bundle --key cosign.key "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json" --yes
+cosign verify-blob --bundle practice/aibom.bundle --key cosign.pub "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/practice/aibom.cdx.json"
+```
+
+**Attendu :** `Verified OK`.
+
+**Étape 3 — Confirmez le correcteur :**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L06-04-ai-supply-chain/validation/verify.py" --target practice
+```
+
+**Attendu :** `LAB SCORE: 5/5 PASS`.
 
 ## 12. EXPLAIN — Raisonnement ingénierie
 

@@ -165,9 +165,11 @@ Attendu : `LAB SCORE: 5/5 PASS`.
 
 ## 10. BREAK — Échec contrôlé
 
+**Étape 1 — Sauvegardez le registre, puis supprimez un finding :**
+
 ```bash
 R="$(git rev-parse --show-toplevel)"
-# Casse : supprimez un finding — la couverture doit échouer
+cp "$R/labs/L03-04-findings-triage-asvs/practice/findings-register.json" /tmp/register.bak.json
 python3 - <<'PY'
 import json,pathlib,subprocess
 r=subprocess.check_output(["git","rev-parse","--show-toplevel"],text=True).strip()
@@ -175,12 +177,31 @@ p=pathlib.Path(r)/"labs/L03-04-findings-triage-asvs/practice/findings-register.j
 d=json.loads(p.read_text()); d["findings"]=d["findings"][:-1]
 p.write_text(json.dumps(d,indent=2))
 PY
-python3 "$R/labs/L03-04-findings-triage-asvs/validation/verify.py" --target "$R/labs/L03-04-findings-triage-asvs/practice"   # attendu : FAIL tâche 2
 ```
+
+**Étape 2 — Lancez le correcteur — la couverture doit échouer :**
+
+```bash
+python3 "$R/labs/L03-04-findings-triage-asvs/validation/verify.py" --target "$R/labs/L03-04-findings-triage-asvs/practice"
+```
+
+**Attendu :** `[FAIL] Task 2`.
 
 ## 11. FIX — Diagnostic et remédiation
 
-Ré-ajoutez l'entrée supprimée, relancez, confirmez 5/5. Puis mettez l'`asvs` d'une entrée en texte libre (ex. `"xss"`) et regardez la tâche 3 échouer — le schéma est ce qui rend les décisions vérifiables par machine.
+**Étape 1 — Restaurez l'entrée supprimée depuis la sauvegarde :**
+
+```bash
+cp /tmp/register.bak.json "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/practice/findings-register.json"
+```
+
+**Étape 2 — Relancez et confirmez 5/5 :**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L03-04-findings-triage-asvs/validation/verify.py" --target practice
+```
+
+**Attendu :** `LAB SCORE: 5/5 PASS`. Seconde panne optionnelle : mettez l'`asvs` d'une entrée en texte libre (ex. `"xss"`) et regardez la tâche 3 échouer — le schéma est ce qui rend les décisions vérifiables par machine.
 
 ## 12. EXPLAIN — Raisonnement ingénierie
 

@@ -158,9 +158,11 @@ Attendu : `LAB SCORE: 5/5 PASS`.
 
 ## 10. BREAK — Échec contrôlé
 
+**Étape 1 — Sauvegardez votre registre, puis expirez la première exception :**
+
 ```bash
 R="$(git rev-parse --show-toplevel)"
-# Casse 1 : exception expirée
+cp "$R/labs/L02-04-scan-exceptions/practice/exceptions.json" /tmp/exceptions.bak.json
 python3 - <<'PY'
 import json,pathlib,subprocess
 r=subprocess.check_output(["git","rev-parse","--show-toplevel"],text=True).strip()
@@ -168,12 +170,31 @@ p=pathlib.Path(r)/"labs/L02-04-scan-exceptions/practice/exceptions.json"
 d=json.loads(p.read_text()); d["exceptions"][0]["expires"]="2020-01-01"
 p.write_text(json.dumps(d,indent=2))
 PY
-python3 "$R/labs/L02-04-scan-exceptions/validation/verify.py" --target "$R/labs/L02-04-scan-exceptions/practice"   # attendu : FAIL tâche 3
 ```
+
+**Étape 2 — Lancez le correcteur — la tâche 3 doit échouer :**
+
+```bash
+python3 "$R/labs/L02-04-scan-exceptions/validation/verify.py" --target "$R/labs/L02-04-scan-exceptions/practice"
+```
+
+**Attendu :** `[FAIL] Task 3` — l'exception expirée est rejetée.
 
 ## 11. FIX — Diagnostic et remédiation
 
-Restaurez une expiration future (`git checkout` n'aidera pas — `practice/` vous appartient ; rééditez la date), relancez le correcteur, confirmez 5/5. Puis essayez de retirer une justification et observez la tâche 2 échouer.
+**Étape 1 — Restaurez l'expiration future.** `git checkout` n'aidera pas — `practice/` vous appartient ; restaurez depuis la sauvegarde (ou rééditez la date avec `code`) :
+
+```bash
+cp /tmp/exceptions.bak.json "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/practice/exceptions.json"
+```
+
+**Étape 2 — Relancez le correcteur — confirmez 5/5 :**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L02-04-scan-exceptions/validation/verify.py" --target practice
+```
+
+**Attendu :** `LAB SCORE: 5/5 PASS`. Seconde panne optionnelle : retirez un champ `justification` et observez la tâche 2 échouer.
 
 ## 12. EXPLAIN — Raisonnement ingénierie
 

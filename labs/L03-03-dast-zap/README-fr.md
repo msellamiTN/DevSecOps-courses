@@ -221,13 +221,18 @@ Confirmez que seule la fixture locale a été contactée.
 
 ## 10. BREAK — Panne contrôlée
 
-Lancez le serveur vulnérable de référence et confirmez que le XSS réfléchi est visible. Dans un terminal :
+**Étape 1 — Lancez le serveur vulnérable de référence et confirmez le XSS réfléchi :**
 
 ```bash
 python3 "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/app/vulnerable_server.py" &
 sleep 1
 curl -s "http://127.0.0.1:8090/profile?name=<script>alert(1)</script>" | grep -o "<script>alert"
-docker run --rm --network host -v "$PWD/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \
+```
+
+**Étape 2 — Lancez la baseline ZAP contre lui, puis arrêtez le serveur :**
+
+```bash
+docker run --rm --network host -v "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \
   ghcr.io/zaproxy/zaproxy:stable \
   zap-baseline.py -t "http://127.0.0.1:8090/profile?name=test" -J zap-before.json 2>&1 | tail -4
 kill %1 2>/dev/null
@@ -244,14 +249,21 @@ kill %1 2>/dev/null
 
 ## 11. FIX — Diagnostic et remédiation
 
-Inspectez la réponse exacte et les preuves d'alerte. Identifiez les contrôles manquants (en-têtes et `html.escape`), corrigez `practice/server.py`, redémarrez complètement le serveur en arrière-plan indépendant du terminal, puis relancez les contrôles :
+**Étape 1 — Corrigez `practice/server.py`** — inspectez la réponse exacte et les preuves d'alerte, identifiez les contrôles manquants (en-têtes + `html.escape`).
+
+**Étape 2 — Redémarrez le serveur corrigé en arrière-plan détaché et vérifiez l'échappement + les en-têtes :**
 
 ```bash
 nohup python3 "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice/server.py" >/tmp/zap-server.log 2>&1 &
 sleep 1
 curl -s "http://127.0.0.1:8090/profile?name=<script>alert(1)</script>" | grep -o "alert(1)"
 curl -si http://127.0.0.1:8090/profile?name=test | grep -iE "x-content-type|content-security"
-docker run --rm --network host -v "$PWD/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \
+```
+
+**Étape 3 — Relancez la baseline ZAP et comparez avant/après :**
+
+```bash
+docker run --rm --network host -v "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \
   ghcr.io/zaproxy/zaproxy:stable \
   zap-baseline.py -t "http://127.0.0.1:8090/profile?name=test" -J zap-after.json 2>&1 | tail -4
 ```

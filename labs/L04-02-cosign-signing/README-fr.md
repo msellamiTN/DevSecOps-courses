@@ -253,11 +253,16 @@ Vérifiez que le payload original exact est accepté et qu'une identité différ
 
 ### Panne A — Payload altéré
 
-Copiez l'archive, ajoutez un marqueur et vérifiez-la avec le bundle d'origine :
+**Étape 1 — Copiez l'archive et ajoutez un marqueur :**
 
 ```bash
-cp reports/securebank-image.tar /tmp/tampered.tar
+cp "$(git rev-parse --show-toplevel)/reports/securebank-image.tar /tmp/tampered.tar
 echo "TAMPERED" >> /tmp/tampered.tar
+```
+
+**Étape 2 — Vérifiez la copie altérée avec le bundle d'origine :**
+
+```bash
 cosign verify-blob --key "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/cosign.pub" \
   --bundle "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json" \
   /tmp/tampered.tar; echo "exit=$?"
@@ -279,13 +284,25 @@ Ne modifiez pas la politique de référence pour faire accepter l'identité inco
 
 ## 11. FIX — Diagnostic et remédiation
 
-Restaurez l'artefact exact depuis le build de confiance, régénérez le bundle uniquement via le workflow de signature autorisé, puis relancez la vérification contrainte par l'identité :
+**Étape 1 — Restaurez l'artefact exact depuis le build de confiance** — son hash doit correspondre à `artifact_sha256` dans `signing-policy.json` :
 
 ```bash
-sha256sum reports/securebank-image.tar
+sha256sum "$(git rev-parse --show-toplevel)/reports/securebank-image.tar
+```
+
+**Étape 2 — Relancez la vérification contrainte par l'identité sur l'artefact intact** (régénérez le bundle uniquement via le workflow de signature autorisé si les octets changent) :
+
+```bash
 cosign verify-blob --key "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/cosign.pub" \
   --bundle "$(git rev-parse --show-toplevel)/labs/L04-02-cosign-signing/practice/securebank-image.sigstore.json" \
-  reports/securebank-image.tar
+  "$(git rev-parse --show-toplevel)/reports/securebank-image.tar
+```
+
+**Attendu :** `Verified OK`.
+
+**Étape 3 — Nettoyez la copie altérée :**
+
+```bash
 rm -f /tmp/tampered.tar
 ```
 

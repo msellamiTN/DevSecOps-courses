@@ -261,6 +261,8 @@ Conservez la sortie du vérificateur, celle de l'analyseur, le hash de l'artefac
 
 Modifiez une copie du rapport, une déclaration à la fois, et prouvez que chaque incohérence est rejetée :
 
+**Étape 1 — Copiez le rapport et altérez une déclaration :**
+
 ~~~bash
 cp "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/provenance-verification.json" /tmp/bad.json
 
@@ -271,11 +273,13 @@ r=json.load(open("/tmp/bad.json"))
 r[0]["verificationResult"]["statement"]["subject"][0]["digest"]["sha256"]="0"*64
 json.dump(r,open("/tmp/bad.json","w"))
 PYEOF
-python3 scripts/module-04/attestation_evidence.py --report /tmp/bad.json \
-  --artifact reports/securebank-image.tar \
+python3 "$(git rev-parse --show-toplevel)/scripts/module-04/attestation_evidence.py --report /tmp/bad.json \
+  --artifact "$(git rev-parse --show-toplevel)/reports/securebank-image.tar \
   --repository OWNER/REPOSITORY --revision <commit> --ref refs/heads/main \
   --workflow-path .github/workflows/academy-quality.yml --output /tmp/x.json; echo "exit=$?"
 ~~~
+
+**Étape 2 — Répétez séparément pour chaque déclaration** — `gitCommit` différent, `workflow.path` incorrect, `builder.id` étranger — chaque incohérence doit provoquer un échec fermé.
 
 **Explication :**
 - cp conserve le rapport original et crée une copie temporaire.
@@ -285,16 +289,18 @@ python3 scripts/module-04/attestation_evidence.py --report /tmp/bad.json \
 
 **Résultat attendu :** REJECT ... matched=0.
 
-Répétez séparément les tests avec un gitCommit différent, un workflow.path incorrect et un builder.id provenant d'un autre builder. Chaque incohérence doit provoquer un échec fermé. Ne modifiez pas une attestation signée pour la présenter ensuite comme authentique.
+Ne modifiez pas une attestation signée pour la présenter ensuite comme authentique.
 
 ## 11. FIX — Diagnostic et remédiation
 
-Identifiez précisément la déclaration qui ne correspond pas. Reconstruisez depuis la révision source protégée attendue, régénérez la provenance via le workflow de confiance et relancez la vérification contrainte.
+**Étape 1 — Identifiez précisément la déclaration incohérente**, reconstruisez depuis la révision source protégée attendue et régénérez la provenance via le workflow de confiance.
+
+**Étape 2 — Relancez la vérification contrainte sur votre vrai rapport :**
 
 ~~~bash
-python3 scripts/module-04/attestation_evidence.py \
+python3 "$(git rev-parse --show-toplevel)/scripts/module-04/attestation_evidence.py \
   --report "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/provenance-verification.json" \
-  --artifact reports/securebank-image.tar \
+  --artifact "$(git rev-parse --show-toplevel)/reports/securebank-image.tar \
   --repository OWNER/REPOSITORY --revision <commit> --ref refs/heads/main \
   --workflow-path .github/workflows/academy-quality.yml \
   --output "$(git rev-parse --show-toplevel)/labs/L04-03-provenance-attestations/practice/provenance-evidence.json"

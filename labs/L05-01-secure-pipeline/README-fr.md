@@ -277,11 +277,15 @@ Le rapport final doit contenir status PASS, finding_count égal à 0 et findings
 
 ## 10. BREAK — Panne contrôlée
 
-Introduisez une violation dans une copie du workflow conforme et prouvez que le validateur la détecte :
+**Étape 1 — Copiez votre workflow dans un fichier jetable :**
 
 ~~~bash
 cp "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml" /tmp/weakened.yml
+~~~
 
+**Étape 2 — Introduisez UNE violation (une option à la fois, repartez de la copie conforme entre chaque essai) :**
+
+~~~bash
 # Option 1 — référence d'action mutable
 sed -i 's#actions/checkout@[0-9a-f]\{40\}#actions/checkout@v4#' /tmp/weakened.yml
 
@@ -291,7 +295,7 @@ sed -i 's/^permissions:/permissions: write-all\n# disabled:/' /tmp/weakened.yml
 # Option 3 — événement privilégié
 sed -i 's/^  pull_request:/  pull_request_target:/' /tmp/weakened.yml
 
-python3 scripts/module-05/workflow_policy.py \
+python3 "$(git rev-parse --show-toplevel)/scripts/module-05/workflow_policy.py \
   --workflow /tmp/weakened.yml \
   --policy "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/policy/workflow-security-policy.json"
 echo "exit=$?"
@@ -316,9 +320,17 @@ Utilisez la séquence :
 
 **SYMPTÔME → PREUVE → DIAGNOSTIC → CAUSE RACINE → CORRECTION → VALIDATION → PRÉVENTION**
 
-Corrigez la frontière de confiance, pas uniquement la ligne signalée. Pour chaque finding, identifiez l'acteur qui contrôle l'entrée, l'événement déclencheur, les permissions GITHUB_TOKEN, les secrets/identités accessibles et la capacité de publication/déploiement.
+**Étape 1 — Relancez le validateur sur votre fichier `practice/` intact** (les pannes vivaient dans `/tmp` — rien à restaurer) :
 
-Après chaque correction, relancez le validateur et comparez les rapports JSON avant/après. Le résultat final doit être PASS avec zéro finding.
+~~~bash
+python3 "$(git rev-parse --show-toplevel)/scripts/module-05/workflow_policy.py \
+  --workflow "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/practice/secure-pipeline.yml" \
+  --policy "$(git rev-parse --show-toplevel)/labs/L05-01-secure-pipeline/policy/workflow-security-policy.json"
+~~~
+
+**Attendu :** `status: PASS`.
+
+**Étape 2 — Rédigez le diagnostic :** corrigez la frontière de confiance, pas uniquement la ligne signalée. Pour chaque finding, identifiez l'acteur qui contrôle l'entrée, l'événement déclencheur, les permissions GITHUB_TOKEN, les secrets/identités accessibles et la capacité de publication/déploiement. Comparez les rapports JSON avant/après.
 
 ## 12. EXPLAIN — Raisonnement d'ingénierie
 

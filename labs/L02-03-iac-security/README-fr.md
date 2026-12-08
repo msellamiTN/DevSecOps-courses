@@ -245,17 +245,25 @@ LAB SCORE: 3/3 PASS
 
 ## 10. BREAK — Panne contrôlée
 
-Travaillez sur une copie pour préserver vos fichiers corrigés, puis réintroduisez une faiblesse à la fois :
+**Étape 1 — Copiez vos fichiers corrigés pour les préserver :**
 
 ```bash
 cp -r "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice" /tmp/iac-broken
+```
 
+**Étape 2 — Réintroduisez une faiblesse à la fois dans la copie :**
+
+```bash
 # Break A — rétablir un CIDR ouvert au monde :
 sed -i 's#10.20.0.0/16#0.0.0.0/0#' /tmp/iac-broken/terraform/main.tf
 
 # Break B — redonner des privilèges élevés au pod :
 sed -i 's/privileged: false/privileged: true/; s/runAsNonRoot: true/runAsNonRoot: false/' /tmp/iac-broken/kubernetes/deployment.yaml
+```
 
+**Étape 3 — Rescannez la copie cassée :**
+
+```bash
 trivy config --format table /tmp/iac-broken; echo "exit=$?"
 ```
 
@@ -265,10 +273,15 @@ trivy config --format table /tmp/iac-broken; echo "exit=$?"
 
 **SYMPTÔME → PREUVE → DIAGNOSTIC → CAUSE RACINE → CORRECTION → VALIDATION → PRÉVENTION**
 
-Restaurez chaque contrôle (copiez votre répertoire `practice/` corrigé vers `/tmp/iac-broken/` ou corrigez la copie sur place), relancez le scan et comparez avant/après :
+**Étape 1 — Restaurez chaque contrôle** — copiez votre `practice/` corrigé vers `/tmp/iac-broken/` (ou corrigez la copie sur place) :
 
 ```bash
-cp -r "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/*" /tmp/iac-broken/
+cp -r "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/practice/"* /tmp/iac-broken/
+```
+
+**Étape 2 — Rescannez et comparez avant/après :**
+
+```bash
 trivy config --format table /tmp/iac-broken   # attendu : 0 HIGH/CRITICAL
 python3 "$(git rev-parse --show-toplevel)/labs/L02-03-iac-security/validation/verify.py" --target practice
 ```

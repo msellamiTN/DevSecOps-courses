@@ -163,17 +163,63 @@ Attendu : `LAB SCORE: 4/4 PASS`.
 
 ## 10. BREAK — Échec contrôlé
 
+**Étape 1 — Téléversez la politique starter trop large** (wildcard `secret/data/d2-app/*`) :
+
 ```bash
-R="$(git rev-parse --show-toplevel)"
-# La politique starter est trop large — vérifiez que l'agent sort de sa voie :
-vault policy write agent-reviewer "$R/labs/L06-02-agent-identity/starter/agent-reviewer.hcl"
-# re-login puis essayez  vault kv get secret/d2-app/prod  → lit maintenant via le wildcard d2-app/*
-python3 "$R/labs/L06-02-agent-identity/validation/verify.py" --target "$R/labs/L06-02-agent-identity/practice"   # FAIL tâche 2
+vault policy write agent-reviewer "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/starter/agent-reviewer.hcl"
 ```
+
+**Étape 2 — Reconnectez-vous en tant qu'agent** (nouveau jeton lié à la politique mise à jour) :
+
+```bash
+ROLE_ID=$(vault read -field=role_id auth/approle/role/agent-reviewer/role-id)
+SECRET_ID=$(vault write -f -field=secret_id auth/approle/role/agent-reviewer/secret-id)
+export AGENT_TOKEN=$(vault write -field=token auth/approle/login role_id=$ROLE_ID secret_id=$SECRET_ID)
+```
+
+**Étape 3 — Tentez la lecture hors de la voie — elle réussit maintenant :**
+
+```bash
+VAULT_TOKEN=$AGENT_TOKEN vault kv get secret/d2-app/prod
+```
+
+**Attendu :** le secret **se lit** — l'agent a quitté sa voie (c'est la violation, pas une réussite).
+
+**Étape 4 — Lancez le correcteur — la tâche 2 doit échouer :**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/validation/verify.py" --target practice
+```
+
+**Attendu :** `[FAIL] Task 2`.
 
 ## 11. FIX — Diagnostic et remédiation
 
-Ré-appliquez votre politique moindre privilège, créez un jeton frais, recapturez le 403, confirmez 4/4. Réflexe de diagnostic : `vault token capabilities $AGENT_TOKEN secret/data/d2-app/prod` montre exactement ce qu'un jeton peut faire.
+**Étape 1 — Ré-appliquez votre politique moindre privilège :**
+
+```bash
+vault policy write agent-reviewer "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/practice/agent-reviewer.hcl"
+```
+
+**Étape 2 — Créez un jeton frais :**
+
+```bash
+export AGENT_TOKEN=$(vault write -field=token auth/approle/login role_id=$ROLE_ID secret_id=$SECRET_ID)
+```
+
+**Étape 3 — Recapturez le 403 sur le chemin prod :**
+
+```bash
+VAULT_TOKEN=$AGENT_TOKEN vault kv get secret/d2-app/prod   # attendu : Code: 403
+```
+
+**Étape 4 — Confirmez le correcteur :**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L06-02-agent-identity/validation/verify.py" --target practice
+```
+
+**Attendu :** `LAB SCORE: 4/4 PASS`. Réflexe de diagnostic : `vault token capabilities $AGENT_TOKEN secret/data/d2-app/prod` montre exactement ce qu'un jeton peut faire.
 
 ## 12. EXPLAIN — Raisonnement ingénierie
 

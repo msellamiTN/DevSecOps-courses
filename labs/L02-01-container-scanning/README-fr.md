@@ -175,7 +175,7 @@ LAB SCORE: 3/3 PASS
 
 ## 10. BREAK — Panne contrôlée
 
-Scannez la fixture contenant un faux token synthétique. Ce n'est pas un identifiant valide, mais le scanner doit tout de même le détecter :
+**Étape 1 — Scannez la fixture contenant un faux token synthétique** (ce n'est pas un identifiant valide, mais le scanner doit tout de même le détecter) :
 
 ```bash
 trivy fs --secret-config "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/trivy-secret.yaml" \
@@ -190,14 +190,21 @@ Deuxième panne contrôlée possible : indiquez à `--format json` un chemin de 
 
 **SYMPTÔME → PREUVE → DIAGNOSTIC → CAUSE RACINE → CORRECTION → VALIDATION → PRÉVENTION**
 
-Retirez le secret synthétique (ou scannez une copie propre), puis relancez le scan : le résultat doit disparaître.
+**Étape 1 — Produisez une copie propre de la fixture** (retirez le secret synthétique sans toucher l'original) :
 
 ```bash
 cp "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/secret-fixture.conf" /tmp/clean.conf
 sed -i 's/=.*/=<removed>/' /tmp/clean.conf
-trivy fs --secret-config "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/trivy-secret.yaml" \
-  --scanners secret --format table /tmp/clean.conf   # résultat attendu : aucun secret détecté
 ```
+
+**Étape 2 — Rescannez la copie propre — le résultat doit disparaître :**
+
+```bash
+trivy fs --secret-config "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/fixtures/trivy-secret.yaml" \
+  --scanners secret --format table /tmp/clean.conf
+```
+
+**Attendu :** aucun secret détecté.
 
 **Explication :** `cp` crée une copie temporaire ; `sed -i` remplace la valeur de la ligne dans cette copie ; Trivy rescane le fichier nettoyé. Le fichier de fixture original reste intact.
 

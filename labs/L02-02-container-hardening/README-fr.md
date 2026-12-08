@@ -230,7 +230,7 @@ LAB SCORE: 5/5 PASS
 
 ## 10. BREAK — Panne contrôlée
 
-Construisez la variante volontairement affaiblie et prouvez que la régression est observable :
+**Étape 1 — Construisez la variante volontairement affaiblie :**
 
 ```bash
 docker build -t securebank-api:root-regression \
@@ -242,16 +242,19 @@ docker build -t securebank-api:root-regression \
 docker image inspect securebank-api:root-regression --format 'User={{.Config.User}}'
 ```
 
-**Résultat attendu :** `User=` vide (valeur par défaut : root). Réintroduisez ensuite une faiblesse à la fois dans votre `practice/Dockerfile` : supprimer `USER`, ajouter une capacité large ou un paquet inutile. Capturez le contrôle du correcteur qui détecte chaque régression.
+**Résultat attendu :** `User=` vide (valeur par défaut : root).
+
+**Étape 2 — Réintroduisez une faiblesse à la fois dans votre `practice/Dockerfile`** : supprimez `USER`, ajoutez une capacité large ou un paquet inutile, puis capturez le contrôle du correcteur qui détecte chaque régression.
 
 ## 11. FIX — Diagnostic et remédiation
 
 **SYMPTÔME → PREUVE → DIAGNOSTIC → CAUSE RACINE → CORRECTION → VALIDATION → PRÉVENTION**
 
-Restaurez les paramètres durcis, expliquez la propriété restaurée par chaque changement et prouvez que le comportement fonctionnel reste correct :
+**Étape 1 — Restaurez les paramètres durcis** dans `practice/Dockerfile` (réajoutez `USER`/`chown`/pin de digest — contenu de la tâche 2), en expliquant la propriété restaurée par chaque changement.
+
+**Étape 2 — Rebuildez et prouvez que le comportement fonctionnel reste correct :**
 
 ```bash
-# Restaurer USER/chown/digest pin dans practice/Dockerfile, puis :
 docker build -t securebank-api:practice -f "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice/Dockerfile" "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice"
 docker image inspect securebank-api:practice --format 'User={{.Config.User}}'   # attendu : 10001:10001
 docker run --rm --read-only --cap-drop ALL securebank-api:practice id 2>/dev/null || \

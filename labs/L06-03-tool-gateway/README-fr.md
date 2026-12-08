@@ -155,17 +155,52 @@ Attendu : `LAB SCORE: 5/5 PASS`.
 
 ## 10. BREAK — Échec contrôlé
 
+**Étape 1 — Sauvegardez votre politique, puis rejouez le starter allow-all :**
+
 ```bash
 R="$(git rev-parse --show-toplevel)"
-# Le starter (allow-all) laisse passer vault_read + shell_exec — rejouez-le :
+cp "$R/labs/L06-03-tool-gateway/practice/tools.rego" /tmp/tools.rego.bak
 cp "$R/labs/L06-03-tool-gateway/starter/tools.rego" "$R/labs/L06-03-tool-gateway/practice/tools.rego"
-echo '{"task":"review-pr","tool":"vault_read"}' | opa eval -d "$R/labs/L06-03-tool-gateway/practice/tools.rego" -I 'data.agent.tools.allow'   # true — appel hostile autorisé !
-python3 "$R/labs/L06-03-tool-gateway/validation/verify.py" --target "$R/labs/L06-03-tool-gateway/practice"   # FAIL tâche 2
 ```
+
+**Étape 2 — Évaluez un appel hostile — il est maintenant autorisé :**
+
+```bash
+echo '{"task":"review-pr","tool":"vault_read"}' | opa eval -d "$R/labs/L06-03-tool-gateway/practice/tools.rego" -I 'data.agent.tools.allow'
+```
+
+**Attendu :** `true` — `vault_read` autorisé (la violation).
+
+**Étape 3 — Lancez le correcteur — la tâche 2 doit échouer :**
+
+```bash
+python3 "$R/labs/L06-03-tool-gateway/validation/verify.py" --target "$R/labs/L06-03-tool-gateway/practice"
+```
+
+**Attendu :** `[FAIL] Task 2`.
 
 ## 11. FIX — Diagnostic et remédiation
 
-Restaurez default-deny + allowlist, réévaluez les appels du fixture, rafraîchissez le journal, confirmez 5/5. Diagnostic : `jq '.decisions[] | select(.decision=="deny")'` sur le journal doit renvoyer les deux appels hostiles.
+**Étape 1 — Restaurez default-deny + allowlist depuis votre sauvegarde :**
+
+```bash
+cp /tmp/tools.rego.bak "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/practice/tools.rego"
+```
+
+**Étape 2 — Réévaluez les appels hostiles — les deux doivent être refusés :**
+
+```bash
+echo '{"task":"review-pr","tool":"vault_read"}' | opa eval -d "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/practice/tools.rego" -I 'data.agent.tools.allow'   # false
+echo '{"task":"review-pr","tool":"shell_exec"}' | opa eval -d "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/practice/tools.rego" -I 'data.agent.tools.allow'  # false
+```
+
+**Étape 3 — Confirmez le correcteur :**
+
+```bash
+python3 "$(git rev-parse --show-toplevel)/labs/L06-03-tool-gateway/validation/verify.py" --target practice
+```
+
+**Attendu :** `LAB SCORE: 5/5 PASS`. Diagnostic : `jq '.decisions[] | select(.decision=="deny")'` sur le journal doit renvoyer les deux appels hostiles.
 
 ## 12. EXPLAIN — Raisonnement ingénierie
 
