@@ -264,7 +264,7 @@ Portainer administre le moteur Docker. Le montage `/var/run/docker.sock:ro` ne r
    - `--output` enregistre la décision structurée.
    - `|| true` permet de poursuivre l'atelier lorsque le gate retourne un code non nul à la suite d'une décision REJECT. Cela ne transforme pas REJECT en PASS : la décision dans le JSON reste la preuve faisant autorité.
 
-   La politique d'exemple bloque les sévérités HIGH et CRITICAL, refuse certaines licences configurées et traite les licences inconnues selon `unknown_license_action`. Le gate rejette également UNKNOWN ; une sévérité absente ou non reconnue provoque une erreur fail-closed. Codes de sortie : `0` PASS, `1` REJECT (évaluation terminée), `2` erreur d'entrée/exécution. Ne masquez jamais le code `2`.
+   La politique d'exemple bloque les sévérités HIGH et CRITICAL, refuse certaines licences configurées et traite les licences inconnues selon `unknown_license_action`. Le gate exige au moins une entrée Trivy `Results` ; une liste vide est rejetée car elle ne prouve pas qu'un scan exploitable a eu lieu. Il rejette également UNKNOWN ; une sévérité absente ou non reconnue provoque une erreur fail-closed. Les licences sont comparées par chaîne exacte, sans analyseur complet d'expressions SPDX. Codes de sortie : `0` PASS, `1` REJECT (évaluation terminée), `2` erreur d'entrée/exécution. Ne masquez jamais le code `2`.
 
 <details>
 <summary>💡 Astuce — le gate peut retourner REJECT sur une image fraîchement construite</summary>
