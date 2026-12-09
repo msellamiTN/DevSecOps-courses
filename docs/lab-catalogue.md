@@ -10,7 +10,7 @@ Only these labs are on the 3-day track — every one maps to the program objecti
 |---|---|---|
 | 08/12 | L00-01 → L00-04 | Foundations — environment, signed git, container basics |
 | 09/12 | L01-01, L01-04 | `vault read database/creds/…` — short-lived CI credentials |
-| 09/12 | L02-01, L02-02 | `trivy image --exit-code 1` + digest-pinned `docker build` |
+| 09/12 | L02-01, L02-02 | `trivy image --exit-code 1` + digest-pinned `docker build` — L02-02 extends L00-04: *run* non-root → *harden* (pin, chown, healthcheck, restricted runtime) and produce the release artifact J3 signs |
 | 10/12 | L03-01 | `semgrep scan --config auto --error` (SAST) |
 | 10/12 | L03-03 | `zap-baseline.py -t <target>` (DAST) |
 | 10/12 | L04-01 | `trivy fs --format cyclonedx` (SBOM) |
