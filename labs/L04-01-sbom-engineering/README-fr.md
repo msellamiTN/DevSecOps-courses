@@ -134,6 +134,7 @@ Un hash SHA-256 prouve une cohérence avec une valeur de référence, mais ne pr
 
 - **Répertoire de travail :** racine du dépôt.
 - **Fichiers cibles à créer :**
+  - `labs/L04-01-sbom-engineering/practice/securebank-image.tar` ;
   - `labs/L04-01-sbom-engineering/practice/securebank.cdx.json` ;
   - `labs/L04-01-sbom-engineering/practice/securebank.spdx.json` ;
   - `labs/L04-01-sbom-engineering/practice/sbom.sha256`.
@@ -177,10 +178,10 @@ Portainer administre le moteur Docker. Le montage `/var/run/docker.sock:ro` ne r
    ```
 
    **Explication :**
-   - `trivy image` analyse l'image conteneur locale.
+   - `trivy image --input` analyse l'archive Docker exportée.
    - `--format cyclonedx` sélectionne le format CycloneDX.
    - `--output` écrit le document dans le fichier cible.
-   - Le dernier argument désigne l'image analysée.
+   - `--input` désigne l'archive exacte analysée.
 
 4. **Générer le SBOM SPDX.**
 
@@ -200,7 +201,7 @@ Portainer administre le moteur Docker. Le montage `/var/run/docker.sock:ro` ne r
    - Les parenthèses ouvrent un sous-shell : le changement de répertoire ne modifie pas votre répertoire courant après la commande.
    - `cd` place le sous-shell dans le répertoire contenant les deux SBOM.
    - `sha256sum` calcule un hash SHA-256 pour chaque fichier.
-   - `>` écrit les deux lignes dans `sbom.sha256`.
+   - `>` écrit trois entrées (archive + deux SBOM) dans `sbom.sha256`.
 
    Le sidecar lie les noms de fichiers à leurs octets exacts au moment du calcul. Si un fichier est modifié ensuite, la vérification doit échouer.
 
@@ -304,16 +305,16 @@ python3 "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/validatio
 ```
 
 **Explication :**
-- `verify.py` vérifie la présence des deux SBOM et du sidecar, puis exécute le validateur de structure et de hashes.
-- Il vérifie également que `sbom-risk-decision.json` est un JSON valide contenant un champ de décision ou de statut.
+- `verify.py` vérifie les deux SBOM, l'archive et le sidecar, puis exécute le validateur.
+- Il relance le gate à partir du rapport Trivy, du SBOM et de la politique et compare la décision, les findings et le nombre de composants.
 - `--target practice` sélectionne les livrables de l'apprenant.
 - `tee` affiche et enregistre la sortie.
 
 <badge color="success">Sortie attendue</badge>
 
 ```text
-[PASS] Task 1 — sbom_validate.py passes on CycloneDX, SPDX, and SHA-256 sidecar
-[PASS] Task 2 — sbom-risk-decision.json records policy evaluation
+[PASS] Task 1 — CycloneDX, SPDX, input archive and SHA-256 sidecar validate
+[PASS] Task 2 — stored risk decision matches a fresh policy evaluation
 LAB SCORE: 2/2 PASS
 ```
 
@@ -328,21 +329,26 @@ Les sévérités HIGH/CRITICAL et UNKNOWN/missing entraînent un rejet ou un éc
 **Étape 1 — Altérez une copie du rapport CycloneDX** (sans régénérer `sbom.sha256`) :
 
 ```bash
-cp "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" /tmp/cdx-tampered.json
-python3 - <<'PYEOF'
-import json
-d=json.load(open("/tmp/cdx-tampered.json"))
-d["components"][0]["name"]="tampered-name"
-json.dump(d,open("/tmp/cdx-tampered.json","w"))
+CDX="$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json"
+cp "$CDX" "$CDX.backup"
+trap 'mv "$CDX.backup" "$CDX"' EXIT
+python3 - "$CDX" <<'PYEOF'
+import json, sys
+from pathlib import Path
+path = Path(sys.argv[1])
+doc = json.loads(path.read_text(encoding="utf-8"))
+doc["components"][0]["name"] = "tampered-name"
+path.write_text(json.dumps(doc), encoding="utf-8")
 PYEOF
 ```
 
 **Étape 2 — Relancez le validateur — la liaison hash doit casser :**
 
 ```bash
-python3 "$(git rev-parse --show-toplevel)/scripts/module-04/sbom_validate.py" --cyclonedx /tmp/cdx-tampered.json \
+python3 "$(git rev-parse --show-toplevel)/scripts/module-04/sbom_validate.py" --cyclonedx "$CDX" \
   --spdx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json" \
-  --hashes "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom.sha256"; echo "exit=$?"
+  --artifact "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" \\
+  --hashes "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom.sha256"; rc=$?; mv "$CDX.backup" "$CDX"; trap - EXIT; echo "exit=$rc"
 ```
 
 **Explication :**
@@ -378,6 +384,7 @@ trivy image --input "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineeri
 ```bash
 python3 "$(git rev-parse --show-toplevel)/scripts/module-04/sbom_validate.py" --cyclonedx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" \
   --spdx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json" \
+  --artifact "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" \\
   --hashes "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom.sha256"
 ```
 
