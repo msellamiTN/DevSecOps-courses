@@ -5,6 +5,9 @@
 #
 #   export REPO_ROOT="$(git rev-parse --show-toplevel)"
 #   docker compose -f starter/docker-compose.yml up -d
+#
+# Or copy .env.example → .env next to this file and fill values — compose
+# auto-loads it (practice/.env is gitignored, so real values never commit).
 
 services:
   jenkins:
