@@ -8,13 +8,14 @@
 
 SecureBank doit disposer d'un inventaire des composants exacts de l'image conteneur livrée et d'une méthode reproductible pour évaluer les risques de vulnérabilité et de licence, sans confondre inventaire et assurance de sécurité.
 
-> 🚀 **Projet de release — Phase 4/5 — Confiance de la chaîne d'approvisionnement.** La question essentielle de cette phase est de prouver *ce que contient* l'artefact, en liant les preuves à ses octets exacts. **Entrée du scénario :** `reports/securebank-image.tar` (produit par L02-02). **Livrables :** SBOM CycloneDX + SPDX + `sbom.sha256` + décision du gate — un résultat REJECT sur une image de base lourde est un résultat fail-closed *correct*. Dans les commandes de cet atelier, l'image de référence est manipulée sous le tag local `securebank-api:hardened-ci`. Consultez le [scénario complet du projet](../../docs/scenario-based-labs.md).
+> 🚀 **Projet de release — Phase 4/5 — Confiance de la chaîne d'approvisionnement.** La question essentielle de cette phase est de prouver *ce que contient* l'artefact, en liant les preuves à ses octets exacts. **Entrée du scénario :** `reports/securebank-image.tar` (produit par L02-02). L'apprenant exporte l'image vers `practice/securebank-image.tar`, calcule son SHA-256 et utilise cette archive comme entrée de toutes les exécutions Trivy. Le tag Docker reste un alias mutable, pas une identité d'artefact. Un résultat REJECT peut être le résultat fail-closed correct. Consultez le [scénario complet du projet](../../docs/scenario-based-labs.md).
 
 ## 2. Mission
 
 Générer des SBOM CycloneDX et SPDX pour une même image immuable, valider leur structure et leurs hashes, exécuter le gate de risque vulnérabilité/licence et examiner l'exemple de gouvernance VEX à périmètre strict.
 
 > 📦 **Livrables attendus :**
+> - `practice/securebank-image.tar` ;
 > - `practice/securebank.cdx.json` ;
 > - `practice/securebank.spdx.json` ;
 > - `practice/sbom.sha256` ;
@@ -71,6 +72,16 @@ docker build -t securebank-api:hardened-ci \
 - `-f` désigne le Dockerfile de référence.
 - Le dernier argument est le contexte de build : les fichiers accessibles au moteur Docker pendant la construction.
 
+Après le build (ou si l'image existe déjà), exportez-la depuis la racine du dépôt :
+
+```bash
+mkdir -p labs/L04-01-sbom-engineering/practice
+docker save --output labs/L04-01-sbom-engineering/practice/securebank-image.tar securebank-api:hardened-ci
+sha256sum labs/L04-01-sbom-engineering/practice/securebank-image.tar
+```
+
+Trivy consommera cette archive via `trivy image --input ...`. Le hash identifie les octets de l'entrée ; il ne constitue ni une signature, ni une provenance attestée, ni une preuve d'exhaustivité du SBOM.
+
 Utilisez uniquement des images et métadonnées synthétiques pour cet atelier.
 
 ## 6. Environnement de départ
@@ -83,7 +94,7 @@ Fichiers de référence :
 - `policy/openvex-governance.example.json` — exemple de gouvernance OpenVEX ;
 - `schemas/openvex-governance.schema.json` — schéma de l'enveloppe de gouvernance prise en charge.
 
-Le validateur SBOM est volontairement un contrôle de cohérence léger. Il ne remplace pas les validateurs officiels complets CycloneDX/SPDX, ne prouve pas l'exhaustivité de l'inventaire et n'authentifie pas les fichiers.
+Le validateur SBOM est un contrôle de cohérence léger : champs minimaux, entrées du sidecar et présence de l'archive ainsi que des deux SBOM. Il ne remplace pas les validateurs officiels CycloneDX/SPDX, ne prouve pas que Trivy a consommé l'archive, ne prouve pas l'exhaustivité et n'authentifie pas les fichiers. Cette liaison est procédurale, pas une provenance cryptographique.
 
 ## 7. LEARN — Comprendre le contexte
 
@@ -138,20 +149,12 @@ Un hash SHA-256 prouve une cohérence avec une valeur de référence, mais ne pr
    ```
 
    <details>
-   <summary>Visualisez la stack — interface web Portainer (optionnel)</summary>
-   
-   ```bash
-   # module-01-vault embarque Portainer ; tout autre lab utilise start-or-create :
-   docker start data2ai-portainer 2>/dev/null || docker run -d --name data2ai-portainer --restart unless-stopped \
-     -p 9000:9000 -p 9443:9443 -v /var/run/docker.sock:/var/run/docker.sock:ro -v portainer-data:/data \
-     portainer/portainer-ce:lts --http-enabled
-     docker logs data2ai-portainer 2>&1 | grep setup_token   # requis a la premiere connexion
-     hostname -I | cut -d" " -f1   # IP de la VM pour acces depuis l'hôte
-   ```
-   
-   Ouvrez `https://localhost:9443` dans la VM ou `https://<ip-de-la-vm>:9443` depuis l'hôte (IP affichée ci-dessus ; certificat auto-signé — acceptez l'avertissement). Alternative `localhost` à chaud : `vagrant ssh devsec -- -L 9443:localhost:9443`. À la première connexion, collez le `setup_token` affiché ci-dessus, puis créez le mot de passe admin. Tous les conteneurs du lab sont sous **Home -> local**.
-   
-   </details>
+   <details>
+<summary>Portainer — avertissement de sécurité (optionnel)</summary>
+
+Portainer administre le moteur Docker. Le montage `/var/run/docker.sock:ro` ne rend **pas** l'API Docker read-only : un client ayant accès au socket peut toujours demander au démon d'effectuer des opérations privilégiées. Utilisez Portainer uniquement sur une VM de laboratoire isolée et jetable ; ne publiez pas ses ports sur un réseau non fiable et ne réutilisez pas ce conteneur sur un hôte de production. Docker CLI suffit pour ce lab.
+
+</details>
 
    > **Première connexion ?** Récupérez le token : `docker logs data2ai-portainer 2>&1 | grep setup_token`
 
@@ -172,7 +175,7 @@ Un hash SHA-256 prouve une cohérence avec une valeur de référence, mais ne pr
 3. **Générer le SBOM CycloneDX.**
 
    ```bash
-   trivy image --format cyclonedx --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" securebank-api:hardened-ci
+   trivy image --input "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" --format cyclonedx --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json"
    ```
 
    **Explication :**
@@ -184,7 +187,7 @@ Un hash SHA-256 prouve une cohérence avec une valeur de référence, mais ne pr
 4. **Générer le SBOM SPDX.**
 
    ```bash
-   trivy image --format spdx-json --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json" securebank-api:hardened-ci
+   trivy image --input "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" --format spdx-json --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json"
    ```
 
    **Explication :** la même image est analysée, mais le format de sortie est `spdx-json`. Les deux documents doivent décrire le même artefact, même si leur structure et leur vocabulaire diffèrent.
@@ -192,7 +195,7 @@ Un hash SHA-256 prouve une cohérence avec une valeur de référence, mais ne pr
 5. **Créer le sidecar SHA-256.**
 
    ```bash
-   (cd "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice" && sha256sum securebank.cdx.json securebank.spdx.json > sbom.sha256)
+   (cd "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice" && sha256sum securebank-image.tar securebank.cdx.json securebank.spdx.json > sbom.sha256)
    ```
 
    **Explication :**
@@ -213,7 +216,8 @@ Un hash SHA-256 prouve une cohérence avec une valeur de référence, mais ne pr
    python3 scripts/module-04/sbom_validate.py \
      --cyclonedx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" \
      --spdx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json" \
-     --hashes "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom.sha256"
+     --artifact "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" \
+  --hashes "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom.sha256"
    ```
 
    **Explication :**
@@ -253,12 +257,12 @@ Un hash SHA-256 prouve une cohérence avec une valeur de référence, mais ne pr
    - `--output` enregistre la décision structurée.
    - `|| true` permet de poursuivre l'atelier lorsque le gate retourne un code non nul à la suite d'une décision REJECT. Cela ne transforme pas REJECT en PASS : la décision dans le JSON reste la preuve faisant autorité.
 
-   La politique d'exemple bloque les sévérités HIGH et CRITICAL, refuse certaines licences configurées et traite les licences inconnues selon `unknown_license_action`. Le gate rejette également une sévérité UNKNOWN ; une sévérité absente ou non reconnue provoque une erreur fail-closed.
+   La politique d'exemple bloque les sévérités HIGH et CRITICAL, refuse certaines licences configurées et traite les licences inconnues selon `unknown_license_action`. Le gate rejette également UNKNOWN ; une sévérité absente ou non reconnue provoque une erreur fail-closed. Codes de sortie : `0` PASS, `1` REJECT (évaluation terminée), `2` erreur d'entrée/exécution. Ne masquez jamais le code `2`.
 
 <details>
 <summary>💡 Astuce — le gate peut retourner REJECT sur une image fraîchement construite</summary>
 
-Une image Debian de base peut légitimement contenir des CVE HIGH ainsi que des composants portant des licences GPL-3.0. Le résultat **REJECT** peut donc être le comportement fail-closed correct, et non un défaut du SBOM. Le correcteur vérifie que le fichier de décision existe et enregistre une évaluation ; il n'exige pas artificiellement un résultat PASS.
+Une image Debian de base peut légitimement contenir des CVE HIGH ainsi que des composants portant des licences GPL-3.0. Le résultat **REJECT** peut donc être le comportement fail-closed correct, et non un défaut du SBOM. Le correcteur valide la structure de la décision puis relance le gate avec le SBOM, le rapport Trivy et la politique du dépôt. Il compare décision, findings et nombre de composants ; il n'exige pas artificiellement PASS.
 
 </details>
 
@@ -328,7 +332,7 @@ PYEOF
 **Étape 2 — Relancez le validateur — la liaison hash doit casser :**
 
 ```bash
-python3 "$(git rev-parse --show-toplevel)/scripts/module-04/sbom_validate.py --cyclonedx /tmp/cdx-tampered.json \
+python3 "$(git rev-parse --show-toplevel)/scripts/module-04/sbom_validate.py" --cyclonedx /tmp/cdx-tampered.json \
   --spdx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json" \
   --hashes "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom.sha256"; echo "exit=$?"
 ```
@@ -364,7 +368,7 @@ trivy image --format cyclonedx --output "$(git rev-parse --show-toplevel)/labs/L
 **Étape 3 — Relancez le validateur :**
 
 ```bash
-python3 "$(git rev-parse --show-toplevel)/scripts/module-04/sbom_validate.py --cyclonedx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" \
+python3 "$(git rev-parse --show-toplevel)/scripts/module-04/sbom_validate.py" --cyclonedx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" \
   --spdx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json" \
   --hashes "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom.sha256"
 ```
@@ -442,7 +446,7 @@ Vérifiez que les seuls artefacts conservés sont ceux requis pour la remise et 
 
 <badge color="warning">G3 — Non exécuté sur snapshots propres</badge>
 
-**État actuel : NON EXÉCUTÉ sur un snapshot Ubuntu 24.04 propre et un snapshot Windows 11 + WSL2 + Docker Desktop.**
+**État actuel : NON EXÉCUTÉ sur des snapshots propres Ubuntu 24.04 et Windows 11 + WSL2 + Docker Desktop pour la révision actuelle du validateur/correcteur.**
 
 Exécutez sur les deux snapshots :
 - build/chargement de l'image ;
@@ -456,9 +460,7 @@ Capturez OS/build, versions Docker/Trivy/base de vulnérabilités, digest d'imag
 
 ### Exécution enregistrée — 07/12/2026 (profil VM de laboratoire)
 
-**WS-LINUX-2604 (VM OVH `devsecops`, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB) : PASS — correcteur 2/2 PASS sur le commit `9320386`.** Le parcours apprenant complet a été exécuté : installation/configuration, build, exécution, tests, correcteur et récupération après panne contrôlée lorsque définie. Les preuves de commandes et sorties sont disponibles dans `~/evidence/L04-01/run-log.txt` sur l'hôte de laboratoire.
-
-Attention : il s'agit d'une VM persistante, et non d'un snapshot propre restauré. Cette exécution valide la répétition mécanique du profil Linux, mais ne satisfait pas le critère strict du snapshot propre.
+**WS-LINUX-2604 (VM OVH `devsecops`, Ubuntu 26.04 LTS, x86_64, 4 vCPU/15 GB) : exécution historique PASS — correcteur 2/2 sur le commit `9320386`.** Cette preuve précède les renforcements du validateur et du correcteur de cette révision ; elle ne valide pas l'implémentation actuelle. Une nouvelle exécution complète est requise. La VM était persistante, pas un snapshot propre restauré.
 
 **WS-WIN11-WSL2 : NON EXÉCUTÉ.** L'atelier reste **BUILDING** jusqu'à l'exécution du profil Windows 11 + WSL2 + Docker Desktop.
 
