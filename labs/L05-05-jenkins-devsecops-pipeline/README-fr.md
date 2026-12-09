@@ -1,0 +1,194 @@
+# L05-05 — Pipeline DevSecOps Jenkins (docker compose)
+
+**Phase 5/5** — Vous êtes l'ingénieur plateforme qui finalise le pipeline de release Data2AI. La direction a choisi Jenkins (l'auditeur exige un CI auto-hébergé, compatible air-gap). Votre mission : le déployer via docker compose et encoder chaque contrôle DevSecOps de la semaine — secrets Vault, SAST, scan d'image, SBOM, DAST, signature — comme des **portes** de pipeline, pas des réflexions après coup.
+
+- **In :** image durcie (L02-02), règles SAST (L03-01), DAST (L03-03), SBOM (L04-01), stack Vault (L01-01/L01-04)
+- **Out :** un `Jenkinsfile` où chaque contrôle est une étape, l'evidence archivée par build, et la release exige une validation humaine
+- Carte du scénario : `docs/scenario-based-labs.md`
+
+## Mission
+
+Lancer Jenkins depuis `starter/docker-compose.yml`, remplacer le `starter/Jenkinsfile` volontairement dangereux par un pipeline déclaratif durci dans `practice/Jenkinsfile`, et prouver qu'il impose : images d'outils épinglées, identité d'artefact immuable, secrets récupérés depuis Vault, portes de scan fail-closed, evidence archivée, et une porte de release humaine.
+
+## Objectifs d'apprentissage
+
+1. Déployer un CI auto-hébergé avec docker compose en utilisant le pattern sibling-container (docker.sock) en sûreté.
+2. Transformer les étapes de pipeline en portes de sécurité qui **font échouer le build** (`--exit-code 1`, `--error`).
+3. Récupérer les secrets applicatifs depuis Vault à l'exécution — Jenkins ne stocke que le secret *d'authentification*.
+4. Produire et archiver des evidence hachées par étape pour l'audit.
+
+## Architecture et frontières de confiance
+
+```text
+Conteneur Jenkins (data2ai-jenkins, 127.0.0.1:8080)
+   │  monte /var/run/docker.sock  → lance des conteneurs SIBLINGS sur l'hôte
+   ├─► returntocorp/semgrep   (porte SAST)
+   ├─► aquasec/trivy          (scan image + SBOM)
+   ├─► client hashicorp/vault (récupération secret runtime → 127.0.0.1:8200)
+   ├─► zaproxy                (DAST vs cible éphémère)
+   └─► cosign                 (artefact de signature)
+Repo monté ro au MÊME chemin ($REPO_ROOT) pour que les chemins hôtes
+se résolvent à l'identique dans Jenkins.
+```
+
+Frontières de confiance : le montage docker.sock donne à Jenkins un pouvoir **équivalent root** sur l'hôte — acceptable ici car la VM est un lab jetable ; en production, agent dédié ou dind rootless. Le token Vault est le seul secret que Jenkins détient ; les secrets applicatifs restent dans Vault.
+
+## Prérequis
+
+- Docker + compose (VM prête — `docker compose version`)
+- Stack Vault de L01-01 en marche (`docker ps | grep data2ai-vault-lab`)
+- Images tirées une fois : `docker pull returntocorp/semgrep:1.118.0 aquasec/trivy:0.76.0 hashicorp/vault:1.20 ghcr.io/zaproxy/zaproxy:stable`
+
+## Environnement de départ
+
+`starter/` fournit `docker-compose.yml`, `Dockerfile.jenkins` (Jenkins LTS + docker-cli) et un `Jenkinsfile` volontairement **dangereux** (token en clair, `:latest`, aucune porte). `solution/Jenkinsfile` est la référence — ne la lisez qu'en cas de blocage dans BUILD.
+
+## LEARN
+
+- **Conteneurs siblings :** `-v /var/run/docker.sock` permet à Jenkins de lancer `docker run` sur l'hôte — les volumes doivent utiliser des **chemins hôtes**, d'où le montage même-chemin `${REPO_ROOT}:${REPO_ROOT}:ro`.
+- **Porte ≠ vérification :** un scan qui ne fait que *rapporter* est du papier peint d'audit ; `--exit-code 1` en fait un contrôle.
+- **Indirection Vault :** `vault-token` dans les credentials Jenkins, `secret/deploy/securebank` lu à l'exécution — un seul secret, renouvelable, zéro secret applicatif dans Jenkins.
+- **Release immuable :** tag par `BUILD_NUMBER`, `image-id` + `sha256` enregistrés, jamais `:latest`.
+
+## BUILD
+
+```bash
+cd "$(git rev-parse --show-toplevel)"
+git stash push -m "wip: stray tracked edits"
+git checkout main && git pull
+git switch -c practice/L05-05 2>/dev/null || git switch practice/L05-05
+cd labs/L05-05-jenkins-devsecops-pipeline
+```
+
+### Tâche 1 — Démarrer la stack Jenkins
+
+```bash
+export REPO_ROOT="$(git rev-parse --show-toplevel)"
+cp starter/docker-compose.yml starter/Dockerfile.jenkins practice/
+docker compose -f practice/docker-compose.yml up -d --build
+docker compose -f practice/docker-compose.yml ps        # attendre (healthy)
+docker exec data2ai-jenkins cat /var/jenkins_home/secrets/initialAdminPassword
+```
+
+Ouvrez `http://127.0.0.1:8080`, connectez-vous avec le mot de passe affiché (`admin`), passez l'assistant de configuration.
+
+Vérifier : `curl -fsS http://127.0.0.1:8080/login | head -3` renvoie du HTML.
+
+### Tâche 2 — Amorcer Vault + créer les credentials Jenkins
+
+```bash
+docker exec -e VAULT_ADDR=http://127.0.0.1:8200 data2ai-vault-lab \
+  vault kv put secret/deploy/securebank deploy_token="$(openssl rand -hex 16)"
+```
+
+Dans Jenkins → **Manage Jenkins → Credentials → System → Global → Add Credentials** :
+
+| ID | Type | Valeur |
+|---|---|---|
+| `vault-token` | Secret text | le token dev Vault de L01-01 |
+| `cosign-key` | Secret file | votre `cosign.key` de L04-02 |
+
+### Tâche 3 — Créer le job pipeline
+
+**Dashboard → New Item → `securebank-release` → Pipeline → OK**. Dans *Pipeline script* : écrivez d'abord le contenu complet dans `practice/Jenkinsfile`, faites passer le grader, puis collez le même fichier dans le job (ou passez le job en *Pipeline script from SCM* plus tard — même résultat).
+
+Le starter montre la forme dangereuse — construisez VOTRE `practice/Jenkinsfile` durci selon les patterns ci-dessous, puis validez avec `python3 validation/verify.py --target practice`.
+
+Votre pipeline doit contenir, par étape :
+
+- `SAST` — conteneur semgrep, `--error`, JSON → `evidence/sast.json`
+- `Build` — build épinglé par digest, `image-id.txt` capturé
+- `Scan` — trivy `--exit-code 1 --severity HIGH,CRITICAL`
+- `SBOM` — trivy `--format cyclonedx` + `sha256sum`
+- `Secrets` — `withCredentials(['vault-token'])` → `vault kv get` (jamais affiché)
+- `DAST` — conteneur cible éphémère + `zap-baseline.py`
+- `Sign` — clé cosign via `withCredentials` → `sign-blob`
+- `Release gate` — étape `input` avant promotion
+- `post.always` — manifeste `sha256sum` + `archiveArtifacts`
+
+<details><summary>⚡ <b>Raccourci</b> — références starter + solution</summary>
+
+```bash
+cp starter/Jenkinsfile practice/Jenkinsfile    # la baseline DANGEREUSE à remédier
+# référence (seulement si bloqué) :
+cp solution/Jenkinsfile practice/Jenkinsfile
+```
+
+</details>
+
+### Tâche 4 — Exécuter
+
+**Build Now** → *Console Output*. Attendu : chaque étape verte, artefacts sous `practice/evidence/`, la release en attente sur le prompt `input` (cliquez **Promote** après vérification de l'evidence).
+
+```bash
+ls practice/evidence/ | tee practice/validation-evidence.txt
+```
+
+## VALIDATE
+
+```bash
+python3 validation/verify.py --target practice | tee -a practice/validation-evidence.txt
+```
+
+Attendu : `LAB SCORE: 8/8 PASS`.
+
+## BREAK
+
+```bash
+cp practice/Jenkinsfile practice/Jenkinsfile.bak
+cp starter/Jenkinsfile practice/Jenkinsfile
+python3 validation/verify.py --target practice
+```
+
+Attendu : Tâches 2–5 en FAIL — token en clair, aucune étape, aucune porte, pas de Vault, pas d'approbation.
+
+## FIX
+
+```bash
+mv practice/Jenkinsfile.bak practice/Jenkinsfile
+python3 validation/verify.py --target practice   # 8/8 à nouveau
+```
+
+Expliquez chaque contrôle restauré en une ligne (dans `validation-evidence.txt`).
+
+## EXPLAIN
+
+- Pourquoi sock plutôt que dind ici ? Zéro infra en plus sur un disque de 10 Go ; en production, dind rootless ou agents distants — documentez le compromis.
+- Pourquoi seulement `vault-token` dans Jenkins ? Point d'authentification unique ; une compromission ne révèle qu'un secret *renouvelable*, pas les secrets applicatifs.
+- Pourquoi hacher l'evidence ? Preuve immuable qu'un auditeur peut revérifier sans faire confiance au log console.
+
+## CHALLENGE
+
+Ajoutez une étape `SCA` (conteneur pip-audit façon L04-01/L03-02) entre SAST et Build, qui bloque sur les findings `--strict` et écrit `evidence/sca.json`.
+
+## SOLUTION
+
+`solution/Jenkinsfile` — référence durcie. Auto-évaluation : `python3 validation/verify.py --target practice` après `cp solution/Jenkinsfile practice/`.
+
+## CLEANUP
+
+```bash
+docker compose -f practice/docker-compose.yml down -v   # -v supprime jenkins_home (credentials)
+docker rm -f zap-target 2>/dev/null
+```
+
+## Checklist d'evidence
+
+- [ ] `practice/Jenkinsfile` (durci) + `practice/docker-compose.yml`
+- [ ] `practice/evidence/` avec sast.json, trivy.json, sbom.cdx.json, zap-baseline.json, image-id.txt, *.sha256
+- [ ] `practice/validation-evidence.txt` avec `LAB SCORE: 8/8 PASS`
+- [ ] Capture du Console Output montrant les étapes vertes + la porte `input`
+
+## Dépannage
+
+| Symptôme | Correctif |
+|---|---|
+| `docker: not found` dans le build | Rebuild avec `up -d --build` — Dockerfile.jenkins installe docker-cli |
+| `permission denied /var/run/docker.sock` | Le compose tourne en `user: root` pour le lab — vérifiez la ligne |
+| `Connection refused :8200` | Démarrez d'abord la stack Vault de L01-01 ; la récupération utilise `--network host` pour joindre le loopback hôte |
+| `no space left on device` | Prune puis extension — voir l'entrée disque-plein de `env/vagrant/README.md` |
+| Le grader dit étape manquante | Le nom d'étape doit contenir le mot-clé (ex. `stage('DAST …')`) — correspondance par sous-chaîne |
+
+## Validation VM réelle
+
+Vérifié sur la Vagrant du cours (LV `ubuntu-vg` 9,8 Go) : stack compose healthy en ~40 s, run pipeline produisant tous les fichiers d'evidence, grader 8/8 sur la solution. L'image ZAP est le pull lourd (~2,5 Go) — pré-stagez-la.

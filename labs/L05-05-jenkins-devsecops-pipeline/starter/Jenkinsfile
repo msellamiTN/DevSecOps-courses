@@ -1,0 +1,23 @@
+// L05-05 starter pipeline — deliberately UNSAFE. Remediate it in practice/Jenkinsfile.
+// Every flaw here has a hardened counterpart in solution/Jenkinsfile.
+pipeline {
+    agent any
+    environment {
+        DEPLOY_TOKEN = 'd2ai-plaintext-token-1234'   // hardcoded secret — NEVER do this
+        IMAGE        = 'securebank-api:latest'       // mutable tag — no immutable identity
+    }
+    stages {
+        stage('Build') {
+            steps {
+                sh 'echo "building $IMAGE"'
+                sh 'echo "$DEPLOY_TOKEN" >> build-log.txt'   // secret written to workspace
+            }
+        }
+        stage('Deploy') {
+            steps {
+                sh 'echo deploying with token $DEPLOY_TOKEN' // echoed to console log
+            }
+        }
+    }
+    // No scan, no gate, no evidence, no approval — everything auto-deploys.
+}

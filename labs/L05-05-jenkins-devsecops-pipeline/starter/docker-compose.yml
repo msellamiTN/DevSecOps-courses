@@ -1,0 +1,36 @@
+# L05-05 — Jenkins stack for the DevSecOps pipeline lab.
+# REPO_ROOT must point at the course repo root and is mounted at the SAME
+# absolute path inside Jenkins, so `docker run -v "$PWD/…"` works through
+# the host socket (sibling-container pattern).
+#
+#   export REPO_ROOT="$(git rev-parse --show-toplevel)"
+#   docker compose -f starter/docker-compose.yml up -d
+
+services:
+  jenkins:
+    build:
+      context: .
+      dockerfile: Dockerfile.jenkins
+    image: data2ai-jenkins:lts
+    container_name: data2ai-jenkins
+    user: root                       # training: root can use the mounted docker.sock (see §12 EXPLAIN)
+    ports:
+      - "127.0.0.1:8080:8080"        # UI — loopback only
+      - "127.0.0.1:50000:50000"      # inbound agents (unused, kept closed by design)
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${REPO_ROOT}:${REPO_ROOT}:ro # same-path mount → host paths resolve inside Jenkins
+    environment:
+      JAVA_OPTS: "-Djenkins.install.runSetupWizard=false"
+      REPO_ROOT: ${REPO_ROOT}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/login"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+volumes:
+  jenkins_home:

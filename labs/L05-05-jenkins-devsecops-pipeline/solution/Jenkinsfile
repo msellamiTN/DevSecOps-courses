@@ -1,0 +1,112 @@
+// L05-05 solution — hardened DevSecOps pipeline (declarative).
+// Patterns demonstrated: pinned tool images, immutable artifact identity,
+// credentials() indirection, fail-closed gates, per-stage evidence + hashes,
+// ephemeral DAST target, human approval before release, always-post cleanup.
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()                    // one release train at a time
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+        timeout(time: 30, unit: 'MINUTES')
+    }
+
+    environment {
+        APP_SRC    = "${env.REPO_ROOT}/labs/L02-02-container-hardening/practice"
+        RULES      = "${env.REPO_ROOT}/labs/L03-01-sast-semgrep/rules/python-security.yml"
+        IMAGE      = 'securebank-api'
+        TAG        = "${env.BUILD_NUMBER}"
+        EVIDENCE   = "${env.REPO_ROOT}/labs/L05-05-jenkins-devsecops-pipeline/practice/evidence"
+        DOCKER_RUN = 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock'
+        // Secrets NEVER live in environment{} — use credentials() per stage.
+    }
+
+    stages {
+
+        stage('SAST — Semgrep') {
+            steps {
+                sh 'mkdir -p "$EVIDENCE"'
+                sh '$DOCKER_RUN -v "$APP_SRC:/src:ro" -v "$RULES:/rules.yml:ro" -v "$EVIDENCE:/out" \
+                      returntocorp/semgrep:1.118.0 \
+                      semgrep scan --config /rules.yml --error --json -o /out/sast.json /src'
+            }
+        }
+
+        stage('Build — digest-pinned image') {
+            steps {
+                sh 'docker build -t "$IMAGE:$TAG" "$APP_SRC"'
+                sh 'docker image inspect "$IMAGE:$TAG" --format "{{.Id}}" | tee "$EVIDENCE/image-id.txt"'
+            }
+        }
+
+        stage('Scan — Trivy gate (fail-closed)') {
+            steps {
+                sh '$DOCKER_RUN -v "$EVIDENCE:/out" aquasec/trivy:0.76.0 \
+                      image --exit-code 1 --severity HIGH,CRITICAL \
+                      --format json -o /out/trivy.json "$IMAGE:$TAG"'
+            }
+        }
+
+        stage('SBOM — CycloneDX artifact') {
+            steps {
+                sh '$DOCKER_RUN -v /var/run/docker.sock:/var/run/docker.sock -v "$EVIDENCE:/out" \
+                      aquasec/trivy:0.76.0 image --format cyclonedx -o /out/sbom.cdx.json "$IMAGE:$TAG"'
+                sh 'sha256sum "$EVIDENCE/sbom.cdx.json" | tee "$EVIDENCE/sbom.sha256"'
+            }
+        }
+
+        stage('Secrets — Vault runtime fetch') {
+            // Jenkins stores ONLY the Vault auth secret (AppRole/token);
+            // the deploy secret itself never lives in Jenkins — Vault issues it on demand.
+            steps {
+                withCredentials([string(credentialsId: 'vault-token', variable: 'VAULT_TOKEN')]) {
+                    sh '''$DOCKER_RUN --network host \
+                            -e VAULT_ADDR=http://127.0.0.1:8200 -e VAULT_TOKEN="$VAULT_TOKEN" \
+                            hashicorp/vault:1.20 \
+                            vault kv get -format=json -mount=secret deploy/securebank \
+                            > "$EVIDENCE/vault-read.json"'''
+                }
+                // Proof, not plaintext: keep the raw value in a 0600 file, hash it into evidence.
+                sh 'python3 -c "import json,hashlib;d=json.load(open(\'$EVIDENCE/vault-read.json\'));v=d[\'data\'][\'data\'][\'deploy_token\'];open(\'$EVIDENCE/.deploy_token\',\'w\').write(v)"'
+                sh 'chmod 600 "$EVIDENCE/.deploy_token" && sha256sum "$EVIDENCE/.deploy_token" | tee "$EVIDENCE/deploy-token.sha256"'
+            }
+        }
+
+        stage('DAST — ephemeral ZAP baseline') {
+            steps {
+                sh 'docker run -d --name zap-target --read-only --cap-drop ALL -p 127.0.0.1:8090:8080 "$IMAGE:$TAG"'
+                sh 'sleep 3'
+                sh 'docker run --rm --network host -v "$EVIDENCE:/zap/wrk:rw" \
+                      ghcr.io/zaproxy/zaproxy:stable \
+                      zap-baseline.py -t "http://127.0.0.1:8090/health" -J zap-baseline.json 2>&1 | tail -4'
+            }
+            post {
+                always { sh 'docker rm -f zap-target 2>/dev/null || true' }
+            }
+        }
+
+        stage('Sign — cosign (local keypair)') {
+            steps {
+                withCredentials([file(credentialsId: 'cosign-key', variable: 'COSIGN_KEY')]) {
+                    sh 'docker save "$IMAGE:$TAG" -o "$EVIDENCE/image.tar"'
+                    sh 'sha256sum "$EVIDENCE/image.tar" | cut -d" " -f1 | tee "$EVIDENCE/image.sha256"'
+                    sh 'cosign sign-blob --key "$COSIGN_KEY" "$EVIDENCE/image.sha256" > "$EVIDENCE/image.sig" --yes'
+                }
+            }
+        }
+
+        stage('Release gate — human approval') {
+            steps {
+                input message: 'All gates green. Promote this digest?', ok: 'Promote'
+            }
+        }
+    }
+
+    post {
+        always {
+            sh 'sha256sum "$EVIDENCE"/*.json 2>/dev/null | tee "$EVIDENCE/evidence.sha256" || true'
+            archiveArtifacts artifacts: 'evidence/**', allowEmptyArchive: true
+        }
+    }
+}
