@@ -63,7 +63,7 @@ opa() {     # L05-04/L06-03 conftest+opa
   $SUDO tar -xzf /tmp/ct.tgz -C /usr/local/bin conftest && conftest --version
 }
 
-sast() { python3 -m venv ~/venv-semgrep && ~/venv-semgrep/bin/pip -q install "semgrep==1.118.0" setuptools && ~/venv-semgrep/bin/semgrep --version; }
+sast() { python3 -m venv ~/venv-semgrep && ~/venv-semgrep/bin/pip -q install "semgrep==1.118.0" "setuptools<81" && ~/venv-semgrep/bin/semgrep --version; }
 sca()  { python3 -m venv ~/venv-sca     && ~/venv-sca/bin/pip -q install "pip-audit==2.9.0" cyclonedx-bom && ~/venv-sca/bin/pip-audit --version; }
 
 case "${1:-list}" in
