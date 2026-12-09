@@ -443,7 +443,8 @@ For a reproducible release pipeline, prefer immutable digest references (`image@
 
 - `docker-compose.yml` — Jenkins service definition.
 - `Dockerfile.jenkins` — Jenkins `lts-jdk21` image with Docker CLI installed (`lts-jdk17` is frozen on an EOL Java).
-- `init.groovy.d/security.groovy` — first-boot hook that configures a security realm so the UI is never left unauthenticated (login `admin`/`admin`, lab only).
+- `plugins.txt` — declarative plugin list installed at image build time by `jenkins-plugin-cli`.
+- `init.groovy.d/` — boot-time Jenkins-as-Code: `01-security.groovy` (auth realm, `admin`/`admin` lab-only), `02-credentials.groovy` (seeds `vault-token`/`cosign-key` from env vars), `03-seed-job.groovy` (creates `securebank-release` from `practice/Jenkinsfile` and re-syncs it on restart).
 - `Jenkinsfile` — deliberately unsafe baseline for the BREAK exercise.
 
 `solution/Jenkinsfile` contains the hardened reference. Do not inspect it until your own implementation is blocked or the exercise explicitly reaches the solution stage.
@@ -456,8 +457,11 @@ labs/L05-05-jenkins-devsecops-pipeline/
 ├── starter/
 │   ├── docker-compose.yml
 │   ├── Dockerfile.jenkins
+│   ├── plugins.txt
 │   ├── init.groovy.d/
-│   │   └── security.groovy
+│   │   ├── 01-security.groovy
+│   │   ├── 02-credentials.groovy
+│   │   └── 03-seed-job.groovy
 │   └── Jenkinsfile
 ├── practice/
 │   └── Jenkinsfile              # create and harden this
@@ -516,13 +520,14 @@ git switch -c practice/L05-05 2>/dev/null || git switch practice/L05-05
 cd labs/L05-05-jenkins-devsecops-pipeline
 ```
 
-### Task 1 — Start the Jenkins stack
+### Task 1 — Start the Jenkins stack (fully bootstrapped)
 
-Set the repository root and copy the starter deployment files into `practice/`:
+Set the repository root and the credentials the bootstrap will seed, then copy ALL starter files into `practice/` — including `plugins.txt` and `init.groovy.d/`:
 
 ```bash
 export REPO_ROOT="$(git rev-parse --show-toplevel)"
-cp -r starter/docker-compose.yml starter/Dockerfile.jenkins starter/init.groovy.d practice/
+export VAULT_TOKEN="$(grep -oP 'VAULT_DEV_ROOT_TOKEN_ID=\K.*' "$REPO_ROOT/labs/module-01-vault/.env")"
+cp -r starter/. practice/
 ```
 
 Create the evidence directory and check that the Compose file exposes it as a writable mount, separately from the read-only source mount. The Jenkins controller and sibling containers must use the same host evidence path.
@@ -531,22 +536,20 @@ Create the evidence directory and check that the Compose file exposes it as a wr
 mkdir -p practice/evidence
 ```
 
-Start Jenkins:
+Start Jenkins — the image build installs the declared plugins (`plugins.txt`) and first boot runs `init.groovy.d/` which configures: the security realm (`admin`/`admin`), the `vault-token` credential from `VAULT_TOKEN`, the `cosign-key` credential if `COSIGN_KEY_PATH` points at a readable key file, and the `securebank-release` job seeded from `practice/Jenkinsfile`:
 
 ```bash
 docker compose -f practice/docker-compose.yml up -d --build
 docker compose -f practice/docker-compose.yml ps
 ```
 
-Wait until the Jenkins service reports healthy, then sign in at `http://127.0.0.1:8080` with **`admin` / `admin`** — the `init.groovy.d/security.groovy` hook configures a security realm on first boot so the UI is never left unauthenticated (lab-only static credentials; production uses SSO/LDAP and role-based authorization).
-
-Verify that Jenkins serves its login page:
+Wait until the Jenkins service reports healthy, then sign in at `http://127.0.0.1:8080` with **`admin` / `admin`**. Verify that Jenkins serves its login page:
 
 ```bash
 curl -fsS http://127.0.0.1:8080/login | head -3
 ```
 
-Expected: HTML is returned and the Jenkins service remains healthy.
+Expected: HTML is returned, the Jenkins service remains healthy, and the dashboard already contains the `securebank-release` job. Check the bootstrap log if a seed is missing: `docker logs data2ai-jenkins | grep "init.groovy"`.
 
 > Keep the Jenkins port bound to loopback (`127.0.0.1`) for this local lab. Do not expose an unauthenticated Jenkins controller to the VM network.
 
@@ -560,27 +563,26 @@ docker exec -e VAULT_ADDR=http://127.0.0.1:8200 data2ai-vault-lab \
   deploy_token="$(openssl rand -hex 16)"
 ```
 
-In Jenkins, open:
+The `vault-token` credential was seeded automatically from the `VAULT_TOKEN` env var (and `cosign-key` too if you exported `COSIGN_KEY_PATH`). Verify them under:
 
-**Manage Jenkins → Credentials → System → Global credentials → Add Credentials**
+**Manage Jenkins → Credentials → System → Global credentials**
 
-Create the following entries:
+| ID | Kind | Seeded from | Value |
+|---|---|---|---|
+| `vault-token` | Secret text | `VAULT_TOKEN` env var | The Vault authentication token from L01-01 |
+| `cosign-key` | Secret file | `COSIGN_KEY_PATH` env var | The private signing key created in L04-02 |
 
-| ID | Kind | Value |
-|---|---|---|
-| `vault-token` | Secret text | The Vault authentication token from L01-01 |
-| `cosign-key` | Secret file | The private signing key created in L04-02 |
+If a credential is missing, create it manually via **Add Credentials** — or set the env var and `docker compose -f practice/docker-compose.yml restart` (init.groovy.d is idempotent and fills gaps).
 
 The pipeline should bind credentials only inside the stage that needs them. Do not declare the Vault token or signing key as a global environment variable for the entire pipeline.
 
-### Task 3 — Create the pipeline job
+### Task 3 — Harden the seeded pipeline job
 
-In Jenkins:
+The `securebank-release` job was seeded automatically — from `practice/Jenkinsfile` (the unsafe starter you copied). Your job now: **replace it with the hardened version**. Iterate like this:
 
-1. Select **New Item**.
-2. Enter `securebank-release`.
-3. Select **Pipeline** and choose **OK**.
-4. Under **Pipeline**, use the `practice/Jenkinsfile` content as the pipeline script. A later improvement is to configure **Pipeline script from SCM** so the job reads the version-controlled file directly.
+1. Write your hardened `practice/Jenkinsfile` (requirements below).
+2. Re-sync the job: `docker compose -f practice/docker-compose.yml restart` — init.groovy.d re-reads the file at boot — or paste the file into **securebank-release → Configure → Pipeline → Script**.
+3. **Build Now** and inspect Console Output.
 
 Build `practice/Jenkinsfile` yourself. Do not paste the solution before attempting the task. The pipeline must include the following stages and behaviours:
 

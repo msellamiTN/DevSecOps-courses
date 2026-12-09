@@ -8,7 +8,11 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends docker-cli git curl python3 ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 
-# init.groovy.d runs once at first boot: it enables a security realm so
-# the lab UI is never left unauthenticated (login: admin / admin — lab only;
-# real deployments use SSO/LDAP + least-privilege roles).
+# Declarative plugins — Jenkins-as-Code: the image carries everything the
+# lab pipeline needs instead of relying on manual UI installs.
+COPY plugins.txt /usr/share/jenkins/ref/plugins.txt
+RUN jenkins-plugin-cli --plugin-file /usr/share/jenkins/ref/plugins.txt
+
+# init.groovy.d runs at every boot (idempotent): security realm, credentials
+# from env vars, and the securebank-release job seeded from practice/Jenkinsfile.
 COPY init.groovy.d/ /usr/share/jenkins/ref/init.groovy.d/

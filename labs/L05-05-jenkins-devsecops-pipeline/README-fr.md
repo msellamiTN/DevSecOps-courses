@@ -42,7 +42,7 @@ Frontières de confiance : le montage docker.sock donne à Jenkins un pouvoir **
 
 ## Environnement de départ
 
-`starter/` fournit `docker-compose.yml`, `Dockerfile.jenkins` (Jenkins LTS jdk21 + docker-cli), `init.groovy.d/security.groovy` (realm d'auth au premier boot) et un `Jenkinsfile` volontairement **dangereux** (token en clair, `:latest`, aucune porte). `solution/Jenkinsfile` est la référence — ne la lisez qu'en cas de blocage dans BUILD.
+`starter/` fournit `docker-compose.yml`, `Dockerfile.jenkins` (Jenkins LTS jdk21 + docker-cli), `plugins.txt` (plugins déclaratifs au build), `init.groovy.d/` (Jenkins-as-Code au boot : `01-security` realm d'auth, `02-credentials` semés depuis env, `03-seed-job` job créé depuis `practice/Jenkinsfile`) et un `Jenkinsfile` volontairement **dangereux** (token en clair, `:latest`, aucune porte). `solution/Jenkinsfile` est la référence — ne la lisez qu'en cas de blocage dans BUILD.
 
 ## LEARN
 
@@ -61,16 +61,20 @@ git switch -c practice/L05-05 2>/dev/null || git switch practice/L05-05
 cd labs/L05-05-jenkins-devsecops-pipeline
 ```
 
-### Tâche 1 — Démarrer la stack Jenkins
+### Tâche 1 — Démarrer la stack Jenkins (bootstrap complet)
 
 ```bash
 export REPO_ROOT="$(git rev-parse --show-toplevel)"
-cp -r starter/docker-compose.yml starter/Dockerfile.jenkins starter/init.groovy.d practice/
+export VAULT_TOKEN="$(grep -oP 'VAULT_DEV_ROOT_TOKEN_ID=\K.*' "$REPO_ROOT/labs/module-01-vault/.env")"
+cp -r starter/. practice/
+mkdir -p practice/evidence
 docker compose -f practice/docker-compose.yml up -d --build
 docker compose -f practice/docker-compose.yml ps        # attendre (healthy)
 ```
 
-Ouvrez `http://127.0.0.1:8080` — connectez-vous **`admin` / `admin`** (le hook `init.groovy.d/security.groovy` configure un realm de sécurité au premier démarrage, l'UI n'est jamais ouverte ; credentials statiques de lab — la production utilise SSO/LDAP). L'image est `jenkins/jenkins:lts-jdk21` — le tag `lts-jdk17` est figé sur un Java EOL.
+Le build installe les plugins déclarés (`plugins.txt`) et le premier boot exécute `init.groovy.d/` qui configure : le realm de sécurité (`admin`/`admin`), le credential `vault-token` depuis `VAULT_TOKEN`, `cosign-key` si `COSIGN_KEY_PATH` pointe sur un fichier lisible, et le job `securebank-release` amorcé depuis `practice/Jenkinsfile`. Jenkins-as-Code : zéro clic manuel.
+
+Ouvrez `http://127.0.0.1:8080` — connectez-vous **`admin` / `admin`**. L'image est `jenkins/jenkins:lts-jdk21` — le tag `lts-jdk17` est figé sur un Java EOL. En cas de seed manquant : `docker logs data2ai-jenkins | grep "init.groovy"`.
 
 Vérifier : `curl -fsS http://127.0.0.1:8080/login | head -3` renvoie du HTML.
 
@@ -83,16 +87,22 @@ docker exec -e VAULT_ADDR=http://127.0.0.1:8200 data2ai-vault-lab \
 
 **Interface web Vault** (le serveur dev la sert par défaut) : `http://127.0.0.1:8200/ui` — connexion avec le token de `grep VAULT_DEV_ROOT_TOKEN_ID ../module-01-vault/.env`. Depuis un navigateur Windows, tunnel d'abord : `vagrant ssh -- -L 8200:127.0.0.1:8200 -N` (laisser tourner). Dans l'UI : **Secrets Engines → `secret/` → `deploy/securebank`** montre le secret lu par ce pipeline.
 
-Dans Jenkins → **Manage Jenkins → Credentials → System → Global → Add Credentials** :
+Les credentials sont semés automatiquement (`vault-token` depuis `VAULT_TOKEN`, `cosign-key` si `COSIGN_KEY_PATH` était exporté) — vérifiez sous **Manage Jenkins → Credentials → System → Global** :
 
-| ID | Type | Valeur |
-|---|---|---|
-| `vault-token` | Secret text | le token dev Vault de L01-01 |
-| `cosign-key` | Secret file | votre `cosign.key` de L04-02 |
+| ID | Type | Semé depuis | Valeur |
+|---|---|---|---|
+| `vault-token` | Secret text | `VAULT_TOKEN` env | le token dev Vault de L01-01 |
+| `cosign-key` | Secret file | `COSIGN_KEY_PATH` env | votre `cosign.key` de L04-02 |
 
-### Tâche 3 — Créer le job pipeline
+Manquant ? Créez-le via **Add Credentials**, ou exportez la variable puis `docker compose -f practice/docker-compose.yml restart` (init.groovy.d est idempotent et comble les manques).
 
-**Dashboard → New Item → `securebank-release` → Pipeline → OK**. Dans *Pipeline script* : écrivez d'abord le contenu complet dans `practice/Jenkinsfile`, faites passer le grader, puis collez le même fichier dans le job (ou passez le job en *Pipeline script from SCM* plus tard — même résultat).
+### Tâche 3 — Durcir le job pipeline pré-amorcé
+
+Le job `securebank-release` a été créé automatiquement — depuis le `practice/Jenkinsfile` (starter dangereux copié). À vous de le durcir :
+
+1. Écrivez votre `practice/Jenkinsfile` durci (exigences ci-dessous).
+2. Resynchronisez : `docker compose -f practice/docker-compose.yml restart` — init.groovy.d relit le fichier au boot — ou collez-le dans **securebank-release → Configure → Pipeline → Script**.
+3. **Build Now** et inspectez le Console Output.
 
 Le starter montre la forme dangereuse — construisez VOTRE `practice/Jenkinsfile` durci selon les patterns ci-dessous, puis validez avec `python3 validation/verify.py --target practice`.
 

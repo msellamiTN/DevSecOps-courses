@@ -1,0 +1,8 @@
+# Declarative plugin list — installed at image build time by jenkins-plugin-cli.
+# The lts image bundles the "suggested" set already; this file pins the extras
+# the pipeline actually needs (timestamper for the `timestamps()` option, the
+# credentials kinds used by init.groovy.d, and the pipeline engine itself).
+workflow-aggregator
+timestamper
+credentials
+plain-credentials

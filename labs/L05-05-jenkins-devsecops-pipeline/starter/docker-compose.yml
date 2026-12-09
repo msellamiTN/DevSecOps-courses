@@ -24,6 +24,11 @@ services:
     environment:
       JAVA_OPTS: "-Djenkins.install.runSetupWizard=false"
       REPO_ROOT: ${REPO_ROOT}
+      # Bootstrap credentials — init.groovy.d/02 seeds them at boot.
+      # export VAULT_TOKEN=<token from module-01-vault/.env> BEFORE compose up.
+      # Optional: export COSIGN_KEY_PATH=<abs path to cosign.key> to pre-seed it.
+      VAULT_TOKEN: ${VAULT_TOKEN:-}
+      COSIGN_KEY_PATH: ${COSIGN_KEY_PATH:-}
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/login"]
