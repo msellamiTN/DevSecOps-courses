@@ -53,8 +53,17 @@ def validate_spdx(path: Path) -> int:
     return len(packages)
 
 
-def validate_hashes(manifest: Path, base: Path) -> int:
-    count = 0
+def validate_hashes(
+    manifest: Path, base: Path, required_files: list[Path] | None = None
+) -> int:
+    """Verify all sidecar entries; optionally require exact artifact/report paths.
+
+    The optional argument preserves the import-level API used by existing tests
+    and callers while the CLI supplies the required SBOM and archive paths.
+    """
+    required_files = required_files or []
+    base = base.resolve()
+    entries: dict[Path, str] = {}
     for line_number, line in enumerate(manifest.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
             continue
@@ -63,36 +72,57 @@ def validate_hashes(manifest: Path, base: Path) -> int:
             raise ValueError(f"{manifest}:{line_number}: malformed sha256sum entry")
         expected, relative = match.groups()
         target = (base / relative).resolve()
-        if base.resolve() not in target.parents:
+        if base not in target.parents:
             raise ValueError(f"{manifest}:{line_number}: path escapes report directory")
+        if target in entries:
+            raise ValueError(f"{manifest}:{line_number}: duplicate manifest entry: {relative}")
         if not target.is_file():
             raise ValueError(f"{manifest}:{line_number}: file not found: {relative}")
         actual = hashlib.sha256(target.read_bytes()).hexdigest()
         if actual.lower() != expected.lower():
             raise ValueError(f"{manifest}:{line_number}: SHA-256 mismatch: {relative}")
-        count += 1
-    if count < 2:
-        raise ValueError("hash manifest must contain at least two SBOM entries")
-    return count
+        entries[target] = relative
+
+    if not entries:
+        raise ValueError("hash manifest is empty")
+    for required in required_files:
+        resolved = required.resolve()
+        if resolved not in entries:
+            raise ValueError(f"hash manifest does not contain required file: {required}")
+    return len(entries)
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(
+        description="Lightweight SBOM structure and sidecar consistency checks."
+    )
     parser.add_argument("--cyclonedx", required=True, type=Path)
     parser.add_argument("--spdx", required=True, type=Path)
     parser.add_argument("--hashes", required=True, type=Path)
+    parser.add_argument(
+        "--artifact",
+        type=Path,
+        help="Optional immutable input archive; require its hash in the same manifest.",
+    )
     args = parser.parse_args()
     try:
         cdx_count = validate_cyclonedx(args.cyclonedx)
         spdx_count = validate_spdx(args.spdx)
-        hash_count = validate_hashes(args.hashes, args.hashes.parent)
+        required = [args.cyclonedx, args.spdx]
+        if args.artifact:
+            required.append(args.artifact)
+        hash_count = validate_hashes(args.hashes, args.hashes.parent, required)
     except (OSError, json.JSONDecodeError, ValueError, TypeError) as exc:
         parser.exit(2, f"FAIL: SBOM validation: {exc}\n")
     print(
         f"PASS: CycloneDX components={cdx_count}; SPDX packages={spdx_count}; "
         f"verified SHA-256 entries={hash_count}"
     )
-    print("NOTE: structural sanity and hash consistency do not prove schema completeness or authenticity.")
+    print(
+        "NOTE: these checks prove document structure and sidecar consistency only. "
+        "They do not prove official schema conformance, inventory completeness, "
+        "artifact-to-SBOM provenance or authenticity."
+    )
     return 0
 
 

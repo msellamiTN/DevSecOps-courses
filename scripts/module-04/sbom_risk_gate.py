@@ -57,8 +57,9 @@ def evaluate(cyclonedx: dict, vulnerability_report: dict, policy: dict) -> dict:
     require(isinstance(components, list) and components,
             "CycloneDX component inventory is missing or empty")
     require(isinstance(vulnerability_report, dict)
-            and isinstance(vulnerability_report.get("Results"), list),
-            "Trivy vulnerability report Results is missing or malformed")
+            and isinstance(vulnerability_report.get("Results"), list)
+            and len(vulnerability_report["Results"]) > 0,
+            "Trivy vulnerability report Results is missing, empty or malformed")
     require(isinstance(policy, dict), "policy root must be an object")
 
     blocked_severities = policy.get("blocked_severities")

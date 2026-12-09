@@ -85,6 +85,10 @@ class SbomRiskGateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "empty"):
             evaluate(cdx, self.vulns, self.policy)
 
+    def test_empty_trivy_results_fail_closed(self):
+        with self.assertRaisesRegex(ValueError, "empty"):
+            evaluate(self.cdx, {"Results": []}, self.policy)
+
     def test_malformed_report_rejected(self):
         with self.assertRaisesRegex(ValueError, "Results"):
             evaluate(self.cdx, {}, self.policy)

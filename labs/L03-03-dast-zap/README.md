@@ -37,7 +37,7 @@ The only target is the disposable local SecureBank application. ZAP and the appl
 Python 3.12+, Docker Engine or Docker Desktop, pinned ZAP stable image digest documented below, curl, and permission to bind localhost port 8088. Active scanning is permitted only against this disposable loopback fixture; never scan external, client or production systems.
 
 ## 6. Starter Environment
-- `app/vulnerable_server.py`: intentionally vulnerable API bound to `127.0.0.1:8088`.
+- `app/vulnerable_server.py`: intentionally vulnerable API bound to `127.0.0.1:8088` (baseline fixture).\n- `app/hardened_server.py`: corrected reference implementation; copy it to `practice/server.py` only after completing the remediation exercise or when using the instructor solution.
 - Create a local `reports/` directory.
 - The app is a synthetic training fixture, never a production template. Manage it with `scripts/restart-practice-server.sh {start|stop|restart|status|logs}`. It runs as a user-scoped background daemon, stores its PID/log under the runtime directory, and refuses to stop an unverified process.
 
@@ -299,7 +299,9 @@ From the repository root, run:
 bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh
 ```
 
-The helper supports `start`, `stop`, `restart`, `status`, and `logs`. With no argument it defaults to `restart` for compatibility. PID and log files are stored in `$XDG_RUNTIME_DIR/data2ai-l03-03-$UID` when `XDG_RUNTIME_DIR` is set, otherwise in `/tmp/data2ai-l03-03-$UID` (directory mode 700).\n\nThe helper performs these operations:
+The helper supports `start`, `stop`, `restart`, `status`, and `logs`. With no argument it defaults to `restart` for compatibility. PID and log files are stored in `$XDG_RUNTIME_DIR/data2ai-l03-03-$UID` when `XDG_RUNTIME_DIR` is set, otherwise in `/tmp/data2ai-l03-03-$UID` (directory mode 700).
+
+The helper performs these operations:
 
 1. Checks which process is listening on TCP port 8088.
 2. Reads the listener PID and its command line.
@@ -523,8 +525,28 @@ Explain why passive scanning is not exhaustive, why an alert needs validation, w
 ## 13. CHALLENGE — Independent Engineering
 Produce a retest report with scanner image digest, target, date, findings before/after, remediation commit, report hashes, residual findings and explicit proof that no external target was scanned.
 
-## 14. SOLUTION — Reference Implementation
-The reference application is `app/vulnerable_server.py`; the instructor remediation adds appropriate security headers and contextual output encoding. Learners must complete the independent challenge before consulting the fix.
+## 14. SOLUTION — Hardened Reference Implementation
+
+The vulnerable baseline remains unchanged in `app/vulnerable_server.py`. The complete corrected reference is provided separately in `app/hardened_server.py`.
+
+**Learner workflow:** complete Task 2 yourself before using this reference. **Instructor / solution workflow:** copy the hardened implementation into the working practice path, then restart and validate it:
+
+```bash
+cp labs/L03-03-dast-zap/app/hardened_server.py \
+   labs/L03-03-dast-zap/practice/server.py
+
+bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh restart
+
+curl -i http://127.0.0.1:8088/health
+curl -sG --data-urlencode 'name=<script>alert(1)</script>' \
+  http://127.0.0.1:8088/profile
+
+python3 labs/L03-03-dast-zap/validation/verify.py --target practice
+```
+
+Expected profile output contains `&lt;script&gt;alert(1)&lt;/script&gt;`, not a live script element. The response also includes `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, a restrictive Content Security Policy, `Referrer-Policy: no-referrer`, and `Cache-Control: no-store`. The server remains bound to `127.0.0.1:8088`.
+
+This file is a teaching reference, not a production-ready application. Do not replace the vulnerable baseline before capturing the required before-remediation scans.
 
 ## 15. CLEANUP
 Stop the API with `bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh stop`, remove the ZAP container and temporary reports after sanitizing evidence, and confirm port 8088 is no longer listening.
