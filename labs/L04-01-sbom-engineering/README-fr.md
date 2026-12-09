@@ -2,7 +2,7 @@
 
 > 🌐 Langue : **Français** · [Read the English version](README.md)
 
-> **Statut :** BUILDING (CI réussie ; validation VM à compléter) · Praticien · 120 minutes
+> **Statut :** BUILDING (CI de la révision actuelle et validation VM à compléter) · Praticien · 120 minutes
 
 ## 1. Scénario métier
 
@@ -15,6 +15,7 @@ SecureBank doit disposer d'un inventaire des composants exacts de l'image conten
 Générer des SBOM CycloneDX et SPDX pour une même image immuable, valider leur structure et leurs hashes, exécuter le gate de risque vulnérabilité/licence et examiner l'exemple de gouvernance VEX à périmètre strict.
 
 > 📦 **Livrables attendus :**
+> - `practice/securebank-image.tar` ;
 > - `practice/securebank-image.tar` ;
 > - `practice/securebank.cdx.json` ;
 > - `practice/securebank.spdx.json` ;
@@ -104,8 +105,8 @@ Le flux de requêtes que cet atelier sécurise :
 sequenceDiagram
     participant Dev as Apprenant
     participant Img as Image/artefact
-    participant Sy as Syft
-    participant B as sbom.cdx.json
+    participant Sy as Trivy
+    participant B as CycloneDX/SPDX SBOM
     participant R as Décision de risque
     Img->>Sy: inventaire des paquets
     Sy-->>B: composants + versions + licences
@@ -149,14 +150,11 @@ Un hash SHA-256 prouve une cohérence avec une valeur de référence, mais ne pr
    ```
 
    <details>
-   <details>
 <summary>Portainer — avertissement de sécurité (optionnel)</summary>
 
 Portainer administre le moteur Docker. Le montage `/var/run/docker.sock:ro` ne rend **pas** l'API Docker read-only : un client ayant accès au socket peut toujours demander au démon d'effectuer des opérations privilégiées. Utilisez Portainer uniquement sur une VM de laboratoire isolée et jetable ; ne publiez pas ses ports sur un réseau non fiable et ne réutilisez pas ce conteneur sur un hôte de production. Docker CLI suffit pour ce lab.
 
 </details>
-
-   > **Première connexion ?** Récupérez le token : `docker logs data2ai-portainer 2>&1 | grep setup_token`
 
 
    **Explication :** la branche isole vos changements ; `mkdir -p` crée le répertoire de pratique sans échouer s'il existe déjà.
@@ -217,6 +215,7 @@ Portainer administre le moteur Docker. Le montage `/var/run/docker.sock:ro` ne r
      --cyclonedx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" \
      --spdx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json" \
      --artifact "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" \
+  --artifact "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" \\
   --hashes "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom.sha256"
    ```
 
@@ -231,7 +230,7 @@ Portainer administre le moteur Docker. Le montage `/var/run/docker.sock:ro` ne r
 2. **Générer le rapport de vulnérabilités Trivy.**
 
    ```bash
-   trivy image --scanners vuln --format json --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/trivy-vulns.json" securebank-api:hardened-ci
+   trivy image --input "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" --scanners vuln --format json --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/trivy-vulns.json"
    ```
 
    **Explication :**
@@ -243,11 +242,20 @@ Portainer administre le moteur Docker. Le montage `/var/run/docker.sock:ro` ne r
 3. **Évaluer la politique de risque.**
 
    ```bash
-   python3 scripts/module-04/sbom_risk_gate.py \
+   if python3 scripts/module-04/sbom_risk_gate.py \
      --cyclonedx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" \
      --vulnerabilities "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/trivy-vulns.json" \
      --policy policy/sbom-risk-policy.example.json \
-     --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom-risk-decision.json" || true
+     --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom-risk-decision.json"; then
+     gate_rc=0
+   else
+     gate_rc=$?
+   fi
+   if [ "$gate_rc" -gt 1 ]; then
+     echo "Risk gate execution/configuration error (exit $gate_rc)" >&2
+     exit "$gate_rc"
+   fi
+   echo "Evaluation complete: exit 0 = PASS, exit 1 = REJECT."
    ```
 
    **Explication :**
@@ -356,13 +364,13 @@ Ne modifiez jamais le rapport réel du scanner pour ensuite présenter ce rappor
 **Étape 1 — Régénérez le SBOM à partir de l'image exacte :**
 
 ```bash
-trivy image --format cyclonedx --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" securebank-api:hardened-ci
+trivy image --input "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" --format cyclonedx --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json"
 ```
 
 **Étape 2 — Recalculez le sidecar de hash sur les deux SBOM :**
 
 ```bash
-(cd "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice" && sha256sum securebank.cdx.json securebank.spdx.json > sbom.sha256)
+(cd "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice" && sha256sum securebank-image.tar securebank.cdx.json securebank.spdx.json > sbom.sha256)
 ```
 
 **Étape 3 — Relancez le validateur :**
