@@ -25,7 +25,7 @@ Generate CycloneDX and SPDX SBOMs for one immutable image, validate structure an
 ## 4. Architecture and Trust Boundaries
 ```mermaid
 flowchart LR
-  Image[Immutable SecureBank image digest] --> Trivy[Trivy SBOM generator]
+  Image[Exact SecureBank input archive SHA-256] --> Trivy[Trivy SBOM generator]
   Trivy --> C[ CycloneDX ]
   Trivy --> S[ SPDX ]
   C --> Hash[SHA-256 sidecar + validator]
@@ -153,7 +153,7 @@ A fresh Debian base legitimately carries HIGH CVEs plus GPL-3.0 license flags �
 ## 9. VALIDATE — Automated Self-Check
 
 **Knowledge check** — answer before grading:
-1. Why must the CycloneDX and SPDX documents describe the *same immutable digest*, not just the same tag?
+1. Why must CycloneDX and SPDX be generated from the *same hashed input archive*, rather than rerunning Trivy against a mutable Docker tag?
 2. The risk gate returned `REJECT` on a clean build — what policy inputs drive that outcome besides CVEs?
 
 ```bash
