@@ -29,6 +29,24 @@ labs/*/.postgres-root-password
 .DS_Store
 Thumbs.db
 
+# Labs outside the 3-day track (08-10/12) — ignored for untracked files;
+# tracked files stay tracked unless frozen locally via git update-index --skip-worktree
+labs/L01-02-vault-approle-policy/
+labs/L01-03-vault-app-integration/
+labs/L02-03-iac-security/
+labs/L02-04-scan-exceptions/
+labs/L03-02-dependency-sca/
+labs/L03-04-findings-triage-asvs/
+labs/L04-03-provenance-attestations/
+labs/L04-04-kubernetes-promotion-admission/
+labs/L05-02-securebank-capstone/
+labs/L05-03-evidence-pack/
+labs/L05-04-policies-as-code/
+labs/L06-01-agent-code-gates/
+labs/L06-02-agent-identity/
+labs/L06-03-tool-gateway/
+labs/L06-04-ai-supply-chain/
+
 # Python
 __pycache__/
 *.py[cod]
