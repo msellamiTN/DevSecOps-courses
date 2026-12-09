@@ -38,6 +38,13 @@ The source repository is untrusted input to the scanner. Reports may contain sou
 ## 5. Prerequisites
 Python 3.12+, Git, Semgrep CLI 1.188.0 (CI reference), shell or PowerShell, and a repository checkout. No elevated privileges or external target are required.
 
+Semgrep missing? Do NOT use `snap` (unofficial package, pulls all of snapd) — the repo ships a pinned venv installer:
+
+```bash
+bash "$(git rev-parse --show-toplevel)/env/vagrant/scripts/installer.sh" sast   # creates ~/venv-semgrep with semgrep==1.118.0
+export PATH="$HOME/venv-semgrep/bin:$PATH"                                      # the bare `semgrep` commands below need this
+```
+
 ## 6. Starter Environment
 - `fixtures/vulnerable_app.py`: intentionally unsafe patterns.
 - `fixtures/fixed_app.py`: remediation reference.

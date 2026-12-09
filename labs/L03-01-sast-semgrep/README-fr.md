@@ -65,6 +65,13 @@ semgrep --version
 
 **Explication :** ces commandes affichent les versions réellement disponibles. Vérifiez que Python est en version 3.12 ou supérieure et que Semgrep correspond à la version de référence du cours. Ne supposez pas qu'une version installée globalement est identique à celle utilisée en CI.
 
+Semgrep absent ? N'utilisez PAS `snap` (paquet non officiel, tire tout snapd) — le dépôt fournit un installateur venv épinglé :
+
+```bash
+bash "$(git rev-parse --show-toplevel)/env/vagrant/scripts/installer.sh" sast   # crée ~/venv-semgrep avec semgrep==1.118.0
+export PATH="$HOME/venv-semgrep/bin:$PATH"                                      # requis par les commandes `semgrep` ci-dessous
+```
+
 ## 6. Environnement de départ
 
 Les ressources du laboratoire sont :
