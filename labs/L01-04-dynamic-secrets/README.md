@@ -311,7 +311,26 @@ EOF
 
 ### Task 5 — Run the containerized API (Vault → PostgreSQL end-to-end)
 
-Your manual `vault read` + `psql` sequence is exactly what a real service does programmatically at request time. Create `practice/api/app.py` with this content — it performs the HTTP twin of `vault read -format=json database/creds/app-readonly`, then opens a psycopg2 session with the returned username/password:
+Your manual `vault read` + `psql` sequence is exactly what a real service does programmatically at request time:
+
+```mermaid
+sequenceDiagram
+    participant U as You (curl)
+    participant A as vault-api container
+    participant V as vault container (8200)
+    participant P as lab-pg container
+
+    U->>A: GET /accounts
+    A->>V: GET /v1/database/creds/app-readonly<br/>(X-Vault-Token header)
+    V->>P: CREATE ROLE v-token-app-readonly-…<br/>VALID UNTIL now+TTL
+    V-->>A: {username, password, lease_id, ttl}
+    A->>P: psycopg2.connect(user=dynamic, password=dynamic)
+    P-->>A: rows + current_user
+    A-->>U: 200 JSON {db_user, lease_id, accounts}
+    Note over V,P: lease expiry or revoke → Vault DROPs the role:<br/>nothing left to steal — no static secret exists
+```
+
+Create `practice/api/app.py` with this content — it performs the HTTP twin of `vault read -format=json database/creds/app-readonly`, then opens a psycopg2 session with the returned username/password:
 
 ```python
 #!/usr/bin/env python3

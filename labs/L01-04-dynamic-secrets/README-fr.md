@@ -309,7 +309,26 @@ EOF
 
 ### Tâche 5 — Lancer l'API conteneurisée (Vault → PostgreSQL de bout en bout)
 
-Votre séquence manuelle `vault read` + `psql` est exactement ce qu'un vrai service fait programmatiquement à chaque requête. Créez `practice/api/app.py` avec ce contenu — il exécute le jumeau HTTP de `vault read -format=json database/creds/app-readonly`, puis ouvre une session psycopg2 avec le username/password retournés :
+Votre séquence manuelle `vault read` + `psql` est exactement ce qu'un vrai service fait programmatiquement à chaque requête :
+
+```mermaid
+sequenceDiagram
+    participant U as Vous (curl)
+    participant A as conteneur vault-api
+    participant V as conteneur vault (8200)
+    participant P as conteneur lab-pg
+
+    U->>A: GET /accounts
+    A->>V: GET /v1/database/creds/app-readonly<br/>(header X-Vault-Token)
+    V->>P: CREATE ROLE v-token-app-readonly-…<br/>VALID UNTIL now+TTL
+    V-->>A: {username, password, lease_id, ttl}
+    A->>P: psycopg2.connect(user=dynamique, password=dynamique)
+    P-->>A: lignes + current_user
+    A-->>U: 200 JSON {db_user, lease_id, accounts}
+    Note over V,P: expiration ou révocation du lease → Vault DROP le rôle :<br/>plus rien à voler — aucun secret statique n'existe
+```
+
+Créez `practice/api/app.py` avec ce contenu — il exécute le jumeau HTTP de `vault read -format=json database/creds/app-readonly`, puis ouvre une session psycopg2 avec le username/password retournés :
 
 ```python
 #!/usr/bin/env python3
