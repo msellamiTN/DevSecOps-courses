@@ -7,6 +7,8 @@ You are the platform engineer finalising the SecureBank release pipeline. Manage
 
 The pipeline must not merely run scanners. It must stop when a required control fails, preserve verifiable evidence for every build, and require an explicit human decision before release promotion.
 
+![alt text](assets/l05-05-jenkins-pipeline.gif)
+
 > **Lab safety boundary:** this exercise mounts the host Docker socket into Jenkins. A process with access to that socket can obtain host-level control of the Docker Engine and may gain effective root-equivalent control of the VM. Use only the disposable lab VM. Do not reuse this topology for a shared or production Jenkins controller.
 
 ---

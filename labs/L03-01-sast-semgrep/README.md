@@ -69,6 +69,27 @@ sequenceDiagram
 ```
 SAST inspects source without executing the application. A match is a lead for review, not a confirmed exploitable vulnerability. Rule precision depends on syntax, language support, context and coverage.
 
+### Local rules vs Registry rule packs
+
+This lab scans with a **local** `python-security.yml` — hermetic and deterministic (no network, pinned behavior). The other `--config` source is the **Semgrep Registry**: curated packs under `p/<name>`:
+
+| Rule pack | Scope |
+|---|---|
+| `p/default` | General security + code quality |
+| `p/security-audit` | Deeper security audit |
+| `p/owasp-top-ten` | OWASP Top 10 vulnerability classes |
+| `p/cwe-top-25` | CWE Top 25 weaknesses |
+| `p/python` / `p/javascript` | Language-specific rules |
+| `p/secrets` | Hardcoded-secret detection |
+| `p/sql-injection` | SQL-injection sinks |
+| `p/terraform` | Terraform security analysis |
+
+```bash
+semgrep scan --config p/owasp-top-ten practice/app.py    # breadth, needs network
+```
+
+Registry configs send pseudonymous rule metrics to semgrep.dev — pass `--metrics=off` to disable (local-file configs emit none). Production pattern: pin a pack version or vendor its rules into the repo — never let a mutable registry config silently change your gate.
+
 ## 8. BUILD — Step-by-Step Tasks
 
 ### Task 1 — Copy fixtures to `practice/` and scan baseline

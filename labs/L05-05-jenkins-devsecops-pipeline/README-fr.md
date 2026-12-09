@@ -1,7 +1,7 @@
 # L05-05 — Pipeline DevSecOps Jenkins (docker compose)
 
 **Phase 5/5** — Vous êtes l'ingénieur plateforme qui finalise le pipeline de release Data2AI. La direction a choisi Jenkins (l'auditeur exige un CI auto-hébergé, compatible air-gap). Votre mission : le déployer via docker compose et encoder chaque contrôle DevSecOps de la semaine — secrets Vault, SAST, scan d'image, SBOM, DAST, signature — comme des **portes** de pipeline, pas des réflexions après coup.
-
+![alt text](assets/l05-05-jenkins-pipeline.gif)
 - **In :** image durcie (L02-02), règles SAST (L03-01), DAST (L03-03), SBOM (L04-01), stack Vault (L01-01/L01-04)
 - **Out :** un `Jenkinsfile` où chaque contrôle est une étape, l'evidence archivée par build, et la release exige une validation humaine
 - Carte du scénario : `docs/scenario-based-labs.md`

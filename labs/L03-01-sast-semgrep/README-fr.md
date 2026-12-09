@@ -103,6 +103,27 @@ sequenceDiagram
 
 Le SAST inspecte le code source sans exécuter l'application. Un finding est un signal qui doit être examiné, et non une vulnérabilité dont l'exploitation est automatiquement confirmée. La précision d'une règle dépend notamment de la syntaxe, du support du langage, du contexte et de la couverture.
 
+### Règles locales vs packs du Registry
+
+Cet atelier scanne avec un `python-security.yml` **local** — hermétique et déterministe (sans réseau, comportement épinglé). L'autre source `--config` est le **Semgrep Registry** : packs curés sous `p/<nom>` :
+
+| Pack de règles | Objectif |
+|---|---|
+| `p/default` | Sécurité générale + qualité de code |
+| `p/security-audit` | Audit de sécurité approfondi |
+| `p/owasp-top-ten` | Classes de vulnérabilités OWASP Top 10 |
+| `p/cwe-top-25` | Principales faiblesses CWE Top 25 |
+| `p/python` / `p/javascript` | Règles spécifiques au langage |
+| `p/secrets` | Détection de secrets codés en dur |
+| `p/sql-injection` | Sinks d'injection SQL |
+| `p/terraform` | Analyse de sécurité Terraform |
+
+```bash
+semgrep scan --config p/owasp-top-ten practice/app.py    # couverture large, nécessite le réseau
+```
+
+Les configs Registry envoient des métriques pseudonymes à semgrep.dev — `--metrics=off` pour désactiver (les fichiers locaux n'en émettent pas). Pattern production : épingler la version d'un pack ou vendorer ses règles dans le repo — ne jamais laisser une config mutable du registry changer silencieusement votre porte.
+
 **Notions à maîtriser :**
 
 - **Source :** origine d'une donnée, par exemple un paramètre HTTP contrôlé par un utilisateur.
