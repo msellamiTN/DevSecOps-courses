@@ -859,8 +859,8 @@ docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
 docker compose -f practice/docker-compose.yml up -d
 # Jenkins → 127.0.0.1:8080 · Vault → :8200 · DTrack API → :8081 · DTrack UI → :8082
 
-# 4. Required before the stack boots: the DTrack DB password (fail-closed env)
-export DTRACK_DB_PASSWORD="pick-a-lab-password"
+# 4. Generate the .env (tokens + db password, mode 600, root of trust only)
+bash scripts/bootstrap-env.sh            # writes practice/.env; --force overwrites
 #    dtrack-init does the rest: generates the admin password + Automation API
 #    key, stores both in Vault (secret/dtrack) and injects the key into Jenkins
 #    as 'dtrack-api-key' — the Observability stage then uploads every build's
