@@ -39,7 +39,7 @@ Python 3.12+, Docker Engine or Docker Desktop, pinned ZAP stable image digest do
 ## 6. Starter Environment
 - `app/vulnerable_server.py`: intentionally vulnerable API bound to `127.0.0.1:8088`.
 - Create a local `reports/` directory.
-- The app is a synthetic training fixture, never a production template. Start/retry it with `scripts/restart-practice-server.sh`; the helper detects an existing lab process on port 8088 and refuses to kill unrelated services.
+- The app is a synthetic training fixture, never a production template. Manage it with `scripts/restart-practice-server.sh {start|stop|restart|status|logs}`. It runs as a user-scoped background daemon, stores its PID/log under the runtime directory, and refuses to stop an unverified process.
 
 ## 7. LEARN — Context
 
@@ -79,16 +79,17 @@ git switch -c practice/L03-03 2>/dev/null || git switch practice/L03-03   # crea
 git merge main --no-edit   # carry the latest fixes onto it
 mkdir -p "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice" reports
 cp "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/app/vulnerable_server.py" "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice/server.py"
-bash "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/scripts/restart-practice-server.sh"
+bash "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/scripts/restart-practice-server.sh" restart
+# or: bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh start
 ```
 
-The helper runs the server in the foreground. Keep this terminal open; in a second terminal, verify readiness:
+The helper starts the server in the background and returns your shell prompt. Check readiness and lifecycle from any terminal:
 
 ```bash
 curl -i http://127.0.0.1:8088/health
 ```
 
-Wait for HTTP 200 before launching ZAP. Do not append `&` to the helper command; keeping the server in the foreground makes `Ctrl+C` a reliable way to stop it.
+Wait for HTTP 200 before launching ZAP. Use `stop` to stop the daemon, `restart` to safely replace it, and `logs` to follow its log (`Ctrl+C` exits the log viewer only).
 
 <details>
 <summary>Watch the stack — Portainer web UI (optional)</summary>
@@ -305,13 +306,13 @@ The helper performs these operations:
 3. Stops the process only when its command line matches this lab's `practice/server.py`.
 4. Waits for a graceful shutdown, then uses `SIGKILL` only if the same lab process does not stop.
 5. Confirms that port 8088 is free.
-6. Starts the current `practice/server.py` in the foreground.
+6. Starts the current `practice/server.py` as a background daemon and records its PID and log path.
 
 <badge color="success">Safe retry</badge>
 
 **Safety safeguard:** if another application owns port 8088, the helper refuses to terminate it and exits with an error. Never kill an unknown process just because it uses the expected port.
 
-Keep this terminal open. Open a second terminal for the health check and curl/ZAP commands:
+The server is detached from the terminal. Check its status and health from any terminal:
 
 ```bash
 curl -i http://127.0.0.1:8088/health
@@ -319,7 +320,7 @@ curl -i http://127.0.0.1:8088/health
 
 Expected result: HTTP 200 and `{"status":"ok"}`.
 
-If you intentionally want to stop the server, press `Ctrl+C` in the terminal running it. You can then run the restart helper again whenever you need to retry. Do not run two copies of the server simultaneously.
+Stop it with `bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh stop`. Follow logs with `bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh logs`; press `Ctrl+C` to exit the log viewer without stopping the daemon. `start` is idempotent and will not create a second copy.
 
 #### Step 2.8 — Verify the reflected input is escaped
 
@@ -500,7 +501,7 @@ Expected: unescaped `<script>` reflected; the passive baseline reports applicabl
 **Step 2 — Restart the fixed server fully detached and verify escaping + headers:**
 
 ```bash
-nohup python3 "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice/server.py" >/tmp/zap-server.log 2>&1 &
+bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh restart
 sleep 1
 curl -s "http://127.0.0.1:8088/profile?name=<script>alert(1)</script>" | grep -o "alert(1)"   # escaped now
 curl -si http://127.0.0.1:8088/profile?name=test | grep -iE "x-content-type|content-security"
