@@ -1,56 +1,509 @@
-# L05-05 — Jenkins DevSecOps Pipeline (docker compose)
+# L05-05 — Jenkins DevSecOps Pipeline with Docker Compose
 
-**Phase 5/5** — You are the platform engineer finalising Data2AI's release pipeline. Management picked Jenkins (the auditor wants a self-hosted, air-gap-capable CI), and your job is to stand it up with docker compose and encode every DevSecOps control you learned this week — Vault secrets, SAST, image scanning, SBOM, DAST, signing — as pipeline **gates**, not afterthoughts.
+**Phase 5/5 · Data2AI DevSecOps Academy**  
+**Level:** Advanced lab · **Estimated duration:** 2–3 hours · **Execution:** Linux VM with Docker Compose
 
-- **In:** hardened image build (L02-02), SAST rules (L03-01), DAST (L03-03), SBOM (L04-01), Vault stack (L01-01/L01-04)
-- **Out:** a Jenkins `Jenkinsfile` where each control is a stage, evidence is archived per build, and release needs human approval
-- Scenario map: `docs/scenario-based-labs.md`
+You are the platform engineer finalising the SecureBank release pipeline. Management has selected Jenkins because the auditor requires a self-hosted CI system that can operate in a restricted or air-gapped environment. Your task is to deploy Jenkins with Docker Compose and turn the security controls from the previous labs into mandatory pipeline gates.
 
-## Mission
+The pipeline must not merely run scanners. It must stop when a required control fails, preserve verifiable evidence for every build, and require an explicit human decision before release promotion.
 
-Run Jenkins from `starter/docker-compose.yml`, replace the unsafe `starter/Jenkinsfile` with a hardened declarative pipeline in `practice/Jenkinsfile`, and prove it enforces: pinned tool images, immutable artifact identity, Vault-fetched secrets, fail-closed scan gates, archived evidence, and a human release gate.
+> **Lab safety boundary:** this exercise mounts the host Docker socket into Jenkins. A process with access to that socket can obtain host-level control of the Docker Engine and may gain effective root-equivalent control of the VM. Use only the disposable lab VM. Do not reuse this topology for a shared or production Jenkins controller.
 
-## Learning Objectives
+---
 
-1. Stand up a self-hosted CI with docker compose using the sibling-container (docker.sock) pattern safely.
-2. Convert pipeline stages into security gates that **fail the build** (`--exit-code 1`, `--error`).
-3. Fetch application secrets from Vault at runtime — Jenkins stores only the *auth* credential.
-4. Produce and archive hashed evidence per stage for audit.
+## Table of contents
 
-## Architecture and Trust Boundaries
+- [Mission and scope](#mission-and-scope)
+- [Learning objectives](#learning-objectives)
+- [Architecture and trust boundaries](#architecture-and-trust-boundaries)
+- [Pipeline design and release gates](#pipeline-design-and-release-gates)
+- [Execution model: Docker sibling containers](#execution-model-docker-sibling-containers)
+- [Vault runtime secret retrieval](#vault-runtime-secret-retrieval)
+- [Artifact identity and audit evidence](#artifact-identity-and-audit-evidence)
+- [Prerequisites](#prerequisites)
+- [Starter environment](#starter-environment)
+- [LEARN](#learn)
+- [BUILD](#build)
+  - [Task 1 — Start the Jenkins stack](#task-1--start-the-jenkins-stack)
+  - [Task 2 — Seed Vault and configure Jenkins credentials](#task-2--seed-vault-and-configure-jenkins-credentials)
+  - [Task 3 — Create the pipeline job](#task-3--create-the-pipeline-job)
+  - [Task 4 — Execute the pipeline](#task-4--execute-the-pipeline)
+- [VALIDATE](#validate)
+- [BREAK](#break)
+- [FIX](#fix)
+- [EXPLAIN](#explain)
+- [CHALLENGE](#challenge)
+- [SOLUTION](#solution)
+- [CLEANUP](#cleanup)
+- [Evidence checklist](#evidence-checklist)
+- [Troubleshooting](#troubleshooting)
+- [Real VM validation](#real-vm-validation)
+- [Security notes and production considerations](#security-notes-and-production-considerations)
 
-```text
-Jenkins container (data2ai-jenkins, 127.0.0.1:8080)
-   │  mounts /var/run/docker.sock  → spawns SIBLING containers on the host
-   ├─► zricethezav/gitleaks   (secret-detection gate — runs first)
-   ├─► returntocorp/semgrep   (SAST gate)
-   ├─► aquasec/trivy          (image scan + SBOM)
-   ├─► hashicorp/vault client (runtime secret fetch → 127.0.0.1:8200)
-   ├─► zaproxy                (DAST vs ephemeral target)
-   └─► cosign                 (signature artifact)
-Repo mounted ro at SAME path ($REPO_ROOT) so host paths resolve inside Jenkins.
+---
+
+## Mission and scope
+
+### In scope
+
+- Hardened container build patterns from **L02-02**.
+- Secret-detection rules from **L03-01**.
+- DAST patterns from **L03-03**.
+- SBOM generation from **L04-01**.
+- Vault deployment and runtime secret retrieval from **L01-01 / L01-04**.
+- Cosign signing patterns from **L04-02**.
+
+### Deliverable
+
+A hardened declarative `Jenkinsfile` in `practice/Jenkinsfile`, supported by a Docker Compose environment and a per-build evidence set.
+
+The pipeline must demonstrate:
+
+1. Version- or digest-pinned tool images.
+2. A stable, immutable identity for the built application image.
+3. Runtime retrieval of application secrets from Vault.
+4. Fail-closed security gates.
+5. Per-stage evidence and a SHA-256 evidence manifest.
+6. A human approval step before release promotion.
+
+### Scenario
+
+The target application is the SecureBank transaction API. See [`docs/scenario-based-labs.md`](docs/scenario-based-labs.md) for the wider scenario and its assets, trust boundaries, and threat assumptions.
+
+---
+
+## Learning objectives
+
+By the end of this lab, you will be able to:
+
+1. Deploy a self-hosted Jenkins controller with Docker Compose.
+2. Explain the Docker-socket / sibling-container execution pattern and its security implications.
+3. Implement security checks as pipeline gates that return a failing exit status.
+4. Retrieve application secrets from Vault at runtime without storing those application secrets in Jenkins.
+5. Capture build identity, scan output, SBOM and signing evidence.
+6. Produce an evidence manifest that an auditor can independently verify.
+7. Separate automated technical validation from human release authorisation.
+
+---
+
+## Architecture and trust boundaries
+
+The Jenkins controller orchestrates the pipeline. It uses the host Docker Engine to start short-lived sibling containers for the security tools. The tool containers do not run inside the Jenkins container.
+
+```mermaid
+flowchart TB
+    subgraph VM["DISPOSABLE LAB VM · LINUX GUEST"]
+        subgraph HOST["HOST TRUST DOMAIN · DOCKER ENGINE"]
+            subgraph JENKINS["JENKINS CONTROLLER CONTAINER"]
+                direction LR
+                UI["Jenkins Web UI<br/>127.0.0.1:8080"]
+                PIPE["Declarative Pipeline<br/>Jenkinsfile"]
+                CREDS[("Jenkins credentials<br/>vault-token · cosign-key")]
+                HOME[("JENKINS_HOME<br/>Jobs · build history")]
+                UI --> PIPE
+                CREDS --> PIPE
+                PIPE --> HOME
+            end
+
+            SOCKET["⚠ Docker socket<br/>/var/run/docker.sock<br/>Host-level control"]
+
+            subgraph TOOLS["EPHEMERAL SIBLING CONTAINERS"]
+                direction LR
+                GL["Gitleaks<br/>Secret detection"]
+                SEM["Semgrep<br/>SAST"]
+                TRIVY["Trivy<br/>Image scan · SBOM"]
+                VCLI["Vault CLI<br/>Runtime secret fetch"]
+                COSIGN["Cosign<br/>Blob signing"]
+            end
+
+            subgraph DASTNET["DAST TARGET NETWORK"]
+                direction LR
+                ZAP["OWASP ZAP<br/>DAST scanner"]
+                TARGET["Ephemeral SecureBank<br/>target container"]
+                ZAP -->|"HTTP scan"| TARGET
+            end
+
+            REPO[("Host repository<br/>$REPO_ROOT · read-only")]
+            EVID[("Evidence directory<br/>dedicated writable mount")]
+            VAULT[("Vault server<br/>127.0.0.1:8200")]
+        end
+    end
+
+    PIPE -->|"Docker API"| SOCKET
+    SOCKET -->|"Create · execute · remove"| TOOLS
+    SOCKET -->|"Create · execute · remove"| DASTNET
+    REPO -.->|"Same absolute path · RO"| PIPE
+    REPO -->|"Read-only source"| GL
+    REPO -->|"Read-only source"| SEM
+    REPO -->|"Build / scan input"| TRIVY
+    EVID <-->|"Writable evidence exchange"| TOOLS
+    EVID <-->|"DAST report"| DASTNET
+    VCLI -->|"Vault API · host network"| VAULT
+    CREDS -.->|"Stage-scoped authentication"| VCLI
+    COSIGN -->|"Signature output"| EVID
+
+    classDef controller fill:#dbeafe,stroke:#2563eb,color:#172554,stroke-width:2px
+    classDef security fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef critical fill:#fee2e2,stroke:#dc2626,color:#7f1d1d,stroke-width:2px
+    classDef storage fill:#f1f5f9,stroke:#64748b,color:#1e293b
+    classDef network fill:#fef3c7,stroke:#d97706,color:#78350f
+    class UI,PIPE,CREDS controller
+    class GL,SEM,TRIVY,VCLI,COSIGN,ZAP security
+    class SOCKET critical
+    class HOME,REPO,EVID,VAULT storage
+    class TARGET network
 ```
 
-Trust boundaries: the docker.sock mount gives Jenkins **host-root-equivalent** power — acceptable here only because the VM is a disposable lab; in production use a dedicated agent or rootless dind. Vault token is the single secret Jenkins ever holds; app secrets stay in Vault.
+### Trust-boundary interpretation
+
+| Boundary / component | Responsibility | Security implication |
+|---|---|---|
+| Jenkins controller | Orchestrates stages and stores job configuration | Protect the UI, credentials and controller state. |
+| Docker socket | Allows Jenkins to request containers from the host daemon | Treat access as host-root-equivalent. Restrict this to the disposable lab. |
+| Sibling tool containers | Run Gitleaks, Semgrep, Trivy, Vault CLI, ZAP and Cosign | Pin images, minimise mounts and avoid unnecessary privileges. |
+| Vault | Stores application secrets | Jenkins stores Vault authentication material, not the application deployment secret. |
+| Source repository | Supplies pipeline and application source | Mount read-only into scanner containers wherever possible. |
+| Evidence directory | Receives scanner reports, image identity and signatures | Must be writable by the appropriate tool containers and readable by Jenkins for archiving. |
+| DAST target | Short-lived application instance | Keep it isolated and remove it even when the scan fails. |
+
+> **Important mount design:** do not make the same path both read-only and writable by assumption. Mount the source repository read-only, and provide a separate, explicit writable evidence directory. The evidence directory can be a dedicated host path mounted into Jenkins and the sibling containers. Copy its contents into the Jenkins workspace before calling `archiveArtifacts`, because Jenkins archives workspace-relative paths.
+
+---
+
+## Pipeline design and release gates
+
+Every required control is a gate. A scanner that reports findings but returns success regardless of policy is not an enforcement control.
+
+```mermaid
+flowchart TD
+    START([Build Now]) --> GL
+
+    subgraph GATES["AUTOMATED SECURITY GATES"]
+        direction TB
+        GL["01 · SECRETS SCAN<br/>Gitleaks<br/>--exit-code 1"]
+        SAST["02 · SAST<br/>Semgrep<br/>--error"]
+        BUILD["03 · BUILD<br/>Unique build tag<br/>Capture image ID"]
+        SCAN["04 · IMAGE SCAN<br/>Trivy<br/>--exit-code 1<br/>HIGH · CRITICAL"]
+        SBOM["05 · SBOM<br/>CycloneDX<br/>SHA-256"]
+        SECRETS["06 · RUNTIME SECRETS<br/>Fetch from Vault<br/>Never echo secret"]
+        DAST["07 · DAST<br/>OWASP ZAP<br/>Configured failure policy"]
+        SIGN["08 · SIGN<br/>Cosign sign-blob<br/>Preserve signature evidence"]
+        GL -->|PASS| SAST
+        SAST -->|PASS| BUILD
+        BUILD -->|Image identity| SCAN
+        SCAN -->|PASS| SBOM
+        SBOM --> SECRETS
+        SECRETS --> DAST
+        DAST -->|PASS| SIGN
+    end
+
+    SCA["OPTIONAL CHALLENGE<br/>SCA · pip-audit<br/>Strict dependency gate"]
+    SAST -.->|"Insert before Build"| SCA
+    SCA -.->|PASS| BUILD
+
+    SIGN --> APPROVAL{"09 · HUMAN RELEASE GATE<br/>Jenkins input step"}
+    APPROVAL -->|Approved| PROMOTE["PROMOTE<br/>Same immutable artifact"]
+    APPROVAL -->|Rejected / timeout| REJECT([Release not promoted])
+
+    GL -->|FAIL| STOP([Pipeline stopped])
+    SAST -->|FAIL| STOP
+    SCAN -->|FAIL| STOP
+    DAST -->|FAIL| STOP
+    SIGN -->|FAIL| STOP
+
+    PROMOTE --> ACCEPT([Release accepted])
+    ACCEPT --> POST
+    REJECT --> POST
+    STOP --> POST
+    POST["POST · ALWAYS<br/>Build evidence manifest<br/>Archive evidence"] --> END([Build completed])
+
+    classDef gate fill:#dbeafe,stroke:#2563eb,color:#172554
+    classDef decision fill:#fef3c7,stroke:#d97706,color:#78350f,stroke-width:2px
+    classDef blocked fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    classDef success fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef proof fill:#f3e8ff,stroke:#9333ea,color:#581c87
+    class GL,SAST,BUILD,SCAN,SBOM,SECRETS,DAST,SIGN,SCA gate
+    class APPROVAL decision
+    class STOP,REJECT blocked
+    class PROMOTE,ACCEPT success
+    class POST proof
+```
+
+### Gate policy
+
+| Stage | Tool / mechanism | Required behaviour | Evidence example |
+|---|---|---|---|
+| Secrets scan | Gitleaks | Fail on detected secrets (`--exit-code 1`) | `gitleaks.json` |
+| SAST | Semgrep | Fail on findings according to the configured rules (`--error`) | `sast.json` |
+| Build | Docker | Use a unique build identifier; capture image ID / digest | `image-id.txt` |
+| Image scan | Trivy | Fail on HIGH or CRITICAL findings (`--exit-code 1`) | `trivy.json` |
+| SBOM | Trivy CycloneDX | Generate an SBOM for the exact image that was built | `sbom.cdx.json`, checksum |
+| Runtime secrets | Vault CLI | Retrieve the application secret only when required; never print it | Non-sensitive status evidence only |
+| DAST | OWASP ZAP | Apply an explicitly documented failure threshold | `zap-baseline.json` |
+| Sign | Cosign | Sign the selected evidence blob and preserve signature output | Signature and certificate / bundle, as configured |
+| Release gate | Jenkins `input` | Require an authorised human decision | Jenkins input / approval record |
+| Post actions | Jenkins `post { always { ... } }` | Generate the evidence manifest and archive available evidence | `SHA256SUMS` and Jenkins archive |
+
+**Fail-closed means that a failed required control returns a non-zero status and prevents promotion.** Do not silently catch scanner errors, convert them to success, or allow a missing report to count as a pass. Decide and document the policy for scanner infrastructure errors separately from the policy for detected findings.
+
+---
+
+## Execution model: Docker sibling containers
+
+Jenkins uses the Docker CLI to ask the host Docker daemon to create tool containers. Those containers are siblings of Jenkins in the host's Docker environment; they are not nested processes inside the Jenkins container.
+
+```mermaid
+flowchart LR
+    subgraph JENKINS["JENKINS CONTAINER"]
+        STAGE["Pipeline stage"] --> CLI["Docker CLI<br/>docker run"]
+    end
+
+    subgraph HOST["LINUX LAB VM · HOST"]
+        SOCKET["/var/run/docker.sock<br/>Docker API"] --> ENGINE["Host Docker Engine"]
+        REPO[("Repository<br/>read-only bind mount")]
+        EVID[("Evidence directory<br/>read-write bind mount")]
+        subgraph SIBLINGS["SIBLING CONTAINERS"]
+            G["Gitleaks"]
+            S["Semgrep"]
+            T["Trivy"]
+            Z["ZAP"]
+        end
+        ENGINE --> SIBLINGS
+        REPO -->|RO| G
+        REPO -->|RO| S
+        REPO -->|RO| T
+        EVID <-->|RW| SIBLINGS
+    end
+
+    CLI -->|"Docker API request"| SOCKET
+
+    RULES["Execution rules<br/>1. Containers run on the host daemon<br/>2. Bind source paths are resolved on the host<br/>3. Source should be read-only<br/>4. Evidence needs an explicit writable mount"]
+    ENGINE -.-> RULES
+
+    classDef jenkins fill:#dbeafe,stroke:#2563eb,color:#172554
+    classDef engine fill:#fee2e2,stroke:#dc2626,color:#7f1d1d,stroke-width:2px
+    classDef tools fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef note fill:#f1f5f9,stroke:#64748b,color:#1e293b
+    class STAGE,CLI jenkins
+    class SOCKET,ENGINE engine
+    class G,S,T,Z tools
+    class RULES note
+```
+
+### Why the same absolute repository path matters
+
+When Jenkins sends a `docker run -v` request through the socket, the host Docker daemon resolves the source side of the bind mount on the host. A path that exists only inside the Jenkins container will not automatically refer to the same files on the host.
+
+The lab therefore exposes the repository at the same absolute path inside Jenkins and on the host. Scanner containers receive that host path as a read-only bind mount.
+
+### Evidence mount contract
+
+Use a dedicated writable host directory for reports. Make it available to Jenkins and each sibling tool container at a known path. Before archiving, copy the evidence into the Jenkins job workspace, for example:
+
+```bash
+mkdir -p "$WORKSPACE/evidence"
+cp -a "$EVIDENCE_DIR"/. "$WORKSPACE/evidence/"
+```
+
+The exact mount source and destination must match `practice/docker-compose.yml` and the `docker run` commands in `practice/Jenkinsfile`. Do not rely on a read-only repository mount to accept report output.
+
+---
+
+## Vault runtime secret retrieval
+
+Jenkins should hold only the credentials needed to authenticate to Vault and perform the signing operation. The application deployment token remains in Vault and is retrieved only by the relevant pipeline stage.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor OP as Pipeline operator
+    participant J as Jenkins pipeline
+    participant C as Jenkins credentials
+    participant V as Vault server
+    participant R as Runtime stage
+    participant A as Protected operation
+
+    OP->>J: Start build
+    Note over J: Secrets scan and SAST run before application credentials are bound
+    J->>C: Resolve vault-token in Secrets stage
+    C-->>J: Vault authentication token
+    J->>R: Execute stage with scoped credential
+    R->>V: Request secret/deploy/securebank
+    V-->>R: Application deploy_token
+    Note over R: Secret remains in runtime context
+    R->>A: Use deploy_token
+    A-->>R: Operation result
+    Note over R: Never echo or archive the secret value
+    R-->>J: Non-sensitive stage status
+```
+
+### Credential inventory
+
+| Jenkins credential ID | Jenkins kind | Purpose | Must not contain |
+|---|---|---|---|
+| `vault-token` | Secret text | Authenticate the pipeline to Vault | Application deployment token |
+| `cosign-key` | Secret file | Sign the selected evidence blob | Vault or application credentials |
+
+> Jenkins does hold the Cosign signing key as a credential in this lab. The security objective is that **application secrets** remain in Vault and are not copied into Jenkins credentials or source control. Protect and rotate the Vault token and signing key according to the lab's credential lifecycle.
+
+---
+
+## Artifact identity and audit evidence
+
+A secure pipeline must prove that the image tested is the image intended for promotion. A mutable tag such as `latest` is not an adequate identity. Tag the build with a unique identifier, capture the image ID and preferably its registry digest, and carry that exact identity through scanning and promotion.
+
+```mermaid
+flowchart TD
+    SOURCE[("Source repository<br/>Git commit SHA")] --> BUILD["Build image<br/>Unique build tag"]
+    BUILD --> ID["Capture artifact identity<br/>Image ID · registry digest"]
+    ID --> SCAN["Security validation<br/>Image scan · DAST"]
+    SCAN --> SBOM["Generate CycloneDX SBOM"]
+    SBOM --> SIGN["Cosign sign-blob<br/>Sign selected evidence"]
+
+    SOURCE -.-> EVID
+    ID --> EVID
+    SCAN --> EVID
+    SBOM --> EVID
+    SIGN --> EVID
+    EVID[("Per-build evidence archive")] --> MANIFEST["SHA-256 evidence manifest"]
+    MANIFEST --> AUDIT["Independent hash verification"]
+    SIGN --> APPROVAL{"Human approval"}
+    APPROVAL -->|Approved| PROMOTE["Promote the same image identity"]
+    APPROVAL -->|Rejected| NO["No promotion"]
+
+    classDef input fill:#f1f5f9,stroke:#64748b,color:#1e293b
+    classDef control fill:#dbeafe,stroke:#2563eb,color:#172554
+    classDef proof fill:#f3e8ff,stroke:#9333ea,color:#581c87
+    classDef approval fill:#fef3c7,stroke:#d97706,color:#78350f
+    classDef release fill:#dcfce7,stroke:#16a34a,color:#14532d
+    class SOURCE input
+    class BUILD,ID,SCAN,SBOM,SIGN control
+    class EVID,MANIFEST,AUDIT proof
+    class APPROVAL approval
+    class PROMOTE release
+    class NO input
+```
+
+### Evidence layout
+
+The following is the expected logical content. Adapt exact filenames only when the pipeline and validation script use the same names.
+
+```text
+practice/
+├── Jenkinsfile
+├── docker-compose.yml
+├── evidence/
+│   ├── gitleaks.json
+│   ├── sast.json
+│   ├── trivy.json
+│   ├── sbom.cdx.json
+│   ├── zap-baseline.json
+│   ├── image-id.txt
+│   ├── *.sha256
+│   └── SHA256SUMS
+└── validation-evidence.txt
+```
+
+Recommended additional provenance fields include the Git commit SHA, Jenkins build number, tool image references, image digest, scan timestamps, scan exit statuses and the identifier of the approval decision. Do not include tokens, private keys or other secret values.
+
+### Important distinction: blob signing versus image signing
+
+`cosign sign-blob` signs a file (for example, an SBOM or evidence manifest). It does **not**, by itself, sign the Docker image. If the release policy requires image signing, add a separate image-signing operation against the immutable image digest and verify that signature before promotion. Keep the two claims distinct in the lab evidence.
+
+---
 
 ## Prerequisites
 
-- Docker + compose (VM ready — `docker compose version`)
-- Vault stack running from L01-01 (`docker ps | grep data2ai-vault-lab`)
-- Toolchain pulls done once: `docker pull zricethezav/gitleaks:v8.24.2 returntocorp/semgrep:1.118.0 aquasec/trivy:0.76.0 hashicorp/vault:1.20 ghcr.io/zaproxy/zaproxy:stable`
+- A disposable Linux VM with Docker Engine and Docker Compose.
+- At least the lab's documented disk capacity; the ZAP image is the largest pull in this exercise.
+- `docker compose version` succeeds.
+- The Vault stack from **L01-01** is running and reachable.
+- The repository contains the sibling labs and validation scripts.
+- Access to the required image registries during the initial tool-image pull, or a pre-staged local image cache for restricted / air-gapped execution.
 
-## Starter Environment
+### Tool images
 
-`starter/` ships `docker-compose.yml`, `Dockerfile.jenkins` (Jenkins LTS + docker-cli), and a deliberately **unsafe** `Jenkinsfile` (hardcoded token, `:latest`, no gates). `solution/Jenkinsfile` is the reference — do not read it until BUILD stalls.
+The starter prerequisite list uses these versioned image tags:
+
+```bash
+docker pull zricethezav/gitleaks:v8.24.2
+docker pull returntocorp/semgrep:1.118.0
+docker pull aquasec/trivy:0.76.0
+docker pull hashicorp/vault:1.20
+docker pull ghcr.io/zaproxy/zaproxy:stable
+```
+
+For a reproducible release pipeline, prefer immutable digest references (`image@sha256:...`) over tags. The `stable` ZAP tag is mutable and should be replaced with a tested version or digest before treating the lab as fully pinned. Record the exact image references used by the run in the evidence.
+
+---
+
+## Starter environment
+
+`starter/` provides:
+
+- `docker-compose.yml` — Jenkins service definition.
+- `Dockerfile.jenkins` — Jenkins LTS image with Docker CLI installed.
+- `Jenkinsfile` — deliberately unsafe baseline for the BREAK exercise.
+
+`solution/Jenkinsfile` contains the hardened reference. Do not inspect it until your own implementation is blocked or the exercise explicitly reaches the solution stage.
+
+The repository layout is expected to resemble:
+
+```text
+labs/L05-05-jenkins-devsecops-pipeline/
+├── README.md
+├── starter/
+│   ├── docker-compose.yml
+│   ├── Dockerfile.jenkins
+│   └── Jenkinsfile
+├── practice/
+│   └── Jenkinsfile              # create and harden this
+├── solution/
+│   └── Jenkinsfile
+├── validation/
+│   └── verify.py
+└── docs/
+    └── scenario-based-labs.md
+```
+
+---
 
 ## LEARN
 
-- **Sibling containers:** `-v /var/run/docker.sock` lets Jenkins `docker run` on the host — volumes must use **host paths**, hence the same-path `${REPO_ROOT}:${REPO_ROOT}:ro` mount.
-- **Gate ≠ check:** a scan that only *reports* is audit wallpaper; `--exit-code 1` makes it a control.
-- **Vault indirection:** store `vault-token` in Jenkins credentials, fetch `secret/deploy/securebank` at runtime — one short path, one rotating secret, zero app secrets in Jenkins.
-- **Immutable release:** tag by `BUILD_NUMBER`, record `image-id` + `sha256`, never `:latest`.
+### 1. Sibling containers, not Docker-in-Docker
+
+The Docker socket mount allows the Docker CLI inside Jenkins to call the host daemon. The host daemon creates the Gitleaks, Semgrep, Trivy, Vault CLI, ZAP and Cosign containers.
+
+### 2. A gate must enforce a policy
+
+A command that only prints findings is not a gate. The pipeline must check the tool's exit status and stop when the configured policy is violated. For example:
+
+- Gitleaks: `--exit-code 1`.
+- Semgrep: `--error`.
+- Trivy: `--exit-code 1 --severity HIGH,CRITICAL`.
+- ZAP: configure and document the alert threshold and the exit-code policy.
+
+Do not mask non-zero scanner exit codes with `|| true` or a broad exception handler.
+
+### 3. Vault indirection
+
+Jenkins stores the Vault authentication credential. The application secret is fetched from `secret/deploy/securebank` at runtime and used only within the relevant stage. Do not print it, write it to a report, pass it as a command-line argument where it could be exposed in process listings, or archive it.
+
+### 4. Immutable release identity
+
+Use a unique build tag, capture the resulting image ID, and record the registry digest when the image is pushed. Scan and promote the same artifact identity. Do not rebuild after approval and do not substitute a mutable tag such as `latest`.
+
+### 5. Evidence is part of the product
+
+Each stage should write a machine-readable report or a non-sensitive status record. The post section should calculate hashes for the evidence files and archive the evidence even when a stage fails. A hash manifest supports integrity verification; it does not, by itself, prove who created the files or when. Signing the manifest adds a separate authenticity control.
+
+---
 
 ## BUILD
+
+### Repository setup
+
+Run these commands from the course repository root. Preserve any unrelated work before switching branches.
 
 ```bash
 cd "$(git rev-parse --show-toplevel)"
@@ -62,80 +515,173 @@ cd labs/L05-05-jenkins-devsecops-pipeline
 
 ### Task 1 — Start the Jenkins stack
 
+Set the repository root and copy the starter deployment files into `practice/`:
+
 ```bash
 export REPO_ROOT="$(git rev-parse --show-toplevel)"
 cp starter/docker-compose.yml starter/Dockerfile.jenkins practice/
-docker compose -f practice/docker-compose.yml up -d --build
-docker compose -f practice/docker-compose.yml ps        # wait for (healthy)
-docker exec data2ai-jenkins cat /var/jenkins_home/secrets/initialAdminPassword
 ```
 
-Open `http://127.0.0.1:8080`, log in with the printed password (`admin`), skip the setup wizard.
+Create the evidence directory and check that the Compose file exposes it as a writable mount, separately from the read-only source mount. The Jenkins controller and sibling containers must use the same host evidence path.
 
-Verify: `curl -fsS http://127.0.0.1:8080/login | head -3` returns HTML.
+```bash
+mkdir -p practice/evidence
+```
 
-### Task 2 — Seed Vault + create Jenkins credentials
+Start Jenkins:
+
+```bash
+docker compose -f practice/docker-compose.yml up -d --build
+docker compose -f practice/docker-compose.yml ps
+```
+
+Wait until the Jenkins service reports healthy, then retrieve the initial administrator password:
+
+```bash
+docker exec data2ai-jenkins \
+  cat /var/jenkins_home/secrets/initialAdminPassword
+```
+
+Open `http://127.0.0.1:8080`, sign in with the printed password and the lab administrator account, then skip the setup wizard as directed by the instructor.
+
+Verify that Jenkins serves its login page:
+
+```bash
+curl -fsS http://127.0.0.1:8080/login | head -3
+```
+
+Expected: HTML is returned and the Jenkins service remains healthy.
+
+> Keep the Jenkins port bound to loopback (`127.0.0.1`) for this local lab. Do not expose an unauthenticated Jenkins controller to the VM network.
+
+### Task 2 — Seed Vault and configure Jenkins credentials
+
+Seed the application secret in the Vault KV path used by the pipeline. Run the command from an environment that can reach the Vault container:
 
 ```bash
 docker exec -e VAULT_ADDR=http://127.0.0.1:8200 data2ai-vault-lab \
-  vault kv put secret/deploy/securebank deploy_token="$(openssl rand -hex 16)"
+  vault kv put secret/deploy/securebank \
+  deploy_token="$(openssl rand -hex 16)"
 ```
 
-**Vault web UI** (dev server serves it by default): `http://127.0.0.1:8200/ui` — log in with the token from `grep VAULT_DEV_ROOT_TOKEN_ID ../module-01-vault/.env`. From a Windows host browser, tunnel first: `vagrant ssh -- -L 8200:127.0.0.1:8200 -N` (keep running). In the UI: **Secrets Engines → `secret/` → `deploy/securebank`** shows the secret this pipeline fetches.
+In Jenkins, open:
 
-In Jenkins UI → **Manage Jenkins → Credentials → System → Global → Add Credentials**:
+**Manage Jenkins → Credentials → System → Global credentials → Add Credentials**
+
+Create the following entries:
 
 | ID | Kind | Value |
 |---|---|---|
-| `vault-token` | Secret text | the Vault dev token from L01-01 |
-| `cosign-key` | Secret file | your `cosign.key` from L04-02 |
+| `vault-token` | Secret text | The Vault authentication token from L01-01 |
+| `cosign-key` | Secret file | The private signing key created in L04-02 |
+
+The pipeline should bind credentials only inside the stage that needs them. Do not declare the Vault token or signing key as a global environment variable for the entire pipeline.
 
 ### Task 3 — Create the pipeline job
 
-**Dashboard → New Item → `securebank-release` → Pipeline → OK**. Under *Pipeline script*, paste the **full content below into `practice/Jenkinsfile` first**, run the grader, then paste the same file into the job (or switch the job to *Pipeline script from SCM* later — same result):
+In Jenkins:
 
-The starter file shows the unsafe shape — build YOUR hardened `practice/Jenkinsfile` following the patterns below, then verify with `python validation/verify.py --target practice`.
+1. Select **New Item**.
+2. Enter `securebank-release`.
+3. Select **Pipeline** and choose **OK**.
+4. Under **Pipeline**, use the `practice/Jenkinsfile` content as the pipeline script. A later improvement is to configure **Pipeline script from SCM** so the job reads the version-controlled file directly.
 
-Your pipeline must contain, per stage:
+Build `practice/Jenkinsfile` yourself. Do not paste the solution before attempting the task. The pipeline must include the following stages and behaviours:
 
-- `Secrets scan` — gitleaks container **first** (`gitleaks dir --exit-code 1`, JSON → `evidence/gitleaks.json`): a committed secret stops the pipeline before any build or credential use
-- `SAST` — semgrep container, `--error`, JSON → `evidence/sast.json`
-- `Build` — digest-pinned build, `image-id.txt` captured
-- `Scan` — trivy `--exit-code 1 --severity HIGH,CRITICAL`
-- `SBOM` — trivy `--format cyclonedx` + `sha256sum`
-- `Secrets` — `withCredentials(['vault-token'])` → `vault kv get` (never echoed)
-- `DAST` — ephemeral target container + `zap-baseline.py`
-- `Sign` — `withCredentials` cosign key → `sign-blob`
-- `Release gate` — `input` step before promotion
-- `post.always` — `sha256sum` evidence manifest + `archiveArtifacts`
+| Required stage | Implementation requirement |
+|---|---|
+| `Secrets scan` | Run Gitleaks first, before application credentials are bound. Generate JSON evidence and fail on findings. |
+| `SAST` | Run Semgrep against the source and fail according to the configured rules. Generate JSON evidence. |
+| `Build` | Build the application image with a unique build tag; capture its image ID and, when available, registry digest. |
+| `Scan` | Run Trivy against the exact built image; fail on HIGH / CRITICAL findings. |
+| `SBOM` | Generate a CycloneDX SBOM for the same image and calculate its SHA-256. |
+| `Secrets` | Bind `vault-token` in a scoped block and retrieve `secret/deploy/securebank` from Vault. Never echo or archive the secret value. |
+| `DAST` | Start an ephemeral target, scan it using ZAP, preserve the report and remove the target even on failure. |
+| `Sign` | Bind `cosign-key` in a scoped block and sign the selected evidence blob. Preserve the signature output. |
+| `Release gate` | Use the Jenkins `input` step to require explicit human approval before promotion. |
+| `post.always` | Generate the evidence SHA-256 manifest, copy evidence into the Jenkins workspace and archive available evidence. |
 
-<details><summary>⚡ <b>Shortcut</b> — starter + solution references</summary>
+#### Implementation constraints
+
+- Use pinned tool image references. Tags are the minimum for this lab; digest pinning is preferred.
+- Do not use `latest` for the application artifact.
+- Do not bind application secrets before the Gitleaks and SAST stages have passed.
+- Keep the repository source mount read-only.
+- Give evidence output an explicit writable mount.
+- Ensure the DAST target is cleaned up in a `finally`-style cleanup or equivalent pipeline `post` action.
+- Ensure scanner failures remain failures. Do not suppress their exit statuses.
+- Make release promotion consume the exact image ID / digest that passed the gates.
+- Archive evidence on both success and failure.
+
+Validate the implementation:
 
 ```bash
-cp starter/Jenkinsfile practice/Jenkinsfile    # the UNSAFE baseline to remediate
-# reference (only if blocked):
-cp solution/Jenkinsfile practice/Jenkinsfile
+python3 validation/verify.py --target practice
 ```
 
-</details>
+Expected: `LAB SCORE: 8/8 PASS` when all eight rubric checks are satisfied.
 
-### Task 4 — Run it
+### Task 4 — Execute the pipeline
 
-Click **Build Now** → *Console Output*. Expected: every stage green, artifacts under `practice/evidence/`, the release waiting at the `input` prompt (click **Promote** after checking evidence).
+In Jenkins, open `securebank-release` and select **Build Now**. Follow **Console Output** and inspect the stage results.
+
+Expected behaviour:
+
+1. Gitleaks runs first.
+2. Semgrep runs after Gitleaks passes.
+3. The application image is built once and its identity is captured.
+4. Trivy scans that exact image.
+5. The SBOM is generated from that exact image.
+6. The Secrets stage retrieves the deployment secret from Vault without disclosing it.
+7. ZAP scans the ephemeral target and writes its report.
+8. Cosign signs the selected evidence blob.
+9. The pipeline pauses at the human `input` gate.
+10. After checking the evidence, an authorised operator approves or rejects promotion.
+11. The post section creates the evidence manifest and archives the evidence.
+
+Inspect the evidence and record the result:
 
 ```bash
-ls practice/evidence/ | tee practice/validation-evidence.txt
+find practice/evidence -maxdepth 1 -type f -printf '%f\n' | sort \
+  | tee practice/validation-evidence.txt
 ```
+
+The Jenkins archive is the authoritative per-build evidence copy. The local `practice/evidence/` directory is the lab working copy and should be populated through the configured evidence mount / copy-back process.
+
+---
 
 ## VALIDATE
 
+Run the lab grader:
+
 ```bash
-python3 validation/verify.py --target practice | tee -a practice/validation-evidence.txt
+python3 validation/verify.py --target practice \
+  | tee -a practice/validation-evidence.txt
 ```
 
-Expected: `LAB SCORE: 8/8 PASS`.
+Expected result:
+
+```text
+LAB SCORE: 8/8 PASS
+```
+
+Also validate the runtime behaviour, not only the static grader:
+
+- Confirm the Gitleaks stage is first.
+- Confirm a deliberately introduced test secret causes the pipeline to stop before build and before application-secret retrieval. Use a disposable test value only; never commit a real credential.
+- Confirm a scanner finding causes a non-zero stage result.
+- Confirm the image ID / digest used by Trivy matches the image recorded for release.
+- Confirm the Vault value does not appear in the console log or archived files.
+- Confirm the ZAP target is removed after the DAST stage.
+- Confirm the pipeline pauses for human approval.
+- Confirm the evidence archive is available from the Jenkins build page.
+- Verify the evidence hashes with `sha256sum -c` against the generated manifest.
+
+---
 
 ## BREAK
+
+Back up the hardened pipeline and restore the deliberately unsafe baseline:
 
 ```bash
 cp practice/Jenkinsfile practice/Jenkinsfile.bak
@@ -143,56 +689,162 @@ cp starter/Jenkinsfile practice/Jenkinsfile
 python3 validation/verify.py --target practice
 ```
 
-Expected: Tasks 2–5 all FAIL — plaintext token, no stages, no gates, no Vault, no approval.
+Expected: the checks for secrets handling, required stages, fail-closed gates, Vault use and approval fail. The exact grader output depends on the implementation of `validation/verify.py`.
+
+The purpose is to demonstrate that a pipeline can be operational while still being insecure. A green Jenkins job is not evidence of a secure release unless the required controls are enforced.
+
+---
 
 ## FIX
 
+Restore the hardened pipeline and re-run the grader:
+
 ```bash
 mv practice/Jenkinsfile.bak practice/Jenkinsfile
-python3 validation/verify.py --target practice   # 8/8 again
+python3 validation/verify.py --target practice
 ```
 
-Explain each restored check in one line (in `validation-evidence.txt`).
+Expected: `LAB SCORE: 8/8 PASS`.
+
+Add one line per restored control to `practice/validation-evidence.txt`. Explain what the control checks and what failure it prevents.
+
+---
 
 ## EXPLAIN
 
-- Why sock-over-dind here? Zero extra infra on a 10 GB disk; production would use rootless dind or remote agents — document the trade-off.
-- Why only `vault-token` in Jenkins? Single point of auth; compromise reveals a *rotatable* credential, not app secrets.
-- Why hash evidence? Immutable proof an auditor can re-verify without trusting the console log.
+Answer these questions in your lab notes or during the instructor review.
+
+1. **Why use the Docker-socket / sibling-container pattern in this lab?**  It avoids running a nested daemon and keeps the lab deployment small. The trade-off is that socket access grants broad control over the host Docker Engine. Production alternatives include dedicated ephemeral agents, rootless Docker-in-Docker where appropriate, or a remote isolated build service.
+2. **Why does Jenkins store a Vault token rather than the application deployment token?**  The Vault token is an authentication credential used to retrieve the application secret at runtime. The application secret remains centrally managed and can be rotated in Vault without copying it into Jenkins job configuration.
+3. **Why must Gitleaks run before credential binding?**  A committed secret should stop the pipeline before later stages need application credentials. Keep credentials stage-scoped rather than binding them globally.
+4. **Why capture the image ID or digest?**  It establishes the identity of the built artifact so that scanning and promotion can refer to the same object.
+5. **Why generate an evidence hash manifest?**  It lets an auditor detect changes to archived evidence by recomputing the hashes. A hash manifest alone does not establish signer identity; signing the manifest is an additional control.
+6. **What is the difference between `cosign sign-blob` and image signing?**  `sign-blob` signs a file. Image signing must target the image identity, preferably its immutable digest, using the appropriate Cosign image-signing workflow.
+7. **Why should the DAST target be ephemeral?**  It reduces the lifetime of the test service and helps prevent test containers from accumulating or being mistaken for production services.
+
+---
 
 ## CHALLENGE
 
-Add a `SCA` stage (pip-audit container from L04-01/L03-02 style) between SAST and Build that gates on `--strict` findings and writes `evidence/sca.json`.
+Add an **SCA** stage between SAST and Build.
+
+Requirements:
+
+- Use a pinned `pip-audit` image or an equivalently controlled execution environment.
+- Scan the Python dependency manifest / lock file used by the application.
+- Configure strict failure behaviour; findings that violate the course policy must fail the stage.
+- Write machine-readable output to `evidence/sca.json`.
+- Include the SCA report in the evidence manifest and Jenkins archive.
+- Update the pipeline diagram and validation evidence.
+
+The resulting order should be:
+
+`Secrets scan → SAST → SCA → Build → Image scan → SBOM → Secrets → DAST → Sign → Release gate`.
+
+---
 
 ## SOLUTION
 
-`solution/Jenkinsfile` — hardened reference. Self-grade: `python3 validation/verify.py --target solution/../practice` after copying.
+The hardened reference pipeline is available at:
+
+```text
+solution/Jenkinsfile
+```
+
+Use it only after attempting the BUILD tasks. Compare it with your implementation and explain every difference that affects security, repeatability or evidence quality.
+
+Self-grade after copying the reference into the practice directory:
+
+```bash
+cp solution/Jenkinsfile practice/Jenkinsfile
+python3 validation/verify.py --target practice
+```
+
+---
 
 ## CLEANUP
 
+Remove the Jenkins stack and its persistent volume after exporting any evidence you need to retain:
+
 ```bash
-docker compose -f practice/docker-compose.yml down -v   # -v drops jenkins_home (credentials)
-docker rm -f zap-target 2>/dev/null
+docker compose -f practice/docker-compose.yml down -v
+docker rm -f zap-target 2>/dev/null || true
 ```
 
-## Evidence Checklist
+`-v` removes the Compose-managed Jenkins volume, including `JENKINS_HOME` and credentials. Preserve the evidence archive before cleanup if it is required for assessment or audit.
 
-- [ ] `practice/Jenkinsfile` (hardened) + `practice/docker-compose.yml`
-- [ ] `practice/evidence/` with gitleaks.json, sast.json, trivy.json, sbom.cdx.json, zap-baseline.json, image-id.txt, *.sha256
-- [ ] `practice/validation-evidence.txt` with `LAB SCORE: 8/8 PASS`
-- [ ] Console Output screenshot showing green stages + `input` gate
+Remove only lab-created images and containers. Do not run broad Docker prune commands on a shared host.
+
+---
+
+## Evidence checklist
+
+- [ ] `practice/Jenkinsfile` contains the hardened declarative pipeline.
+- [ ] `practice/docker-compose.yml` contains the Jenkins service and explicit source / evidence mount configuration.
+- [ ] Jenkins starts and reports healthy.
+- [ ] Gitleaks runs first and blocks on a test finding.
+- [ ] Semgrep is a fail-closed SAST gate.
+- [ ] The built image has a unique build identity; image ID / digest is recorded.
+- [ ] Trivy scans the exact image that was built.
+- [ ] CycloneDX SBOM and checksum are generated.
+- [ ] Vault application secret is fetched at runtime and is absent from logs and evidence.
+- [ ] ZAP report is generated and the ephemeral target is removed.
+- [ ] Cosign signature output is preserved and its signed subject is identified accurately.
+- [ ] Human approval is required before promotion.
+- [ ] Evidence manifest is generated in the post section.
+- [ ] Jenkins archives evidence on success and failure.
+- [ ] `practice/validation-evidence.txt` contains `LAB SCORE: 8/8 PASS`.
+- [ ] Jenkins Console Output screenshot shows the security stages and the approval gate.
+
+---
 
 ## Troubleshooting
 
-| Symptom | Fix |
-|---|---|
-| `docker: not found` inside build | Rebuild with `up -d --build` — Dockerfile.jenkins installs docker-cli |
-| `permission denied /var/run/docker.sock` | Compose runs `user: root` for the lab — confirm the line is present |
-| `Connection refused :8200` | Start the L01-01 Vault stack first; secret fetch uses `--network host` to reach host loopback |
-| Vault UI unreachable from host | Guest binds 8200 to loopback — tunnel: `vagrant ssh -- -L 8200:127.0.0.1:8200 -N`, token in `module-01-vault/.env` |
-| `no space left on device` | Prune then extend — see `env/vagrant/README.md` disk-full entry |
-| Grader says missing stage | Stage name must contain the keyword (e.g. `stage('DAST …')`) — grader matches substrings |
+| Symptom | Likely cause | Remediation |
+|---|---|---|
+| `docker: not found` inside Jenkins | Docker CLI is missing from the controller image | Rebuild with `docker compose -f practice/docker-compose.yml up -d --build`; verify `Dockerfile.jenkins` installs Docker CLI. |
+| `permission denied /var/run/docker.sock` | Jenkins process cannot access the mounted socket | For this disposable lab only, verify the documented root execution and socket mount. Do not treat running Jenkins as root as a production fix. |
+| `Connection refused :8200` | Vault is stopped or the selected network path is incorrect | Start the L01-01 Vault stack and verify its listener. The lab's `--network host` approach assumes a Linux Docker host. |
+| `no space left on device` | Tool images or build layers exhausted the VM disk | Inspect disk usage, remove only disposable lab resources and extend the VM disk when needed. See `env/vagrant/README.md` for the disk-full guidance. |
+| Grader reports a missing stage | Stage name does not match the grader's expected keyword | Ensure the stage name contains the expected keyword, such as `DAST`. |
+| Tool container cannot find the repository | Host source path is not mounted at the same absolute path | Compare `$REPO_ROOT` on the host, in Jenkins and in the `docker run -v` source path. |
+| Tool container cannot write its report | Evidence path is read-only or is not mounted into the sibling container | Create a dedicated writable evidence host directory and mount it into Jenkins and the relevant tool containers. |
+| Jenkins cannot archive the report | Report is outside the Jenkins workspace | Copy the evidence into `$WORKSPACE/evidence` before calling `archiveArtifacts`. |
+| ZAP exits but no report is produced | Target is unreachable, startup delay is insufficient, or output path is wrong | Check target readiness, network reachability, scan arguments and the writable evidence mount. |
+| Vault command reaches the wrong loopback interface | Container network mode differs from the lab's Linux host-network assumption | Verify where Vault listens and select a network path that resolves to the Vault service from the CLI container. |
+| Image scan uses a different image than the build | Pipeline resolves a mutable tag again or rebuilds the application | Capture the image ID / digest once and pass that exact identity to scan and promotion stages. |
 
-## Real VM Validation
+---
 
-Verified on the course Vagrant guest (`ubuntu-vg` 9.8 GB LV): compose stack healthy in ~40 s, pipeline run produced all evidence files, grader 8/8 on solution copy. The ZAP image is the heavy pull (~2.5 GB) — pre-stage it.
+## Real VM validation
+
+The course validation environment is the Vagrant guest `ubuntu-vg`, documented with an approximately 9.8 GB logical volume. The baseline exercise reported:
+
+- Docker Compose stack became healthy in approximately 40 seconds.
+- The solution pipeline produced the expected evidence files.
+- The static grader returned `8/8 PASS` against the solution copy.
+- The ZAP image was the largest pull (approximately 2.5 GB in that recorded run) and should be pre-staged when working with a restricted network.
+
+These are reference observations from the course VM, not performance guarantees. Image sizes, pull times and health-check duration vary by image revision, registry and VM resources. Record the actual values observed in your own run.
+
+---
+
+## Security notes and production considerations
+
+This lab intentionally optimises for a small, disposable VM. It is not a production Jenkins reference architecture.
+
+For a production implementation:
+
+- Do not expose the controller's Docker socket to untrusted pipeline jobs.
+- Prefer isolated, short-lived build agents with narrowly scoped permissions.
+- Separate controller and build execution responsibilities.
+- Use immutable tool image digests and a controlled image mirror for air-gapped operation.
+- Manage Vault authentication with short-lived, narrowly scoped policies and an appropriate authentication method.
+- Keep signing keys in a managed signing service or hardware-backed key store where feasible; restrict who can invoke signing.
+- Verify image signatures and attestations before deployment.
+- Define explicit thresholds for every scanner, including treatment of tool errors and unavailable services.
+- Protect evidence archives against alteration and apply appropriate retention and access controls.
+- Require authenticated, attributable release approvals and record the approver and decision.
+- Promote the exact artifact that passed validation; do not rebuild between validation and release.
+
+**Completion criterion:** the lab is complete when the pipeline enforces every required security gate, keeps application secrets out of Jenkins job configuration and evidence, records the identity of the validated artifact, preserves verifiable build evidence, and waits for an authorised human release decision.
