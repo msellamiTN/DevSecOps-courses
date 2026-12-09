@@ -64,6 +64,12 @@ class SbomValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
             validate_hashes(self.manifest, self.root)
 
+    def test_hash_manifest_requires_explicit_files_when_requested(self):
+        self.assertEqual(validate_hashes(self.manifest, self.root, [self.cdx, self.spdx]), 2)
+        missing = self.root / "securebank-image.tar"
+        with self.assertRaisesRegex(ValueError, "does not contain required file"):
+            validate_hashes(self.manifest, self.root, [self.cdx, self.spdx, missing])
+
     def test_hash_manifest_rejects_path_traversal(self):
         self.manifest.write_text(
             f"{'0' * 64}  ../outside.json\n{'0' * 64}  other.json\n"
