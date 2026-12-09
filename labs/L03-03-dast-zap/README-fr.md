@@ -152,9 +152,10 @@ Le DAST observe une application en fonctionnement depuis l'extérieur. Un scan p
    Sous Linux, utilisez la commande suivante. Le chemin racine `/` retourne HTTP 404 ; scanner uniquement l'hôte sans chemin n'exerce donc que les pages d'erreur. La comparaison avant/après doit viser la réponse `200 OK` de `/profile`.
 
    ```bash
-   docker pull zaproxy/zap-stable@sha256:5ca82326d46caeb263d64ace43af453219ba1c86375017d079b315680e24e2d7
+   docker pull ghcr.io/zaproxy/zaproxy:stable
+   ZAP_IMG="$(docker inspect --format='{{index .RepoDigests 0}}' ghcr.io/zaproxy/zaproxy:stable)"   # tag mutable → digest immuable (discipline d'épinglage de L02-01)
    docker run --rm --network host -v "$PWD/reports:/zap/wrk:rw" \
-     zaproxy/zap-stable@sha256:5ca82326d46caeb263d64ace43af453219ba1c86375017d079b315680e24e2d7 \
+     "$ZAP_IMG" \
      zap-baseline.py -t "http://127.0.0.1:8088/profile?name=test" -J zap-before.json -I
    ```
 
@@ -260,7 +261,7 @@ curl -s "http://127.0.0.1:8090/profile?name=<script>alert(1)</script>" | grep -o
 
 ```bash
 docker run --rm --network host -v "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \
-  ghcr.io/zaproxy/zaproxy:stable \
+  "$ZAP_IMG" \
   zap-baseline.py -t "http://127.0.0.1:8090/profile?name=test" -J zap-before.json 2>&1 | tail -4
 kill %1 2>/dev/null
 ```
@@ -291,7 +292,7 @@ curl -si http://127.0.0.1:8090/profile?name=test | grep -iE "x-content-type|cont
 
 ```bash
 docker run --rm --network host -v "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \
-  ghcr.io/zaproxy/zaproxy:stable \
+  "$ZAP_IMG" \
   zap-baseline.py -t "http://127.0.0.1:8090/profile?name=test" -J zap-after.json 2>&1 | tail -4
 ```
 
@@ -365,6 +366,7 @@ Une connexion refusée après l'arrêt du serveur est attendue. Ne laissez pas l
 | Port 8088 occupé | Liste des processus en écoute | Ancien processus serveur encore actif | Arrêter l'ancien processus ; ne jamais publier le serveur sur une interface publique |
 | Rapport vide | Journaux ZAP et état de santé de la cible | Mauvais chemin cible ou application pas encore prête | Vérifier `/health` avant le scan et cibler l'endpoint `/profile` |
 | Finding de risque élevé inattendu | Preuve d'alerte et JSON de politique | Comportement réel de la fixture ou changement du scanner | Valider manuellement ; ne pas affaiblir la politique sans justification |
+| `no space left on device` / `curl: (23)` pendant `docker pull` | `df -h /`, `docker system df` | Disque de la VM saturé par les images/couches accumulées (ZAP ≈ 2 Go) | `rm -rf ~/.cache/pip` + `docker system prune -f` + `sudo apt-get clean` ; encore court → `docker image prune -a -f` (les stacks actifs sont épargnés) ; encore court → `sudo lvextend -l +100%FREE /dev/mapper/ubuntu--vg-ubuntu--lv && sudo resize2fs …` si `sudo vgs` montre `VFree` ; ne jamais ajouter `--volumes` (préserve les données Vault/Postgres) |
 
 ## 18. Validation sur VM réelle
 

@@ -81,6 +81,31 @@ vagrant up devsec
 Minimum: 8 GB RAM / 4 vCPU (kind cluster + vault + postgres in L01/L04).
 16 GB recommended if you keep other VMs running.
 
+## Troubleshooting
+
+- **`no space left on device` / `curl: (23) Failure writing output to destination`** — the VM disk fills up fast once several lab images accumulate (OWASP ZAP alone is ~2 GB). Reclaim space without touching running stacks:
+
+  ```bash
+  df -h /                     # confirm saturation
+  docker system df            # see where the space went
+  rm -rf ~/.cache/pip         # pip cache (hundreds of MB after venv installs)
+  docker system prune -f      # stopped containers + dangling images (running vault/portainer/pg are spared)
+  sudo apt-get clean
+  sudo journalctl --vacuum-size=50M
+  docker image prune -a -f    # still short? every image not used by a running container (re-pulls are quick)
+  df -h /                     # recheck
+  docker pull <image>         # retry
+  ```
+
+  **Still short?** The root LV may not span the whole Vagrant disk. Check `sudo vgs` — if `VFree` > 0, grow it permanently:
+
+  ```bash
+  sudo lvextend -l +100%FREE /dev/mapper/ubuntu--vg-ubuntu--lv \
+    && sudo resize2fs /dev/mapper/ubuntu--vg-ubuntu--lv
+  ```
+
+  **Never** add `--volumes` to prune commands — it would wipe Vault/PostgreSQL data.
+
 ## Honest status
 
 The Vagrantfile pattern is adapted from a field-proven training environment

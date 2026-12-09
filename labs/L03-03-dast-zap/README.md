@@ -102,9 +102,10 @@ Open `https://localhost:9443` inside the VM or `https://<vm-ip>:9443` from the h
 Run the pinned ZAP passive baseline **against the profile endpoint** (Linux). The root path `/` returns 404, so scanning the bare host only exercises error pages — the meaningful before/after comparison needs the `200 OK` `/profile` response:
 
 ```bash
-docker pull zaproxy/zap-stable@sha256:5ca82326d46caeb263d64ace43af453219ba1c86375017d079b315680e24e2d7
+docker pull ghcr.io/zaproxy/zaproxy:stable
+ZAP_IMG="$(docker inspect --format='{{index .RepoDigests 0}}' ghcr.io/zaproxy/zaproxy:stable)"   # mutable tag → immutable digest (L02-01 pinning discipline)
 docker run --rm --network host -v "$PWD/reports:/zap/wrk:rw" \
-  zaproxy/zap-stable@sha256:5ca82326d46caeb263d64ace43af453219ba1c86375017d079b315680e24e2d7 \
+  "$ZAP_IMG" \
   zap-baseline.py -t "http://127.0.0.1:8088/profile?name=test" -J zap-before.json -I
 ```
 
@@ -171,7 +172,7 @@ curl -s "http://127.0.0.1:8090/profile?name=<script>alert(1)</script>" | grep -o
 
 ```bash
 docker run --rm --network host -v "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \
-  ghcr.io/zaproxy/zaproxy:stable \
+  "$ZAP_IMG" \
   zap-baseline.py -t "http://127.0.0.1:8090/profile?name=test" -J zap-before.json 2>&1 | tail -4
 kill %1 2>/dev/null
 ```
@@ -195,7 +196,7 @@ curl -si http://127.0.0.1:8090/profile?name=test | grep -iE "x-content-type|cont
 
 ```bash
 docker run --rm --network host -v "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \
-  ghcr.io/zaproxy/zaproxy:stable \
+  "$ZAP_IMG" \
   zap-baseline.py -t "http://127.0.0.1:8090/profile?name=test" -J zap-after.json 2>&1 | tail -4
 ```
 
@@ -229,6 +230,7 @@ Stop the API with Ctrl+C, remove the ZAP container and temporary reports after s
 | Port 8088 occupied | Listener/process output | Stale server process | Stop the prior process; do not bind publicly |
 | Empty report | ZAP log and target health | Wrong target path or app not ready | Check /health before scanning |
 | Unexpected high-risk finding | Alert evidence and policy JSON | Real fixture behavior or scanner change | Validate manually; do not weaken policy blindly |
+| `no space left on device` / `curl: (23)` during `docker pull` | `df -h /`, `docker system df` | VM disk saturated by accumulated images/layers (ZAP ≈ 2 GB) | `rm -rf ~/.cache/pip` + `docker system prune -f` + `sudo apt-get clean`; still short → `docker image prune -a -f` (running stacks spared); still short → `sudo lvextend -l +100%FREE /dev/mapper/ubuntu--vg-ubuntu--lv && sudo resize2fs …` if `sudo vgs` shows `VFree`; never add `--volumes` (keeps Vault/Postgres data) |
 
 ## 18. Real VM Validation
 **Current gate: NOT RUN on clean Ubuntu 24.04 VM and Windows 11 + WSL2 + Docker Desktop snapshot.** Run the complete learner path on both snapshots, prove loopback-only binding, Docker Desktop network reachability, passive scan, positive/negative finding gate, remediation, retest, port/container cleanup and hashed evidence. Do not claim Windows/WSL2 coverage from a Windows runner that did not execute WSL2 and Docker Desktop.
