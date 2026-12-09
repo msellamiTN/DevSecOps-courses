@@ -299,7 +299,7 @@ From the repository root, run:
 bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh
 ```
 
-The helper performs these operations:
+The helper supports `start`, `stop`, `restart`, `status`, and `logs`. With no argument it defaults to `restart` for compatibility. PID and log files are stored in `$XDG_RUNTIME_DIR/data2ai-l03-03-$UID` when `XDG_RUNTIME_DIR` is set, otherwise in `/tmp/data2ai-l03-03-$UID` (directory mode 700).\n\nThe helper performs these operations:
 
 1. Checks which process is listening on TCP port 8088.
 2. Reads the listener PID and its command line.
@@ -473,7 +473,7 @@ Capture ZAP image digest/version, target URL, UTC time, before/after reports, po
 
 ## 10. BREAK — Controlled Failure
 
-Before starting the vulnerable reference server, stop the practice server with `Ctrl+C` in its terminal. The two servers use the same port and must never run simultaneously.
+Before starting the vulnerable reference server, stop the daemon with `bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh stop`. The two servers use the same port and must never run simultaneously.
 
 **Step 1 — Start the *vulnerable* baseline server and confirm the reflected XSS:**
 
@@ -527,7 +527,7 @@ Produce a retest report with scanner image digest, target, date, findings before
 The reference application is `app/vulnerable_server.py`; the instructor remediation adds appropriate security headers and contextual output encoding. Learners must complete the independent challenge before consulting the fix.
 
 ## 15. CLEANUP
-Stop the API with Ctrl+C, remove the ZAP container and temporary reports after sanitizing evidence, and confirm port 8088 is no longer listening.
+Stop the API with `bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh stop`, remove the ZAP container and temporary reports after sanitizing evidence, and confirm port 8088 is no longer listening.
 
 ## 16. Evidence Checklist
 - [ ] Exact commit, OS/build and Docker/ZAP versions recorded.
