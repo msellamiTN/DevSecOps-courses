@@ -24,6 +24,17 @@ pipeline {
 
     stages {
 
+        stage('Secrets scan — Gitleaks (first gate)') {
+            // Run BEFORE anything else: a committed secret must stop the
+            // pipeline before any build/scan work or credential use.
+            steps {
+                sh 'mkdir -p "$EVIDENCE"'
+                sh '$DOCKER_RUN -v "$APP_SRC:/src:ro" -v "$EVIDENCE:/out" \
+                      zricethezav/gitleaks:v8.24.2 \
+                      dir --source /src --report-path /out/gitleaks.json --exit-code 1'
+            }
+        }
+
         stage('SAST — Semgrep') {
             steps {
                 sh 'mkdir -p "$EVIDENCE"'

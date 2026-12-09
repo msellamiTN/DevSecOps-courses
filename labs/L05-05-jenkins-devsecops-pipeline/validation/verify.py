@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 SECRET_PAT = re.compile(r"(?i)(DEPLOY_TOKEN\s*=\s*['\"][^$'\"]|password\s*=\s*['\"][^$'\"]|token\s*=\s*['\"][^$'\"]|echo\s+\"?\$?\{?DEPLOY_TOKEN)")
-STAGE_WORDS = ("SAST", "Trivy", "SBOM", "DAST", "Sign", "Vault")
+STAGE_WORDS = ("Gitleaks", "SAST", "Trivy", "SBOM", "DAST", "Sign", "Vault")
 
 
 def main() -> int:
@@ -36,7 +36,7 @@ def main() -> int:
     else:
         missing = [w for w in STAGE_WORDS if w.lower() not in text.lower()]
         checks.append((
-            "Task 2 — pipeline has the DevSecOps stages (SAST, Trivy scan, SBOM, DAST, Sign)",
+            "Task 2 — pipeline has the DevSecOps stages (Gitleaks, SAST, Trivy, SBOM, DAST, Vault, Sign)",
             not missing,
             f"Missing stage(s): {', '.join(missing)} — the pipeline must gate on each control",
         ))

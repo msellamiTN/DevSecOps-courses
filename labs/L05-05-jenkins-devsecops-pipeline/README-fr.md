@@ -22,6 +22,7 @@ Lancer Jenkins depuis `starter/docker-compose.yml`, remplacer le `starter/Jenkin
 ```text
 Conteneur Jenkins (data2ai-jenkins, 127.0.0.1:8080)
    │  monte /var/run/docker.sock  → lance des conteneurs SIBLINGS sur l'hôte
+   ├─► zricethezav/gitleaks   (porte détection de secrets — en premier)
    ├─► returntocorp/semgrep   (porte SAST)
    ├─► aquasec/trivy          (scan image + SBOM)
    ├─► client hashicorp/vault (récupération secret runtime → 127.0.0.1:8200)
@@ -37,7 +38,7 @@ Frontières de confiance : le montage docker.sock donne à Jenkins un pouvoir **
 
 - Docker + compose (VM prête — `docker compose version`)
 - Stack Vault de L01-01 en marche (`docker ps | grep data2ai-vault-lab`)
-- Images tirées une fois : `docker pull returntocorp/semgrep:1.118.0 aquasec/trivy:0.76.0 hashicorp/vault:1.20 ghcr.io/zaproxy/zaproxy:stable`
+- Images tirées une fois : `docker pull zricethezav/gitleaks:v8.24.2 returntocorp/semgrep:1.118.0 aquasec/trivy:0.76.0 hashicorp/vault:1.20 ghcr.io/zaproxy/zaproxy:stable`
 
 ## Environnement de départ
 
@@ -96,6 +97,7 @@ Le starter montre la forme dangereuse — construisez VOTRE `practice/Jenkinsfil
 
 Votre pipeline doit contenir, par étape :
 
+- `Secrets scan` — conteneur gitleaks **en premier** (`gitleaks dir --exit-code 1`, JSON → `evidence/gitleaks.json`) : un secret commité arrête le pipeline avant tout build ou usage de credential
 - `SAST` — conteneur semgrep, `--error`, JSON → `evidence/sast.json`
 - `Build` — build épinglé par digest, `image-id.txt` capturé
 - `Scan` — trivy `--exit-code 1 --severity HIGH,CRITICAL`
@@ -175,7 +177,7 @@ docker rm -f zap-target 2>/dev/null
 ## Checklist d'evidence
 
 - [ ] `practice/Jenkinsfile` (durci) + `practice/docker-compose.yml`
-- [ ] `practice/evidence/` avec sast.json, trivy.json, sbom.cdx.json, zap-baseline.json, image-id.txt, *.sha256
+- [ ] `practice/evidence/` avec gitleaks.json, sast.json, trivy.json, sbom.cdx.json, zap-baseline.json, image-id.txt, *.sha256
 - [ ] `practice/validation-evidence.txt` avec `LAB SCORE: 8/8 PASS`
 - [ ] Capture du Console Output montrant les étapes vertes + la porte `input`
 

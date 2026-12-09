@@ -22,6 +22,7 @@ Run Jenkins from `starter/docker-compose.yml`, replace the unsafe `starter/Jenki
 ```text
 Jenkins container (data2ai-jenkins, 127.0.0.1:8080)
    │  mounts /var/run/docker.sock  → spawns SIBLING containers on the host
+   ├─► zricethezav/gitleaks   (secret-detection gate — runs first)
    ├─► returntocorp/semgrep   (SAST gate)
    ├─► aquasec/trivy          (image scan + SBOM)
    ├─► hashicorp/vault client (runtime secret fetch → 127.0.0.1:8200)
@@ -36,7 +37,7 @@ Trust boundaries: the docker.sock mount gives Jenkins **host-root-equivalent** p
 
 - Docker + compose (VM ready — `docker compose version`)
 - Vault stack running from L01-01 (`docker ps | grep data2ai-vault-lab`)
-- Toolchain pulls done once: `docker pull returntocorp/semgrep:1.118.0 aquasec/trivy:0.76.0 hashicorp/vault:1.20 ghcr.io/zaproxy/zaproxy:stable`
+- Toolchain pulls done once: `docker pull zricethezav/gitleaks:v8.24.2 returntocorp/semgrep:1.118.0 aquasec/trivy:0.76.0 hashicorp/vault:1.20 ghcr.io/zaproxy/zaproxy:stable`
 
 ## Starter Environment
 
@@ -95,6 +96,7 @@ The starter file shows the unsafe shape — build YOUR hardened `practice/Jenkin
 
 Your pipeline must contain, per stage:
 
+- `Secrets scan` — gitleaks container **first** (`gitleaks dir --exit-code 1`, JSON → `evidence/gitleaks.json`): a committed secret stops the pipeline before any build or credential use
 - `SAST` — semgrep container, `--error`, JSON → `evidence/sast.json`
 - `Build` — digest-pinned build, `image-id.txt` captured
 - `Scan` — trivy `--exit-code 1 --severity HIGH,CRITICAL`
@@ -174,7 +176,7 @@ docker rm -f zap-target 2>/dev/null
 ## Evidence Checklist
 
 - [ ] `practice/Jenkinsfile` (hardened) + `practice/docker-compose.yml`
-- [ ] `practice/evidence/` with sast.json, trivy.json, sbom.cdx.json, zap-baseline.json, image-id.txt, *.sha256
+- [ ] `practice/evidence/` with gitleaks.json, sast.json, trivy.json, sbom.cdx.json, zap-baseline.json, image-id.txt, *.sha256
 - [ ] `practice/validation-evidence.txt` with `LAB SCORE: 8/8 PASS`
 - [ ] Console Output screenshot showing green stages + `input` gate
 
