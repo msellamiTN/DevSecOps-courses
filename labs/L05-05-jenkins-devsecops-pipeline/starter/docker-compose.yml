@@ -155,7 +155,8 @@ services:
           PW="$$STORED"; echo "init: admin password reused from vault secret/dtrack";
         else
           PW="$${DTRACK_ADMIN_PASSWORD:-$$(head -c 18 /dev/urandom | base64 | tr -dc "a-zA-Z0-9" | head -c 20)}";
-          curl -sf -X POST "$$DTRACK_URL/api/v1/user/forceChangePassword?username=admin&password=admin&newPassword=$$PW" \
+          curl -sf -X POST "$$DTRACK_URL/api/v1/user/forceChangePassword" \
+            -d "username=admin&password=admin&newPassword=$$PW&confirmPassword=$$PW" \
             || { echo "init: admin password already changed and not in vault — wipe dtrack-data volume to reset"; exit 1; }
         fi;
         JWT=$$(curl -sf -X POST "$$DTRACK_URL/api/v1/user/login" -d "username=admin&password=$$PW");
