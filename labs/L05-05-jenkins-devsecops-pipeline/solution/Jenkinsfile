@@ -101,10 +101,12 @@ pipeline {
 
         stage('Sign — cosign (local keypair)') {
             steps {
-                withCredentials([file(credentialsId: 'cosign-key', variable: 'COSIGN_KEY')]) {
+                withCredentials([string(credentialsId: 'cosign-key', variable: 'COSIGN_KEY_DATA')]) {
                     sh 'docker save "$IMAGE:$TAG" -o "$EVIDENCE/image.tar"'
                     sh 'sha256sum "$EVIDENCE/image.tar" | cut -d" " -f1 | tee "$EVIDENCE/image.sha256"'
-                    sh 'COSIGN_PASSWORD="" cosign sign-blob --key "$COSIGN_KEY" "$EVIDENCE/image.sha256" > "$EVIDENCE/image.sig" --yes'
+                    sh 'printf "%s" "$COSIGN_KEY_DATA" > .cosign.key && chmod 600 .cosign.key'
+                    sh 'COSIGN_PASSWORD="" cosign sign-blob --key .cosign.key "$EVIDENCE/image.sha256" > "$EVIDENCE/image.sig" --yes'
+                    sh 'rm -f .cosign.key'
                 }
             }
         }

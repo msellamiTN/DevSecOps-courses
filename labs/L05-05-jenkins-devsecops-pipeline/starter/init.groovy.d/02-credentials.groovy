@@ -33,14 +33,10 @@ if (env.VAULT_TOKEN?.trim()) {
 // container (the repo is mounted at the same absolute path).
 def cosignPath = env.COSIGN_KEY_PATH
 if (cosignPath?.trim() && new File(cosignPath).isFile()) {
-    try {
-        def fileCls  = Class.forName('org.jenkinsci.plugins.plaincredentials.impl.FileCredentialsImpl')
-        addOnce('cosign-key', fileCls.newInstance(
-            CredentialsScope.GLOBAL, 'cosign-key', 'Cosign private key (lab)',
-            'cosign.key', hudson.util.SecretBytes.fromBytes(new File(cosignPath).bytes)))
-    } catch (Throwable t) {
-        println "init.groovy: cosign-key seed failed (${t.message}) — create the credential manually"
-    }
+    // Secret text (not Secret file): the pipeline writes it to a temp file for
+    // cosign — avoids the FileCredentials/SecretBytes API surface.
+    addOnce('cosign-key', newStringCred('cosign-key', 'Cosign private key (lab)', new File(cosignPath).text))
+    println 'init.groovy: cosign-key seeded (secret text)'
 } else {
     println "init.groovy: COSIGN_KEY_PATH unset/missing — create the 'cosign-key' credential manually (README Task 2)"
 }
