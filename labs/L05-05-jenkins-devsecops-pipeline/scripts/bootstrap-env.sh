@@ -31,6 +31,22 @@ fi
 
 DTRACK_DB_PASSWORD="$(rand 24)"
 
+# Cosign keypair for the solution Sign stage — generated via the pinned cosign
+# image (empty passphrase, lab only). COSIGN_KEY_PATH feeds the 'cosign-key'
+# file credential seeded by init.groovy.d/02-credentials.groovy at boot.
+COSIGN_DIR="$LAB_DIR/practice/cosign"
+COSIGN_KEY_PATH=""
+if [[ ! -f "$COSIGN_DIR/cosign.key" ]] && docker info >/dev/null 2>&1; then
+    mkdir -p "$COSIGN_DIR"
+    if docker run --rm -e COSIGN_PASSWORD='' -v "$COSIGN_DIR:/keys" -w /keys \
+        gcr.io/projectsigstore/cosign:v2.4.3 generate-key-pair >/dev/null 2>&1; then
+        echo "→ cosign keypair generated in $COSIGN_DIR"
+    else
+        echo "→ cosign keypair generation skipped (image pull failed?)" >&2
+    fi
+fi
+[[ -f "$COSIGN_DIR/cosign.key" ]] && COSIGN_KEY_PATH="$COSIGN_DIR/cosign.key"
+
 cat > "$OUT" <<EOF
 # L05-05 platform env — generated $(date -u +%Y-%m-%dT%H:%M:%SZ)
 # Root of trust only — everything else lives in Vault (secret/deploy/securebank,
@@ -40,12 +56,12 @@ REPO_ROOT=$REPO_ROOT
 
 VAULT_TOKEN=$VAULT_TOKEN
 DTRACK_DB_PASSWORD=$DTRACK_DB_PASSWORD
+COSIGN_KEY_PATH=$COSIGN_KEY_PATH
 
 # Optional overrides (leave unset for generated defaults):
 # VAULT_ADDR=http://vault:8200
 # DTRACK_ADMIN_PASSWORD=
 # DTRACK_API_KEY=odt_...
-# COSIGN_KEY_PATH=
 EOF
 
 chmod 600 "$OUT"

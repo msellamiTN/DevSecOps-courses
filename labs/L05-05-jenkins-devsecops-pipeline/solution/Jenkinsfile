@@ -104,7 +104,7 @@ pipeline {
                 withCredentials([file(credentialsId: 'cosign-key', variable: 'COSIGN_KEY')]) {
                     sh 'docker save "$IMAGE:$TAG" -o "$EVIDENCE/image.tar"'
                     sh 'sha256sum "$EVIDENCE/image.tar" | cut -d" " -f1 | tee "$EVIDENCE/image.sha256"'
-                    sh 'cosign sign-blob --key "$COSIGN_KEY" "$EVIDENCE/image.sha256" > "$EVIDENCE/image.sig" --yes'
+                    sh 'COSIGN_PASSWORD="" cosign sign-blob --key "$COSIGN_KEY" "$EVIDENCE/image.sha256" > "$EVIDENCE/image.sig" --yes'
                 }
             }
         }

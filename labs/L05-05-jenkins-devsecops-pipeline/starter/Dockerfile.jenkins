@@ -9,6 +9,12 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* \
  && git config --system --add safe.directory '*'
 
+# cosign for the solution Sign stage — pinned release, same contract as the
+# other pinned tool images the pipeline pulls.
+ARG COSIGN_VERSION=2.4.3
+RUN curl -fsSL "https://github.com/sigstore/cosign/releases/download/v${COSIGN_VERSION}/cosign-linux-amd64" \
+      -o /usr/local/bin/cosign && chmod +x /usr/local/bin/cosign
+
 # Declarative plugins — Jenkins-as-Code: the image carries everything the
 # lab pipeline needs instead of relying on manual UI installs.
 COPY plugins.txt /usr/share/jenkins/ref/plugins.txt
