@@ -266,6 +266,31 @@ Exécutez `python3 -m py_compile `labs/L03-01-sast-semgrep/practice/app.py` pour
 
 </details>
 
+### Tâche 4 — Comparer avec un pack du Semgrep Registry *(optionnel, nécessite le réseau)*
+
+- **Fichiers cibles :** `labs/L03-01-sast-semgrep/practice/registry-vulnerable.json`, `practice/registry-fixed.json` (à créer)
+- **Objectif :** exécuter un pack curé `p/*` sur le même code et observer en quoi sa couverture diffère de votre règle locale.
+
+1. Scannez la **baseline vulnérable** puis votre fichier **corrigé** avec le pack OWASP :
+
+   ```bash
+   semgrep scan --config p/owasp-top-ten --metrics=off \
+     --json --output "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice/registry-vulnerable.json" \
+     "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/fixtures/vulnerable_app.py"
+
+   semgrep scan --config p/owasp-top-ten --metrics=off \
+     --json --output "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice/registry-fixed.json" \
+     "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice/app.py"
+   ```
+
+2. Listez les identifiants de règles déclenchées par le pack, puis comparez couverture locale vs registry :
+
+   ```bash
+   python3 -c "import json; print([r['check_id'] for r in json.load(open('practice/registry-vulnerable.json'))['results']])"
+   ```
+
+3. **Consignez dans votre evidence :** le pack peut **ne pas** détecter l'interpolation CWE-79 que votre règle locale attrape — les packs génériques ciblent des formes de sinks/sources courantes, pas le motif spécifique de votre application. C'est la leçon : les packs donnent de l'ampleur (des centaines de règles revues, zéro écriture), les règles locales donnent de la précision sur *votre* code. Un pipeline exécute les deux : le pack comme porte de base, le fichier local pour les motifs propres à l'organisation. Et comme `p/*` évolue entre deux exécutions, épinglez/vendorez les versions en CI — votre compte de findings ne doit pas dériver parce que le registry a changé.
+
 ## 9. VALIDATE — Auto-évaluation automatisée
 
 **Questions de compréhension — répondez avant le correcteur :**

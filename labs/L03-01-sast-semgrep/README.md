@@ -167,6 +167,31 @@ Run `python3 -m py_compile `labs/L03-01-sast-semgrep/practice/app.py` to catch t
 
 </details>
 
+### Task 4 — Compare with a Semgrep Registry pack *(optional, needs network)*
+
+- **Target files:** `labs/L03-01-sast-semgrep/practice/registry-vulnerable.json`, `practice/registry-fixed.json` (create)
+- **Goal:** Run a curated `p/*` pack on the same code and observe how its coverage differs from your local rule.
+
+1. Scan the **vulnerable baseline** and your **remediated** file with the OWASP pack:
+
+   ```bash
+   semgrep scan --config p/owasp-top-ten --metrics=off \
+     --json --output "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice/registry-vulnerable.json" \
+     "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/fixtures/vulnerable_app.py"
+
+   semgrep scan --config p/owasp-top-ten --metrics=off \
+     --json --output "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice/registry-fixed.json" \
+     "$(git rev-parse --show-toplevel)/labs/L03-01-sast-semgrep/practice/app.py"
+   ```
+
+2. List the rule ids the pack fired, then diff local vs registry coverage:
+
+   ```bash
+   python3 -c "import json; print([r['check_id'] for r in json.load(open('practice/registry-vulnerable.json'))['results']])"
+   ```
+
+3. **Record in your evidence:** the pack may **not** flag the CWE-79 interpolation your local rule catches — generic packs target common sink/source shapes, not your app's specific pattern. That gap is the lesson: packs give breadth (hundreds of reviewed rules, zero authoring), local rules give precision on *your* codebase. A pipeline runs both: the pack as a baseline gate, the local file for org-specific patterns. And because `p/*` evolves between runs, pin/vendored versions belong in CI — your findings count must not drift because the registry changed.
+
 ## 9. VALIDATE — Automated Self-Check
 
 **Knowledge check** — answer before grading:
