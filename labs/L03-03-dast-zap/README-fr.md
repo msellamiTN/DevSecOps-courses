@@ -362,7 +362,9 @@ Depuis la racine du dépôt, exécutez :
 bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh
 ```
 
-Le script accepte `start`, `stop`, `restart`, `status` et `logs`. Sans argument, il utilise `restart` pour conserver la compatibilité avec l'ancienne commande. Les fichiers PID et journal sont stockés dans `$XDG_RUNTIME_DIR/data2ai-l03-03-$UID` si `XDG_RUNTIME_DIR` est défini, sinon dans `/tmp/data2ai-l03-03-$UID` (répertoire en mode 700).\n\nLe script effectue les opérations suivantes :
+Le script accepte `start`, `stop`, `restart`, `status` et `logs`. Sans argument, il utilise `restart` pour conserver la compatibilité avec l'ancienne commande. Les fichiers PID et journal sont stockés dans `$XDG_RUNTIME_DIR/data2ai-l03-03-$UID` si `XDG_RUNTIME_DIR` est défini, sinon dans `/tmp/data2ai-l03-03-$UID` (répertoire en mode 700).
+
+Le script effectue les opérations suivantes :
 
 1. Vérifie quel processus écoute sur le port TCP 8088.
 2. Récupère le PID du processus et sa ligne de commande.
@@ -629,9 +631,28 @@ Produisez un rapport de retest contenant :
 
 Ne lancez pas de test hors du périmètre autorisé.
 
-## 14. SOLUTION — Implémentation de référence
+## 14. SOLUTION — Implémentation de référence sécurisée
 
-L'application de référence vulnérable est `app/vulnerable_server.py`. La correction formateur ajoute des en-têtes de sécurité appropriés et un encodage de sortie adapté au contexte. Les apprenants doivent terminer le challenge indépendant avant de consulter la correction.
+La fixture vulnérable reste inchangée dans `app/vulnerable_server.py`. L'implémentation corrigée complète est fournie séparément dans `app/hardened_server.py`.
+
+**Parcours apprenant :** terminez vous-même la remédiation de l'étape 2 avant de consulter cette référence. **Parcours formateur / solution :** copiez l'implémentation sécurisée vers le fichier de travail, puis redémarrez et validez :
+
+```bash
+cp labs/L03-03-dast-zap/app/hardened_server.py \
+   labs/L03-03-dast-zap/practice/server.py
+
+bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh restart
+
+curl -i http://127.0.0.1:8088/health
+curl -sG --data-urlencode 'name=<script>alert(1)</script>' \
+  http://127.0.0.1:8088/profile
+
+python3 labs/L03-03-dast-zap/validation/verify.py --target practice
+```
+
+La réponse du profil doit contenir `&lt;script&gt;alert(1)&lt;/script&gt;`, et non un véritable élément script. La réponse inclut également `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, une Content Security Policy restrictive, `Referrer-Policy: no-referrer` et `Cache-Control: no-store`. Le serveur reste lié à `127.0.0.1:8088`.
+
+Ce fichier est une référence pédagogique, pas une application prête pour la production. Ne remplacez pas la fixture vulnérable avant d'avoir capturé les scans requis avant remédiation.
 
 ## 15. CLEANUP — Nettoyage
 
