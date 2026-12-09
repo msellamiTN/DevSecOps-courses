@@ -1,0 +1,281 @@
+name: data2ai-devsecops
+
+services:
+  # --------------------------------------------------------
+  # Jenkins control plane: no Docker socket, no build executors
+  # --------------------------------------------------------
+  jenkins:
+    build:
+      context: ./jenkins/controller
+      args:
+        JENKINS_BASE_IMAGE: ${JENKINS_BASE_IMAGE:-jenkins/jenkins:2.580.3-lts-jdk21}
+    image: data2ai/jenkins-controller:training
+    container_name: data2ai-jenkins
+    environment:
+      CASC_JENKINS_CONFIG: /var/jenkins_casc/jenkins.yaml
+      JAVA_OPTS: -Djenkins.install.runSetupWizard=true
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - ./jenkins/casc/jenkins.yaml:/var/jenkins_casc/jenkins.yaml:ro
+    networks:
+      - core
+      - observability
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/login >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    restart: unless-stopped
+
+  # Static training agent. Configure matching inbound node in Jenkins first.
+  # Use --profile agent to start it after JENKINS_AGENT_SECRET is populated.
+  jenkins-agent:
+    profiles: ["agent"]
+    build:
+      context: ./jenkins/agent
+      args:
+        AGENT_BASE_IMAGE: ${JENKINS_AGENT_BASE_IMAGE:-jenkins/inbound-agent:3398.v6017b_7079644-1-jdk21}
+        SEMGREP_VERSION: ${SEMGREP_VERSION:-1.188.0}
+        TRIVY_VERSION: ${TRIVY_VERSION:-0.77.0}
+        SYFT_VERSION: ${SYFT_VERSION:-1.57.2}
+        COSIGN_VERSION: ${COSIGN_VERSION:-3.1.6}
+    image: data2ai/jenkins-scanner-agent:training
+    container_name: data2ai-jenkins-agent
+    depends_on:
+      jenkins:
+        condition: service_healthy
+    environment:
+      JENKINS_URL: http://jenkins:8080/
+      JENKINS_AGENT_NAME: d2ai-lab-agent
+      JENKINS_SECRET: ${JENKINS_AGENT_SECRET:-}
+      JENKINS_AGENT_WORKDIR: /home/jenkins/agent
+      JENKINS_WEB_SOCKET: "true"
+    volumes:
+      - jenkins_agent_work:/home/jenkins/agent
+    networks:
+      - core
+    restart: unless-stopped
+
+  # --------------------------------------------------------
+  # Secrets management — isolated training-only dev server
+  # --------------------------------------------------------
+  vault:
+    image: ${VAULT_IMAGE:-hashicorp/vault:1.20}
+    container_name: data2ai-vault
+    cap_add: [IPC_LOCK]
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: ${VAULT_DEV_ROOT_TOKEN_ID:?Set VAULT_DEV_ROOT_TOKEN_ID in .env}
+      VAULT_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
+      VAULT_ADDR: http://127.0.0.1:8200
+      VAULT_TOKEN: ${VAULT_DEV_ROOT_TOKEN_ID:?Set VAULT_DEV_ROOT_TOKEN_ID in .env}
+    ports:
+      - "127.0.0.1:8200:8200"
+    networks:
+      - core
+      - observability
+    restart: unless-stopped
+
+  vault-init:
+    image: ${VAULT_IMAGE:-hashicorp/vault:1.20}
+    container_name: data2ai-vault-init
+    depends_on:
+      vault:
+        condition: service_started
+    environment:
+      VAULT_ADDR: http://vault:8200
+      VAULT_TOKEN: ${VAULT_DEV_ROOT_TOKEN_ID:?Set VAULT_DEV_ROOT_TOKEN_ID in .env}
+      DEPLOY_TOKEN: ${DEPLOY_TOKEN:?Set DEPLOY_TOKEN in .env}
+    volumes:
+      - ./vault/policies:/policies:ro
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        i=0
+        until vault status >/dev/null 2>&1; do
+          i=$$((i+1)); [ $$i -lt 30 ] || { echo 'Vault did not become ready'; exit 1; }
+          sleep 2
+        done
+        vault secrets enable -path=secret kv-v2 2>/dev/null || true
+        vault kv put secret/deploy/securebank deploy_token="$$DEPLOY_TOKEN"
+        echo 'Vault training secret seeded.'
+    networks:
+      - core
+    restart: "no"
+
+  # --------------------------------------------------------
+  # Dependency-Track 5.x + PostgreSQL
+  # --------------------------------------------------------
+  dtrack-db:
+    image: postgres:16-alpine
+    container_name: data2ai-dtrack-db
+    environment:
+      POSTGRES_DB: dtrack
+      POSTGRES_USER: dtrack
+      POSTGRES_PASSWORD: ${DTRACK_DB_PASSWORD:?Set DTRACK_DB_PASSWORD in .env}
+    volumes:
+      - dtrack_pg:/var/lib/postgresql/data
+    networks:
+      - dtrack_data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 10s
+    restart: unless-stopped
+
+  dtrack-apiserver:
+    image: ghcr.io/dependencytrack/apiserver:${DTRACK_VERSION:-5.2.2}
+    container_name: data2ai-dtrack-api
+    depends_on:
+      dtrack-db:
+        condition: service_healthy
+    environment:
+      DT_DATASOURCE_URL: jdbc:postgresql://dtrack-db:5432/dtrack
+      DT_DATASOURCE_USERNAME: dtrack
+      DT_DATASOURCE_PASSWORD: ${DTRACK_DB_PASSWORD:?Set DTRACK_DB_PASSWORD in .env}
+      DT_METRICS_ENABLED: "true"
+    volumes:
+      - dtrack_data:/data
+    ports:
+      - "127.0.0.1:8081:8080"
+    networks:
+      - dtrack_data
+      - core
+      - observability
+    restart: unless-stopped
+
+  dtrack-frontend:
+    image: ghcr.io/dependencytrack/frontend:${DTRACK_VERSION:-5.2.2}
+    container_name: data2ai-dtrack-frontend
+    depends_on:
+      - dtrack-apiserver
+    environment:
+      # Browser URL for a single-machine local lab. Change for remote learners.
+      API_BASE_URL: http://127.0.0.1:8081
+    ports:
+      - "127.0.0.1:8082:8080"
+    networks:
+      - core
+    restart: unless-stopped
+
+  # --------------------------------------------------------
+  # Observability: metrics, logs, dashboards
+  # --------------------------------------------------------
+  docker-socket-proxy:
+    image: tecnativa/docker-socket-proxy:3.4
+    container_name: data2ai-docker-proxy
+    environment:
+      CONTAINERS: "1"
+      EVENTS: "1"
+      INFO: "1"
+      POST: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - docker_ingest
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v${PROMETHEUS_VERSION:-3.13.7}
+    container_name: data2ai-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-lifecycle
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/rules:/etc/prometheus/rules:ro
+      - prometheus_data:/prometheus
+    secrets:
+      - jenkins_metrics_token
+      - vault_metrics_token
+    networks:
+      - observability
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:${LOKI_VERSION:-3.7.0}
+    container_name: data2ai-loki
+    command: ["-config.file=/etc/loki/config.yml"]
+    volumes:
+      - ./loki/loki-config.yml:/etc/loki/config.yml:ro
+      - loki_data:/loki
+    networks:
+      - observability
+    restart: unless-stopped
+
+  alloy:
+    image: grafana/alloy:v${ALLOY_VERSION:-1.22.0}
+    container_name: data2ai-alloy
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - alloy_data:/var/lib/alloy/data
+    depends_on:
+      - docker-socket-proxy
+      - loki
+    networks:
+      - observability
+      - docker_ingest
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:${GRAFANA_VERSION:-13.4.0}
+    container_name: data2ai-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    ports:
+      - "127.0.0.1:3000:3000"
+    secrets:
+      - grafana_admin_password
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+      - loki
+    networks:
+      - observability
+    restart: unless-stopped
+
+networks:
+  core:
+    driver: bridge
+  dtrack_data:
+    internal: true
+  observability:
+    internal: true
+  docker_ingest:
+    internal: true
+
+volumes:
+  jenkins_home:
+  jenkins_agent_work:
+  dtrack_data:
+  dtrack_pg:
+  prometheus_data:
+  loki_data:
+  grafana_data:
+  alloy_data:
+
+secrets:
+  grafana_admin_password:
+    file: ./secrets/grafana_admin_password
+  jenkins_metrics_token:
+    file: ./secrets/jenkins_metrics_token
+  vault_metrics_token:
+    file: ./secrets/vault_metrics_token

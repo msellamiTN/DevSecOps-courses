@@ -1,0 +1,192 @@
+pipeline {
+    agent { label 'd2ai-lab' }
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '20', artifactNumToKeepStr: '20'))
+    }
+
+    parameters {
+        string(name: 'IMAGE_REF', defaultValue: '', description: 'Optional immutable image reference (prefer registry/repo@sha256:digest).')
+        booleanParam(name: 'VERIFY_IMAGE_SIGNATURE', defaultValue: false, description: 'Verify IMAGE_REF using Jenkins credential cosign-public-key.')
+        booleanParam(name: 'TRUSTED_RELEASE', defaultValue: false, description: 'Enable privileged Vault/Dependency-Track steps only for a reviewed, protected main-branch release.')
+    }
+
+    environment {
+        DTRACK_URL = 'http://dtrack-apiserver:8080'
+        DTRACK_PROJECT_NAME = 'Data2AI-L05-05-SecureBank'
+        DTRACK_PROJECT_VERSION = 'training'
+        EVIDENCE_DIR = 'evidence'
+    }
+
+    stages {
+        stage('Prepare') {
+            steps {
+                cleanWs()
+                sh '''
+                    set -eu
+                    mkdir -p "$EVIDENCE_DIR"
+                    git rev-parse HEAD | tee "$EVIDENCE_DIR/git-commit.txt"
+                    id | tee "$EVIDENCE_DIR/agent-identity.txt"
+                '''
+            }
+        }
+
+        stage('Toolchain inventory') {
+            steps {
+                sh '''
+                    set -eu
+                    semgrep --version
+                    trivy --version
+                    syft version
+                    cosign version
+                '''
+            }
+        }
+
+        stage('Semgrep rule unit tests') {
+            steps {
+                sh '''
+                    set -eu
+                    semgrep --test rules/
+                '''
+            }
+        }
+
+        stage('SAST — Semgrep') {
+            steps {
+                sh '''
+                    set +e
+                    semgrep scan \
+                      --config p/default \
+                      --config rules/semgrep.yml \
+                      --exclude rules/tests/** \
+                      --exclude evidence/** \
+                      --json --output "$EVIDENCE_DIR/semgrep.json" \
+                      --error .
+                    rc=$?
+                    set -e
+                    if [ "$rc" -ne 0 ]; then
+                      echo "Semgrep policy returned findings or an execution error (exit=$rc)."
+                      exit "$rc"
+                    fi
+                '''
+            }
+        }
+
+        stage('Filesystem security — Trivy') {
+            steps {
+                sh '''
+                    set +e
+                    trivy fs \
+                      --scanners vuln,misconfig,secret \
+                      --severity HIGH,CRITICAL \
+                      --exit-code 1 \
+                      --format json \
+                      --output "$EVIDENCE_DIR/trivy-fs.json" .
+                    rc=$?
+                    set -e
+                    if [ "$rc" -ne 0 ]; then
+                      echo "Trivy reported policy findings or an execution error (exit=$rc)."
+                      exit "$rc"
+                    fi
+                '''
+            }
+        }
+
+        stage('Vault runtime secret access') {
+            when {
+                expression { return params.TRUSTED_RELEASE && env.BRANCH_NAME == 'main' && !env.CHANGE_ID }
+            }
+            steps {
+                withCredentials([string(credentialsId: 'vault-lab-token', variable: 'VAULT_LAB_TOKEN')]) {
+                    sh '''
+                        set -eu
+                        curl -fsS \
+                          -H "X-Vault-Token: $VAULT_LAB_TOKEN" \
+                          http://vault:8200/v1/secret/data/deploy/securebank \
+                          | jq -e '.data.data.deploy_token | type == "string" and length > 0' >/dev/null
+                        printf '{"vault_secret_read":"PASS","path":"secret/data/deploy/securebank"}\n' \
+                          > "$EVIDENCE_DIR/vault-access-check.json"
+                        echo "Vault scoped secret access check passed; secret value was not printed."
+                    '''
+                }
+            }
+        }
+
+        stage('SBOM — Syft') {
+            steps {
+                sh '''
+                    set -eu
+                    syft dir:. -o cyclonedx-json="$EVIDENCE_DIR/sbom.cdx.json"
+                    test -s "$EVIDENCE_DIR/sbom.cdx.json"
+                '''
+            }
+        }
+
+        stage('Upload SBOM — Dependency-Track') {
+            when {
+                expression { return params.TRUSTED_RELEASE && env.BRANCH_NAME == 'main' && !env.CHANGE_ID }
+            }
+            steps {
+                withCredentials([string(credentialsId: 'dtrack-api-key', variable: 'DTRACK_API_KEY')]) {
+                    sh '''
+                        set -eu
+                        response=$(curl -fsS -X POST "$DTRACK_URL/api/v1/bom" \
+                          -H "X-Api-Key: $DTRACK_API_KEY" \
+                          -F "autoCreate=true" \
+                          -F "projectName=$DTRACK_PROJECT_NAME" \
+                          -F "projectVersion=$DTRACK_PROJECT_VERSION" \
+                          -F "bom=@$EVIDENCE_DIR/sbom.cdx.json")
+                        token=$(printf '%s' "$response" | jq -r '.token // empty')
+                        test -n "$token" || { echo "Dependency-Track did not return a processing token." >&2; exit 1; }
+                        printf '{"upload_accepted":true,"processing_token":"%s"}\n' "$token" > "$EVIDENCE_DIR/dtrack-upload-response.json"
+                        status="PENDING"
+                        for attempt in $(seq 1 120); do
+                          status=$(curl -fsS -H "X-Api-Key: $DTRACK_API_KEY" \
+                            "$DTRACK_URL/api/v1/event/token/$token" | jq -r '.status // "UNKNOWN"')
+                          case "$status" in
+                            COMPLETED) break ;;
+                            FAILED|UNKNOWN) echo "Dependency-Track processing ended with status: $status" >&2; exit 1 ;;
+                            *) sleep 5 ;;
+                          esac
+                        done
+                        test "$status" = "COMPLETED" || { echo "Dependency-Track analysis timed out (status=$status)." >&2; exit 1; }
+                        echo "Dependency-Track confirmed BOM import and analysis completion."
+                    '''
+                }
+            }
+        }
+
+        stage('Optional image scan and signature verification') {
+            when { expression { return params.IMAGE_REF?.trim() } }
+            steps {
+                sh '''
+                    set -eu
+                    trivy image --scanners vuln,secret --severity HIGH,CRITICAL \
+                      --exit-code 1 --format json \
+                      --output "$EVIDENCE_DIR/trivy-image.json" "$IMAGE_REF"
+                '''
+                script {
+                    if (params.VERIFY_IMAGE_SIGNATURE) {
+                        withCredentials([file(credentialsId: 'cosign-public-key', variable: 'COSIGN_PUBLIC_KEY')]) {
+                            sh '''
+                                set -eu
+                                cosign verify --key "$COSIGN_PUBLIC_KEY" "$IMAGE_REF" \\
+                                  > "$EVIDENCE_DIR/cosign-verification.json"
+                            '''
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            archiveArtifacts artifacts: 'evidence/**/*', allowEmptyArchive: true, fingerprint: true
+            cleanWs(deleteDirs: true, notFailBuild: true)
+        }
+    }
+}

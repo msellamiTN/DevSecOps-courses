@@ -37,7 +37,7 @@ Frontières de confiance : le montage docker.sock donne à Jenkins un pouvoir **
 ## Prérequis
 
 - Docker + compose (VM prête — `docker compose version`)
-- Stack Vault de L01-01 en marche (`docker ps | grep data2ai-vault-lab`)
+- Vault embarqué fourni par le compose (`data2ai-vault`, dev-mode) — la stack L01-01 reste une alternative, voir Dépannage
 - Images tirées une fois : `docker pull zricethezav/gitleaks:v8.24.2 returntocorp/semgrep:1.118.0 aquasec/trivy:0.76.0 hashicorp/vault:1.20 ghcr.io/zaproxy/zaproxy:stable`
 
 ## Environnement de départ
@@ -64,13 +64,14 @@ cd labs/L05-05-jenkins-devsecops-pipeline
 ### Tâche 1 — Démarrer la stack Jenkins (bootstrap complet)
 
 ```bash
-export REPO_ROOT="$(git rev-parse --show-toplevel)"
-export VAULT_TOKEN="$(grep -oP 'VAULT_DEV_ROOT_TOKEN_ID=\K.*' "$REPO_ROOT/labs/module-01-vault/.env")"
-cp -r starter/. practice/
-mkdir -p practice/evidence
+cp -r starter/. practice/          # compose + Dockerfile + plugins + init.groovy.d + Jenkinsfile
+bash scripts/bootstrap-env.sh      # → practice/.env (mode 600) ; --force écrase
+mkdir -p practice/evidence         # sous-mount rw dans le mount repo :ro
 docker compose -f practice/docker-compose.yml up -d --build
 docker compose -f practice/docker-compose.yml ps        # attendre (healthy)
 ```
+
+`.env` ne porte que la **racine de confiance** (`REPO_ROOT`, `VAULT_TOKEN` — réutilisé de L01-01 si présent — `DTRACK_DB_PASSWORD`) ; `deploy_token` est **généré dans Vault** par `vault-init`, le mdp admin + la clé API DTrack par `dtrack-init` — rien d'autre de secret hors de Vault.
 
 Le build installe les plugins déclarés (`plugins.txt`) et le premier boot exécute `init.groovy.d/` qui configure : le realm de sécurité (`admin`/`admin`), le credential `vault-token` depuis `VAULT_TOKEN`, `cosign-key` si `COSIGN_KEY_PATH` pointe sur un fichier lisible, et le job `securebank-release` amorcé depuis `practice/Jenkinsfile`. Jenkins-as-Code : zéro clic manuel.
 
@@ -78,23 +79,35 @@ Ouvrez `http://127.0.0.1:8080` — connectez-vous **`admin` / `admin`**. L'image
 
 Vérifier : `curl -fsS http://127.0.0.1:8080/login | head -3` renvoie du HTML.
 
-### Tâche 2 — Amorcer Vault + créer les credentials Jenkins
+### Tâche 2 — Secrets semés par Vault + credentials Jenkins
+
+`vault-init` a déjà tourné au `up -d` : il **génère `deploy_token` dans Vault** et écrit `secret/deploy/securebank` — la valeur n'existe jamais hors de Vault. Relecture (le root token dev vit dans l'env du conteneur ; le CLI exige `VAULT_ADDR=http` — il essaie https par défaut) :
 
 ```bash
-docker exec -e VAULT_ADDR=http://127.0.0.1:8200 data2ai-vault-lab \
-  vault kv put secret/deploy/securebank deploy_token="$(openssl rand -hex 16)"
+T=$(docker exec data2ai-vault printenv VAULT_DEV_ROOT_TOKEN_ID)
+docker exec -e VAULT_ADDR=http://127.0.0.1:8200 -e VAULT_TOKEN=$T \
+  data2ai-vault vault kv get secret/deploy/securebank
 ```
 
-**Interface web Vault** (le serveur dev la sert par défaut) : `http://127.0.0.1:8200/ui` — connexion avec le token de `grep VAULT_DEV_ROOT_TOKEN_ID ../module-01-vault/.env`. Depuis un navigateur Windows, tunnel d'abord : `vagrant ssh -- -L 8200:127.0.0.1:8200 -N` (laisser tourner). Dans l'UI : **Secrets Engines → `secret/` → `deploy/securebank`** montre le secret lu par ce pipeline.
+`dtrack-init` (one-shot, idempotent) a fait le reste : mot de passe admin forcé, clé API Automation créée, **les deux rangés** dans `secret/dtrack`, clé injectée dans Jenkins via REST comme `dtrack-api-key` :
 
-Les credentials sont semés automatiquement (`vault-token` depuis `VAULT_TOKEN`, `cosign-key` si `COSIGN_KEY_PATH` était exporté) — vérifiez sous **Manage Jenkins → Credentials → System → Global** :
+```bash
+docker logs data2ai-dtrack-init          # attendu : "done — UI login admin/<…>"
+docker exec -e VAULT_ADDR=http://127.0.0.1:8200 -e VAULT_TOKEN=$T \
+  data2ai-vault vault kv get secret/dtrack    # admin_password + api_key
+```
+
+**Interface web Vault** (le serveur dev la sert par défaut) : `http://127.0.0.1:8200/ui` — connexion avec le root token (`printenv` ci-dessus). Depuis un navigateur Windows, tunnel d'abord : `vagrant ssh -- -L 8200:127.0.0.1:8200 -N` (laisser tourner). Dans l'UI : **Secrets Engines → `secret/` → `deploy/securebank` et `dtrack`**.
+
+Credentials semés automatiquement (`vault-token` depuis `.env`, `dtrack-api-key` via REST, `cosign-key` si `COSIGN_KEY_PATH` était posé) — vérifiez sous **Manage Jenkins → Credentials → System → Global** :
 
 | ID | Type | Semé depuis | Valeur |
 |---|---|---|---|
-| `vault-token` | Secret text | `VAULT_TOKEN` env | le token dev Vault de L01-01 |
+| `vault-token` | Secret text | `VAULT_TOKEN` du `.env` | le token dev Vault |
+| `dtrack-api-key` | Secret text | `dtrack-init` via REST | la clé Automation `odt_…` |
 | `cosign-key` | Secret file | `COSIGN_KEY_PATH` env | votre `cosign.key` de L04-02 |
 
-Manquant ? Créez-le via **Add Credentials**, ou exportez la variable puis `docker compose -f practice/docker-compose.yml restart` (init.groovy.d est idempotent et comble les manques).
+Manquant ? Regardez d'abord `docker logs data2ai-dtrack-init` (re-jouable sans risque) — ou créez-le via **Add Credentials**, ou corrigez la valeur puis `docker compose -f practice/docker-compose.yml restart` (init.groovy.d est idempotent et comble les manques).
 
 ### Tâche 3 — Durcir le job pipeline pré-amorcé
 
@@ -249,20 +262,22 @@ docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
   -v "$PWD/practice/evidence:/out" aquasec/trivy:0.76.0 \
   image --format cyclonedx -o /out/sbom.cdx.json securebank-api:obs-demo
 
-# 3. La plateforme DevSecOps = UN seul compose — Jenkins + Vault + Dependency-Track
+# 3. .env D'ABORD, puis la stack — DTRACK_DB_PASSWORD est fail-closed
+bash scripts/bootstrap-env.sh            # écrit practice/.env ; --force écrase
 docker compose -f practice/docker-compose.yml up -d
 # Jenkins → 127.0.0.1:8080 · Vault → :8200 · DTrack API → :8081 · DTrack UI → :8082
 
-# 4. Générez le .env (tokens + mot de passe DB, mode 600, racine de confiance seule)
-bash scripts/bootstrap-env.sh            # écrit practice/.env ; --force écrase
-#    dtrack-init fait le reste : génère le mot de passe admin + la clé API
-#    Automation, range les deux dans Vault (secret/dtrack) et injecte la clé
-#    dans Jenkins comme credential 'dtrack-api-key' — l'étape Observability
-#    uploade ensuite chaque sbom.cdx.json elle-même. À retrouver quand voulu :
-#    docker exec data2ai-vault-lab vault kv get secret/dtrack  (ou data2ai-vault)
-docker compose -f practice/docker-compose.yml up -d
+# 4. vault-init + dtrack-init ont tourné — tout le reste vit dans Vault :
+#    deploy_token généré dans secret/deploy/securebank ; mdp admin + clé API
+#    DTrack dans secret/dtrack, clé aussi injectée dans Jenkins (idempotent).
+docker logs data2ai-dtrack-init          # attendre "done — UI login admin/<…>"
+T=$(docker exec data2ai-vault printenv VAULT_DEV_ROOT_TOKEN_ID)
+docker exec -e VAULT_ADDR=http://127.0.0.1:8200 -e VAULT_TOKEN=$T \
+  data2ai-vault vault kv get secret/dtrack    # admin_password + api_key
 
-# Upload manuel (smoke test hors pipeline) :
+# Upload manuel (smoke test hors pipeline) — clé tirée de Vault :
+DTRACK_API_KEY=$(docker exec -e VAULT_ADDR=http://127.0.0.1:8200 -e VAULT_TOKEN=$T \
+  data2ai-vault vault kv get -field=api_key secret/dtrack)
 curl -X POST http://127.0.0.1:8081/api/v1/bom -H "X-Api-Key: $DTRACK_API_KEY" \
   -F autoCreate=true -F projectName=securebank-api -F projectVersion=obs-demo \
   -F bom=@practice/evidence/sbom.cdx.json
@@ -286,9 +301,14 @@ Règle de conception des pionniers : adresser l'evidence par **digest de l'image
 | Le grader dit étape manquante | Le nom d'étape doit contenir le mot-clé (ex. `stage('DAST …')`) — correspondance par sous-chaîne |
 | `Bind for 127.0.0.1:8200 failed` sur `data2ai-vault` | La stack Vault de L01-01 (`data2ai-vault-lab`) tient déjà le port — deux Vault ne peuvent le partager | Gardez la vault L01-01 (le pipeline joint `127.0.0.1:8200` via `--network host` dans les deux cas) : retirez les blocs `vault:` + `vault-init:` de votre `practice/docker-compose.yml` — ou stoppez la stack L01-01. Exportez `VAULT_TOKEN` depuis la vault réellement active |
 | `Bind for 127.0.0.1:8081 failed` sur `dtrack-apiserver` | Un reste de stack DTrack standalone tourne encore | `docker rm -f observability-dtrack-frontend-1 observability-dtrack-apiserver-1 observability-dtrack-db-1` puis `up -d` |
-| Étape Observability : credential `dtrack-api-key` absent ou HTTP 401 | `DTRACK_API_KEY` pas exporté avant `compose up` → `02-credentials` ne l'a pas semé | Créez la clé dans l'UI (`:8082` → Administration → Teams → Automation), `export DTRACK_API_KEY=odt_…`, `docker compose -f practice/docker-compose.yml up -d` → relancez le build |
+| Étape Observability : credential `dtrack-api-key` absent ou HTTP 401 | `dtrack-init` a échoué ou n'a pas encore tourné | `docker logs data2ai-dtrack-init` ; re-jouez : `docker compose -f practice/docker-compose.yml up -d --force-recreate dtrack-init` (idempotent — réutilise le mdp stocké). Manuel : `:8082` → Teams → Automation → `odt_…` → `export DTRACK_API_KEY` → `up -d` |
 | Étape Observability : timeout sur `:8081` | apiserver encore en démarrage — le 1er boot miroirise la NVD (v5 exige un volume frais ; plusieurs minutes) | `curl -s http://127.0.0.1:8081/api/version` jusqu'à réponse ; vérifiez `docker logs data2ai-dtrack-api` |
-| Compose échoue : `Set DTRACK_DB_PASSWORD` | la stack v5 exige le mot de passe DB en env (fail-closed — pas de défaut en clair) | `export DTRACK_DB_PASSWORD=<valeur>` avant `up -d` |
+| Compose échoue : `Set DTRACK_DB_PASSWORD` | `practice/.env` absent — pas de défaut (fail-closed) | `bash scripts/bootstrap-env.sh` puis `up -d` |
+| ~20× `WARN The "X" variable is not set` au `up` | `practice/docker-compose.yml` périmé — compose interpole `$VAR` au parsing ; les scripts init exigent `$$` | `git merge origin/main --no-edit` puis `cp starter/docker-compose.yml practice/` |
+| `data2ai-dtrack-db` en crash-loop / `unhealthy` | Volume `practice_dtrack-pg` hérité d'un run postgres:16 — illisible par pg18 | `docker compose -f practice/docker-compose.yml rm -fs dtrack-db && docker volume rm practice_dtrack-pg && docker compose -f practice/docker-compose.yml up -d` |
+| `vault kv get` → `server gave HTTP response to HTTPS client` | le CLI Vault tente https par défaut | `-e VAULT_ADDR=http://127.0.0.1:8200` sur le `docker exec` |
+| `vault kv get` → `invalid token` / `permission denied` | le `VAULT_TOKEN` du `.env` ≠ le token réel du conteneur (bootstrap relancé après `up`) | `T=$(docker exec data2ai-vault printenv VAULT_DEV_ROOT_TOKEN_ID)` ; puis `sed -i "s/^VAULT_TOKEN=.*/VAULT_TOKEN=$T/" practice/.env` + `up -d` (garde le credential `vault-token` Jenkins en sync) |
+| `dtrack-init` → `admin password already changed` puis `login failed` | un run précédent a rotaté le mdp sans le stocker — valeur irrécupérable | Wipez le volume data (⚠ re-miroir NVD) : `docker compose -f practice/docker-compose.yml rm -fs dtrack-apiserver dtrack-init && docker volume rm practice_dtrack-data && docker compose -f practice/docker-compose.yml up -d` |
 
 ## Validation VM réelle
 

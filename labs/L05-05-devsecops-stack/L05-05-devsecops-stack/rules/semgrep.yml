@@ -1,0 +1,11 @@
+rules:
+  - id: d2-sql-fstring
+    languages: [python]
+    severity: ERROR
+    message: "SQL query built with an interpolated f-string; use parameterized queries."
+    metadata:
+      category: security
+      cwe: "CWE-89"
+      technology: [python, sql]
+      confidence: MEDIUM
+    pattern: $CUR.execute(f"...")

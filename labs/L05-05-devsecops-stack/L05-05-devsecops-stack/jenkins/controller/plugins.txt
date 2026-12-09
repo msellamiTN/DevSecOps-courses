@@ -1,0 +1,8 @@
+configuration-as-code
+workflow-aggregator
+git
+credentials
+credentials-binding
+plain-credentials
+prometheus
+ws-cleanup

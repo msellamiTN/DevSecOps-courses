@@ -1,0 +1,48 @@
+// Training-only Docker logs -> best-effort redaction -> Loki.
+discovery.docker "containers" {
+  host = "tcp://docker-socket-proxy:2375"
+}
+
+discovery.relabel "docker_logs" {
+  targets = discovery.docker.containers.targets
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(data2ai-alloy|data2ai-loki|data2ai-docker-proxy)"
+    action        = "drop"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "compose_service"
+  }
+}
+
+loki.process "redact" {
+  // Best-effort masking only; never emit secrets at source.
+  stage.replace {
+    expression = "(?i)((password|passwd|token|secret|api[_-]?key)[=: ]+)[^\\s,\\\"}]+"
+    replace    = "$1[REDACTED]"
+  }
+  stage.replace {
+    expression = "(?i)(authorization[=: ]+)(bearer[ ]+)?[^\\s,\\\"}]+"
+    replace    = "$1[REDACTED]"
+  }
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.source.docker "containers" {
+  host       = "tcp://docker-socket-proxy:2375"
+  targets    = discovery.relabel.docker_logs.output
+  labels     = { job = "docker", environment = "training", platform = "data2ai-devsecops" }
+  forward_to = [loki.process.redact.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

@@ -1,0 +1,7 @@
+.env
+secrets/*
+!secrets/.gitkeep
+*.log
+evidence/*
+!evidence/.gitkeep
+jenkins/agent/.cache/

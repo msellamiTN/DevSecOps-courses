@@ -1,0 +1,10 @@
+apiVersion: 1
+providers:
+  - name: Data2AI
+    orgId: 1
+    folder: Data2AI DevSecOps
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /etc/grafana/provisioning/dashboards/json

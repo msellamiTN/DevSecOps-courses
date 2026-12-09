@@ -1,0 +1,5 @@
+jenkins:
+  systemMessage: "Data2AI Academy — L05-05 DevSecOps Training Controller"
+  numExecutors: 0
+  mode: NORMAL
+  quietPeriod: 3

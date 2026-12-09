@@ -1,0 +1,38 @@
+groups:
+  - name: platform-availability
+    rules:
+      - alert: PrometheusTargetDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Monitoring target unavailable"
+          description: "Target {{ $labels.job }} / {{ $labels.instance }} is down."
+
+      - alert: JenkinsMetricsUnavailable
+        expr: up{job="jenkins"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Jenkins metrics unavailable"
+          description: "Jenkins metrics scrape failed; visibility is degraded."
+
+      - alert: VaultMetricsUnavailable
+        expr: up{job="vault"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Vault metrics unavailable"
+          description: "Vault telemetry scrape failed."
+
+      - alert: DependencyTrackMetricsUnavailable
+        expr: up{job="dependency-track"} == 0
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Dependency-Track metrics unavailable"
+          description: "SCA observability is degraded."
