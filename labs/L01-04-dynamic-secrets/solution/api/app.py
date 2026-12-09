@@ -36,15 +36,25 @@ def health():
 
 @app.get("/accounts")
 def accounts():
-    creds = dynamic_creds()
+    try:
+        creds = dynamic_creds()
+    except urllib.error.HTTPError as exc:
+        return jsonify(
+            error=f"Vault creds fetch failed: HTTP {exc.code} — is database/creds/{VAULT_ROLE} configured? (Tasks 2-3)"
+        ), 502
     data = creds["data"]
-    conn = psycopg2.connect(
-        host=DB_HOST,
-        dbname=DB_NAME,
-        user=data["username"],
-        password=data["password"],
-        connect_timeout=5,
-    )
+    try:
+        conn = psycopg2.connect(
+            host=DB_HOST,
+            dbname=DB_NAME,
+            user=data["username"],
+            password=data["password"],
+            connect_timeout=5,
+        )
+    except psycopg2.OperationalError as exc:
+        return jsonify(
+            error=f"Postgres connect failed: {exc} — is lab-pg running on this network? (Task 2)"
+        ), 502
     try:
         with conn, conn.cursor() as cur:
             cur.execute("SELECT id, owner, balance::text FROM accounts ORDER BY id")

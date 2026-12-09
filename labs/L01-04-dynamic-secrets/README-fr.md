@@ -309,6 +309,8 @@ EOF
 
 ### Tâche 5 — Lancer l'API conteneurisée (Vault → PostgreSQL de bout en bout)
 
+> **Requiert les Tâches 2–3** (`lab-pg` lancé + rôle `app-readonly` émis) — `run-api.sh` vérifie les deux et échoue vite avec un message sinon ; l'API renvoie un `502` JSON expliquant la dépendance manquante plutôt qu'un 500 brut.
+
 Votre séquence manuelle `vault read` + `psql` est exactement ce qu'un vrai service fait programmatiquement à chaque requête :
 
 ```mermaid
@@ -369,15 +371,25 @@ def health():
 
 @app.get("/accounts")
 def accounts():
-    creds = dynamic_creds()
+    try:
+        creds = dynamic_creds()
+    except urllib.error.HTTPError as exc:
+        return jsonify(
+            error=f"Vault creds fetch failed: HTTP {exc.code} — is database/creds/{VAULT_ROLE} configured? (Tasks 2-3)"
+        ), 502
     data = creds["data"]
-    conn = psycopg2.connect(
-        host=DB_HOST,
-        dbname=DB_NAME,
-        user=data["username"],
-        password=data["password"],
-        connect_timeout=5,
-    )
+    try:
+        conn = psycopg2.connect(
+            host=DB_HOST,
+            dbname=DB_NAME,
+            user=data["username"],
+            password=data["password"],
+            connect_timeout=5,
+        )
+    except psycopg2.OperationalError as exc:
+        return jsonify(
+            error=f"Postgres connect failed: {exc} — is lab-pg running on this network? (Task 2)"
+        ), 502
     try:
         with conn, conn.cursor() as cur:
             cur.execute("SELECT id, owner, balance::text FROM accounts ORDER BY id")
@@ -623,6 +635,7 @@ rm -f "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/.postgres-ro
 - **PostgreSQL indisponible :** contrôler `pg_isready`, le SQL d'initialisation et les logs.
 - **Lease expiré ou révoqué :** demander un nouvel identifiant ; ne jamais réutiliser un mot de passe révoqué.
 - **Rôle toujours présent :** vérifier le lease ID et les `revocation_statements`; exécuter `DROP OWNED BY` avant `DROP ROLE`, puis interroger `pg_roles` avec le compte administrateur. PostgreSQL refuse de supprimer un rôle si des privilèges ou objets en dépendent.
+- **API `/accounts` renvoie 502 :** lisez le `error` JSON — `HTTP 404` sur `database/creds` = rôle non émis (Tâche 3) ; `Postgres connect failed` = `lab-pg` arrêté (Tâche 2). `run-api.sh` pré-vérifie les deux et échoue tôt.
 - **API : `vault`/`lab-pg` irrésolvable ou refusé :** le conteneur `vault-api` doit rejoindre le réseau compose de Vault (`--network "$VAULT_NETWORK"`) ; contrôlez `docker logs vault-api` et que `VAULT_ADDR=http://vault:8200` (DNS conteneur), pas `127.0.0.1`.
 
 ## 18. Validation sur VM GitHub
