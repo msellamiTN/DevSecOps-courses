@@ -1,9 +1,14 @@
-FROM jenkins/jenkins:lts-jdk17
+FROM jenkins/jenkins:lts-jdk21
 
 USER root
 
-# docker.io-cli lets the pipeline run sibling containers through the
+# docker-cli lets the pipeline run sibling containers through the
 # mounted host socket; git/curl/python3 cover checkout + evidence steps.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends docker-cli git curl python3 ca-certificates \
  && rm -rf /var/lib/apt/lists/*
+
+# init.groovy.d runs once at first boot: it enables a security realm so
+# the lab UI is never left unauthenticated (login: admin / admin — lab only;
+# real deployments use SSO/LDAP + least-privilege roles).
+COPY init.groovy.d/ /usr/share/jenkins/ref/init.groovy.d/

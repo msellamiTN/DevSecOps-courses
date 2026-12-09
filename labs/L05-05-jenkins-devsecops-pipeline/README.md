@@ -442,7 +442,8 @@ For a reproducible release pipeline, prefer immutable digest references (`image@
 `starter/` provides:
 
 - `docker-compose.yml` — Jenkins service definition.
-- `Dockerfile.jenkins` — Jenkins LTS image with Docker CLI installed.
+- `Dockerfile.jenkins` — Jenkins `lts-jdk21` image with Docker CLI installed (`lts-jdk17` is frozen on an EOL Java).
+- `init.groovy.d/security.groovy` — first-boot hook that configures a security realm so the UI is never left unauthenticated (login `admin`/`admin`, lab only).
 - `Jenkinsfile` — deliberately unsafe baseline for the BREAK exercise.
 
 `solution/Jenkinsfile` contains the hardened reference. Do not inspect it until your own implementation is blocked or the exercise explicitly reaches the solution stage.
@@ -455,6 +456,8 @@ labs/L05-05-jenkins-devsecops-pipeline/
 ├── starter/
 │   ├── docker-compose.yml
 │   ├── Dockerfile.jenkins
+│   ├── init.groovy.d/
+│   │   └── security.groovy
 │   └── Jenkinsfile
 ├── practice/
 │   └── Jenkinsfile              # create and harden this
@@ -519,7 +522,7 @@ Set the repository root and copy the starter deployment files into `practice/`:
 
 ```bash
 export REPO_ROOT="$(git rev-parse --show-toplevel)"
-cp starter/docker-compose.yml starter/Dockerfile.jenkins practice/
+cp -r starter/docker-compose.yml starter/Dockerfile.jenkins starter/init.groovy.d practice/
 ```
 
 Create the evidence directory and check that the Compose file exposes it as a writable mount, separately from the read-only source mount. The Jenkins controller and sibling containers must use the same host evidence path.
@@ -535,14 +538,7 @@ docker compose -f practice/docker-compose.yml up -d --build
 docker compose -f practice/docker-compose.yml ps
 ```
 
-Wait until the Jenkins service reports healthy, then retrieve the initial administrator password:
-
-```bash
-docker exec data2ai-jenkins \
-  cat /var/jenkins_home/secrets/initialAdminPassword
-```
-
-Open `http://127.0.0.1:8080`, sign in with the printed password and the lab administrator account, then skip the setup wizard as directed by the instructor.
+Wait until the Jenkins service reports healthy, then sign in at `http://127.0.0.1:8080` with **`admin` / `admin`** — the `init.groovy.d/security.groovy` hook configures a security realm on first boot so the UI is never left unauthenticated (lab-only static credentials; production uses SSO/LDAP and role-based authorization).
 
 Verify that Jenkins serves its login page:
 
@@ -619,7 +615,7 @@ Validate the implementation:
 python3 validation/verify.py --target practice
 ```
 
-Expected: `LAB SCORE: 8/8 PASS` when all eight rubric checks are satisfied.
+Expected: `LAB SCORE: 9/9 PASS` when all nine rubric checks are satisfied.
 
 ### Task 4 — Execute the pipeline
 
@@ -662,7 +658,7 @@ python3 validation/verify.py --target practice \
 Expected result:
 
 ```text
-LAB SCORE: 8/8 PASS
+LAB SCORE: 9/9 PASS
 ```
 
 Also validate the runtime behaviour, not only the static grader:
@@ -704,7 +700,7 @@ mv practice/Jenkinsfile.bak practice/Jenkinsfile
 python3 validation/verify.py --target practice
 ```
 
-Expected: `LAB SCORE: 8/8 PASS`.
+Expected: `LAB SCORE: 9/9 PASS`.
 
 Add one line per restored control to `practice/validation-evidence.txt`. Explain what the control checks and what failure it prevents.
 
@@ -715,6 +711,7 @@ Add one line per restored control to `practice/validation-evidence.txt`. Explain
 Answer these questions in your lab notes or during the instructor review.
 
 1. **Why use the Docker-socket / sibling-container pattern in this lab?**  It avoids running a nested daemon and keeps the lab deployment small. The trade-off is that socket access grants broad control over the host Docker Engine. Production alternatives include dedicated ephemeral agents, rootless Docker-in-Docker where appropriate, or a remote isolated build service.
+2. **Why does Jenkins warn about builds on the master node?** `agent any` runs on the controller — a lab shortcut. Production isolates builds on ephemeral agents so a compromised build cannot reach the controller's configuration or credential store.
 2. **Why does Jenkins store a Vault token rather than the application deployment token?**  The Vault token is an authentication credential used to retrieve the application secret at runtime. The application secret remains centrally managed and can be rotated in Vault without copying it into Jenkins job configuration.
 3. **Why must Gitleaks run before credential binding?**  A committed secret should stop the pipeline before later stages need application credentials. Keep credentials stage-scoped rather than binding them globally.
 4. **Why capture the image ID or digest?**  It establishes the identity of the built artifact so that scanning and promotion can refer to the same object.
@@ -793,7 +790,7 @@ Remove only lab-created images and containers. Do not run broad Docker prune com
 - [ ] Human approval is required before promotion.
 - [ ] Evidence manifest is generated in the post section.
 - [ ] Jenkins archives evidence on success and failure.
-- [ ] `practice/validation-evidence.txt` contains `LAB SCORE: 8/8 PASS`.
+- [ ] `practice/validation-evidence.txt` contains `LAB SCORE: 9/9 PASS`.
 - [ ] Jenkins Console Output screenshot shows the security stages and the approval gate.
 
 ---
@@ -803,6 +800,7 @@ Remove only lab-created images and containers. Do not run broad Docker prune com
 | Symptom | Likely cause | Remediation |
 |---|---|---|
 | `docker: not found` inside Jenkins | Docker CLI is missing from the controller image | Rebuild with `docker compose -f practice/docker-compose.yml up -d --build`; verify `Dockerfile.jenkins` installs Docker CLI. |
+| Jenkins warns "unsecured / builds on master / Java EOL / outdated LTS" | The `lts-jdk17` tag is frozen on an old release; `runSetupWizard=false` alone leaves no auth | Rebuild on `lts-jdk21`; authentication comes from `init.groovy.d/security.groovy` (`admin`/`admin`, lab only). Master-node builds are a documented lab trade-off — see EXPLAIN. |
 | `permission denied /var/run/docker.sock` | Jenkins process cannot access the mounted socket | For this disposable lab only, verify the documented root execution and socket mount. Do not treat running Jenkins as root as a production fix. |
 | `Connection refused :8200` | Vault is stopped or the selected network path is incorrect | Start the L01-01 Vault stack and verify its listener. The lab's `--network host` approach assumes a Linux Docker host. |
 | `no space left on device` | Tool images or build layers exhausted the VM disk | Inspect disk usage, remove only disposable lab resources and extend the VM disk when needed. See `env/vagrant/README.md` for the disk-full guidance. |
@@ -822,7 +820,7 @@ The course validation environment is the Vagrant guest `ubuntu-vg`, documented w
 
 - Docker Compose stack became healthy in approximately 40 seconds.
 - The solution pipeline produced the expected evidence files.
-- The static grader returned `8/8 PASS` against the solution copy.
+- The static grader returned `9/9 PASS` against the solution copy.
 - The ZAP image was the largest pull (approximately 2.5 GB in that recorded run) and should be pre-staged when working with a restricted network.
 
 These are reference observations from the course VM, not performance guarantees. Image sizes, pull times and health-check duration vary by image revision, registry and VM resources. Record the actual values observed in your own run.

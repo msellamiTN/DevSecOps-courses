@@ -42,7 +42,7 @@ Frontières de confiance : le montage docker.sock donne à Jenkins un pouvoir **
 
 ## Environnement de départ
 
-`starter/` fournit `docker-compose.yml`, `Dockerfile.jenkins` (Jenkins LTS + docker-cli) et un `Jenkinsfile` volontairement **dangereux** (token en clair, `:latest`, aucune porte). `solution/Jenkinsfile` est la référence — ne la lisez qu'en cas de blocage dans BUILD.
+`starter/` fournit `docker-compose.yml`, `Dockerfile.jenkins` (Jenkins LTS jdk21 + docker-cli), `init.groovy.d/security.groovy` (realm d'auth au premier boot) et un `Jenkinsfile` volontairement **dangereux** (token en clair, `:latest`, aucune porte). `solution/Jenkinsfile` est la référence — ne la lisez qu'en cas de blocage dans BUILD.
 
 ## LEARN
 
@@ -65,13 +65,12 @@ cd labs/L05-05-jenkins-devsecops-pipeline
 
 ```bash
 export REPO_ROOT="$(git rev-parse --show-toplevel)"
-cp starter/docker-compose.yml starter/Dockerfile.jenkins practice/
+cp -r starter/docker-compose.yml starter/Dockerfile.jenkins starter/init.groovy.d practice/
 docker compose -f practice/docker-compose.yml up -d --build
 docker compose -f practice/docker-compose.yml ps        # attendre (healthy)
-docker exec data2ai-jenkins cat /var/jenkins_home/secrets/initialAdminPassword
 ```
 
-Ouvrez `http://127.0.0.1:8080`, connectez-vous avec le mot de passe affiché (`admin`), passez l'assistant de configuration.
+Ouvrez `http://127.0.0.1:8080` — connectez-vous **`admin` / `admin`** (le hook `init.groovy.d/security.groovy` configure un realm de sécurité au premier démarrage, l'UI n'est jamais ouverte ; credentials statiques de lab — la production utilise SSO/LDAP). L'image est `jenkins/jenkins:lts-jdk21` — le tag `lts-jdk17` est figé sur un Java EOL.
 
 Vérifier : `curl -fsS http://127.0.0.1:8080/login | head -3` renvoie du HTML.
 
@@ -134,7 +133,7 @@ ls practice/evidence/ | tee practice/validation-evidence.txt
 python3 validation/verify.py --target practice | tee -a practice/validation-evidence.txt
 ```
 
-Attendu : `LAB SCORE: 8/8 PASS`.
+Attendu : `LAB SCORE: 9/9 PASS`.
 
 ## BREAK
 
@@ -150,7 +149,7 @@ Attendu : Tâches 2–5 en FAIL — token en clair, aucune étape, aucune porte,
 
 ```bash
 mv practice/Jenkinsfile.bak practice/Jenkinsfile
-python3 validation/verify.py --target practice   # 8/8 à nouveau
+python3 validation/verify.py --target practice   # 9/9 à nouveau
 ```
 
 Expliquez chaque contrôle restauré en une ligne (dans `validation-evidence.txt`).
@@ -160,6 +159,7 @@ Expliquez chaque contrôle restauré en une ligne (dans `validation-evidence.txt
 - Pourquoi sock plutôt que dind ici ? Zéro infra en plus sur un disque de 10 Go ; en production, dind rootless ou agents distants — documentez le compromis.
 - Pourquoi seulement `vault-token` dans Jenkins ? Point d'authentification unique ; une compromission ne révèle qu'un secret *renouvelable*, pas les secrets applicatifs.
 - Pourquoi hacher l'evidence ? Preuve immuable qu'un auditeur peut revérifier sans faire confiance au log console.
+- Pourquoi Jenkins avertit-il des builds sur le nœud master ? `agent any` sur le contrôleur est un raccourci de lab — en production, les builds tournent sur des agents éphémères (VM/conteneurs) pour qu'un build compromis n'atteigne ni la config ni le magasin de credentials du contrôleur.
 
 ## CHALLENGE
 
@@ -180,7 +180,7 @@ docker rm -f zap-target 2>/dev/null
 
 - [ ] `practice/Jenkinsfile` (durci) + `practice/docker-compose.yml`
 - [ ] `practice/evidence/` avec gitleaks.json, sast.json, trivy.json, sbom.cdx.json, zap-baseline.json, image-id.txt, *.sha256
-- [ ] `practice/validation-evidence.txt` avec `LAB SCORE: 8/8 PASS`
+- [ ] `practice/validation-evidence.txt` avec `LAB SCORE: 9/9 PASS`
 - [ ] Capture du Console Output montrant les étapes vertes + la porte `input`
 
 ## Dépannage
@@ -188,6 +188,7 @@ docker rm -f zap-target 2>/dev/null
 | Symptôme | Correctif |
 |---|---|
 | `docker: not found` dans le build | Rebuild avec `up -d --build` — Dockerfile.jenkins installe docker-cli |
+| Jenkins avertit « non sécurisé / builds sur master / Java EOL » | Attendu sur l'image figée `lts-jdk17` — utilisez `lts-jdk21` ; l'auth vient d'`init.groovy.d/security.groovy` (admin/admin, lab uniquement) |
 | `permission denied /var/run/docker.sock` | Le compose tourne en `user: root` pour le lab — vérifiez la ligne |
 | `Connection refused :8200` | Démarrez d'abord la stack Vault de L01-01 ; la récupération utilise `--network host` pour joindre le loopback hôte |
 | UI Vault inaccessible depuis l'hôte | Le guest binde 8200 sur loopback — tunnel : `vagrant ssh -- -L 8200:127.0.0.1:8200 -N`, token dans `module-01-vault/.env` |
@@ -196,4 +197,4 @@ docker rm -f zap-target 2>/dev/null
 
 ## Validation VM réelle
 
-Vérifié sur la Vagrant du cours (LV `ubuntu-vg` 9,8 Go) : stack compose healthy en ~40 s, run pipeline produisant tous les fichiers d'evidence, grader 8/8 sur la solution. L'image ZAP est le pull lourd (~2,5 Go) — pré-stagez-la.
+Vérifié sur la Vagrant du cours (LV `ubuntu-vg` 9,8 Go) : stack compose healthy en ~40 s, run pipeline produisant tous les fichiers d'evidence, grader 9/9 sur la solution. L'image ZAP est le pull lourd (~2,5 Go) — pré-stagez-la.
