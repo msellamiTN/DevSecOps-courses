@@ -16,7 +16,6 @@ Générer des SBOM CycloneDX et SPDX pour une même image immuable, valider leur
 
 > 📦 **Livrables attendus :**
 > - `practice/securebank-image.tar` ;
-> - `practice/securebank-image.tar` ;
 > - `practice/securebank.cdx.json` ;
 > - `practice/securebank.spdx.json` ;
 > - `practice/sbom.sha256` ;
@@ -200,10 +199,10 @@ Portainer administre le moteur Docker. Le montage `/var/run/docker.sock:ro` ne r
    **Explication :**
    - Les parenthèses ouvrent un sous-shell : le changement de répertoire ne modifie pas votre répertoire courant après la commande.
    - `cd` place le sous-shell dans le répertoire contenant les deux SBOM.
-   - `sha256sum` calcule un hash SHA-256 pour chaque fichier.
+   - `sha256sum` calcule un hash SHA-256 pour l'archive et les deux SBOM.
    - `>` écrit trois entrées (archive + deux SBOM) dans `sbom.sha256`.
 
-   Le sidecar lie les noms de fichiers à leurs octets exacts au moment du calcul. Si un fichier est modifié ensuite, la vérification doit échouer.
+   Le sidecar lie l'archive d'entrée et les deux documents à leurs octets au moment du calcul. Le validateur exige que ces trois fichiers soient présents dans le manifeste et vérifie leurs hashes. Cela ne prouve pas cryptographiquement que Trivy a consommé l'archive ni qui a généré les SBOM.
 
 ### Tâche 2 — Valider la structure des SBOM et évaluer les risques vulnérabilité/licence
 
@@ -216,7 +215,6 @@ Portainer administre le moteur Docker. Le montage `/var/run/docker.sock:ro` ne r
      --cyclonedx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" \
      --spdx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json" \
      --artifact "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" \
-  --artifact "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" \\
   --hashes "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom.sha256"
    ```
 
@@ -347,7 +345,7 @@ PYEOF
 ```bash
 python3 "$(git rev-parse --show-toplevel)/scripts/module-04/sbom_validate.py" --cyclonedx "$CDX" \
   --spdx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json" \
-  --artifact "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" \\
+  --artifact "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" \
   --hashes "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom.sha256"; rc=$?; mv "$CDX.backup" "$CDX"; trap - EXIT; echo "exit=$rc"
 ```
 
@@ -384,7 +382,7 @@ trivy image --input "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineeri
 ```bash
 python3 "$(git rev-parse --show-toplevel)/scripts/module-04/sbom_validate.py" --cyclonedx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" \
   --spdx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json" \
-  --artifact "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" \\
+  --artifact "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" \
   --hashes "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom.sha256"
 ```
 
