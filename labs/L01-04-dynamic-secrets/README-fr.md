@@ -180,6 +180,8 @@ until docker exec lab-pg pg_isready -U postgres -d appdb; do sleep 1; done
 
 </details>
 
+**Interface web Vault** (le serveur dev la sert par défaut) : `http://127.0.0.1:8200/ui` — connexion avec le token de `grep VAULT_DEV_ROOT_TOKEN_ID "$(git rev-parse --show-toplevel)/labs/module-01-vault/.env"`. Depuis un navigateur Windows, tunnel d'abord : `vagrant ssh -- -L 8200:127.0.0.1:8200 -N` (laisser tourner). Une fois le moteur database configuré ci-dessous, parcourez **Secrets Engines → `database/`** pour voir `appdb` et le rôle `app-readonly`.
+
 Configurer le moteur Database Secrets — une commande active le montage `database` (ignoré s'il existe déjà), écrit `database/config/appdb` vers l'alias DNS `lab-pg`, puis écrit `database/roles/app-readonly` depuis vos fichiers practice :
 
 ```bash
