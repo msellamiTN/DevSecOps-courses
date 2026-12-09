@@ -253,7 +253,9 @@ docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
 docker compose -f practice/docker-compose.yml up -d
 # Jenkins → 127.0.0.1:8080 · Vault → :8200 · DTrack API → :8081 · DTrack UI → :8082
 
-# 4. UI DTrack → admin/admin → changement forcé → Administration → Teams
+# 4. Requis avant le boot : le mot de passe DB DTrack (env fail-closed)
+export DTRACK_DB_PASSWORD="un-mdp-de-lab"
+#    UI DTrack :8082 → admin/admin → changement forcé → Administration → Teams
 #    → Automation → copiez la clé API, exportez + recréez pour que 02-credentials
 #    sème 'dtrack-api-key' — l'étape Observability du pipeline uploade ensuite
 #    chaque sbom.cdx.json elle-même :
@@ -285,7 +287,8 @@ Règle de conception des pionniers : adresser l'evidence par **digest de l'image
 | `Bind for 127.0.0.1:8200 failed` sur `data2ai-vault` | La stack Vault de L01-01 (`data2ai-vault-lab`) tient déjà le port — deux Vault ne peuvent le partager | Gardez la vault L01-01 (le pipeline joint `127.0.0.1:8200` via `--network host` dans les deux cas) : retirez les blocs `vault:` + `vault-init:` de votre `practice/docker-compose.yml` — ou stoppez la stack L01-01. Exportez `VAULT_TOKEN` depuis la vault réellement active |
 | `Bind for 127.0.0.1:8081 failed` sur `dtrack-apiserver` | Un reste de stack DTrack standalone tourne encore | `docker rm -f observability-dtrack-frontend-1 observability-dtrack-apiserver-1 observability-dtrack-db-1` puis `up -d` |
 | Étape Observability : credential `dtrack-api-key` absent ou HTTP 401 | `DTRACK_API_KEY` pas exporté avant `compose up` → `02-credentials` ne l'a pas semé | Créez la clé dans l'UI (`:8082` → Administration → Teams → Automation), `export DTRACK_API_KEY=odt_…`, `docker compose -f practice/docker-compose.yml up -d` → relancez le build |
-| Étape Observability : timeout sur `:8081` | apiserver encore `health: starting` — le 1er boot miroirise la NVD | `curl -s http://127.0.0.1:8081/api/version` jusqu'à réponse ; prévoyez des minutes au premier boot |
+| Étape Observability : timeout sur `:8081` | apiserver encore en démarrage — le 1er boot miroirise la NVD (v5 exige un volume frais ; plusieurs minutes) | `curl -s http://127.0.0.1:8081/api/version` jusqu'à réponse ; vérifiez `docker logs data2ai-dtrack-api` |
+| Compose échoue : `Set DTRACK_DB_PASSWORD` | la stack v5 exige le mot de passe DB en env (fail-closed — pas de défaut en clair) | `export DTRACK_DB_PASSWORD=<valeur>` avant `up -d` |
 
 ## Validation VM réelle
 

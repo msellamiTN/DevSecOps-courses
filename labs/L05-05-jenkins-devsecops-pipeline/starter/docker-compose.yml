@@ -66,40 +66,59 @@ services:
              vault kv put secret/deploy/securebank deploy_token="$DEPLOY_TOKEN";
              echo "init: secret/deploy/securebank seeded"'
 
+  # -------------------------------------------------------
+  # Dependency-Track 5.2.2 — SBOM / SCA platform
+  # -------------------------------------------------------
+
   dtrack-db:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
+    container_name: data2ai-dtrack-db
     environment:
       POSTGRES_DB: dtrack
       POSTGRES_USER: dtrack
-      POSTGRES_PASSWORD: dtrack-lab-only
-    volumes: [dtrack-pg:/var/lib/postgresql/data]
+      POSTGRES_PASSWORD: ${DTRACK_DB_PASSWORD:?Set DTRACK_DB_PASSWORD}
+    volumes:
+      - dtrack-pg:/var/lib/postgresql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
     restart: unless-stopped
 
   dtrack-apiserver:
-    image: dependencytrack/apiserver:4.12.7
-    depends_on: [dtrack-db]
-    ports: ["127.0.0.1:8081:8081"]
+    image: ghcr.io/dependencytrack/apiserver:5.2.2
+    container_name: data2ai-dtrack-api
+    depends_on:
+      dtrack-db:
+        condition: service_healthy
     environment:
-      ALPINE_DATABASE_MODE: EXTERNAL
-      ALPINE_DATABASE_URL: jdbc:postgresql://dtrack-db:5432/dtrack
-      ALPINE_DATABASE_DRIVER: org.postgresql.Driver
-      ALPINE_DATABASE_USERNAME: dtrack
-      ALPINE_DATABASE_PASSWORD: dtrack-lab-only
-    volumes: [dtrack-data:/root/.dependency-track]
+      DT_DATASOURCE_URL: jdbc:postgresql://dtrack-db:5432/dtrack
+      DT_DATASOURCE_USERNAME: dtrack
+      DT_DATASOURCE_PASSWORD: ${DTRACK_DB_PASSWORD:?Set DTRACK_DB_PASSWORD}
+    volumes:
+      - dtrack-data:/data
+    ports:
+      - "127.0.0.1:8081:8080"
+    deploy:
+      resources:
+        limits:
+          memory: 2g                  # Java service — cap protects the rest of the VM (official quickstart value)
     restart: unless-stopped
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8081/api/version || exit 1"]
-      interval: 30s
-      timeout: 5s
-      retries: 20
-      start_period: 120s              # first boot mirrors the NVD — expect minutes
 
   dtrack-frontend:
-    image: dependencytrack/frontend:4.12.7
-    depends_on: [dtrack-apiserver]
-    ports: ["127.0.0.1:8082:8080"]
+    image: ghcr.io/dependencytrack/frontend:5.2.2
+    container_name: data2ai-dtrack-frontend
+    depends_on:
+      - dtrack-apiserver
     environment:
+      # Browser-accessible API URL for a local single-machine lab.
       API_BASE_URL: http://127.0.0.1:8081
+    ports:
+      - "127.0.0.1:8082:8080"
     restart: unless-stopped
 
 volumes:

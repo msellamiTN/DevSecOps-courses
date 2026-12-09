@@ -859,7 +859,9 @@ docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
 docker compose -f practice/docker-compose.yml up -d
 # Jenkins → 127.0.0.1:8080 · Vault → :8200 · DTrack API → :8081 · DTrack UI → :8082
 
-# 4. DTrack UI → admin/admin → forced password change → Administration → Teams
+# 4. Required before the stack boots: the DTrack DB password (fail-closed env)
+export DTRACK_DB_PASSWORD="pick-a-lab-password"
+#    DTrack UI :8082 → admin/admin → forced password change → Administration → Teams
 #    → Automation → copy the API key, then export + recreate so 02-credentials
 #    seeds 'dtrack-api-key' — the pipeline's Observability stage then uploads
 #    every build's sbom.cdx.json itself:
@@ -896,7 +898,8 @@ Design rule pioneers apply: address evidence by **image digest**, never by tag �
 | `Bind for 127.0.0.1:8200 failed: port is already allocated` on `data2ai-vault` | The L01-01 Vault stack (`data2ai-vault-lab`) already holds the port — two Vaults can't share it | Keep the L01-01 Vault (the pipeline reaches `127.0.0.1:8200` via `--network host` either way): remove the `vault:` + `vault-init:` blocks from your `practice/docker-compose.yml` copy — or stop the L01-01 stack and let the embedded Vault serve. Export `VAULT_TOKEN` from whichever Vault actually runs. |
 | `Bind for 127.0.0.1:8081 failed: port is already allocated` on `dtrack-apiserver` | A leftover standalone DTrack stack still runs | `docker rm -f observability-dtrack-frontend-1 observability-dtrack-apiserver-1 observability-dtrack-db-1` then `up -d`. |
 | Observability stage fails: `dtrack-api-key` credential missing or HTTP 401 | `DTRACK_API_KEY` wasn't exported before `compose up`, so `02-credentials` never seeded it | Create the key in the UI (`:8082` → Administration → Teams → Automation), `export DTRACK_API_KEY=odt_…`, `docker compose -f practice/docker-compose.yml up -d` → credential seeds → rerun. |
-| Observability stage times out on `:8081` | apiserver still `health: starting` — first boot mirrors the NVD | `curl -s http://127.0.0.1:8081/api/version` until it answers; the compose healthcheck needs ~minutes on first boot. |
+| Observability stage times out on `:8081` | apiserver still starting — first boot mirrors the NVD (v5 needs a fresh volume; can take several minutes) | `curl -s http://127.0.0.1:8081/api/version` until it answers; check `docker logs data2ai-dtrack-api`. |
+| Compose fails: `Set DTRACK_DB_PASSWORD` | v5 stack requires the DB password as env (fail-closed — no plaintext default) | `export DTRACK_DB_PASSWORD=<value>` before `up -d`. |
 
 ---
 
