@@ -82,6 +82,8 @@ docker exec -e VAULT_ADDR=http://127.0.0.1:8200 data2ai-vault-lab \
   vault kv put secret/deploy/securebank deploy_token="$(openssl rand -hex 16)"
 ```
 
+**Interface web Vault** (le serveur dev la sert par défaut) : `http://127.0.0.1:8200/ui` — connexion avec le token de `grep VAULT_DEV_ROOT_TOKEN_ID ../module-01-vault/.env`. Depuis un navigateur Windows, tunnel d'abord : `vagrant ssh -- -L 8200:127.0.0.1:8200 -N` (laisser tourner). Dans l'UI : **Secrets Engines → `secret/` → `deploy/securebank`** montre le secret lu par ce pipeline.
+
 Dans Jenkins → **Manage Jenkins → Credentials → System → Global → Add Credentials** :
 
 | ID | Type | Valeur |
@@ -188,6 +190,7 @@ docker rm -f zap-target 2>/dev/null
 | `docker: not found` dans le build | Rebuild avec `up -d --build` — Dockerfile.jenkins installe docker-cli |
 | `permission denied /var/run/docker.sock` | Le compose tourne en `user: root` pour le lab — vérifiez la ligne |
 | `Connection refused :8200` | Démarrez d'abord la stack Vault de L01-01 ; la récupération utilise `--network host` pour joindre le loopback hôte |
+| UI Vault inaccessible depuis l'hôte | Le guest binde 8200 sur loopback — tunnel : `vagrant ssh -- -L 8200:127.0.0.1:8200 -N`, token dans `module-01-vault/.env` |
 | `no space left on device` | Prune puis extension — voir l'entrée disque-plein de `env/vagrant/README.md` |
 | Le grader dit étape manquante | Le nom d'étape doit contenir le mot-clé (ex. `stage('DAST …')`) — correspondance par sous-chaîne |
 
