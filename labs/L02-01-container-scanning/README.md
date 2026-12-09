@@ -202,6 +202,39 @@ Use `python3 -c "import json, pathlib; d=json.loads(pathlib.Path('labs/L02-01-co
 
 </details>
 
+#### From report to remediation — use the findings to harden the image
+
+The JSON report is not the end product — it drives the Dockerfile changes in L02-02. Extract the actionable column (`FixedVersion`) into a remediation table:
+
+```bash
+python3 - <<'EOF'
+import json
+d = json.load(open("practice/image-vulnerabilities.json"))
+for r in d.get("Results", []):
+    for v in r.get("Vulnerabilities") or []:
+        print(f"{v['Severity']:8} {v['PkgName']:15} {v['InstalledVersion']:12} -> {v.get('FixedVersion','NO FIX')}  {v['VulnerabilityID']}")
+EOF
+```
+
+Then map each row to a fix layer in `labs/L02-02-container-hardening/practice/Dockerfile`:
+
+| Package kind | Report field | Remediation |
+|---|---|---|
+| OS package (e.g. `zlib1g`) | `FixedVersion` = `1:1.3` | Newer base image tag/digest, or `apt-get install -y --only-upgrade <pkg>` layer |
+| Python package (e.g. `urllib3`, `setuptools`) | `FixedVersion` = `3.0.14` / `2.3.2` | Bump the pin in `requirements.txt`, or `pip install -U <pkg>==<FixedVersion>` before the app copy |
+| `NO FIX` | — | Compensating control: drop the package if unused, document exposure in `triage-summary.md` (that is a *risk decision*, not a scan output) |
+
+Close the loop — rebuild with the hardened Dockerfile, re-run the same scan against the new tag, and confirm the `FixedVersion` rows disappeared:
+
+```bash
+docker build -t securebank-api:hardened "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice"
+trivy image --scanners vuln --format json \
+  --output "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/practice/image-vulnerabilities-hardened.json" \
+  securebank-api:hardened
+```
+
+Update `triage-summary.md` with the before/after counts — that delta *is* the evidence the control worked.
+
 ## 9. VALIDATE — Automated Self-Check
 
 **Knowledge check** — answer before grading:

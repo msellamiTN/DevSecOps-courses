@@ -225,6 +225,39 @@ Utilisez `python3 -c "import json, pathlib; d=json.loads(pathlib.Path('labs/L02-
 
 </details>
 
+#### Du rapport à la remédiation — utilisez les résultats pour durcir l'image
+
+Le rapport JSON n'est pas le produit final — il pilote les changements du Dockerfile dans L02-02. Extrayez la colonne actionnable (`FixedVersion`) en tableau de remédiation :
+
+```bash
+python3 - <<'EOF'
+import json
+d = json.load(open("practice/image-vulnerabilities.json"))
+for r in d.get("Results", []):
+    for v in r.get("Vulnerabilities") or []:
+        print(f"{v['Severity']:8} {v['PkgName']:15} {v['InstalledVersion']:12} -> {v.get('FixedVersion','NO FIX')}  {v['VulnerabilityID']}")
+EOF
+```
+
+Puis mappez chaque ligne sur une couche de correction dans `labs/L02-02-container-hardening/practice/Dockerfile` :
+
+| Type de paquet | Champ du rapport | Remédiation |
+|---|---|---|
+| Paquet OS (ex. `zlib1g`) | `FixedVersion` = `1:1.3` | Tag/digest d'image de base plus récent, ou couche `apt-get install -y --only-upgrade <pkg>` |
+| Paquet Python (ex. `urllib3`, `setuptools`) | `FixedVersion` = `3.0.14` / `2.3.2` | Épingle relevée dans `requirements.txt`, ou `pip install -U <pkg>==<FixedVersion>` avant la copie de l'app |
+| `NO FIX` | — | Contrôle compensatoire : supprimer le paquet s'il est inutilisé, documenter l'exposition dans `triage-summary.md` (c'est une *décision de risque*, pas une sortie de scan) |
+
+Bouclez — rebuild avec le Dockerfile durci, relancez le même scan sur le nouveau tag, vérifiez que les lignes `FixedVersion` ont disparu :
+
+```bash
+docker build -t securebank-api:hardened "$(git rev-parse --show-toplevel)/labs/L02-02-container-hardening/practice"
+trivy image --scanners vuln --format json \
+  --output "$(git rev-parse --show-toplevel)/labs/L02-01-container-scanning/practice/image-vulnerabilities-hardened.json" \
+  securebank-api:hardened
+```
+
+Mettez à jour `triage-summary.md` avec les comptes avant/après — ce delta *est* la preuve que le contrôle a fonctionné.
+
 ## 9. VALIDATE — Auto-évaluation automatisée
 
 **Questions de compréhension — répondez avant la correction :**
