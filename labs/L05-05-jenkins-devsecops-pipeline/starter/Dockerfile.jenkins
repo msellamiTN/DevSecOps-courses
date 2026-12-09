@@ -6,7 +6,8 @@ USER root
 # mounted host socket; git/curl/python3 cover checkout + evidence steps.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends docker-cli git curl python3 ca-certificates \
- && rm -rf /var/lib/apt/lists/*
+ && rm -rf /var/lib/apt/lists/* \
+ && git config --system --add safe.directory '*'
 
 # Declarative plugins — Jenkins-as-Code: the image carries everything the
 # lab pipeline needs instead of relying on manual UI installs.
