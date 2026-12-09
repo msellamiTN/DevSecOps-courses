@@ -427,11 +427,11 @@ Vérifiez-les automatiquement :
 ```bash
 headers=$(curl -sSI "http://127.0.0.1:8088/profile?name=alice")
 
-printf '%s\\n' "$headers" | grep -qi 'X-Content-Type-Options: nosniff' \
+printf '%s\n' "$headers" | grep -qi 'X-Content-Type-Options: nosniff' \
   && echo "[PASS] MIME sniffing protection" \
   || echo "[FAIL] Missing X-Content-Type-Options"
 
-printf '%s\\n' "$headers" | grep -qi 'X-Frame-Options: DENY' \
+printf '%s\n' "$headers" | grep -qi 'X-Frame-Options: DENY' \
   && echo "[PASS] Clickjacking protection header" \
   || echo "[FAIL] Missing X-Frame-Options"
 ```
