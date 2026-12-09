@@ -10,9 +10,9 @@ SecureBank needs runtime security feedback against its transaction API before re
 > **Release project — Phase 3/5 — Application security testing.** Static checks can't see runtime behavior: run a real ZAP passive baseline against the live vulnerable server, add headers + escaping, retest. **In:** `fixtures/server.py`. **Out:** hardened `practice/server.py` + before/after ZAP scans — the DAST evidence the capstone requires. See the [full project story](../../docs/scenario-based-labs.md).
 
 ## 2. Mission
-Start the intentionally vulnerable local API, run a passive ZAP baseline, interpret and remediate findings, then prove the retest and cleanup.
+Start the intentionally vulnerable local API, run a passive ZAP baseline and a controlled active ZAP scan, interpret and remediate findings, repeat both scans, then prove the retest and cleanup.
 
-> **You will produce:** `practice/server.py` (remediated server), `practice/zap-before.json` + `practice/zap-after.json` (scan evidence), `practice/validation-evidence.txt` (grader output).
+> **You will produce:** `practice/server.py` (remediated server), `practice/zap-before.json` + `practice/zap-after.json` (passive baseline evidence), `practice/zap-active-before.json` + `practice/zap-active-after.json` (active scan evidence), and `practice/validation-evidence.txt` (grader output).
 
 > **Depends on:** L02-01 (image pinning discipline). Feeds: this passive-scan loop is the same pattern the L05-02 capstone runs against its ephemeral target.
 
@@ -34,7 +34,7 @@ flowchart LR
 The only target is the disposable local SecureBank application. ZAP and the application must share a controlled network path; no public, client or production endpoint is permitted.
 
 ## 5. Prerequisites
-Python 3.12+, Docker Engine or Docker Desktop, pinned ZAP stable image digest documented below, curl, and permission to bind localhost port 8088. Active scanning is out of scope.
+Python 3.12+, Docker Engine or Docker Desktop, pinned ZAP stable image digest documented below, curl, and permission to bind localhost port 8088. Active scanning is permitted only against this disposable loopback fixture; never scan external, client or production systems.
 
 ## 6. Starter Environment
 - `app/vulnerable_server.py`: intentionally vulnerable API bound to `127.0.0.1:8088`.
@@ -49,17 +49,20 @@ The request flow this lab secures:
 sequenceDiagram
     participant Dev as Learner
     participant Z as OWASP ZAP
-    participant App as Running app :8080
+    participant App as Running app :8088
     participant R as Alert report
-    Dev->>Z: zap baseline -t http://app:8080
-    Z->>App: spider + passive/active probes
-    App-->>Z: responses (headers, forms, cookies)
-    Z-->>R: alerts by risk (missing headers, injection)
-    R-->>Dev: runtime findings → fix or except
+    Dev->>Z: zap-baseline.py (passive)
+    Z->>App: spider + passive analysis
+    App-->>Z: HTTP responses (headers, cookies, content)
+    Dev->>Z: zap-full-scan.py (active, authorized fixture only)
+    Z->>App: controlled test payloads
+    App-->>Z: test responses
+    Z-->>R: separate passive / active findings
+    R-->>Dev: validate → remediate → retest
 ```
-DAST observes a running application from the outside. A passive baseline identifies selected issues but cannot prove absence of vulnerabilities or replace code review, SAST, SCA or manual validation.
+DAST observes a running application from the outside. The passive baseline identifies selected response/configuration issues; the active scan sends test payloads and can identify exploitable behaviors such as reflected XSS. Neither scan proves the absence of vulnerabilities or replaces code review, SAST, SCA or manual validation.
 
-> **Deck variant (lab 03.3):** the deck runs an **active** ZAP scan (`zap-full-scan.py`) rather than this lab's passive baseline. Active scanning sends attack payloads — only ever run it against your own disposable lab target. Passive (this lab) finds headers/misconfig without touching the app; active additionally probes for injection — record which mode produced your evidence.
+> **Scan modes in this lab:** the required passive baseline (`zap-baseline.py`) checks discovered responses without sending attack payloads. The active scan (`zap-full-scan.py`) is a separate, explicitly authorized exercise against this disposable localhost fixture; it sends test payloads and may change application state. Keep its reports separate from baseline reports and never run it against production, client or third-party targets.
 
 ## 8. BUILD — Step-by-Step Tasks
 
@@ -99,22 +102,37 @@ Open `https://localhost:9443` inside the VM or `https://<vm-ip>:9443` from the h
 > **First login?** Get the setup token: `docker logs data2ai-portainer 2>&1 | grep setup_token`
 
 
-Run the pinned ZAP passive baseline **against the profile endpoint** (Linux). The root path `/` returns 404, so scanning the bare host only exercises error pages — the meaningful before/after comparison needs the `200 OK` `/profile` response:
+Run the pinned ZAP **passive baseline** against the profile endpoint (Linux). The root path `/` returns 404, so scanning the bare host only exercises error pages — the meaningful before/after comparison needs the `200 OK` `/profile` response. Reports are written into `practice/` so the deliverables stay together:
 
 ```bash
 docker pull ghcr.io/zaproxy/zaproxy:stable
 ZAP_IMG="$(docker inspect --format='{{index .RepoDigests 0}}' ghcr.io/zaproxy/zaproxy:stable)"   # mutable tag → immutable digest (L02-01 pinning discipline)
-docker run --rm --network host -v "$PWD/reports:/zap/wrk:rw" \
+docker run --rm --network host -v "$PWD/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \
   "$ZAP_IMG" \
   zap-baseline.py -t "http://127.0.0.1:8088/profile?name=test" -J zap-before.json -I
 ```
 
-Expected result: `WARN-NEW` alerts such as `Content Security Policy (CSP) Header Not Set`, `X-Content-Type-Options Header Missing`, `X-Frame-Options Header Not Set`. Also confirm the reflected XSS manually — a *passive* scan does not attack the app, so the unescaped `<script>` only shows via `curl`:
+Expected result: `WARN-NEW` alerts can include missing CSP, `X-Content-Type-Options` and anti-clickjacking headers. The passive baseline does **not** prove or disprove reflected XSS. Confirm the vulnerable reflection manually with curl, then use the separate active scan below to test for XSS:
 
 ```bash
-curl -s "http://127.0.0.1:8088/profile?name=<script>alert(1)</script>"
-# Vulnerable output contains the raw <script> tag.
+curl -sG --data-urlencode 'name=<script>alert(1)</script>' \
+  http://127.0.0.1:8088/profile
+# Vulnerable output contains the raw, unescaped <script> element.
 ```
+
+**Active scan — vulnerable state (run before Task 2 remediation):**
+
+```bash
+docker run --rm --network host \
+  -v "$PWD/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \
+  "$ZAP_IMG" \
+  zap-full-scan.py \
+  -t "http://127.0.0.1:8088/profile?name=test" \
+  -J zap-active-before.json \
+  -r zap-active-before.html
+```
+
+Review `zap-active-before.json` for Reflected XSS (typically plugin ID `40012`). Detection depends on scan policy, parameter discovery and rule coverage; absence of an alert is not proof that the code is safe. Keep active and passive reports separate.
 
 For Docker Desktop, use an isolated Docker network or documented host gateway while keeping the loopback-only target restriction.
 
@@ -125,7 +143,7 @@ For Docker Desktop, use an isolated Docker network or documented host gateway wh
   1. Keep `HTTPServer(("127.0.0.1", 8088), Handler)`.
   2. Escape `name` with `html.escape(name, quote=True)`.
   3. Add `X-Content-Type-Options: nosniff` and `X-Frame-Options: DENY` (or `Content-Security-Policy`) headers before `self.end_headers()`.
-  4. Restart `practice/server.py`, verify headers with `curl -i "http://127.0.0.1:8088/profile?name=test"`, and rerun ZAP to `zap-after.json`.
+  4. Restart `practice/server.py`, verify escaping and headers with curl, then rerun the passive baseline to `zap-after.json` and the active scan to `zap-active-after.json`.
 
 <details>
 <summary>Hint — Verifying headers without ZAP</summary>
@@ -133,6 +151,31 @@ For Docker Desktop, use an isolated Docker network or documented host gateway wh
 `curl -sI "http://127.0.0.1:8088/profile?name=alice"` immediately shows whether `X-Content-Type-Options` and `X-Frame-Options` are returned.
 
 </details>
+
+**Passive retest after remediation:**
+
+```bash
+docker run --rm --network host \
+  -v "$PWD/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \
+  "$ZAP_IMG" \
+  zap-baseline.py \
+  -t "http://127.0.0.1:8088/profile?name=test" \
+  -J zap-after.json -I
+```
+
+**Active retest after remediation (same authorized local target and scan mode):**
+
+```bash
+docker run --rm --network host \
+  -v "$PWD/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \
+  "$ZAP_IMG" \
+  zap-full-scan.py \
+  -t "http://127.0.0.1:8088/profile?name=test" \
+  -J zap-active-after.json \
+  -r zap-active-after.html
+```
+
+Compare `zap-before.json` with `zap-after.json` for passive findings, and `zap-active-before.json` with `zap-active-after.json` for active findings. The expected outcome is that the reflected-XSS alert (if confirmed before remediation) is no longer present after contextual output encoding, and the two remediated header alerts disappear. Investigate residual alerts; a clean report is not proof of security.
 
 ## 9. VALIDATE — Automated Self-Check
 
@@ -165,7 +208,7 @@ Capture ZAP image digest/version, target URL, UTC time, before/after reports, po
 ```bash
 python3 "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/app/vulnerable_server.py" &
 sleep 1
-curl -s "http://127.0.0.1:8090/profile?name=<script>alert(1)</script>" | grep -o "<script>alert"   # reflected unescaped
+curl -sG --data-urlencode 'name=<script>alert(1)</script>' http://127.0.0.1:8088/profile | grep -o '<script>alert'   # reflected unescaped
 ```
 
 **Step 2 — Run the ZAP baseline against it, then stop the server:**
@@ -173,11 +216,11 @@ curl -s "http://127.0.0.1:8090/profile?name=<script>alert(1)</script>" | grep -o
 ```bash
 docker run --rm --network host -v "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \
   "$ZAP_IMG" \
-  zap-baseline.py -t "http://127.0.0.1:8090/profile?name=test" -J zap-before.json 2>&1 | tail -4
+  zap-baseline.py -t "http://127.0.0.1:8088/profile?name=test" -J zap-before.json 2>&1 | tail -4
 kill %1 2>/dev/null
 ```
 
-Expected: unescaped `<script>` reflected; baseline reports WARN alerts (missing `X-Content-Type-Options`, `Content-Security-Policy`, cross-site scripting reflection). Do not run active scans or change the target boundary — the fixture binds to loopback only.
+Expected: unescaped `<script>` reflected; the passive baseline reports applicable response/header warnings. The separate active scan may report reflected XSS (rule 40012). Do not change the target boundary — the fixture binds to loopback only.
 
 ## 11. FIX — Diagnosis and Remediation
 
@@ -188,8 +231,8 @@ Expected: unescaped `<script>` reflected; baseline reports WARN alerts (missing 
 ```bash
 nohup python3 "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice/server.py" >/tmp/zap-server.log 2>&1 &
 sleep 1
-curl -s "http://127.0.0.1:8090/profile?name=<script>alert(1)</script>" | grep -o "alert(1)"   # escaped now
-curl -si http://127.0.0.1:8090/profile?name=test | grep -iE "x-content-type|content-security"
+curl -s "http://127.0.0.1:8088/profile?name=<script>alert(1)</script>" | grep -o "alert(1)"   # escaped now
+curl -si http://127.0.0.1:8088/profile?name=test | grep -iE "x-content-type|content-security"
 ```
 
 **Step 3 — Rerun the ZAP baseline and compare before/after:**
@@ -197,10 +240,10 @@ curl -si http://127.0.0.1:8090/profile?name=test | grep -iE "x-content-type|cont
 ```bash
 docker run --rm --network host -v "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \
   "$ZAP_IMG" \
-  zap-baseline.py -t "http://127.0.0.1:8090/profile?name=test" -J zap-after.json 2>&1 | tail -4
+  zap-baseline.py -t "http://127.0.0.1:8088/profile?name=test" -J zap-after.json 2>&1 | tail -4
 ```
 
-Compare before/after WARN counts and confirm the target still binds only to loopback.
+Compare passive before/after reports and active before/after reports separately. Confirm the XSS alert (40012), if present before remediation, is absent after remediation; confirm remediated header alerts are absent; investigate residual findings. Confirm the target still binds only to loopback.
 
 ## 12. EXPLAIN — Engineering Reasoning
 Explain why passive scanning is not exhaustive, why an alert needs validation, why a clean report is not proof of security, and why network isolation differs between Linux Docker Engine and Docker Desktop.
