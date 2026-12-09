@@ -4,14 +4,14 @@
 set -euo pipefail
 
 PORT=8088
-ACTION="\${1:-restart}"
+ACTION="${1:-restart}"
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   echo "[ERROR] Run this script from inside the DevSecOps-courses repository." >&2
   exit 1
 }
 SERVER="$REPO_ROOT/labs/L03-03-dast-zap/practice/server.py"
-RUNTIME_BASE="\${XDG_RUNTIME_DIR:-/tmp}"
-RUNTIME_DIR="$RUNTIME_BASE/data2ai-l03-03-\${UID}"
+RUNTIME_BASE="${XDG_RUNTIME_DIR:-/tmp}"
+RUNTIME_DIR="$RUNTIME_BASE/data2ai-l03-03-${UID}"
 PID_FILE="$RUNTIME_DIR/server.pid"
 LOG_FILE="$RUNTIME_DIR/server.log"
 
@@ -55,7 +55,7 @@ stop_server() {
     [[ -n "$pid" ]] && pids+=("$pid")
   done < <(listener_pids)
 
-  if (("\${#pids[@]}" == 0)); then
+  if (("${#pids[@]}" == 0)); then
     if port_is_listening; then
       echo "[ERROR] Port $PORT is occupied, but its PID is not visible. No process was stopped." >&2
       ss -ltnp "sport = :$PORT" >&2 || true
@@ -66,8 +66,8 @@ stop_server() {
     return 0
   fi
 
-  mapfile -t pids < <(printf '%s\n' "\${pids[@]}" | sort -un)
-  for pid in "\${pids[@]}"; do
+  mapfile -t pids < <(printf '%s\n' "${pids[@]}" | sort -un)
+  for pid in "${pids[@]}"; do
     if ! kill -0 "$pid" 2>/dev/null; then
       continue
     fi
@@ -107,8 +107,8 @@ start_server() {
   local -a pids=()
   if port_is_listening; then
     mapfile -t pids < <(listener_pids)
-    if (("\${#pids[@]}" == 1)) && is_lab_process "\${pids[0]}"; then
-      echo "[INFO] L03-03 server is already running (PID \${pids[0]})."
+    if (("${#pids[@]}" == 1)) && is_lab_process "${pids[0]}"; then
+      echo "[INFO] L03-03 server is already running (PID ${pids[0]})."
       return 0
     fi
     echo "[ERROR] Port $PORT is already occupied by an unverified process. Refusing to start." >&2
@@ -162,8 +162,8 @@ show_status() {
   if port_is_listening; then
     mapfile -t pids < <(listener_pids)
     echo "[INFO] TCP port $PORT is listening."
-    if (("\${#pids[@]}" > 0)); then
-      for pid in "\${pids[@]}"; do
+    if (("${#pids[@]}" > 0)); then
+      for pid in "${pids[@]}"; do
         ps -p "$pid" -o pid=,args= || true
         is_lab_process "$pid" && echo "[OK] Verified L03-03 practice server." || echo "[WARN] Listener is not verified as this lab's server."
       done
