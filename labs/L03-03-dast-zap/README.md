@@ -138,21 +138,243 @@ For Docker Desktop, use an isolated Docker network or documented host gateway wh
 
 ### Task 2 — Remediate reflected XSS and missing security headers in `practice/server.py`
 
-- **Target file:** `labs/L03-03-dast-zap/practice/server.py` (edit)
-- **Goal:**
-  1. Keep `HTTPServer(("127.0.0.1", 8088), Handler)`.
-  2. Escape `name` with `html.escape(name, quote=True)`.
-  3. Add `X-Content-Type-Options: nosniff` and `X-Frame-Options: DENY` (or `Content-Security-Policy`) headers before `self.end_headers()`.
-  4. Restart `practice/server.py`, verify escaping and headers with curl, then rerun the passive baseline to `zap-after.json` and the active scan to `zap-active-after.json`.
+- **Target file:** `labs/L03-03-dast-zap/practice/server.py` (edit).
+- **Goal:** fix the reflected XSS in `/profile`, add response security headers, verify both changes with curl, then repeat the passive and active ZAP scans.
 
-<details>
-<summary>Hint — Verifying headers without ZAP</summary>
+> **Guided exercise:** Do not replace the whole file. Make the small edits below in your copied practice server. Keep `app/vulnerable_server.py` unchanged as the vulnerable reference fixture.
 
-`curl -sI "http://127.0.0.1:8088/profile?name=alice"` immediately shows whether `X-Content-Type-Options` and `X-Frame-Options` are returned.
+#### Step 2.1 — Open the file and add the required import
 
-</details>
+From the repository root:
 
-**Passive retest after remediation:**
+```bash
+nano labs/L03-03-dast-zap/practice/server.py
+```
+
+At the top, locate the imports:
+
+```python
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import parse_qs, urlparse
+```
+
+Add `import html`:
+
+```python
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import parse_qs, urlparse
+import html
+```
+
+Do not remove or duplicate the existing imports. The `html` module is part of Python's standard library; no pip installation is required.
+
+#### Step 2.2 — Locate the vulnerable code
+
+Inside `Handler.do_GET()`, find the `/profile` route. The vulnerable section in the starter file looks like this:
+
+```python
+if parsed.path == "/profile":
+    name = parse_qs(parsed.query).get("name", ["guest"])[0]
+    # Deliberate reflected XSS: no contextual output encoding.
+    body = f"<html><body><h1>Welcome {name}</h1></body></html>".encode()
+    self.send_response(200)
+    self.send_header("Content-Type", "text/html; charset=utf-8")
+    # Deliberately missing baseline security headers.
+    self.end_headers()
+    self.wfile.write(body)
+    return
+```
+
+The dangerous expression is `{name}`. The value comes from the HTTP request and is inserted directly into HTML. Python f-strings do not automatically escape HTML. A browser can interpret an unescaped value such as `<script>alert(1)</script>` as markup instead of ordinary text.
+
+#### Step 2.3 — Escape the untrusted input
+
+Keep the existing line that reads the query parameter:
+
+```python
+name = parse_qs(parsed.query).get("name", ["guest"])[0]
+```
+
+Immediately after it, add:
+
+```python
+safe_name = html.escape(name, quote=True)
+```
+
+This converts HTML-significant characters into safe character references. For example:
+
+```python
+import html
+
+name = '<script>alert(1)</script>'
+safe_name = html.escape(name, quote=True)
+print(safe_name)
+```
+
+Expected output:
+
+```text
+&lt;script&gt;alert(1)&lt;/script&gt;
+```
+
+The browser can display this as text rather than interpreting it as a script element. `quote=True` also encodes quotation marks, which is useful when encoding values for HTML attributes.
+
+#### Step 2.4 — Use the escaped value in the HTML
+
+Replace the original line:
+
+```python
+body = f"<html><body><h1>Welcome {name}</h1></body></html>".encode()
+```
+
+with:
+
+```python
+body = f"<html><body><h1>Welcome {safe_name}</h1></body></html>".encode("utf-8")
+```
+
+**Critical:** do not calculate `safe_name` and then continue using `{name}`. The HTML template must use `{safe_name}`.
+
+#### Step 2.5 — Add the HTTP security headers
+
+In the same `/profile` block, find:
+
+```python
+self.send_response(200)
+self.send_header("Content-Type", "text/html; charset=utf-8")
+self.end_headers()
+```
+
+Change it to:
+
+```python
+self.send_response(200)
+self.send_header("Content-Type", "text/html; charset=utf-8")
+self.send_header("X-Content-Type-Options", "nosniff")
+self.send_header("X-Frame-Options", "DENY")
+self.end_headers()
+```
+
+Add both headers **before** `self.end_headers()`. That method finalizes and sends the response headers; adding headers after it is too late.
+
+- `X-Content-Type-Options: nosniff`: tells the browser not to guess a different content type.
+- `X-Frame-Options: DENY`: prevents the page from being embedded in a frame, mitigating a class of clickjacking attacks.
+
+These are defense-in-depth controls. They do not themselves fix XSS; output encoding is the primary correction in this exercise. Do not improvise a Content Security Policy as a substitute for these two required headers.
+
+#### Step 2.6 — Preserve the local-only server binding
+
+At the bottom of the file, keep this exact line:
+
+```python
+server = HTTPServer(("127.0.0.1", 8088), Handler)
+```
+
+Do not change the address to `0.0.0.0` or change port 8088. The training target must remain bound to loopback.
+
+Save in nano with `Ctrl+O`, press `Enter`, then exit with `Ctrl+X`.
+
+Check that the expected changes are present:
+
+```bash
+grep -nE 'import html|safe_name|X-Content-Type-Options|X-Frame-Options|HTTPServer' \
+  labs/L03-03-dast-zap/practice/server.py
+```
+
+#### Step 2.7 — Restart the updated server
+
+If the previous server is still running, starting another copy will fail with `OSError: [Errno 98] Address already in use`. This means port 8088 is already occupied; it does not mean your code edit failed.
+
+Find the process listening on the port:
+
+```bash
+sudo ss -ltnp | grep ':8088'
+```
+
+Read the PID in the output and stop that exact process (replace `<PID>` with the number shown on your VM):
+
+```bash
+kill <PID>
+```
+
+Verify that the port is free:
+
+```bash
+sudo ss -ltnp | grep ':8088' || echo "Port 8088 is free"
+```
+
+Start the updated server:
+
+```bash
+python3 labs/L03-03-dast-zap/practice/server.py
+```
+
+Keep this terminal open. Use a second terminal for curl and ZAP. Do not start a second server if the first one is already running.
+
+#### Step 2.8 — Verify the reflected input is escaped
+
+Run:
+
+```bash
+curl -sG --data-urlencode 'name=<script>alert(1)</script>' \
+  http://127.0.0.1:8088/profile
+```
+
+Expected response body includes:
+
+```html
+<h1>Welcome &lt;script&gt;alert(1)&lt;/script&gt;</h1>
+```
+
+The returned HTML must not contain a live `<script>alert(1)</script>` element.
+
+Automated PASS/FAIL check:
+
+```bash
+response=$(curl -sG --data-urlencode 'name=<script>alert(1)</script>' \
+  http://127.0.0.1:8088/profile)
+
+if printf '%s' "$response" | grep -Fq '&lt;script&gt;alert(1)&lt;/script&gt;'; then
+  echo "[PASS] Reflected input is HTML-escaped"
+else
+  echo "[FAIL] Expected escaped output was not found"
+fi
+```
+
+#### Step 2.9 — Verify both response headers
+
+Run:
+
+```bash
+curl -sSI "http://127.0.0.1:8088/profile?name=alice"
+```
+
+The response must include:
+
+```http
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+```
+
+Check them automatically:
+
+```bash
+headers=$(curl -sSI "http://127.0.0.1:8088/profile?name=alice")
+
+printf '%s\\n' "$headers" | grep -qi 'X-Content-Type-Options: nosniff' \
+  && echo "[PASS] MIME sniffing protection" \
+  || echo "[FAIL] Missing X-Content-Type-Options"
+
+printf '%s\\n' "$headers" | grep -qi 'X-Frame-Options: DENY' \
+  && echo "[PASS] Clickjacking protection header" \
+  || echo "[FAIL] Missing X-Frame-Options"
+```
+
+If a check fails, return to Step 2.5. Confirm the headers are in the `/profile` response block and above `self.end_headers()`.
+
+#### Step 2.10 — Rerun the passive baseline
+
+Keep the fixed server running. From the repository root, run:
 
 ```bash
 docker run --rm --network host \
@@ -163,7 +385,11 @@ docker run --rm --network host \
   -J zap-after.json -I
 ```
 
-**Active retest after remediation (same authorized local target and scan mode):**
+This creates `practice/zap-after.json`.
+
+#### Step 2.11 — Rerun the active scan
+
+Run the active scan only against this disposable, authorized localhost fixture:
 
 ```bash
 docker run --rm --network host \
@@ -175,7 +401,40 @@ docker run --rm --network host \
   -r zap-active-after.html
 ```
 
-Compare `zap-before.json` with `zap-after.json` for passive findings, and `zap-active-before.json` with `zap-active-after.json` for active findings. The expected outcome is that the reflected-XSS alert (if confirmed before remediation) is no longer present after contextual output encoding, and the two remediated header alerts disappear. Investigate residual alerts; a clean report is not proof of security.
+This creates `practice/zap-active-after.json` and `practice/zap-active-after.html`. Never run this active scan against a production, client, public or third-party target without explicit authorization.
+
+#### Step 2.12 — Compare before and after evidence
+
+```bash
+ls -lh labs/L03-03-dast-zap/practice/*before* \
+       labs/L03-03-dast-zap/practice/*after*
+```
+
+| Scan type | Before remediation | After remediation |
+|---|---|---|
+| Passive baseline | `zap-before.json` | `zap-after.json` |
+| Active scan | `zap-active-before.json` | `zap-active-after.json` |
+
+Expected observations:
+
+- Missing-header alerts should disappear for the scanned response if the corresponding headers are present.
+- The reflected-XSS alert (often ZAP plugin ID `40012`) should no longer be reported if the active scan successfully reaches and tests the vulnerable parameter.
+- Investigate all remaining alerts; do not suppress them merely to obtain a clean report.
+
+**Interpretation limits:** the passive baseline does not prove that reflected XSS is fixed. The active scan has finite coverage and may miss vulnerabilities. A disappearing alert is evidence about the tested path, not proof that every route and output context is safe. A clean ZAP report is not proof of security.
+
+#### Common mistakes and troubleshooting
+
+| Symptom | Likely cause | What to do |
+|---|---|---|
+| `Address already in use` | An earlier server still owns port 8088 | Run `ss -ltnp`, stop the exact PID, then start one server |
+| Raw `<script>` still appears | The template still uses `{name}` | Change it to `{safe_name}` |
+| `safe_name` is undefined | Escaping line is missing or placed too late | Define it immediately after reading `name` |
+| Security header missing | Header is on the wrong route or after `end_headers()` | Add it inside `/profile`, before `end_headers()` |
+| ZAP cannot connect | Server is stopped or Docker networking is wrong | Verify curl from the VM and use the documented network mode |
+| No XSS alert before or after | Parameter discovery or scanner rule coverage differs | Check the manual curl result and inspect ZAP alerts and scan coverage |
+
+> **Safety boundary:** active scanning is restricted to `http://127.0.0.1:8088/profile` in this disposable training environment. Do not scan external, client or production systems without explicit authorization.
 
 ## 9. VALIDATE — Automated Self-Check
 
