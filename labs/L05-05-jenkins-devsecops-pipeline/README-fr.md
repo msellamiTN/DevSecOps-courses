@@ -215,7 +215,7 @@ docker rm -f zap-target 2>/dev/null
 | `permission denied /var/run/docker.sock` | Le compose tourne en `user: root` pour le lab — vérifiez la ligne |
 | `Connection refused :8200` | Démarrez d'abord la stack Vault de L01-01 ; la récupération utilise `--network host` pour joindre le loopback hôte |
 | UI Vault inaccessible depuis l'hôte | Le guest binde 8200 sur loopback — tunnel : `vagrant ssh -- -L 8200:127.0.0.1:8200 -N`, token dans `module-01-vault/.env` |
-| `no space left on device` | Prune puis extension — voir l'entrée disque-plein de `env/vagrant/README.md` |
+| `no space left on device` / `E: You don't have enough free space in /var/cache/apt/archives/` | Récupérez d'abord : `docker builder prune -f`, `docker image prune -a -f` (les conteneurs *running* sont épargnés), `rm -rf ~/.cache/pip`, `sudo apt-get clean`. Puis agrandissez le LV si le VG a des extents libres — le vrai fix : `sudo vgs` → si `VFree` &gt; 0, `sudo lvextend -l +100%FREE /dev/mapper/ubuntu--vg-ubuntu--lv && sudo resize2fs /dev/mapper/ubuntu--vg-ubuntu--lv`. Voir `env/vagrant/README.md`. |
 | Le grader dit étape manquante | Le nom d'étape doit contenir le mot-clé (ex. `stage('DAST …')`) — correspondance par sous-chaîne |
 
 ## Validation VM réelle
