@@ -15,6 +15,6 @@ if [[ -f .env ]]; then
         vault secrets disable database 2>/dev/null || true
 fi
 
-docker rm -f lab-pg 2>/dev/null || true
+docker rm -f lab-pg vault-api 2>/dev/null || true
 rm -f "$LAB_DIR/.postgres-root-password" "$LAB_DIR/practice/dynamic-creds.json"
 echo "==> L01-04 cleanup done (Vault sandbox left running)."

@@ -83,6 +83,26 @@ def grade(target_dir: Path) -> int:
         "Grant SELECT only, then use DROP OWNED BY {{name}} before DROP ROLE {{name}}.",
     ))
 
+    api = target_dir / "api" / "app.py"
+    api_text = api.read_text(encoding="utf-8", errors="replace") if api.is_file() else ""
+    checks.append((
+        "Task 5 — API fetches dynamic creds from Vault (database/creds call + X-Vault-Token header)",
+        api.is_file() and "database/creds" in api_text and "X-Vault-Token" in api_text,
+        "practice/api/app.py must call /v1/database/creds/<role> with the X-Vault-Token header",
+    ))
+    checks.append((
+        "Task 5 — API consumes Postgres with those creds (psycopg2 connect on the returned user/pass)",
+        "psycopg2" in api_text and re.search(r"connect\(", api_text) is not None
+        and "username" in api_text and "password" in api_text,
+        "Use psycopg2.connect(user=creds['username'], password=creds['password']) — the dynamic creds must drive the DB session",
+    ))
+    checks.append((
+        "Task 5 — Vault token comes from the environment, never a literal",
+        api.is_file() and re.search(r"os\.environ", api_text) is not None
+        and not re.search(r"VAULT_TOKEN\s*=\s*['\"][^$'\"]", api_text),
+        "Read VAULT_TOKEN via os.environ — a baked-in token defeats the whole point of dynamic secrets",
+    ))
+
     passed = 0
     for name, ok, hint in checks:
         if ok:

@@ -69,7 +69,7 @@ flowchart LR
 - `solution/dynamic-creds.json`: redacted schema example; not a real credential.
 - `solution/dynamic-creds-summary.json`: safe metadata example.
 - `validation/verify.py`: positive/negative learner artifact grader.
-- `scripts/`: paste-proof helpers — `start-postgres.sh`, `configure-database-engine.sh`, `reconfigure-role.sh`, `mint-dynamic-creds.sh`, `read-dynamic-creds.sh`, `check-role-expiry.sh`, `revoke-lease.sh`, `cleanup.sh`.
+- `scripts/`: paste-proof helpers — `start-postgres.sh`, `configure-database-engine.sh`, `reconfigure-role.sh`, `mint-dynamic-creds.sh`, `read-dynamic-creds.sh`, `check-role-expiry.sh`, `revoke-lease.sh`, `run-api.sh`, `cleanup.sh`.
 
 ## 7. LEARN — Context
 
@@ -309,6 +309,142 @@ EOF
 
 </details>
 
+### Task 5 — Run the containerized API (Vault → PostgreSQL end-to-end)
+
+Your manual `vault read` + `psql` sequence is exactly what a real service does programmatically at request time. Create `practice/api/app.py` with this content — it performs the HTTP twin of `vault read -format=json database/creds/app-readonly`, then opens a psycopg2 session with the returned username/password:
+
+```python
+#!/usr/bin/env python3
+"""L01-04 — minimal API reproducing the `vault read database/creds/app-readonly`
+flow inside a container: fetch a dynamic lease from Vault, then use it to query
+PostgreSQL — what a real service does per-request instead of holding static creds.
+"""
+import json
+import os
+import urllib.request
+
+import psycopg2
+from flask import Flask, jsonify
+
+VAULT_ADDR = os.environ["VAULT_ADDR"]      # e.g. http://vault:8200 on the shared compose network
+VAULT_TOKEN = os.environ["VAULT_TOKEN"]    # injected at runtime — never baked into the image
+VAULT_ROLE = os.environ.get("VAULT_ROLE", "app-readonly")
+DB_HOST = os.environ.get("DB_HOST", "lab-pg")
+DB_NAME = os.environ.get("DB_NAME", "appdb")
+
+app = Flask(__name__)
+
+
+def dynamic_creds() -> dict:
+    """HTTP twin of `vault read -format=json database/creds/<role>`."""
+    req = urllib.request.Request(
+        f"{VAULT_ADDR}/v1/database/creds/{VAULT_ROLE}",
+        headers={"X-Vault-Token": VAULT_TOKEN},
+    )
+    with urllib.request.urlopen(req, timeout=5) as resp:
+        return json.load(resp)
+
+
+@app.get("/health")
+def health():
+    return jsonify(status="ok")
+
+
+@app.get("/accounts")
+def accounts():
+    creds = dynamic_creds()
+    data = creds["data"]
+    conn = psycopg2.connect(
+        host=DB_HOST,
+        dbname=DB_NAME,
+        user=data["username"],
+        password=data["password"],
+        connect_timeout=5,
+    )
+    try:
+        with conn, conn.cursor() as cur:
+            cur.execute("SELECT id, owner, balance::text FROM accounts ORDER BY id")
+            rows = [{"id": i, "owner": o, "balance": b} for i, o, b in cur.fetchall()]
+            cur.execute("SELECT current_user")
+            db_user = cur.fetchone()[0]
+    finally:
+        conn.close()
+    return jsonify(
+        db_user=db_user,  # proves the dynamic role connected — not 'postgres'
+        lease_id=creds["lease_id"],
+        lease_duration_s=creds["lease_duration"],
+        accounts=rows,
+    )
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=8000)
+```
+
+…`practice/api/requirements.txt`:
+
+```text
+flask==3.0.3
+psycopg2-binary==2.9.9
+```
+
+…and `practice/api/Dockerfile`:
+
+```dockerfile
+FROM python:3.12-slim
+WORKDIR /srv
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY app.py .
+USER 65534:65534
+EXPOSE 8000
+CMD ["python", "app.py"]
+```
+
+<details>
+<summary>⚡ <b>Shortcut</b> — copy the reference instead</summary>
+
+```bash
+cp -r "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/solution/api" \
+      "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/api"
+```
+
+</details>
+
+Build the image, run the container on Vault's private network (so it resolves `vault` and `lab-pg` by name), and smoke-test — one command:
+
+```bash
+bash "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/scripts/run-api.sh"
+```
+
+<details>
+<summary>The raw commands the script runs</summary>
+
+```bash
+cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
+set -a; . ./.env; set +a
+VAULT_CID="$(docker compose ps -q vault)"
+VAULT_NETWORK="$(docker inspect "$VAULT_CID" --format '{{range $name, $_ := .NetworkSettings.Networks}}{{println $name}}{{end}}' | head -n1)"
+
+docker build -t d2ai-vault-api -f "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/api/Dockerfile" \
+  "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/api"
+docker run -d --name vault-api --network "$VAULT_NETWORK" -p 127.0.0.1:8000:8000 \
+  -e VAULT_ADDR=http://vault:8200 -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" \
+  -e DB_HOST=lab-pg -e DB_NAME=appdb d2ai-vault-api
+curl -fsS http://127.0.0.1:8000/health
+curl -fsS http://127.0.0.1:8000/accounts
+```
+
+</details>
+
+Expected `/accounts` JSON: `db_user` looks like `v-token-app-readonly-…` (a **dynamic** role, not `postgres`), plus `lease_id`, `lease_duration_s`, and the two fixture rows. Save it as evidence:
+
+```bash
+curl -fsS http://127.0.0.1:8000/accounts | python3 -m json.tool | tee practice/api-evidence.json
+```
+
+> Production note: a real service would authenticate to Vault with AppRole/Kubernetes auth (short-lived token), not the dev root token — the point here is the *runtime fetch*: the image carries zero database credentials.
+
 ## 9. VALIDATE — Automated Self-Check
 
 ```bash
@@ -316,7 +452,7 @@ python3 "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/validation
   | tee "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/validation-evidence.txt"
 ```
 
-Expect `LAB SCORE: 4/4 PASS`. The grader checks the role template, sanitized lease summary, actual post-revoke denial evidence and SELECT-only scope. It does not require a raw password or lease ID.
+Expect `LAB SCORE: 7/7 PASS`. The grader checks the role template, sanitized lease summary, actual post-revoke denial evidence, SELECT-only scope and the API's Vault→Postgres flow. It does not require a raw password or lease ID.
 
 Knowledge check:
 1. Which component enforces expiry: Vault, PostgreSQL or both?
@@ -445,7 +581,7 @@ cd "$(git rev-parse --show-toplevel)/labs/module-01-vault"
 set -a; . ./.env; set +a
 docker compose exec -T -e VAULT_TOKEN="$VAULT_DEV_ROOT_TOKEN_ID" vault vault secrets disable database || true
 cd ../..
-docker rm -f lab-pg
+docker rm -f lab-pg vault-api
 rm -f "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/.postgres-root-password" \
   "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/practice/dynamic-creds.json"
 # Stop the shared Vault sandbox only when no other Module 01 lab is using it.
@@ -460,7 +596,8 @@ rm -f "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/.postgres-ro
 - [ ] `practice/dynamic-creds-summary.json` — generated prefix, lease present, positive TTL, no password stored.
 - [ ] `practice/dynamic-creds.json` — local-only, ignored by Git, removed after the lab.
 - [ ] `practice/revoke-evidence.txt` — revoke succeeded, authentication denied, role removed.
-- [ ] `practice/validation-evidence.txt` — `LAB SCORE: 4/4 PASS`.
+- [ ] `practice/api/app.py` + `practice/api-evidence.json` — dynamic `db_user` + lease from the live `/accounts` response.
+- [ ] `practice/validation-evidence.txt` — `LAB SCORE: 7/7 PASS`.
 
 ## 17. Troubleshooting
 
@@ -469,6 +606,7 @@ rm -f "$(git rev-parse --show-toplevel)/labs/L01-04-dynamic-secrets/.postgres-ro
 - **Role creation fails:** inspect the Vault database plugin error and confirm the admin account can create roles and grant SELECT.
 - **Expired or stale lease:** issue a new credential; never reuse a revoked password.
 - **Role remains after revoke:** verify the lease ID and `revocation_statements`; run `DROP OWNED BY` before `DROP ROLE`, then query `pg_roles` as the administrative user. PostgreSQL rejects dropping roles while grants or owned objects still depend on them.
+- **API `vault`/`lab-pg` unresolvable or refused:** the `vault-api` container must join Vault's compose network (`--network "$VAULT_NETWORK"`); check `docker logs vault-api` and that `VAULT_ADDR=http://vault:8200` (container DNS), not `127.0.0.1`.
 - **Raw credential accidentally staged:** remove it from the index and rotate/revoke the lease immediately. Deleting the working-tree file alone does not remove it from Git history.
 
 ## 18. GitHub-Hosted VM Validation
