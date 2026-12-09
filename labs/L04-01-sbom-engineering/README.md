@@ -2,7 +2,7 @@
 
 > 🌐 Language: **English** · [Lire la version française](README-fr.md)
 
-> **Status:** BUILDING (CI passed; VM not run) · Practitioner · 120 minutes
+> **Status:** BUILDING (current revision CI and VM validation pending) · Practitioner · 120 minutes
 
 ## 1. Business Scenario
 SecureBank needs an inventory of the exact container artifact being released and a repeatable way to evaluate vulnerability and license risk without confusing inventory with assurance.
@@ -12,7 +12,7 @@ SecureBank needs an inventory of the exact container artifact being released and
 ## 2. Mission
 Generate CycloneDX and SPDX SBOMs for one immutable image, validate structure and hashes, run the vulnerability/license gate, and exercise the narrowly scoped VEX governance example.
 
-> **You will produce:** `practice/securebank-image.tar`, `practice/securebank.cdx.json`, `practice/securebank.spdx.json`, `practice/sbom.sha256`, `practice/trivy-vulns.json`, `practice/sbom-risk-decision.json`, `practice/validation-evidence.txt`.
+> **You will produce:** `practice/securebank-image.tar`, `practice/securebank-image.tar`, `practice/securebank.cdx.json`, `practice/securebank.spdx.json`, `practice/sbom.sha256`, `practice/trivy-vulns.json`, `practice/sbom-risk-decision.json`, `practice/validation-evidence.txt`.
 
 > **Depends on:** L02-02 (`securebank-api:hardened-ci` image). Feeds: these SBOMs are the artifact evidence L04-02 signs, L04-03 attests, and L05-02 binds in the capstone manifest.
 
@@ -74,8 +74,8 @@ The request flow this lab secures:
 sequenceDiagram
     participant Dev as Learner
     participant Img as Image/artifact
-    participant Sy as Syft
-    participant B as sbom.cdx.json
+    participant Sy as Trivy
+    participant B as CycloneDX/SPDX SBOM
     participant R as Risk decision
     Img->>Sy: inventory packages
     Sy-->>B: components + versions + licenses
@@ -114,8 +114,6 @@ Portainer administers the Docker engine. Mounting `/var/run/docker.sock:ro` does
 
 </details>
 
-> **First login?** Get the setup token: `docker logs data2ai-portainer 2>&1 | grep setup_token`
-
 
 ### Task 2 — Validate SBOM structure and evaluate vulnerability/license risk
 
@@ -126,15 +124,25 @@ python3 scripts/module-04/sbom_validate.py \
   --cyclonedx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" \
   --spdx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json" \
   --artifact "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" \
+  --artifact "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" \\
   --hashes "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom.sha256"
 
-trivy image --scanners vuln --format json --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/trivy-vulns.json" securebank-api:hardened-ci
+trivy image --input "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" --scanners vuln --format json --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/trivy-vulns.json"
 
-python3 scripts/module-04/sbom_risk_gate.py \
+if python3 scripts/module-04/sbom_risk_gate.py \
   --cyclonedx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" \
   --vulnerabilities "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/trivy-vulns.json" \
   --policy policy/sbom-risk-policy.example.json \
-  --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom-risk-decision.json" || true
+  --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom-risk-decision.json"; then
+  gate_rc=0
+else
+  gate_rc=$?
+fi
+if [ "$gate_rc" -gt 1 ]; then
+  echo "Risk gate execution/configuration error (exit $gate_rc)" >&2
+  exit "$gate_rc"
+fi
+echo "Evaluation complete: exit 0 = PASS, exit 1 = REJECT."
 ```
 
 <details>
@@ -198,13 +206,13 @@ Expected: `FAIL` — hash mismatch proves the sidecar is bound to exact bytes.
 **Step 1 — Regenerate the SBOM from the exact image:**
 
 ```bash
-trivy image --format cyclonedx --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" securebank-api:hardened-ci
+trivy image --input "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" --format cyclonedx --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json"
 ```
 
 **Step 2 — Regenerate the hash sidecar over both SBOMs:**
 
 ```bash
-(cd "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice" && sha256sum securebank.cdx.json securebank.spdx.json > sbom.sha256)
+(cd "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice" && sha256sum securebank-image.tar securebank.cdx.json securebank.spdx.json > sbom.sha256)
 ```
 
 **Step 3 — Re-run validation:**
