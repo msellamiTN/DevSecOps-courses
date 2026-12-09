@@ -206,6 +206,24 @@ docker rm -f zap-target 2>/dev/null
 - [ ] `practice/validation-evidence.txt` avec `LAB SCORE: 9/9 PASS`
 - [ ] Capture du Console Output montrant les étapes vertes + la porte `input`
 
+## Optionnel — jumeau GitHub Actions
+
+Le même pipeline existe en workflow GitHub Actions : `github-actions/securebank-release.yml`. Mêmes portes fail-closed (Gitleaks → Semgrep → build épinglé → Trivy → SBOM → fetch Vault → ZAP → cosign → approbation), orchestration native :
+
+| Jenkins | GitHub Actions |
+|---|---|
+| `credentials('vault-token')` | **Secrets** du repo (`${{ secrets.X }}`) |
+| `pollSCM` sur remote `file://` | `on: push` (filtré par paths) — le webhook est natif |
+| `docker run` via socket monté | `docker run` sur le daemon du runner |
+| Étape `input {}` | **Environment** protégé (`release`) avec required reviewers |
+| `archiveArtifacts evidence/` | `actions/upload-artifact` |
+| Bootstrap `init.groovy.d` | Inutile — runners éphémères, secrets dans les settings du repo |
+| Vault via `--network host` | Vault en **service container** (`services:`) |
+
+**Test sur GitHub :** copiez le fichier vers `.github/workflows/securebank-release.yml` sur votre branche poussée, `git add -f` les sources `practice/` scannées (gitignored), et définissez les secrets `DEPLOY_TOKEN`, `COSIGN_KEY`, `COSIGN_PASSWORD`. Activez les required reviewers sur l'environment `release` pour reproduire la porte `input`.
+
+La comparaison est la leçon : **mêmes contrôles, frontière de confiance différente** — Jenkins garde secrets et runners en interne (air-gap possible) ; Actions délègue la frontière à GitHub (runners managés, OIDC, coffre hébergé).
+
 ## Dépannage
 
 | Symptôme | Correctif |

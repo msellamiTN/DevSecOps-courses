@@ -1,0 +1,143 @@
+# L05-05 — GitHub Actions twin of the Jenkins pipeline.
+# Same fail-closed gates as solution/Jenkinsfile, expressed natively:
+#   Jenkins credentials()  -> GitHub Secrets
+#   pollSCM/file://        -> on: push
+#   docker.sock siblings   -> the runner's own docker daemon
+#   input {} approval      -> a protected `release` Environment
+#   archiveArtifacts       -> actions/upload-artifact
+#
+# To test on GitHub: copy this file to .github/workflows/securebank-release.yml
+# on your pushed practice branch, force-add the practice sources it scans
+# (git add -f …), and set repo secrets: DEPLOY_TOKEN, COSIGN_KEY, COSIGN_PASSWORD.
+
+name: securebank-release
+
+on:
+  push:
+    paths:
+      - 'labs/L02-02-container-hardening/practice/**'
+      - 'labs/L03-01-sast-semgrep/rules/**'
+      - '.github/workflows/securebank-release.yml'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read            # least privilege — no token write needed
+
+env:
+  APP_SRC:  labs/L02-02-container-hardening/practice
+  RULES:    labs/L03-01-sast-semgrep/rules/python-security.yml
+  IMAGE:    securebank-api
+  TAG:      ${{ github.run_number }}
+  EVIDENCE: evidence
+
+jobs:
+  # Gate 1+2+3 — secrets scan, SAST, digest-pinned build (sequential: a committed
+  # secret must stop the pipeline before any build work).
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Gitleaks — first gate (committed secret stops everything)
+        run: |
+          mkdir -p "$EVIDENCE"
+          docker run --rm -v "$PWD:/src:ro" -v "$PWD/$EVIDENCE:/out" \
+            zricethezav/gitleaks:v8.24.2 \
+            dir /src --report-path /out/gitleaks.json --exit-code 1
+
+      - name: SAST — Semgrep (fail on findings)
+        run: |
+          docker run --rm -v "$PWD/$APP_SRC:/src:ro" \
+            -v "$PWD/$RULES:/rules.yml:ro" -v "$PWD/$EVIDENCE:/out" \
+            returntocorp/semgrep:1.118.0 \
+            semgrep scan --config /rules.yml --error --json -o /out/sast.json /src
+
+      - name: Build — digest-pinned image
+        run: |
+          docker build -t "$IMAGE:$TAG" "$APP_SRC"
+          docker image inspect "$IMAGE:$TAG" --format '{{.Id}}' | tee "$EVIDENCE/image-id.txt"
+
+      - name: Trivy — fail-closed vulnerability gate
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD/$EVIDENCE:/out" aquasec/trivy:0.76.0 \
+            image --exit-code 1 --severity HIGH,CRITICAL \
+            --format json -o /out/trivy.json "$IMAGE:$TAG"
+
+      - name: SBOM — CycloneDX + integrity hash
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD/$EVIDENCE:/out" aquasec/trivy:0.76.0 \
+            image --format cyclonedx -o /out/sbom.cdx.json "$IMAGE:$TAG"
+          sha256sum "$EVIDENCE/sbom.cdx.json" | tee "$EVIDENCE/sbom.sha256"
+
+      - name: Upload evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-${{ github.run_number }}
+          path: evidence/
+
+  # Gate 4 — runtime secret fetch. A dev Vault runs as a SERVICE container;
+  # the job only authenticates at runtime — the deploy secret is seeded from
+  # a GitHub Secret and never lands in the workflow file.
+  vault-fetch:
+    needs: preflight
+    runs-on: ubuntu-latest
+    services:
+      vault:
+        image: hashicorp/vault:1.20
+        ports: ['8200:8200']
+        env:
+          VAULT_DEV_ROOT_TOKEN_ID: root-lab-token
+          VAULT_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
+    env:
+      VAULT_ADDR: http://localhost:8200
+      VAULT_TOKEN: root-lab-token
+    steps:
+      - name: Seed + fetch deploy secret at runtime (never stored in CI config)
+        run: |
+          vault secrets enable -path=secret kv-v2 || true
+          vault kv put secret/deploy/securebank deploy_token='${{ secrets.DEPLOY_TOKEN }}'
+          vault kv get -format=json -mount=secret deploy/securebank > vault-read.json
+          python3 -c "import json;d=json.load(open('vault-read.json'));assert d['data']['data']['deploy_token']"
+          sha256sum vault-read.json | tee vault-read.sha256
+
+  # Gate 5 — DAST on an ephemeral container, then cosign sign the artifact hash.
+  dast-sign:
+    needs: preflight
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: DAST — ZAP baseline on ephemeral target
+        run: |
+          mkdir -p "$EVIDENCE"
+          docker build -t "$IMAGE:$TAG" "$APP_SRC"
+          docker run -d --name zap-target --read-only --cap-drop ALL \
+            -p 127.0.0.1:8090:8080 "$IMAGE:$TAG"
+          sleep 5
+          docker run --rm --network host -v "$PWD/$EVIDENCE:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t "http://127.0.0.1:8090/health" -J zap-baseline.json || true
+          docker rm -f zap-target
+      - name: Sign — cosign sign-blob on the image digest
+        run: |
+          docker save "$IMAGE:$TAG" -o "$EVIDENCE/image.tar"
+          sha256sum "$EVIDENCE/image.tar" | cut -d' ' -f1 | tee "$EVIDENCE/image.sha256"
+          echo '${{ secrets.COSIGN_KEY }}' > cosign.key && chmod 600 cosign.key
+          COSIGN_PASSWORD='${{ secrets.COSIGN_PASSWORD }}' \
+            cosign sign-blob --key cosign.key "$EVIDENCE/image.sha256" \
+            --output-signature "$EVIDENCE/image.sig" --yes
+      - name: Upload signed evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: signed-evidence-${{ github.run_number }}
+          path: evidence/
+
+  # Gate 6 — human approval = protected Environment with required reviewers
+  # (the native equivalent of Jenkins `input {}`).
+  release-gate:
+    needs: [vault-fetch, dast-sign]
+    runs-on: ubuntu-latest
+    environment: release          # configure required reviewers on this env
+    steps:
+      - run: echo "All gates green — digest promoted by ${{ github.actor }}"

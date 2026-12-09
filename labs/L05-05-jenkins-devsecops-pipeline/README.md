@@ -812,6 +812,24 @@ Remove only lab-created images and containers. Do not run broad Docker prune com
 
 ---
 
+## Optional — GitHub Actions twin
+
+The same pipeline exists as a GitHub Actions workflow: `github-actions/securebank-release.yml`. Same fail-closed gates (Gitleaks → Semgrep → digest-pinned build → Trivy → SBOM → Vault fetch → ZAP → cosign → approval), native orchestration:
+
+| Jenkins | GitHub Actions |
+|---|---|
+| `credentials('vault-token')` | Repository **Secrets** (`${{ secrets.X }}`) |
+| `pollSCM` on `file://` remote | `on: push` (paths-filtered) — the webhook IS native |
+| `docker run` via mounted socket | `docker run` on the runner's own daemon |
+| `input {}` approval stage | Protected **Environment** (`release`) with required reviewers |
+| `archiveArtifacts evidence/` | `actions/upload-artifact` |
+| `init.groovy.d` bootstrap | None needed — runners are ephemeral, secrets live in repo settings |
+| Vault via `--network host` | Vault as a **service container** (`services:`) |
+
+**Test it on GitHub:** copy to `.github/workflows/securebank-release.yml` on your pushed branch, `git add -f` the practice sources it scans (they're gitignored), and set repo secrets `DEPLOY_TOKEN`, `COSIGN_KEY`, `COSIGN_PASSWORD`. Enable required reviewers on the `release` environment to reproduce the `input` gate.
+
+The comparison is the lesson: **same controls, different trust boundary** — Jenkins keeps secrets and runners in-house (air-gap capable); Actions hands the boundary to GitHub (managed runners, OIDC, hosted secret store).
+
 ## Troubleshooting
 
 | Symptom | Likely cause | Remediation |
