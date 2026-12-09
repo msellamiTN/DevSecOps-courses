@@ -255,11 +255,11 @@ docker compose -f practice/docker-compose.yml up -d
 
 # 4. Requis avant le boot : le mot de passe DB DTrack (env fail-closed)
 export DTRACK_DB_PASSWORD="un-mdp-de-lab"
-#    UI DTrack :8082 → admin/admin → changement forcé → Administration → Teams
-#    → Automation → copiez la clé API, exportez + recréez pour que 02-credentials
-#    sème 'dtrack-api-key' — l'étape Observability du pipeline uploade ensuite
-#    chaque sbom.cdx.json elle-même :
-export DTRACK_API_KEY="odt_<vraie clé>"
+#    dtrack-init fait le reste : génère le mot de passe admin + la clé API
+#    Automation, range les deux dans Vault (secret/dtrack) et injecte la clé
+#    dans Jenkins comme credential 'dtrack-api-key' — l'étape Observability
+#    uploade ensuite chaque sbom.cdx.json elle-même. À retrouver quand voulu :
+#    docker exec data2ai-vault-lab vault kv get secret/dtrack  (ou data2ai-vault)
 docker compose -f practice/docker-compose.yml up -d
 
 # Upload manuel (smoke test hors pipeline) :

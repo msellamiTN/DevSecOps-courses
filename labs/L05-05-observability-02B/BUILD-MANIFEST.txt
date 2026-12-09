@@ -1,0 +1,12 @@
+Artifact: L05-05-observability-02B
+Purpose: Data2AI DevSecOps Academy - Security Observability implementation bundle
+Created: 2026-12-09
+Includes: Docker Compose observability overlay, Prometheus, Loki, Alloy, Grafana provisioning, scripts and documentation.
+Validation performed in this environment:
+- YAML files parsed successfully with PyYAML.
+- Grafana dashboard JSON parsed successfully.
+- Shell scripts passed bash -n syntax checks.
+Not performed:
+- Docker Compose merge/runtime validation (Docker CLI not available in this environment).
+- Image pulls, startup, endpoint checks, live scraping, Alloy HCL runtime validation, or redaction integration test.
+- Production hardening / immutable image digest locking.

@@ -1,0 +1,47 @@
+groups:
+  - name: platform-availability
+    rules:
+      - alert: PrometheusTargetDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Monitoring target is unavailable"
+          description: "Target {{ $labels.job }} at {{ $labels.instance }} is down."
+
+      - alert: JenkinsMetricsUnavailable
+        expr: up{job="jenkins"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Jenkins security observability unavailable"
+          description: "Prometheus cannot scrape the Jenkins metrics endpoint."
+
+      - alert: VaultMetricsUnavailable
+        expr: up{job="vault"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Vault metrics unavailable"
+          description: "Prometheus cannot scrape the Vault telemetry endpoint."
+
+      - alert: DependencyTrackMetricsUnavailable
+        expr: up{job="dependency-track"} == 0
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Dependency-Track metrics unavailable"
+          description: "Prometheus cannot scrape Dependency-Track metrics."
+
+      - alert: LokiMetricsUnavailable
+        expr: up{job="loki"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Loki metrics unavailable"
+          description: "Prometheus cannot scrape Loki metrics."
