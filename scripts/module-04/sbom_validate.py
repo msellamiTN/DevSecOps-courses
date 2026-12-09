@@ -53,7 +53,15 @@ def validate_spdx(path: Path) -> int:
     return len(packages)
 
 
-def validate_hashes(manifest: Path, base: Path, required_files: list[Path]) -> int:
+def validate_hashes(
+    manifest: Path, base: Path, required_files: list[Path] | None = None
+) -> int:
+    """Verify all sidecar entries; optionally require exact artifact/report paths.
+
+    The optional argument preserves the import-level API used by existing tests
+    and callers while the CLI supplies the required SBOM and archive paths.
+    """
+    required_files = required_files or []
     base = base.resolve()
     entries: dict[Path, str] = {}
     for line_number, line in enumerate(manifest.read_text(encoding="utf-8").splitlines(), 1):
