@@ -148,9 +148,11 @@ Le DAST observe une application en fonctionnement depuis l'extérieur. La baseli
    ```
 
    **Explication :**
-   - `python3 .../server.py` démarre l'application.
-   - Le caractère `&` place le processus en arrière-plan dans le shell.
-   - `curl -i` envoie une requête HTTP et affiche le statut ainsi que les en-têtes.
+   - Le script vérifie le port TCP 8088 et identifie le processus qui l'occupe.
+   - Il arrête uniquement une ancienne instance dont la commande correspond au `practice/server.py` de ce lab.
+   - Il refuse de tuer un autre service qui utiliserait accidentellement le port 8088.
+   - Il démarre le serveur au premier plan ; ne rajoutez pas `&`.
+   - Dans un second terminal, exécutez `curl -i http://127.0.0.1:8088/health`. Attendez une réponse HTTP 200 avant de lancer ZAP.
    - L'adresse `127.0.0.1` garantit que le test vise l'interface loopback locale.
 
 3. **Lancer le scan ZAP passif baseline épinglé sur l'endpoint de profil.**
