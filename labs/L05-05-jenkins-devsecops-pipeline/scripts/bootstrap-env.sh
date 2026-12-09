@@ -38,7 +38,8 @@ COSIGN_DIR="$LAB_DIR/practice/cosign"
 COSIGN_KEY_PATH=""
 if [[ ! -f "$COSIGN_DIR/cosign.key" ]] && docker info >/dev/null 2>&1; then
     mkdir -p "$COSIGN_DIR"
-    if docker run --rm -e COSIGN_PASSWORD='' -v "$COSIGN_DIR:/keys" -w /keys \
+    if docker run --rm --user "$(id -u)" -e COSIGN_PASSWORD='' \
+        -v "$COSIGN_DIR:/keys" -w /keys \
         gcr.io/projectsigstore/cosign:v2.4.3 generate-key-pair >/dev/null 2>&1; then
         echo "→ cosign keypair generated in $COSIGN_DIR"
     else
