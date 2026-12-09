@@ -362,7 +362,7 @@ Depuis la racine du dépôt, exécutez :
 bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh
 ```
 
-Le script effectue les opérations suivantes :
+Le script accepte `start`, `stop`, `restart`, `status` et `logs`. Sans argument, il utilise `restart` pour conserver la compatibilité avec l'ancienne commande. Les fichiers PID et journal sont stockés dans `$XDG_RUNTIME_DIR/data2ai-l03-03-$UID` si `XDG_RUNTIME_DIR` est défini, sinon dans `/tmp/data2ai-l03-03-$UID` (répertoire en mode 700).\n\nLe script effectue les opérations suivantes :
 
 1. Vérifie quel processus écoute sur le port TCP 8088.
 2. Récupère le PID du processus et sa ligne de commande.
@@ -548,7 +548,7 @@ Confirmez que seule la fixture locale a été contactée.
 
 ## 10. BREAK — Panne contrôlée
 
-Avant de démarrer le serveur vulnérable de référence, arrêtez le serveur de pratique avec `Ctrl+C` dans son terminal. Les deux serveurs utilisent le même port et ne doivent jamais fonctionner simultanément.
+Avant de démarrer le serveur vulnérable de référence, arrêtez le daemon avec `bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh stop`. Les deux serveurs utilisent le même port et ne doivent jamais fonctionner simultanément.
 
 **Étape 1 — Lancez le serveur vulnérable de référence et confirmez le XSS réfléchi :**
 
