@@ -1,5 +1,7 @@
 # SecureBank demo API — hardened, digest-pinned base (same digest pattern as L02-02).
-FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+# Alpine userland: musl + minimal package set → the Trivy HIGH/CRITICAL gate
+# actually passes; a stale debian-slim pin accumulates open CVEs.
+FROM python:3.12-alpine@sha256:f78d4aeebc703c6a445e7488e2d765dc0f67e6d235564e66f1f556172e60612
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
