@@ -180,7 +180,7 @@ Le DAST observe une application en fonctionnement depuis l'extérieur. La baseli
    Un scan passif n'attaque pas l'application. La balise `<script>` non échappée doit donc être observée avec curl :
 
    ```bash
-   curl -sG --data-urlencode 'name=<script>alert(1)</script>' \\
+   curl -sG --data-urlencode 'name=<script>alert(1)</script>' \
      http://127.0.0.1:8088/profile
    ```
 
@@ -189,12 +189,12 @@ Le DAST observe une application en fonctionnement depuis l'extérieur. La baseli
    **Scan actif — état vulnérable (à exécuter avant la tâche 2) :**
 
    ```bash
-   docker run --rm --network host \\
-     -v "$PWD/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \\
-     "$ZAP_IMG" \\
-     zap-full-scan.py \\
-     -t "http://127.0.0.1:8088/profile?name=test" \\
-     -J zap-active-before.json \\
+   docker run --rm --network host \
+     -v "$PWD/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \
+     "$ZAP_IMG" \
+     zap-full-scan.py \
+     -t "http://127.0.0.1:8088/profile?name=test" \
+     -J zap-active-before.json \
      -r zap-active-before.html
    ```
 
@@ -231,23 +231,23 @@ curl -i "http://127.0.0.1:8088/profile?name=test"
 **Retest passif après remédiation :**
 
 ```bash
-docker run --rm --network host \\
-  -v "$PWD/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \\
-  "$ZAP_IMG" \\
-  zap-baseline.py \\
-  -t "http://127.0.0.1:8088/profile?name=test" \\
+docker run --rm --network host \
+  -v "$PWD/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \
+  "$ZAP_IMG" \
+  zap-baseline.py \
+  -t "http://127.0.0.1:8088/profile?name=test" \
   -J zap-after.json -I
 ```
 
 **Retest actif après remédiation (même cible locale autorisée et même mode de scan) :**
 
 ```bash
-docker run --rm --network host \\
-  -v "$PWD/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \\
-  "$ZAP_IMG" \\
-  zap-full-scan.py \\
-  -t "http://127.0.0.1:8088/profile?name=test" \\
-  -J zap-active-after.json \\
+docker run --rm --network host \
+  -v "$PWD/labs/L03-03-dast-zap/practice:/zap/wrk:rw" \
+  "$ZAP_IMG" \
+  zap-full-scan.py \
+  -t "http://127.0.0.1:8088/profile?name=test" \
+  -J zap-active-after.json \
   -r zap-active-after.html
 ```
 
