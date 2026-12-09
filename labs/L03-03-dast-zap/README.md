@@ -82,6 +82,14 @@ cp "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/app/vulnerable_server.
 bash "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/scripts/restart-practice-server.sh"
 ```
 
+The helper runs the server in the foreground. Keep this terminal open; in a second terminal, verify readiness:
+
+```bash
+curl -i http://127.0.0.1:8088/health
+```
+
+Wait for HTTP 200 before launching ZAP. Do not append `&` to the helper command; keeping the server in the foreground makes `Ctrl+C` a reliable way to stop it.
+
 <details>
 <summary>Watch the stack — Portainer web UI (optional)</summary>
 
