@@ -237,12 +237,26 @@ La comparaison est la leçon : **mêmes contrôles, frontière de confiance diff
 | Admission control | **Kyverno / OPA Gatekeeper** — pas d'attestation valide → pas de deploy | Territoire Module 6 (admission K8s) |
 | Metadata API d'evidence | **Grafeas** — la Binary Authorization de Google repose dessus | Architecture de référence |
 
+Une API SecureBank autonome est livrée avec le tier — `observability/securebank-api/` (service stdlib : `/health`, `/accounts`, `/balance` ; Dockerfile durci épinglé non-root). Boucle complète, zéro dépendance aux `practice/` des autres labs :
+
 ```bash
+# 1. Build + dossier evidence
+docker build -t securebank-api:obs-demo observability/securebank-api
+mkdir -p practice/evidence
+
+# 2. SBOM CycloneDX de CET artefact
+docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+  -v "$PWD/practice/evidence:/out" aquasec/trivy:0.76.0 \
+  image --format cyclonedx -o /out/sbom.cdx.json securebank-api:obs-demo
+
+# 3. Stack Dependency-Track
 docker compose -f observability/docker-compose.dtrack.yml up -d
-# UI http://127.0.0.1:8081 (admin/admin → changement de mot de passe forcé)
-# Clé API : Administration → Teams → Automation, puis :
+# UI http://127.0.0.1:8081 (admin/admin → changement forcé ; 1er boot = miroir NVD, des minutes)
+# Clé API : Administration → Teams → Automation → export DTRACK_API_KEY=odt_…
+
+# 4. Upload → le projet apparaît avec ses métriques de vulns
 curl -X POST http://127.0.0.1:8081/api/v1/bom -H "X-Api-Key: $DTRACK_API_KEY" \
-  -F autoCreate=true -F projectName=securebank-api -F projectVersion="$BUILD_NUMBER" \
+  -F autoCreate=true -F projectName=securebank-api -F projectVersion=obs-demo \
   -F bom=@practice/evidence/sbom.cdx.json
 ```
 
