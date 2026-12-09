@@ -149,9 +149,15 @@ services:
         i=0; until curl -sf "$$DTRACK_URL/api/version" >/dev/null 2>&1; do
           i=$$((i+1)); [ "$$i" -gt 60 ] && { echo "init: api never came up"; exit 1; }; sleep 10;
         done;
-        PW="$${DTRACK_ADMIN_PASSWORD:-$$(head -c 18 /dev/urandom | base64 | tr -dc "a-zA-Z0-9" | head -c 20)}";
-        curl -sf -X POST "$$DTRACK_URL/api/v1/user/forceChangePassword?username=admin&password=admin&newPassword=$$PW" \
-          || echo "init: admin password already changed (or endpoint moved)";
+        STORED=$$(curl -sf -H "X-Vault-Token: $$VAULT_TOKEN" "$$VAULT_ADDR/v1/secret/data/dtrack" \
+                  | sed -n "s/.*\"admin_password\":\"\([^\"]*\)\".*/\1/p" | head -1);
+        if [ -n "$$STORED" ]; then
+          PW="$$STORED"; echo "init: admin password reused from vault secret/dtrack";
+        else
+          PW="$${DTRACK_ADMIN_PASSWORD:-$$(head -c 18 /dev/urandom | base64 | tr -dc "a-zA-Z0-9" | head -c 20)}";
+          curl -sf -X POST "$$DTRACK_URL/api/v1/user/forceChangePassword?username=admin&password=admin&newPassword=$$PW" \
+            || { echo "init: admin password already changed and not in vault — wipe dtrack-data volume to reset"; exit 1; }
+        fi;
         JWT=$$(curl -sf -X POST "$$DTRACK_URL/api/v1/user/login" -d "username=admin&password=$$PW");
         [ -z "$$JWT" ] && { echo "init: dtrack login failed"; exit 1; };
         UUID=$$(curl -sf -H "Authorization: Bearer $$JWT" "$$DTRACK_URL/api/v1/team" \
