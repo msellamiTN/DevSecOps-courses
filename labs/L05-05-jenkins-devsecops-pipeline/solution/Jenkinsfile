@@ -31,7 +31,7 @@ pipeline {
                 sh 'mkdir -p "$EVIDENCE"'
                 sh '$DOCKER_RUN -v "$APP_SRC:/src:ro" -v "$EVIDENCE:/out" \
                       zricethezav/gitleaks:v8.24.2 \
-                      dir --source /src --report-path /out/gitleaks.json --exit-code 1'
+                      dir /src --report-path /out/gitleaks.json --exit-code 1'
             }
         }
 

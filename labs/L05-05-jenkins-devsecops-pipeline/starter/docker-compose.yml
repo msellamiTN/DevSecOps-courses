@@ -21,6 +21,9 @@ services:
       - jenkins_home:/var/jenkins_home
       - /var/run/docker.sock:/var/run/docker.sock
       - ${REPO_ROOT}:${REPO_ROOT}:ro # same-path mount → host paths resolve inside Jenkins
+      # Writable evidence sub-mount: nested bind inside the ro repo mount —
+      # Jenkins-side writes (tee, redirects, docker save -o) work here only.
+      - ${REPO_ROOT}/labs/L05-05-jenkins-devsecops-pipeline/practice/evidence:${REPO_ROOT}/labs/L05-05-jenkins-devsecops-pipeline/practice/evidence
     environment:
       JAVA_OPTS: "-Djenkins.install.runSetupWizard=false"
       REPO_ROOT: ${REPO_ROOT}
