@@ -830,6 +830,30 @@ The same pipeline exists as a GitHub Actions workflow: `github-actions/secureban
 
 The comparison is the lesson: **same controls, different trust boundary** — Jenkins keeps secrets and runners in-house (air-gap capable); Actions hands the boundary to GitHub (managed runners, OIDC, hosted secret store).
 
+## Optional — Evidence as observability (the pioneer stack)
+
+`archiveArtifacts` is retention, not observability. The stack pioneer DevSecOps orgs run turns each gate output into continuous telemetry:
+
+| Need | Real-world tool | Where it fits your pipeline |
+|---|---|---|
+| Continuous SBOM monitoring | **Dependency-Track** (OWASP flagship) — ingest CycloneDX, new CVEs flagged *without rescan*, per-project/version metrics | `observability/docker-compose.dtrack.yml` — upload `sbom.cdx.json` per build |
+| Verifiable attestations | `cosign attest` + in-toto/SLSA — evidence bound to the image **in the registry** | One step past `sign-blob`: `cosign attest --predicate sbom.cdx.json` |
+| Supply-chain graph | **GUAC** (Google/OpenSSF) — SBOM+SLSA+vulns as a queryable graph | Frontier — mention, don't deploy |
+| Findings aggregation | **DefectDojo** — dedup, SLA tracking; ingests Trivy/Semgrep/ZAP natively | Push `trivy.json`/`sast.json`/`zap-baseline.json` via API |
+| Admission enforcement | **Kyverno / OPA Gatekeeper** — no valid attestation → no deploy | Module 6 territory (K8s admission) |
+| Evidence metadata API | **Grafeas** — Google's Binary Authorization is built on it | Reference architecture |
+
+```bash
+docker compose -f observability/docker-compose.dtrack.yml up -d
+# UI http://127.0.0.1:8081 (admin/admin → forced password change)
+# API key: Administration → Teams → Automation, then:
+curl -X POST http://127.0.0.1:8081/api/v1/bom -H "X-Api-Key: $DTRACK_API_KEY" \
+  -F autoCreate=true -F projectName=securebank-api -F projectVersion="$BUILD_NUMBER" \
+  -F bom=@practice/evidence/sbom.cdx.json
+```
+
+Design rule pioneers apply: address evidence by **image digest**, never by tag — tags move, proofs don't.
+
 ## Troubleshooting
 
 | Symptom | Likely cause | Remediation |

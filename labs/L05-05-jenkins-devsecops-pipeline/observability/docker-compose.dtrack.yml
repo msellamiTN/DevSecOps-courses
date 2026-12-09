@@ -1,0 +1,55 @@
+# L05-05 — Dependency-Track: the "evidence as observability" tier.
+# Pioneer DevSecOps answer: every CycloneDX SBOM your pipeline emits becomes a
+# continuously-monitored portfolio asset — new CVEs are flagged WITHOUT rescan,
+# metrics accrue per project/version.
+#
+#   docker compose -f observability/docker-compose.dtrack.yml up -d
+#   UI: http://127.0.0.1:8081  (admin/admin — forced password change on first login)
+#
+# Upload an SBOM (API key: Administration → Teams → Automation):
+#   curl -X POST http://127.0.0.1:8081/api/v1/bom \
+#     -H "X-Api-Key: $DTRACK_API_KEY" -H "Content-Type: multipart/form-data" \
+#     -F "autoCreate=true" -F "projectName=securebank-api" \
+#     -F "projectVersion=$IMAGE_TAG" -F "bom=@practice/evidence/sbom.cdx.json"
+
+services:
+  dtrack-frontend:
+    image: dependencytrack/frontend:4.12.7
+    depends_on: [dtrack-apiserver]
+    ports: ["127.0.0.1:8081:8080"]
+    environment:
+      API_BASE_URL: http://127.0.0.1:8081
+    restart: unless-stopped
+
+  dtrack-apiserver:
+    image: dependencytrack/apiserver:4.12.7
+    ports: ["127.0.0.1:8081:8081"]
+    environment:
+      ALPINE_DATABASE_MODE: EXTERNAL
+      ALPINE_DATABASE_URL: jdbc:postgresql://dtrack-db:5432/dtrack
+      ALPINE_DATABASE_DRIVER: org.postgresql.Driver
+      ALPINE_DATABASE_USERNAME: dtrack
+      ALPINE_DATABASE_PASSWORD: dtrack-lab-only
+      # Optional polish: disclose findings back into GitHub/GitLab tickets etc.
+    volumes:
+      - dtrack-data:/root/.dependency-track   # NVD/advisory caches persist here
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8081/api/version || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 20
+      start_period: 120s                 # first boot mirrors NVD — expect minutes
+
+  dtrack-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: dtrack
+      POSTGRES_USER: dtrack
+      POSTGRES_PASSWORD: dtrack-lab-only
+    volumes: [dtrack-pg:/var/lib/postgresql/data]
+    restart: unless-stopped
+
+volumes:
+  dtrack-data:
+  dtrack-pg:
