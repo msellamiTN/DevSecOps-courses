@@ -169,7 +169,7 @@ Expected output:
 LAB SCORE: 2/2 PASS
 ```
 
-Record image ID/digest, Trivy version/database timestamp, SBOM document identity, package/component counts, hashes and validator result. HIGH/CRITICAL and UNKNOWN severity reject; missing/unrecognized severity is an execution error (fail-closed); denied licenses reject; unknown license metadata follows policy. Exit codes: `0` PASS, `1` REJECT, `2` input/execution error.
+Record image ID/digest, Trivy version/database timestamp, SBOM document identity, package/component counts, hashes and validator result. The gate requires at least one Trivy `Results` entry; an empty list is rejected because it does not demonstrate that a usable scan ran. HIGH/CRITICAL and UNKNOWN severity reject; missing/unrecognized severity is an execution error (fail-closed); denied license strings are compared exactly (not by a full SPDX expression parser); unknown license metadata follows policy. Exit codes: `0` PASS, `1` REJECT, `2` input/execution error.
 
 ## 10. BREAK — Controlled Failure
 
