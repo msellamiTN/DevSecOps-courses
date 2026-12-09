@@ -98,11 +98,23 @@ Manquant ? Créez-le via **Add Credentials**, ou exportez la variable puis `dock
 
 ### Tâche 3 — Durcir le job pipeline pré-amorcé
 
-Le job `securebank-release` a été créé automatiquement — depuis le `practice/Jenkinsfile` (starter dangereux copié). À vous de le durcir :
+Deux jobs sont semés automatiquement — choisissez votre modèle de consommation :
 
-1. Écrivez votre `practice/Jenkinsfile` durci (exigences ci-dessous).
-2. Resynchronisez : `docker compose -f practice/docker-compose.yml restart` — init.groovy.d relit le fichier au boot — ou collez-le dans **securebank-release → Configure → Pipeline → Script**.
-3. **Build Now** et inspectez le Console Output.
+| Job | Source du script | Déclencheur |
+|---|---|---|
+| `securebank-release` | Inline, synchronisé depuis `practice/Jenkinsfile` au boot | Manuel (**Build Now**) — boucle d'itération la plus rapide |
+| `securebank-release-scm` | **Pipeline script from SCM** sur `file://$REPO_ROOT`, chemin `practice/Jenkinsfile` | **`pollSCM` toutes les 2 min — un commit déclenche le build** |
+
+**Flux piloté par le commit (le vrai pattern CI)** — le pipeline tourne parce que vous avez *commité*, pas parce que vous avez cliqué :
+
+```bash
+# sur votre branche practice/L05-05, après durcissement du fichier :
+git add -f practice/Jenkinsfile        # -f : practice/ est ignoré pour les artefacts, pas pour ce contrat
+git commit -m "harden pipeline stages"
+# ≤2 min après : securebank-release-scm build automatiquement — surveillez le Console Output
+```
+
+Boucle inline plus rapide : éditez `practice/Jenkinsfile` → `docker compose -f practice/docker-compose.yml restart` → le job se resynchronise → **Build Now**. (En production, l'équivalent = webhooks/jobs multibranch par PR — `pollSCM` est la version lab sans webhook ; voir EXPLAIN.)
 
 Le starter montre la forme dangereuse — construisez VOTRE `practice/Jenkinsfile` durci selon les patterns ci-dessous, puis validez avec `python3 validation/verify.py --target practice`.
 
@@ -170,6 +182,7 @@ Expliquez chaque contrôle restauré en une ligne (dans `validation-evidence.txt
 - Pourquoi seulement `vault-token` dans Jenkins ? Point d'authentification unique ; une compromission ne révèle qu'un secret *renouvelable*, pas les secrets applicatifs.
 - Pourquoi hacher l'evidence ? Preuve immuable qu'un auditeur peut revérifier sans faire confiance au log console.
 - Pourquoi Jenkins avertit-il des builds sur le nœud master ? `agent any` sur le contrôleur est un raccourci de lab — en production, les builds tournent sur des agents éphémères (VM/conteneurs) pour qu'un build compromis n'atteigne ni la config ni le magasin de credentials du contrôleur.
+- `pollSCM` vs webhooks ? `pollSCM('H/2')` demande à Jenkins de scruter le repo toutes les 2 minutes — coûteux à l'échelle mais sans webhook (parfait dans une VM sans ingress). La production inverse le flux : la forge *pousse* un webhook à Jenkins au push/PR, ou un pipeline multibranch crée un job par PR avec retour de statut. Le flux de contrôle est identique — seuls latence et charge changent.
 
 ## CHALLENGE
 

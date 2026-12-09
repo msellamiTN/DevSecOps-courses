@@ -6,3 +6,4 @@ workflow-aggregator
 timestamper
 credentials
 plain-credentials
+git

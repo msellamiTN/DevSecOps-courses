@@ -578,11 +578,23 @@ The pipeline should bind credentials only inside the stage that needs them. Do n
 
 ### Task 3 — Harden the seeded pipeline job
 
-The `securebank-release` job was seeded automatically — from `practice/Jenkinsfile` (the unsafe starter you copied). Your job now: **replace it with the hardened version**. Iterate like this:
+Two jobs are seeded automatically — pick your consumption model:
 
-1. Write your hardened `practice/Jenkinsfile` (requirements below).
-2. Re-sync the job: `docker compose -f practice/docker-compose.yml restart` — init.groovy.d re-reads the file at boot — or paste the file into **securebank-release → Configure → Pipeline → Script**.
-3. **Build Now** and inspect Console Output.
+| Job | Script source | Trigger |
+|---|---|---|
+| `securebank-release` | Inline, synced from `practice/Jenkinsfile` on boot | Manual (`Build Now`) — fastest iterate loop |
+| `securebank-release-scm` | **Pipeline script from SCM** on `file://$REPO_ROOT`, path `practice/Jenkinsfile` | **`pollSCM` every 2 min — a commit fires the build** |
+
+**Commit-driven flow (the real CI pattern)** — your pipeline runs because you *committed*, not because you clicked:
+
+```bash
+# on your practice/L05-05 branch, after hardening the file:
+git add -f practice/Jenkinsfile        # -f: practice/ is git-ignored for artifacts, not this contract
+git commit -m "harden pipeline stages"
+# ≤2 min later: securebank-release-scm builds automatically — watch Console Output
+```
+
+For the faster inline loop: edit `practice/Jenkinsfile` → `docker compose -f practice/docker-compose.yml restart` → job re-syncs → **Build Now**. (In production this maps to webhooks/multibranch PR builds — `pollSCM` is the webhook-free lab equivalent; see EXPLAIN.)
 
 Build `practice/Jenkinsfile` yourself. Do not paste the solution before attempting the task. The pipeline must include the following stages and behaviours:
 
@@ -714,6 +726,7 @@ Answer these questions in your lab notes or during the instructor review.
 
 1. **Why use the Docker-socket / sibling-container pattern in this lab?**  It avoids running a nested daemon and keeps the lab deployment small. The trade-off is that socket access grants broad control over the host Docker Engine. Production alternatives include dedicated ephemeral agents, rootless Docker-in-Docker where appropriate, or a remote isolated build service.
 2. **Why does Jenkins warn about builds on the master node?** `agent any` runs on the controller — a lab shortcut. Production isolates builds on ephemeral agents so a compromised build cannot reach the controller's configuration or credential store.
+3. **pollSCM vs webhooks?** `pollSCM('H/2')` asks Jenkins to check the repo every 2 minutes — wasteful at scale but webhook-free (perfect inside a VM with no ingress). Production inverts it: the forge *pushes* a webhook to Jenkins on push/PR, or you use a multibranch pipeline where each PR gets its own job with status reporting back to the PR. The control flow is identical — the difference is latency and load.
 2. **Why does Jenkins store a Vault token rather than the application deployment token?**  The Vault token is an authentication credential used to retrieve the application secret at runtime. The application secret remains centrally managed and can be rotated in Vault without copying it into Jenkins job configuration.
 3. **Why must Gitleaks run before credential binding?**  A committed secret should stop the pipeline before later stages need application credentials. Keep credentials stage-scoped rather than binding them globally.
 4. **Why capture the image ID or digest?**  It establishes the identity of the built artifact so that scanning and promotion can refer to the same object.
