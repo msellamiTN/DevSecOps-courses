@@ -36,7 +36,7 @@ Générer des SBOM CycloneDX et SPDX pour une même image immuable, valider leur
 
 ```mermaid
 flowchart LR
-  Image[Image SecureBank immuable : digest] --> Trivy[Générateur SBOM Trivy]
+  Image[Archive SecureBank exacte : SHA-256] --> Trivy[Générateur SBOM Trivy]
   Trivy --> C[CycloneDX]
   Trivy --> S[SPDX]
   C --> Hash[Sidecar SHA-256 + validateur]
@@ -292,7 +292,7 @@ Le périmètre doit être exact : identifiant de vulnérabilité + PURL + digest
 
 **Questions de compréhension — répondez avant le correcteur :**
 
-1. Pourquoi les documents CycloneDX et SPDX doivent-ils décrire le *même digest immuable*, et pas seulement le même tag ?
+1. Pourquoi les documents CycloneDX et SPDX doivent-ils être générés à partir de la *même archive d'entrée hashée*, plutôt que de relancer Trivy sur un tag Docker mutable ?
 2. Le gate de risque retourne `REJECT` sur une image fraîchement construite : quels paramètres de politique, en dehors des CVE, peuvent provoquer ce résultat ?
 
 Lancez le correcteur local depuis la racine du dépôt :
