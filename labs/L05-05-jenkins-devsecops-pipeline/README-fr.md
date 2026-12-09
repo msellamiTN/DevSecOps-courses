@@ -224,6 +224,30 @@ Le même pipeline existe en workflow GitHub Actions : `github-actions/securebank
 
 La comparaison est la leçon : **mêmes contrôles, frontière de confiance différente** — Jenkins garde secrets et runners en interne (air-gap possible) ; Actions délègue la frontière à GitHub (runners managés, OIDC, coffre hébergé).
 
+## Optionnel — Evidence comme observabilité (le stack des pionniers)
+
+`archiveArtifacts` = rétention, pas observabilité. Le stack que les DevSecOps pionniers font tourner transforme chaque sortie de porte en télémétrie continue :
+
+| Besoin | Outil réel | Place dans votre pipeline |
+|---|---|---|
+| Monitoring SBOM continu | **Dependency-Track** (flagship OWASP) — ingère CycloneDX, nouvelles CVE flaggées *sans re-scan*, métriques par projet/version | `observability/docker-compose.dtrack.yml` — uploader `sbom.cdx.json` à chaque build |
+| Attestations vérifiables | `cosign attest` + in-toto/SLSA — evidence liée à l'image **dans le registry** | Un pas après `sign-blob` : `cosign attest --predicate sbom.cdx.json` |
+| Graphe supply chain | **GUAC** (Google/OpenSSF) — SBOM+SLSA+vulns en graphe requêtable | Frontière — à citer, pas à déployer |
+| Agrégation de findings | **DefectDojo** — dédup, suivi SLA ; ingère Trivy/Semgrep/ZAP nativement | Pousser `trivy.json`/`sast.json`/`zap-baseline.json` par API |
+| Admission control | **Kyverno / OPA Gatekeeper** — pas d'attestation valide → pas de deploy | Territoire Module 6 (admission K8s) |
+| Metadata API d'evidence | **Grafeas** — la Binary Authorization de Google repose dessus | Architecture de référence |
+
+```bash
+docker compose -f observability/docker-compose.dtrack.yml up -d
+# UI http://127.0.0.1:8081 (admin/admin → changement de mot de passe forcé)
+# Clé API : Administration → Teams → Automation, puis :
+curl -X POST http://127.0.0.1:8081/api/v1/bom -H "X-Api-Key: $DTRACK_API_KEY" \
+  -F autoCreate=true -F projectName=securebank-api -F projectVersion="$BUILD_NUMBER" \
+  -F bom=@practice/evidence/sbom.cdx.json
+```
+
+Règle de conception des pionniers : adresser l'evidence par **digest de l'image**, jamais par tag — les tags bougent, les preuves non.
+
 ## Dépannage
 
 | Symptôme | Correctif |
