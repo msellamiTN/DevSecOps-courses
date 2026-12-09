@@ -12,7 +12,7 @@ SecureBank needs an inventory of the exact container artifact being released and
 ## 2. Mission
 Generate CycloneDX and SPDX SBOMs for one immutable image, validate structure and hashes, run the vulnerability/license gate, and exercise the narrowly scoped VEX governance example.
 
-> **You will produce:** `practice/securebank-image.tar`, `practice/securebank-image.tar`, `practice/securebank.cdx.json`, `practice/securebank.spdx.json`, `practice/sbom.sha256`, `practice/trivy-vulns.json`, `practice/sbom-risk-decision.json`, `practice/validation-evidence.txt`.
+> **You will produce:** `practice/securebank-image.tar`, `practice/securebank.cdx.json`, `practice/securebank.spdx.json`, `practice/sbom.sha256`, `practice/trivy-vulns.json`, `practice/sbom-risk-decision.json`, `practice/validation-evidence.txt`.
 
 > **Depends on:** L02-02 (`securebank-api:hardened-ci` image). Feeds: these SBOMs are the artifact evidence L04-02 signs, L04-03 attests, and L05-02 binds in the capstone manifest.
 
@@ -102,6 +102,7 @@ git merge main --no-edit   # carry the latest fixes onto it
 mkdir -p "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice"
 docker image inspect securebank-api:hardened-ci --format '{{.Id}}'
 trivy image --input "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" --format cyclonedx --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json"
+trivy image --input "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" --format spdx-json --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json"
 (cd "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice" && sha256sum securebank-image.tar securebank.cdx.json securebank.spdx.json > sbom.sha256)
 ```
 
@@ -174,7 +175,7 @@ Record image ID/digest, Trivy version/database timestamp, SBOM document identity
 
 **Break A — stale hash sidecar.** Modify one SBOM record without regenerating `sbom.sha256`:
 
-**Step 1 — Tamper a copy of the CycloneDX report:**
+**Step 1 — Temporarily tamper the CycloneDX file at its manifest path (the shell trap restores it even if validation fails):**
 
 ```bash
 CDX="$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json"
