@@ -141,18 +141,19 @@ Le DAST observe une application en fonctionnement depuis l'extérieur. La baseli
 
 2. **Démarrer le serveur et vérifier l'endpoint de santé.**
 
-   La commande de démarrage s'exécute au premier plan. Laissez ce terminal ouvert et effectuez le contrôle de santé depuis un second terminal.
+   Le serveur démarre en arrière-plan (daemon). Le terminal reste disponible ; le statut, les journaux et le contrôle de santé sont accessibles depuis n'importe quel terminal.
 
    ```bash
-   bash "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/scripts/restart-practice-server.sh"
+   bash "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/scripts/restart-practice-server.sh" restart
+   # ou : bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh start
    ```
 
    **Explication :**
    - Le script vérifie le port TCP 8088 et identifie le processus qui l'occupe.
    - Il arrête uniquement une ancienne instance dont la commande correspond au `practice/server.py` de ce lab.
    - Il refuse de tuer un autre service qui utiliserait accidentellement le port 8088.
-   - Il démarre le serveur au premier plan ; ne rajoutez pas `&`.
-   - Dans un second terminal, exécutez `curl -i http://127.0.0.1:8088/health`. Attendez une réponse HTTP 200 avant de lancer ZAP.
+   - Il démarre le serveur en arrière-plan et enregistre son PID et son journal.
+   - Vérifiez `bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh status` et `curl -i http://127.0.0.1:8088/health`. Attendez HTTP 200 avant ZAP.
    - L'adresse `127.0.0.1` garantit que le test vise l'interface loopback locale.
 
 3. **Lancer le scan ZAP passif baseline épinglé sur l'endpoint de profil.**
@@ -368,11 +369,11 @@ Le script effectue les opérations suivantes :
 3. Arrête le processus uniquement si sa commande correspond au fichier `practice/server.py` de ce lab.
 4. Attend un arrêt propre, puis n'utilise `SIGKILL` que si ce même processus du lab ne s'arrête pas.
 5. Confirme que le port 8088 est libre.
-6. Démarre le `practice/server.py` courant au premier plan.
+6. Démarre le `practice/server.py` courant comme daemon en arrière-plan et enregistre son PID et le chemin du journal.
 
 **Protection importante :** si une autre application utilise le port 8088, le script refuse de l'arrêter et termine avec une erreur. Ne tuez jamais un processus inconnu uniquement parce qu'il utilise le port attendu.
 
-Laissez ce terminal ouvert. Ouvrez un second terminal pour le contrôle de santé et les commandes curl/ZAP :
+Le serveur est détaché du terminal. Vérifiez son état et sa santé depuis n'importe quel terminal :
 
 ```bash
 curl -i http://127.0.0.1:8088/health
@@ -380,7 +381,7 @@ curl -i http://127.0.0.1:8088/health
 
 Résultat attendu : HTTP 200 et `{"status":"ok"}`.
 
-Pour arrêter volontairement le serveur, appuyez sur `Ctrl+C` dans le terminal où il fonctionne. Vous pourrez ensuite relancer le script à chaque nouvel essai. Ne démarrez pas deux instances simultanément.
+Pour arrêter le serveur : `bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh stop`. Pour suivre les journaux : `bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh logs` ; `Ctrl+C` ferme uniquement le suivi des journaux. La commande `start` est idempotente et ne crée pas de seconde instance.
 
 #### Étape 2.8 — Vérifier l'échappement de l'entrée réfléchie
 
@@ -582,7 +583,7 @@ kill %1 2>/dev/null
 **Étape 2 — Redémarrez le serveur corrigé en arrière-plan détaché et vérifiez l'échappement + les en-têtes :**
 
 ```bash
-nohup python3 "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice/server.py" >/tmp/zap-server.log 2>&1 &
+bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh restart
 sleep 1
 curl -s "http://127.0.0.1:8088/profile?name=<script>alert(1)</script>" | grep -o "alert(1)"
 curl -si http://127.0.0.1:8088/profile?name=test | grep -iE "x-content-type|content-security"
@@ -597,7 +598,7 @@ docker run --rm --network host -v "$(git rev-parse --show-toplevel)/labs/L03-03-
 ```
 
 **Explication :**
-- `nohup` permet au serveur de continuer à fonctionner après la fermeture du terminal ; la sortie est redirigée vers `/tmp/zap-server.log`.
+- Le helper démarre le serveur comme daemon détaché et conserve son PID et ses journaux dans un répertoire runtime privé à l'utilisateur.
 - La première commande curl vérifie le traitement de l'entrée XSS de test. La valeur doit être échappée dans la réponse.
 - La deuxième commande vérifie les en-têtes de sécurité ; `grep -iE` recherche plusieurs noms d'en-têtes sans tenir compte de la casse.
 - La dernière commande relance le scan baseline et écrit le rapport après correction.
@@ -634,7 +635,7 @@ L'application de référence vulnérable est `app/vulnerable_server.py`. La corr
 
 ## 15. CLEANUP — Nettoyage
 
-- Arrêtez l'API avec Ctrl+C ou arrêtez le processus correspondant.
+- Arrêtez l'API avec `bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh stop`, puis vérifiez avec `status`.
 - Supprimez le conteneur ZAP (les commandes `docker run --rm` le suppriment automatiquement à la fin).
 - Supprimez les rapports temporaires après assainissement des preuves.
 - Confirmez que le port 8088 n'est plus en écoute.
