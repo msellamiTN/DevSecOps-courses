@@ -177,11 +177,12 @@ services:
           && echo "init: admin password + api key stored at vault secret/dtrack";
         CRUMB=$$(curl -sf -u admin:admin -c /tmp/jenkins-cookies \
                  "$$JENKINS_URL/crumbIssuer/api/json" | sed -n "s/.*\"crumb\":\"\([^\"]*\)\".*/\1/p");
-        curl -sf -u admin:admin -b /tmp/jenkins-cookies -H "Jenkins-Crumb: $$CRUMB" -X POST \
-          "$$JENKINS_URL/credentials/store/system/domain/_/createCredentials" \
-          --data-urlencode "json={\"\": \"0\",\"credentials\":{\"scope\":\"GLOBAL\",\"id\":\"dtrack-api-key\",\"username\":\"\",\"password\":\"\",\"description\":\"Dependency-Track API key (auto-injected by dtrack-init)\",\"$$class\":\"org.jenkinsci.plugins.plaincredentials.impl.StringCredentialsImpl\",\"secret\":\"$$KEY\"}}" \
-          && echo "init: jenkins credential dtrack-api-key injected" \
-          || echo "init: WARN jenkins credential injection failed";
+        HTTP=$$(curl -s -o /dev/null -w "%{http_code}" -u admin:admin -b /tmp/jenkins-cookies \
+             -H "Jenkins-Crumb: $$CRUMB" -X POST \
+             "$$JENKINS_URL/credentials/store/system/domain/_/createCredentials" \
+             --data-urlencode "json={\"\": \"0\",\"credentials\":{\"scope\":\"GLOBAL\",\"id\":\"dtrack-api-key\",\"username\":\"\",\"password\":\"\",\"description\":\"Dependency-Track API key (auto-injected by dtrack-init)\",\"\$$class\":\"org.jenkinsci.plugins.plaincredentials.impl.StringCredentialsImpl\",\"secret\":\"$$KEY\"}}");
+        [ "$$HTTP" -lt 400 ] && echo "init: jenkins credential dtrack-api-key injected" \
+          || echo "init: WARN jenkins credential injection failed (http=$$HTTP)";
         echo "init: done — UI login admin/<admin_password from vault secret/dtrack>"'
 
 volumes:
