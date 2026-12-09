@@ -35,10 +35,9 @@ def cosignPath = env.COSIGN_KEY_PATH
 if (cosignPath?.trim() && new File(cosignPath).isFile()) {
     try {
         def fileCls  = Class.forName('org.jenkinsci.plugins.plaincredentials.impl.FileCredentialsImpl')
-        def bytesCls = Class.forName('hudson.util.SecretBytes')
         addOnce('cosign-key', fileCls.newInstance(
             CredentialsScope.GLOBAL, 'cosign-key', 'Cosign private key (lab)',
-            'cosign.key', bytesCls.fromBytes(new File(cosignPath).bytes)))
+            'cosign.key', hudson.util.SecretBytes.fromBytes(new File(cosignPath).bytes)))
     } catch (Throwable t) {
         println "init.groovy: cosign-key seed failed (${t.message}) — create the credential manually"
     }
