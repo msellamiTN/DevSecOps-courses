@@ -13,7 +13,9 @@ pipeline {
     }
 
     environment {
-        APP_SRC    = "${env.REPO_ROOT}/labs/L02-02-container-hardening/practice"
+        // Self-contained SecureBank API shipped with this lab — alternatively
+        // point APP_SRC at labs/L02-02-container-hardening/practice (hardened artifact).
+        APP_SRC    = "${env.REPO_ROOT}/labs/L05-05-jenkins-devsecops-pipeline/observability/securebank-api"
         RULES      = "${env.REPO_ROOT}/labs/L03-01-sast-semgrep/rules/python-security.yml"
         IMAGE      = 'securebank-api'
         TAG        = "${env.BUILD_NUMBER}"
@@ -104,6 +106,23 @@ pipeline {
                     sh 'sha256sum "$EVIDENCE/image.tar" | cut -d" " -f1 | tee "$EVIDENCE/image.sha256"'
                     sh 'cosign sign-blob --key "$COSIGN_KEY" "$EVIDENCE/image.sha256" > "$EVIDENCE/image.sig" --yes'
                 }
+            }
+        }
+
+        stage('Observability — Dependency-Track upload') {
+            // Evidence as telemetry: every build publishes its CycloneDX SBOM —
+            // Dependency-Track keeps monitoring it; new CVEs surface without rescan.
+            steps {
+                withCredentials([string(credentialsId: 'dtrack-api-key', variable: 'DTRACK_KEY')]) {
+                    sh '''$DOCKER_RUN --network host -v "$EVIDENCE:/out" \
+                            curlimages/curl:8.11.1 \
+                            -sS -X POST http://127.0.0.1:8081/api/v1/bom \
+                            -H "X-Api-Key: $DTRACK_KEY" \
+                            -F autoCreate=true -F projectName=securebank-api \
+                            -F projectVersion=$TAG -F bom=@/out/sbom.cdx.json \
+                            -o /out/dtrack-upload.json'''
+                }
+                sh 'python3 -c "import json;print(\'dtrack upload token:\', json.load(open(\'$EVIDENCE/dtrack-upload.json\'))[\'token\'])"'
             }
         }
 

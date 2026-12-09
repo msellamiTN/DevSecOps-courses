@@ -32,6 +32,7 @@ services:
       # Optional: export COSIGN_KEY_PATH=<abs path to cosign.key> to pre-seed it.
       VAULT_TOKEN: ${VAULT_TOKEN:-}
       COSIGN_KEY_PATH: ${COSIGN_KEY_PATH:-}
+      DTRACK_API_KEY: ${DTRACK_API_KEY:-}
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/login"]
@@ -40,5 +41,68 @@ services:
       retries: 20
       start_period: 30s
 
+  # ---- DevSecOps platform: Vault (secrets) + Dependency-Track (evidence observability) ----
+  vault:
+    image: hashicorp/vault:1.20
+    container_name: data2ai-vault
+    cap_add: [IPC_LOCK]
+    ports: ["127.0.0.1:8200:8200"]
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: ${VAULT_TOKEN}
+      VAULT_DEV_LISTEN_ADDRESS: "0.0.0.0:8200"
+    restart: unless-stopped
+
+  vault-init:                       # seeds the deploy secret once — Jenkins-as-Code parity
+    image: hashicorp/vault:1.20
+    depends_on: [vault]
+    restart: "no"
+    environment:
+      VAULT_ADDR: http://vault:8200
+      VAULT_TOKEN: ${VAULT_TOKEN}
+      DEPLOY_TOKEN: ${DEPLOY_TOKEN:-d2ai-lab-deploy-token}
+    entrypoint: >
+      sh -c 'sleep 6;
+             vault secrets enable -path=secret kv-v2 2>/dev/null;
+             vault kv put secret/deploy/securebank deploy_token="$DEPLOY_TOKEN";
+             echo "init: secret/deploy/securebank seeded"'
+
+  dtrack-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: dtrack
+      POSTGRES_USER: dtrack
+      POSTGRES_PASSWORD: dtrack-lab-only
+    volumes: [dtrack-pg:/var/lib/postgresql/data]
+    restart: unless-stopped
+
+  dtrack-apiserver:
+    image: dependencytrack/apiserver:4.12.7
+    depends_on: [dtrack-db]
+    ports: ["127.0.0.1:8081:8081"]
+    environment:
+      ALPINE_DATABASE_MODE: EXTERNAL
+      ALPINE_DATABASE_URL: jdbc:postgresql://dtrack-db:5432/dtrack
+      ALPINE_DATABASE_DRIVER: org.postgresql.Driver
+      ALPINE_DATABASE_USERNAME: dtrack
+      ALPINE_DATABASE_PASSWORD: dtrack-lab-only
+    volumes: [dtrack-data:/root/.dependency-track]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8081/api/version || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 20
+      start_period: 120s              # first boot mirrors the NVD — expect minutes
+
+  dtrack-frontend:
+    image: dependencytrack/frontend:4.12.7
+    depends_on: [dtrack-apiserver]
+    ports: ["127.0.0.1:8082:8080"]
+    environment:
+      API_BASE_URL: http://127.0.0.1:8081
+    restart: unless-stopped
+
 volumes:
   jenkins_home:
+  dtrack-data:
+  dtrack-pg:

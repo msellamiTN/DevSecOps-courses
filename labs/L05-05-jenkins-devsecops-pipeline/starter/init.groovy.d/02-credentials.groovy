@@ -36,3 +36,12 @@ if (cosignPath?.trim() && new File(cosignPath).isFile()) {
 } else {
     println "init.groovy: COSIGN_KEY_PATH unset/missing — create the 'cosign-key' credential manually (README Task 2)"
 }
+
+// Optional: Dependency-Track API key — the Observability stage uploads each
+// build's CycloneDX SBOM with it (Administration → Teams → Automation).
+if (env.DTRACK_API_KEY?.trim()) {
+    addOnce('dtrack-api-key', new StringCredentialsImpl(
+        CredentialsScope.GLOBAL, 'dtrack-api-key', 'Dependency-Track API key (lab)', Secret.fromString(env.DTRACK_API_KEY)))
+} else {
+    println "init.groovy: DTRACK_API_KEY unset — create the 'dtrack-api-key' credential manually or the Observability stage will fail closed"
+}

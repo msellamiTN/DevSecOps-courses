@@ -230,7 +230,7 @@ La comparaison est la leçon : **mêmes contrôles, frontière de confiance diff
 
 | Besoin | Outil réel | Place dans votre pipeline |
 |---|---|---|
-| Monitoring SBOM continu | **Dependency-Track** (flagship OWASP) — ingère CycloneDX, nouvelles CVE flaggées *sans re-scan*, métriques par projet/version | `observability/docker-compose.dtrack.yml` — uploader `sbom.cdx.json` à chaque build |
+| Monitoring SBOM continu | **Dependency-Track** (flagship OWASP) — ingère CycloneDX, nouvelles CVE flaggées *sans re-scan*, métriques par projet/version | Dans la **même stack compose** (apiserver `:8081`, UI `:8082`) — l'étape `Observability` du pipeline uploade `sbom.cdx.json` à chaque build |
 | Attestations vérifiables | `cosign attest` + in-toto/SLSA — evidence liée à l'image **dans le registry** | Un pas après `sign-blob` : `cosign attest --predicate sbom.cdx.json` |
 | Graphe supply chain | **GUAC** (Google/OpenSSF) — SBOM+SLSA+vulns en graphe requêtable | Frontière — à citer, pas à déployer |
 | Agrégation de findings | **DefectDojo** — dédup, suivi SLA ; ingère Trivy/Semgrep/ZAP nativement | Pousser `trivy.json`/`sast.json`/`zap-baseline.json` par API |
@@ -249,12 +249,18 @@ docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
   -v "$PWD/practice/evidence:/out" aquasec/trivy:0.76.0 \
   image --format cyclonedx -o /out/sbom.cdx.json securebank-api:obs-demo
 
-# 3. Stack Dependency-Track
-docker compose -f observability/docker-compose.dtrack.yml up -d
-# UI http://127.0.0.1:8081 (admin/admin → changement forcé ; 1er boot = miroir NVD, des minutes)
-# Clé API : Administration → Teams → Automation → export DTRACK_API_KEY=odt_…
+# 3. La plateforme DevSecOps = UN seul compose — Jenkins + Vault + Dependency-Track
+docker compose -f practice/docker-compose.yml up -d
+# Jenkins → 127.0.0.1:8080 · Vault → :8200 · DTrack API → :8081 · DTrack UI → :8082
 
-# 4. Upload → le projet apparaît avec ses métriques de vulns
+# 4. UI DTrack → admin/admin → changement forcé → Administration → Teams
+#    → Automation → copiez la clé API, exportez + recréez pour que 02-credentials
+#    sème 'dtrack-api-key' — l'étape Observability du pipeline uploade ensuite
+#    chaque sbom.cdx.json elle-même :
+export DTRACK_API_KEY="odt_<vraie clé>"
+docker compose -f practice/docker-compose.yml up -d
+
+# Upload manuel (smoke test hors pipeline) :
 curl -X POST http://127.0.0.1:8081/api/v1/bom -H "X-Api-Key: $DTRACK_API_KEY" \
   -F autoCreate=true -F projectName=securebank-api -F projectVersion=obs-demo \
   -F bom=@practice/evidence/sbom.cdx.json
@@ -276,6 +282,8 @@ Règle de conception des pionniers : adresser l'evidence par **digest de l'image
 | UI Vault inaccessible depuis l'hôte | Le guest binde 8200 sur loopback — tunnel : `vagrant ssh -- -L 8200:127.0.0.1:8200 -N`, token dans `module-01-vault/.env` |
 | `no space left on device` / `E: You don't have enough free space in /var/cache/apt/archives/` | Récupérez d'abord : `docker builder prune -f`, `docker image prune -a -f` (les conteneurs *running* sont épargnés), `rm -rf ~/.cache/pip`, `sudo apt-get clean`. Puis agrandissez le LV si le VG a des extents libres — le vrai fix : `sudo vgs` → si `VFree` &gt; 0, `sudo lvextend -l +100%FREE /dev/mapper/ubuntu--vg-ubuntu--lv && sudo resize2fs /dev/mapper/ubuntu--vg-ubuntu--lv`. Voir `env/vagrant/README.md`. |
 | Le grader dit étape manquante | Le nom d'étape doit contenir le mot-clé (ex. `stage('DAST …')`) — correspondance par sous-chaîne |
+| Étape Observability : credential `dtrack-api-key` absent ou HTTP 401 | `DTRACK_API_KEY` pas exporté avant `compose up` → `02-credentials` ne l'a pas semé | Créez la clé dans l'UI (`:8082` → Administration → Teams → Automation), `export DTRACK_API_KEY=odt_…`, `docker compose -f practice/docker-compose.yml up -d` → relancez le build |
+| Étape Observability : timeout sur `:8081` | apiserver encore `health: starting` — le 1er boot miroirise la NVD | `curl -s http://127.0.0.1:8081/api/version` jusqu'à réponse ; prévoyez des minutes au premier boot |
 
 ## Validation VM réelle
 

@@ -836,7 +836,7 @@ The comparison is the lesson: **same controls, different trust boundary** — Je
 
 | Need | Real-world tool | Where it fits your pipeline |
 |---|---|---|
-| Continuous SBOM monitoring | **Dependency-Track** (OWASP flagship) — ingest CycloneDX, new CVEs flagged *without rescan*, per-project/version metrics | `observability/docker-compose.dtrack.yml` — upload `sbom.cdx.json` per build |
+| Continuous SBOM monitoring | **Dependency-Track** (OWASP flagship) — ingest CycloneDX, new CVEs flagged *without rescan*, per-project/version metrics | In the **same compose stack** (apiserver `:8081`, UI `:8082`) — the pipeline's `Observability` stage uploads `sbom.cdx.json` every build |
 | Verifiable attestations | `cosign attest` + in-toto/SLSA — evidence bound to the image **in the registry** | One step past `sign-blob`: `cosign attest --predicate sbom.cdx.json` |
 | Supply-chain graph | **GUAC** (Google/OpenSSF) — SBOM+SLSA+vulns as a queryable graph | Frontier — mention, don't deploy |
 | Findings aggregation | **DefectDojo** — dedup, SLA tracking; ingests Trivy/Semgrep/ZAP natively | Push `trivy.json`/`sast.json`/`zap-baseline.json` via API |
@@ -855,12 +855,18 @@ docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
   -v "$PWD/practice/evidence:/out" aquasec/trivy:0.76.0 \
   image --format cyclonedx -o /out/sbom.cdx.json securebank-api:obs-demo
 
-# 3. Dependency-Track stack
-docker compose -f observability/docker-compose.dtrack.yml up -d
-# UI http://127.0.0.1:8081 (admin/admin → forced password change; first boot mirrors NVD — minutes)
-# API key: Administration → Teams → Automation → export DTRACK_API_KEY=odt_…
+# 3. The DevSecOps platform stack is ONE compose — Jenkins + Vault + Dependency-Track
+docker compose -f practice/docker-compose.yml up -d
+# Jenkins → 127.0.0.1:8080 · Vault → :8200 · DTrack API → :8081 · DTrack UI → :8082
 
-# 4. Upload → project appears with live vuln metrics
+# 4. DTrack UI → admin/admin → forced password change → Administration → Teams
+#    → Automation → copy the API key, then export + recreate so 02-credentials
+#    seeds 'dtrack-api-key' — the pipeline's Observability stage then uploads
+#    every build's sbom.cdx.json itself:
+export DTRACK_API_KEY="odt_<real key>"
+docker compose -f practice/docker-compose.yml up -d
+
+# Manual upload (smoke test without the pipeline):
 curl -X POST http://127.0.0.1:8081/api/v1/bom -H "X-Api-Key: $DTRACK_API_KEY" \
   -F autoCreate=true -F projectName=securebank-api -F projectVersion=obs-demo \
   -F bom=@practice/evidence/sbom.cdx.json
@@ -887,6 +893,8 @@ Design rule pioneers apply: address evidence by **image digest**, never by tag �
 | ZAP exits but no report is produced | Target is unreachable, startup delay is insufficient, or output path is wrong | Check target readiness, network reachability, scan arguments and the writable evidence mount. |
 | Vault command reaches the wrong loopback interface | Container network mode differs from the lab's Linux host-network assumption | Verify where Vault listens and select a network path that resolves to the Vault service from the CLI container. |
 | Image scan uses a different image than the build | Pipeline resolves a mutable tag again or rebuilds the application | Capture the image ID / digest once and pass that exact identity to scan and promotion stages. |
+| Observability stage fails: `dtrack-api-key` credential missing or HTTP 401 | `DTRACK_API_KEY` wasn't exported before `compose up`, so `02-credentials` never seeded it | Create the key in the UI (`:8082` → Administration → Teams → Automation), `export DTRACK_API_KEY=odt_…`, `docker compose -f practice/docker-compose.yml up -d` → credential seeds → rerun. |
+| Observability stage times out on `:8081` | apiserver still `health: starting` — first boot mirrors the NVD | `curl -s http://127.0.0.1:8081/api/version` until it answers; the compose healthcheck needs ~minutes on first boot. |
 
 ---
 
