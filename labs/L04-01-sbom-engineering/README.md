@@ -91,7 +91,7 @@ An SBOM is an inventory, not a vulnerability verdict, signature or completeness 
 ### Task 1 — Initialize `practice/` and generate CycloneDX + SPDX SBOMs
 
 - **Working directory:** repository root
-- **Target files:** `labs/L04-01-sbom-engineering/practice/securebank.cdx.json`, `securebank.spdx.json`, `sbom.sha256` (create)
+- **Target files:** `labs/L04-01-sbom-engineering/practice/securebank-image.tar`, `securebank.cdx.json`, `securebank.spdx.json`, `sbom.sha256` (create)
 
 ```bash
 cd "$(git rev-parse --show-toplevel)"
@@ -166,8 +166,8 @@ python3 "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/validatio
 Expected output:
 
 ```text
-[PASS] Task 1 — sbom_validate.py passes on CycloneDX, SPDX, and SHA-256 sidecar
-[PASS] Task 2 — sbom-risk-decision.json records policy evaluation
+[PASS] Task 1 — CycloneDX, SPDX, input archive and SHA-256 sidecar validate
+[PASS] Task 2 — stored risk decision matches a fresh policy evaluation
 LAB SCORE: 2/2 PASS
 ```
 
@@ -180,21 +180,26 @@ Record image ID/digest, Trivy version/database timestamp, SBOM document identity
 **Step 1 — Tamper a copy of the CycloneDX report:**
 
 ```bash
-cp "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" /tmp/cdx-tampered.json
-python3 - <<'PYEOF'
-import json
-d=json.load(open("/tmp/cdx-tampered.json"))
-d["components"][0]["name"]="tampered-name"
-json.dump(d,open("/tmp/cdx-tampered.json","w"))
+CDX="$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json"
+cp "$CDX" "$CDX.backup"
+trap 'mv "$CDX.backup" "$CDX"' EXIT
+python3 - "$CDX" <<'PYEOF'
+import json, sys
+from pathlib import Path
+path = Path(sys.argv[1])
+doc = json.loads(path.read_text(encoding="utf-8"))
+doc["components"][0]["name"] = "tampered-name"
+path.write_text(json.dumps(doc), encoding="utf-8")
 PYEOF
 ```
 
 **Step 2 — Re-run the validator — the hash binding must break:**
 
 ```bash
-python3 "$(git rev-parse --show-toplevel)/scripts/module-04/sbom_validate.py" --cyclonedx /tmp/cdx-tampered.json \
+python3 "$(git rev-parse --show-toplevel)/scripts/module-04/sbom_validate.py" --cyclonedx "$CDX" \
   --spdx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json" \
-  --hashes "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom.sha256"; echo "exit=$?"
+  --artifact "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" \\
+  --hashes "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom.sha256"; rc=$?; mv "$CDX.backup" "$CDX"; trap - EXIT; echo "exit=$rc"
 ```
 
 Expected: `FAIL` — hash mismatch proves the sidecar is bound to exact bytes.
@@ -220,6 +225,7 @@ trivy image --input "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineeri
 ```bash
 python3 "$(git rev-parse --show-toplevel)/scripts/module-04/sbom_validate.py" --cyclonedx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" \
   --spdx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.spdx.json" \
+  --artifact "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" \\
   --hashes "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/sbom.sha256"
 ```
 
