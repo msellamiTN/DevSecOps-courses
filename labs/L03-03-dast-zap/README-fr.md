@@ -205,30 +205,242 @@ Le DAST observe une application en fonctionnement depuis l'extérieur. La baseli
 ### Tâche 2 — Corriger le XSS réfléchi et les en-têtes de sécurité manquants dans `practice/server.py`
 
 - **Fichier cible :** `labs/L03-03-dast-zap/practice/server.py` (à modifier).
+- **Objectif :** corriger le XSS réfléchi de `/profile`, ajouter les en-têtes HTTP de sécurité, vérifier les changements avec curl, puis relancer les deux scans ZAP.
 
-**Objectifs de correction :**
+> **Exercice guidé :** ne remplacez pas tout le fichier. Effectuez les petites modifications ci-dessous dans votre copie de pratique. Conservez `app/vulnerable_server.py` inchangé comme fixture de référence vulnérable.
 
-1. Conserver la liaison locale `HTTPServer(("127.0.0.1", 8088), Handler)`.
-2. Échapper le paramètre `name` avec `html.escape(name, quote=True)`.
-3. Ajouter les en-têtes `X-Content-Type-Options: nosniff` et `X-Frame-Options: DENY` (ou une politique `Content-Security-Policy`) avant l'appel à `self.end_headers()`.
-4. Redémarrer `practice/server.py`, vérifier l'échappement et les en-têtes avec curl, puis relancer la baseline passive pour produire `zap-after.json` et le scan actif pour produire `zap-active-after.json`.
+#### Étape 2.1 — Ouvrir le fichier et ajouter l'import nécessaire
 
-Exemple de contrôle des en-têtes :
+Depuis la racine du dépôt :
 
 ```bash
-curl -i "http://127.0.0.1:8088/profile?name=test"
+nano labs/L03-03-dast-zap/practice/server.py
 ```
 
-**Explication :** `-i` affiche les en-têtes HTTP de la réponse et permet de vérifier la présence des contrôles de sécurité ajoutés.
+Au début du fichier, repérez les imports :
 
-<details>
-<summary>💡 Astuce — vérifier les en-têtes sans ZAP</summary>
+```python
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import parse_qs, urlparse
+```
 
-`curl -sI "http://127.0.0.1:8088/profile?name=alice"` affiche rapidement les en-têtes de réponse. Vérifiez que `X-Content-Type-Options` et `X-Frame-Options` sont présents. `-I` demande uniquement les en-têtes.
+Ajoutez `import html` :
 
-</details>
+```python
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import parse_qs, urlparse
+import html
+```
 
-**Retest passif après remédiation :**
+Ne supprimez pas et ne dupliquez pas les imports existants. Le module `html` fait partie de la bibliothèque standard Python : aucune installation pip n'est nécessaire.
+
+#### Étape 2.2 — Localiser le code vulnérable
+
+Dans `Handler.do_GET()`, recherchez la route `/profile`. Dans le fichier de départ, le bloc vulnérable ressemble à ceci :
+
+```python
+if parsed.path == "/profile":
+    name = parse_qs(parsed.query).get("name", ["guest"])[0]
+    # Deliberate reflected XSS: no contextual output encoding.
+    body = f"<html><body><h1>Welcome {name}</h1></body></html>".encode()
+    self.send_response(200)
+    self.send_header("Content-Type", "text/html; charset=utf-8")
+    # Deliberately missing baseline security headers.
+    self.end_headers()
+    self.wfile.write(body)
+    return
+```
+
+L'expression dangereuse est `{name}`. Cette valeur provient de la requête HTTP et est insérée directement dans le HTML. Les f-strings Python n'échappent pas automatiquement le HTML. Le navigateur peut interpréter une valeur non échappée telle que `<script>alert(1)</script>` comme du balisage plutôt que comme du texte.
+
+#### Étape 2.3 — Échapper l'entrée non fiable
+
+Conservez la ligne qui lit le paramètre :
+
+```python
+name = parse_qs(parsed.query).get("name", ["guest"])[0]
+```
+
+Ajoutez immédiatement après :
+
+```python
+safe_name = html.escape(name, quote=True)
+```
+
+Cette fonction convertit les caractères ayant une signification en HTML en références de caractères. Exemple :
+
+```python
+import html
+
+name = '<script>alert(1)</script>'
+safe_name = html.escape(name, quote=True)
+print(safe_name)
+```
+
+Résultat attendu :
+
+```text
+&lt;script&gt;alert(1)&lt;/script&gt;
+```
+
+Le navigateur peut alors afficher cette valeur comme du texte au lieu de l'interpréter comme un élément script. `quote=True` encode aussi les guillemets, ce qui est utile pour les valeurs insérées dans des attributs HTML.
+
+#### Étape 2.4 — Utiliser la valeur échappée dans le HTML
+
+Remplacez la ligne originale :
+
+```python
+body = f"<html><body><h1>Welcome {name}</h1></body></html>".encode()
+```
+
+par :
+
+```python
+body = f"<html><body><h1>Welcome {safe_name}</h1></body></html>".encode("utf-8")
+```
+
+**Point essentiel :** ne calculez pas `safe_name` pour continuer ensuite à utiliser `{name}`. Le modèle HTML doit utiliser `{safe_name}`.
+
+#### Étape 2.5 — Ajouter les en-têtes HTTP de sécurité
+
+Dans le même bloc `/profile`, recherchez :
+
+```python
+self.send_response(200)
+self.send_header("Content-Type", "text/html; charset=utf-8")
+self.end_headers()
+```
+
+Remplacez-le par :
+
+```python
+self.send_response(200)
+self.send_header("Content-Type", "text/html; charset=utf-8")
+self.send_header("X-Content-Type-Options", "nosniff")
+self.send_header("X-Frame-Options", "DENY")
+self.end_headers()
+```
+
+Ajoutez les deux en-têtes **avant** `self.end_headers()`. Cette méthode finalise et envoie les en-têtes HTTP ; après cet appel, il est trop tard pour en ajouter.
+
+- `X-Content-Type-Options: nosniff` demande au navigateur de ne pas deviner un autre type de contenu.
+- `X-Frame-Options: DENY` empêche l'intégration de la page dans une frame et atténue une catégorie d'attaques de clickjacking.
+
+Ces en-têtes sont des protections complémentaires. Ils ne corrigent pas le XSS à eux seuls : l'encodage de sortie est la correction principale de cet exercice. N'improvisez pas une CSP à la place des deux en-têtes demandés.
+
+#### Étape 2.6 — Conserver la liaison locale du serveur
+
+À la fin du fichier, conservez exactement cette ligne :
+
+```python
+server = HTTPServer(("127.0.0.1", 8088), Handler)
+```
+
+Ne remplacez pas l'adresse par `0.0.0.0` et ne changez pas le port 8088. La cible de formation doit rester liée à loopback.
+
+Dans nano, enregistrez avec `Ctrl+O`, appuyez sur `Entrée`, puis quittez avec `Ctrl+X`.
+
+Vérifiez que les modifications attendues sont présentes :
+
+```bash
+grep -nE 'import html|safe_name|X-Content-Type-Options|X-Frame-Options|HTTPServer' \
+  labs/L03-03-dast-zap/practice/server.py
+```
+
+#### Étape 2.7 — Redémarrer le serveur mis à jour
+
+Si l'ancien serveur fonctionne encore, un second démarrage échouera avec `OSError: [Errno 98] Address already in use`. Cela signifie que le port 8088 est déjà occupé ; cela ne signifie pas que votre modification du code a échoué.
+
+Identifiez le processus qui écoute sur le port :
+
+```bash
+sudo ss -ltnp | grep ':8088'
+```
+
+Relevez le PID affiché, puis arrêtez précisément ce processus (remplacez `<PID>` par le numéro indiqué sur votre VM) :
+
+```bash
+kill <PID>
+```
+
+Vérifiez que le port est libre :
+
+```bash
+sudo ss -ltnp | grep ':8088' || echo "Port 8088 is free"
+```
+
+Démarrez le serveur mis à jour :
+
+```bash
+python3 labs/L03-03-dast-zap/practice/server.py
+```
+
+Laissez ce terminal ouvert. Utilisez un second terminal pour curl et ZAP. Ne démarrez pas une deuxième instance si la première fonctionne déjà.
+
+#### Étape 2.8 — Vérifier l'échappement de l'entrée réfléchie
+
+Exécutez :
+
+```bash
+curl -sG --data-urlencode 'name=<script>alert(1)</script>' \
+  http://127.0.0.1:8088/profile
+```
+
+Le corps de réponse attendu contient :
+
+```html
+<h1>Welcome &lt;script&gt;alert(1)&lt;/script&gt;</h1>
+```
+
+Le HTML retourné ne doit pas contenir un véritable élément `<script>alert(1)</script>`.
+
+Contrôle automatique PASS/FAIL :
+
+```bash
+response=$(curl -sG --data-urlencode 'name=<script>alert(1)</script>' \
+  http://127.0.0.1:8088/profile)
+
+if printf '%s' "$response" | grep -Fq '&lt;script&gt;alert(1)&lt;/script&gt;'; then
+  echo "[PASS] Reflected input is HTML-escaped"
+else
+  echo "[FAIL] Expected escaped output was not found"
+fi
+```
+
+#### Étape 2.9 — Vérifier les deux en-têtes de réponse
+
+Exécutez :
+
+```bash
+curl -sSI "http://127.0.0.1:8088/profile?name=alice"
+```
+
+La réponse doit contenir :
+
+```http
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+```
+
+Vérifiez-les automatiquement :
+
+```bash
+headers=$(curl -sSI "http://127.0.0.1:8088/profile?name=alice")
+
+printf '%s\\n' "$headers" | grep -qi 'X-Content-Type-Options: nosniff' \
+  && echo "[PASS] MIME sniffing protection" \
+  || echo "[FAIL] Missing X-Content-Type-Options"
+
+printf '%s\\n' "$headers" | grep -qi 'X-Frame-Options: DENY' \
+  && echo "[PASS] Clickjacking protection header" \
+  || echo "[FAIL] Missing X-Frame-Options"
+```
+
+Si un contrôle échoue, revenez à l'étape 2.5. Vérifiez que les en-têtes se trouvent dans le bloc de réponse `/profile`, avant `self.end_headers()`.
+
+#### Étape 2.10 — Relancer la baseline passive
+
+Laissez le serveur corrigé en fonctionnement. Depuis la racine du dépôt, exécutez :
 
 ```bash
 docker run --rm --network host \
@@ -239,7 +451,11 @@ docker run --rm --network host \
   -J zap-after.json -I
 ```
 
-**Retest actif après remédiation (même cible locale autorisée et même mode de scan) :**
+Cette commande crée `practice/zap-after.json`.
+
+#### Étape 2.11 — Relancer le scan actif
+
+Lancez le scan actif uniquement contre cette fixture locale jetable et autorisée :
 
 ```bash
 docker run --rm --network host \
@@ -251,7 +467,40 @@ docker run --rm --network host \
   -r zap-active-after.html
 ```
 
-Comparez `zap-before.json` à `zap-after.json` pour les findings passifs, et `zap-active-before.json` à `zap-active-after.json` pour les findings actifs. Le résultat attendu est que l'alerte XSS réfléchi (si confirmée avant correction) ne soit plus présente après l'encodage contextuel, et que les alertes relatives aux deux en-têtes corrigés disparaissent. Analysez les alertes résiduelles ; un rapport propre ne constitue pas une preuve de sécurité.
+Cette commande crée `practice/zap-active-after.json` et `practice/zap-active-after.html`. Ne lancez jamais ce scan actif contre une cible de production, un client, une cible publique ou un tiers sans autorisation explicite.
+
+#### Étape 2.12 — Comparer les preuves avant/après
+
+```bash
+ls -lh labs/L03-03-dast-zap/practice/*before* \
+       labs/L03-03-dast-zap/practice/*after*
+```
+
+| Type de scan | Avant correction | Après correction |
+|---|---|---|
+| Baseline passive | `zap-before.json` | `zap-after.json` |
+| Scan actif | `zap-active-before.json` | `zap-active-after.json` |
+
+Résultats attendus :
+
+- Les alertes d'en-têtes manquants doivent disparaître pour la réponse scannée si les en-têtes correspondants sont présents.
+- L'alerte XSS réfléchi (souvent le plugin ZAP `40012`) ne devrait plus être signalée si le scan actif atteint et teste correctement le paramètre vulnérable.
+- Analysez toutes les alertes restantes ; ne les supprimez pas uniquement pour obtenir un rapport propre.
+
+**Limites d'interprétation :** la baseline passive ne prouve pas que le XSS réfléchi est corrigé. Le scan actif a une couverture limitée et peut manquer des vulnérabilités. La disparition d'une alerte constitue une preuve relative au chemin testé, pas une preuve que toutes les routes et tous les contextes de sortie sont sûrs. Un rapport ZAP propre ne prouve pas la sécurité.
+
+#### Erreurs fréquentes et dépannage
+
+| Symptôme | Cause probable | Action |
+|---|---|---|
+| `Address already in use` | Un ancien serveur occupe encore le port 8088 | Exécuter `ss -ltnp`, arrêter le PID exact, puis démarrer un seul serveur |
+| La sortie contient encore `<script>` brut | Le modèle utilise toujours `{name}` | Le remplacer par `{safe_name}` |
+| `safe_name` n'est pas défini | La ligne d'échappement est absente ou mal placée | La définir juste après la lecture de `name` |
+| Un en-tête manque | L'en-tête est sur une mauvaise route ou après `end_headers()` | L'ajouter dans `/profile`, avant `end_headers()` |
+| ZAP ne se connecte pas | Serveur arrêté ou réseau Docker incorrect | Vérifier curl depuis la VM et le mode réseau documenté |
+| Aucune alerte XSS avant ou après | Découverte du paramètre ou couverture des règles différente | Vérifier le résultat curl manuel et examiner les alertes/la couverture ZAP |
+
+> **Périmètre de sécurité :** le scan actif est limité à `http://127.0.0.1:8088/profile` dans cet environnement de formation jetable. Ne scannez aucun système externe, client ou de production sans autorisation explicite.
 
 ## 9. VALIDATE — Auto-évaluation automatisée
 
