@@ -137,12 +137,14 @@ Le DAST observe une application en fonctionnement depuis l'extérieur. La baseli
    - `git checkout main && git pull` synchronise le contenu du cours ; `git switch -c ... || git switch ...` cree ou reprend votre branche ; `git merge main` y reporte les derniers correctifs.
    - `mkdir -p` crée le répertoire de pratique et le répertoire local des rapports.
    - `cp` copie le serveur vulnérable de référence vers le fichier que vous allez corriger. La fixture originale reste inchangée.
+   - Le script `scripts/restart-practice-server.sh` détecte un ancien processus du lab sur le port 8088 avant de relancer le serveur ; il refuse d'arrêter un service non identifié.
 
 2. **Démarrer le serveur et vérifier l'endpoint de santé.**
 
+   La commande de démarrage s'exécute au premier plan. Laissez ce terminal ouvert et effectuez le contrôle de santé depuis un second terminal.
+
    ```bash
-   python3 "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice/server.py" &
-   curl -i http://127.0.0.1:8088/health
+   bash "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/scripts/restart-practice-server.sh"
    ```
 
    **Explication :**
@@ -347,35 +349,36 @@ grep -nE 'import html|safe_name|X-Content-Type-Options|X-Frame-Options|HTTPServe
   labs/L03-03-dast-zap/practice/server.py
 ```
 
-#### Étape 2.7 — Redémarrer le serveur mis à jour
+#### Étape 2.7 — Redémarrer en sécurité : détecter et arrêter l'ancien serveur
 
-Si l'ancien serveur fonctionne encore, un second démarrage échouera avec `OSError: [Errno 98] Address already in use`. Cela signifie que le port 8088 est déjà occupé ; cela ne signifie pas que votre modification du code a échoué.
+Ne lancez pas aveuglément une nouvelle instance Python. Si le lancement précédent écoute encore, Python renvoie `OSError: [Errno 98] Address already in use`. Le lab fournit maintenant un script de redémarrage qui vérifie le port 8088 avant de démarrer.
 
-Identifiez le processus qui écoute sur le port :
-
-```bash
-sudo ss -ltnp | grep ':8088'
-```
-
-Relevez le PID affiché, puis arrêtez précisément ce processus (remplacez `<PID>` par le numéro indiqué sur votre VM) :
+Depuis la racine du dépôt, exécutez :
 
 ```bash
-kill <PID>
+bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh
 ```
 
-Vérifiez que le port est libre :
+Le script effectue les opérations suivantes :
+
+1. Vérifie quel processus écoute sur le port TCP 8088.
+2. Récupère le PID du processus et sa ligne de commande.
+3. Arrête le processus uniquement si sa commande correspond au fichier `practice/server.py` de ce lab.
+4. Attend un arrêt propre, puis n'utilise `SIGKILL` que si ce même processus du lab ne s'arrête pas.
+5. Confirme que le port 8088 est libre.
+6. Démarre le `practice/server.py` courant au premier plan.
+
+**Protection importante :** si une autre application utilise le port 8088, le script refuse de l'arrêter et termine avec une erreur. Ne tuez jamais un processus inconnu uniquement parce qu'il utilise le port attendu.
+
+Laissez ce terminal ouvert. Ouvrez un second terminal pour le contrôle de santé et les commandes curl/ZAP :
 
 ```bash
-sudo ss -ltnp | grep ':8088' || echo "Port 8088 is free"
+curl -i http://127.0.0.1:8088/health
 ```
 
-Démarrez le serveur mis à jour :
+Résultat attendu : HTTP 200 et `{"status":"ok"}`.
 
-```bash
-python3 labs/L03-03-dast-zap/practice/server.py
-```
-
-Laissez ce terminal ouvert. Utilisez un second terminal pour curl et ZAP. Ne démarrez pas une deuxième instance si la première fonctionne déjà.
+Pour arrêter volontairement le serveur, appuyez sur `Ctrl+C` dans le terminal où il fonctionne. Vous pourrez ensuite relancer le script à chaque nouvel essai. Ne démarrez pas deux instances simultanément.
 
 #### Étape 2.8 — Vérifier l'échappement de l'entrée réfléchie
 
@@ -541,6 +544,8 @@ Capturez également :
 Confirmez que seule la fixture locale a été contactée.
 
 ## 10. BREAK — Panne contrôlée
+
+Avant de démarrer le serveur vulnérable de référence, arrêtez le serveur de pratique avec `Ctrl+C` dans son terminal. Les deux serveurs utilisent le même port et ne doivent jamais fonctionner simultanément.
 
 **Étape 1 — Lancez le serveur vulnérable de référence et confirmez le XSS réfléchi :**
 
