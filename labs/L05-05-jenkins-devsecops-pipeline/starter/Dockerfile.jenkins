@@ -5,5 +5,5 @@ USER root
 # docker.io-cli lets the pipeline run sibling containers through the
 # mounted host socket; git/curl/python3 cover checkout + evidence steps.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends docker.io-cli git curl python3 ca-certificates \
+ && apt-get install -y --no-install-recommends docker-cli git curl python3 ca-certificates \
  && rm -rf /var/lib/apt/lists/*
