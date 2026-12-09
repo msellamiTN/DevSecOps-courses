@@ -175,10 +175,13 @@ services:
         curl -sf -H "X-Vault-Token: $$VAULT_TOKEN" -X POST "$$VAULT_ADDR/v1/secret/data/dtrack" \
           -d "{\"data\":{\"admin_password\":\"$$PW\",\"api_key\":\"$$KEY\"}}" \
           && echo "init: admin password + api key stored at vault secret/dtrack";
-        curl -sf -u admin:admin -X POST \
+        CRUMB=$$(curl -sf -u admin:admin -c /tmp/jenkins-cookies \
+                 "$$JENKINS_URL/crumbIssuer/api/json" | sed -n "s/.*\"crumb\":\"\([^\"]*\)\".*/\1/p");
+        curl -sf -u admin:admin -b /tmp/jenkins-cookies -H "Jenkins-Crumb: $$CRUMB" -X POST \
           "$$JENKINS_URL/credentials/store/system/domain/_/createCredentials" \
           --data-urlencode "json={\"\": \"0\",\"credentials\":{\"scope\":\"GLOBAL\",\"id\":\"dtrack-api-key\",\"username\":\"\",\"password\":\"\",\"description\":\"Dependency-Track API key (auto-injected by dtrack-init)\",\"$$class\":\"org.jenkinsci.plugins.plaincredentials.impl.StringCredentialsImpl\",\"secret\":\"$$KEY\"}}" \
-          && echo "init: jenkins credential dtrack-api-key injected";
+          && echo "init: jenkins credential dtrack-api-key injected" \
+          || echo "init: WARN jenkins credential injection failed";
         echo "init: done — UI login admin/<admin_password from vault secret/dtrack>"'
 
 volumes:
