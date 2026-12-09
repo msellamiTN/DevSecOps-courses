@@ -39,7 +39,7 @@ Python 3.12+, Docker Engine or Docker Desktop, pinned ZAP stable image digest do
 ## 6. Starter Environment
 - `app/vulnerable_server.py`: intentionally vulnerable API bound to `127.0.0.1:8088`.
 - Create a local `reports/` directory.
-- The app is a synthetic training fixture, never a production template.
+- The app is a synthetic training fixture, never a production template. Start/retry it with `scripts/restart-practice-server.sh`; the helper detects an existing lab process on port 8088 and refuses to kill unrelated services.
 
 ## 7. LEARN — Context
 
@@ -79,8 +79,7 @@ git switch -c practice/L03-03 2>/dev/null || git switch practice/L03-03   # crea
 git merge main --no-edit   # carry the latest fixes onto it
 mkdir -p "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice" reports
 cp "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/app/vulnerable_server.py" "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice/server.py"
-python3 "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice/server.py" &
-curl -i http://127.0.0.1:8088/health
+bash "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/scripts/restart-practice-server.sh"
 ```
 
 <details>
@@ -281,35 +280,38 @@ grep -nE 'import html|safe_name|X-Content-Type-Options|X-Frame-Options|HTTPServe
   labs/L03-03-dast-zap/practice/server.py
 ```
 
-#### Step 2.7 — Restart the updated server
+#### Step 2.7 — Restart safely: detect and stop the previous lab server
 
-If the previous server is still running, starting another copy will fail with `OSError: [Errno 98] Address already in use`. This means port 8088 is already occupied; it does not mean your code edit failed.
+Do not launch another Python server blindly. If the previous run is still listening, Python raises `OSError: [Errno 98] Address already in use`. The lab now provides a restart helper that checks port 8088 before starting.
 
-Find the process listening on the port:
-
-```bash
-sudo ss -ltnp | grep ':8088'
-```
-
-Read the PID in the output and stop that exact process (replace `<PID>` with the number shown on your VM):
+From the repository root, run:
 
 ```bash
-kill <PID>
+bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh
 ```
 
-Verify that the port is free:
+The helper performs these operations:
+
+1. Checks which process is listening on TCP port 8088.
+2. Reads the listener PID and its command line.
+3. Stops the process only when its command line matches this lab's `practice/server.py`.
+4. Waits for a graceful shutdown, then uses `SIGKILL` only if the same lab process does not stop.
+5. Confirms that port 8088 is free.
+6. Starts the current `practice/server.py` in the foreground.
+
+<badge color="success">Safe retry</badge>
+
+**Safety safeguard:** if another application owns port 8088, the helper refuses to terminate it and exits with an error. Never kill an unknown process just because it uses the expected port.
+
+Keep this terminal open. Open a second terminal for the health check and curl/ZAP commands:
 
 ```bash
-sudo ss -ltnp | grep ':8088' || echo "Port 8088 is free"
+curl -i http://127.0.0.1:8088/health
 ```
 
-Start the updated server:
+Expected result: HTTP 200 and `{"status":"ok"}`.
 
-```bash
-python3 labs/L03-03-dast-zap/practice/server.py
-```
-
-Keep this terminal open. Use a second terminal for curl and ZAP. Do not start a second server if the first one is already running.
+If you intentionally want to stop the server, press `Ctrl+C` in the terminal running it. You can then run the restart helper again whenever you need to retry. Do not run two copies of the server simultaneously.
 
 #### Step 2.8 — Verify the reflected input is escaped
 
@@ -461,6 +463,8 @@ LAB SCORE: 3/3 PASS
 Capture ZAP image digest/version, target URL, UTC time, before/after reports, policy decision and SHA-256. Confirm only the local fixture was contacted.
 
 ## 10. BREAK — Controlled Failure
+
+Before starting the vulnerable reference server, stop the practice server with `Ctrl+C` in its terminal. The two servers use the same port and must never run simultaneously.
 
 **Step 1 — Start the *vulnerable* baseline server and confirm the reflected XSS:**
 
