@@ -39,7 +39,7 @@ Python 3.12+, Docker Engine or Docker Desktop, pinned ZAP stable image digest do
 ## 6. Starter Environment
 - `app/vulnerable_server.py`: intentionally vulnerable API bound to `127.0.0.1:8088`.
 - Create a local `reports/` directory.
-- The app is a synthetic training fixture, never a production template.
+- The app is a synthetic training fixture, never a production template. Manage it with `scripts/restart-practice-server.sh {start|stop|restart|status|logs}`. It runs as a user-scoped background daemon, stores its PID/log under the runtime directory, and refuses to stop an unverified process.
 
 ## 7. LEARN — Context
 
@@ -79,9 +79,17 @@ git switch -c practice/L03-03 2>/dev/null || git switch practice/L03-03   # crea
 git merge main --no-edit   # carry the latest fixes onto it
 mkdir -p "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice" reports
 cp "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/app/vulnerable_server.py" "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice/server.py"
-python3 "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice/server.py" &
+bash "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/scripts/restart-practice-server.sh" restart
+# or: bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh start
+```
+
+The helper starts the server in the background and returns your shell prompt. Check readiness and lifecycle from any terminal:
+
+```bash
 curl -i http://127.0.0.1:8088/health
 ```
+
+Wait for HTTP 200 before launching ZAP. Use `stop` to stop the daemon, `restart` to safely replace it, and `logs` to follow its log (`Ctrl+C` exits the log viewer only).
 
 <details>
 <summary>Watch the stack — Portainer web UI (optional)</summary>
@@ -281,35 +289,38 @@ grep -nE 'import html|safe_name|X-Content-Type-Options|X-Frame-Options|HTTPServe
   labs/L03-03-dast-zap/practice/server.py
 ```
 
-#### Step 2.7 — Restart the updated server
+#### Step 2.7 — Restart safely: detect and stop the previous lab server
 
-If the previous server is still running, starting another copy will fail with `OSError: [Errno 98] Address already in use`. This means port 8088 is already occupied; it does not mean your code edit failed.
+Do not launch another Python server blindly. If the previous run is still listening, Python raises `OSError: [Errno 98] Address already in use`. The lab now provides a restart helper that checks port 8088 before starting.
 
-Find the process listening on the port:
-
-```bash
-sudo ss -ltnp | grep ':8088'
-```
-
-Read the PID in the output and stop that exact process (replace `<PID>` with the number shown on your VM):
+From the repository root, run:
 
 ```bash
-kill <PID>
+bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh
 ```
 
-Verify that the port is free:
+The helper supports `start`, `stop`, `restart`, `status`, and `logs`. With no argument it defaults to `restart` for compatibility. PID and log files are stored in `$XDG_RUNTIME_DIR/data2ai-l03-03-$UID` when `XDG_RUNTIME_DIR` is set, otherwise in `/tmp/data2ai-l03-03-$UID` (directory mode 700).\n\nThe helper performs these operations:
+
+1. Checks which process is listening on TCP port 8088.
+2. Reads the listener PID and its command line.
+3. Stops the process only when its command line matches this lab's `practice/server.py`.
+4. Waits for a graceful shutdown, then uses `SIGKILL` only if the same lab process does not stop.
+5. Confirms that port 8088 is free.
+6. Starts the current `practice/server.py` as a background daemon and records its PID and log path.
+
+<badge color="success">Safe retry</badge>
+
+**Safety safeguard:** if another application owns port 8088, the helper refuses to terminate it and exits with an error. Never kill an unknown process just because it uses the expected port.
+
+The server is detached from the terminal. Check its status and health from any terminal:
 
 ```bash
-sudo ss -ltnp | grep ':8088' || echo "Port 8088 is free"
+curl -i http://127.0.0.1:8088/health
 ```
 
-Start the updated server:
+Expected result: HTTP 200 and `{"status":"ok"}`.
 
-```bash
-python3 labs/L03-03-dast-zap/practice/server.py
-```
-
-Keep this terminal open. Use a second terminal for curl and ZAP. Do not start a second server if the first one is already running.
+Stop it with `bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh stop`. Follow logs with `bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh logs`; press `Ctrl+C` to exit the log viewer without stopping the daemon. `start` is idempotent and will not create a second copy.
 
 #### Step 2.8 — Verify the reflected input is escaped
 
@@ -361,11 +372,11 @@ Check them automatically:
 ```bash
 headers=$(curl -sSI "http://127.0.0.1:8088/profile?name=alice")
 
-printf '%s\\n' "$headers" | grep -qi 'X-Content-Type-Options: nosniff' \
+printf '%s\n' "$headers" | grep -qi 'X-Content-Type-Options: nosniff' \
   && echo "[PASS] MIME sniffing protection" \
   || echo "[FAIL] Missing X-Content-Type-Options"
 
-printf '%s\\n' "$headers" | grep -qi 'X-Frame-Options: DENY' \
+printf '%s\n' "$headers" | grep -qi 'X-Frame-Options: DENY' \
   && echo "[PASS] Clickjacking protection header" \
   || echo "[FAIL] Missing X-Frame-Options"
 ```
@@ -462,6 +473,8 @@ Capture ZAP image digest/version, target URL, UTC time, before/after reports, po
 
 ## 10. BREAK — Controlled Failure
 
+Before starting the vulnerable reference server, stop the daemon with `bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh stop`. The two servers use the same port and must never run simultaneously.
+
 **Step 1 — Start the *vulnerable* baseline server and confirm the reflected XSS:**
 
 ```bash
@@ -488,7 +501,7 @@ Expected: unescaped `<script>` reflected; the passive baseline reports applicabl
 **Step 2 — Restart the fixed server fully detached and verify escaping + headers:**
 
 ```bash
-nohup python3 "$(git rev-parse --show-toplevel)/labs/L03-03-dast-zap/practice/server.py" >/tmp/zap-server.log 2>&1 &
+bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh restart
 sleep 1
 curl -s "http://127.0.0.1:8088/profile?name=<script>alert(1)</script>" | grep -o "alert(1)"   # escaped now
 curl -si http://127.0.0.1:8088/profile?name=test | grep -iE "x-content-type|content-security"
@@ -514,7 +527,7 @@ Produce a retest report with scanner image digest, target, date, findings before
 The reference application is `app/vulnerable_server.py`; the instructor remediation adds appropriate security headers and contextual output encoding. Learners must complete the independent challenge before consulting the fix.
 
 ## 15. CLEANUP
-Stop the API with Ctrl+C, remove the ZAP container and temporary reports after sanitizing evidence, and confirm port 8088 is no longer listening.
+Stop the API with `bash labs/L03-03-dast-zap/scripts/restart-practice-server.sh stop`, remove the ZAP container and temporary reports after sanitizing evidence, and confirm port 8088 is no longer listening.
 
 ## 16. Evidence Checklist
 - [ ] Exact commit, OS/build and Docker/ZAP versions recorded.
