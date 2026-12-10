@@ -116,13 +116,16 @@ pipeline {
             // Dependency-Track keeps monitoring it; new CVEs surface without rescan.
             steps {
                 withCredentials([string(credentialsId: 'dtrack-api-key', variable: 'DTRACK_KEY')]) {
+                    // NOTE: redirect from the Jenkins shell, not `-o` inside the
+                    // container — curlimages/curl runs as non-root uid 100 and
+                    // cannot write into the evidence mount (curl exit 23).
                     sh '''$DOCKER_RUN --network host -v "$EVIDENCE:/out" \
                             curlimages/curl:8.11.1 \
                             -sS -X POST http://127.0.0.1:8081/api/v1/bom \
                             -H "X-Api-Key: $DTRACK_KEY" \
                             -F autoCreate=true -F projectName=securebank-api \
                             -F projectVersion=$TAG -F bom=@/out/sbom.cdx.json \
-                            -o /out/dtrack-upload.json'''
+                            > "$EVIDENCE/dtrack-upload.json"'''
                 }
                 sh 'python3 -c "import json;print(\'dtrack upload token:\', json.load(open(\'$EVIDENCE/dtrack-upload.json\'))[\'token\'])"'
             }
