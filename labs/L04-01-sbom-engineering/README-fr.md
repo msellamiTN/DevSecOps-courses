@@ -345,6 +345,125 @@ nl -ba /usr/share/doc/libgmp10/copyright | sed -n "1,110p"
 
 Pour cet atelier, la conclusion appropriée à partir des preuves présentées est : **l'attribution de licence nécessite une revue**. Cela ne signifie pas que la bibliothèque `libgmp10` est définitivement sous GPL-3.0-only et n'autorise pas non plus à accepter le paquet. Les vulnérabilités restent indépendantes : une revue de licence ne supprime aucun finding HIGH/CRITICAL/UNKNOWN.
 
+### Analyse centralisée du portfolio SBOM — OWASP Dependency-Track
+
+Trivy génère et évalue les preuves locales de l'artefact dans cet atelier. **OWASP Dependency-Track** ajoute une capacité d'analyse des composants à l'échelle du portfolio : il ingère les BOM CycloneDX, crée ou met à jour les inventaires projet/version, évalue les politiques de vulnérabilité, de licence, de sécurité et d'exploitation, puis réanalyse continuellement les composants suivis lorsque les renseignements évoluent. Il complète le scan local ; il ne remplace ni la liaison de l'artefact immuable, ni le gate local, ni les contrôles de signature/provenance.
+
+Projet : [Dependency-Track](https://github.com/DependencyTrack/dependency-track) · [Documentation officielle](https://dependencytrack.github.io/docs/next/) · [Guide d'import des BOM](https://dependencytrack.github.io/docs/next/guides/user/uploading-boms/).
+
+**Distinction de format :** le fichier CycloneDX JSON de cet atelier est l'artefact d'intégration. Le SBOM SPDX reste utile pour l'interopérabilité et la comparaison, mais le flux Dependency-Track documenté ici importe le BOM CycloneDX.
+
+#### Déploiement et accès
+
+Pour un environnement de formation jetable, suivez les instructions officielles d'installation [Docker Compose](https://dependencytrack.org/) correspondant à la version retenue. Ne recopiez pas un ancien fichier Compose depuis un tutoriel et n'utilisez pas une image flottante `latest` pour un déploiement reproductible. Consignez la release Dependency-Track choisie et les digests des images dans les preuves du lab. L'architecture v5 utilise des images distinctes pour le serveur API et le frontend ainsi que PostgreSQL ; v5 ne constitue pas une mise à niveau sur place depuis v4. Ne mélangez donc pas les instructions de déploiement v4 et v5.
+
+Créez un compte de service dédié avec le moindre privilège. L'import nécessite `BOM_UPLOAD` ; la création automatique initiale du projet nécessite en plus une permission de création, par exemple `PROJECT_CREATION_UPLOAD` (ou une permission autorisée de gestion du portfolio). Ne placez jamais une clé API dans le dépôt, l'historique du shell, le SBOM ou les captures d'écran. Injectez-la via une variable d'environnement ou un secret CI.
+
+Définissez l'URL et le secret dans le shell (remplacez l'URL d'exemple par celle de votre instance de lab) :
+
+```bash
+export DT_URL="http://localhost:8081"
+read -rsp "Dependency-Track API key: " DT_API_KEY
+echo
+export DT_API_KEY
+```
+
+Utilisez TLS et un coffre de secrets adapté dans tout environnement partagé ou non local. N'exposez pas le serveur de formation ni les identifiants initiaux par défaut à un réseau non fiable.
+
+#### Importer le BOM CycloneDX
+
+L'API d'import retourne un token de traitement. Une réponse HTTP d'import réussie signifie que le BOM a été accepté pour traitement asynchrone ; elle ne signifie **pas** que l'analyse des vulnérabilités et des politiques est terminée.
+
+```bash
+P=labs/L04-01-sbom-engineering/practice
+
+UPLOAD_JSON=$(curl --fail --silent --show-error \
+  -X POST "$DT_URL/api/v1/bom" \
+  -H "X-Api-Key: $DT_API_KEY" \
+  -F "projectName=SecureBank API" \
+  -F "projectVersion=training-1.0" \
+  -F "autoCreate=true" \
+  -F "bom=@$P/securebank.cdx.json")
+
+printf '%s\n' "$UPLOAD_JSON" | jq .
+DT_TOKEN=$(printf '%s\n' "$UPLOAD_JSON" | jq -er '.token')
+export DT_TOKEN
+```
+
+En CI, privilégiez un UUID de projet ou une convention déterministe projet/version. Évitez de créer une version de projet à chaque branche arbitraire, sauf si ce modèle de portfolio est intentionnel. Les pipelines de production doivent utiliser une identité de service plutôt qu'une clé API personnelle.
+
+#### Attendre la fin du traitement avant de consulter les violations
+
+Interrogez le token avec un timeout borné. Ce token couvre l'import du BOM ainsi que l'analyse des vulnérabilités et l'évaluation des politiques qui suivent :
+
+```bash
+deadline=$((SECONDS + 300))
+while [ "$SECONDS" -lt "$deadline" ]; do
+  EVENT_JSON=$(curl --fail --silent --show-error \
+    -H "X-Api-Key: $DT_API_KEY" \
+    "$DT_URL/api/v1/event/token/$DT_TOKEN")
+  printf '%s\n' "$EVENT_JSON" | jq .
+  STATUS=$(printf '%s\n' "$EVENT_JSON" | jq -r '.status // empty')
+
+  case "$STATUS" in
+    COMPLETED)
+      echo "Dependency-Track import and analysis completed."
+      break
+      ;;
+    FAILED)
+      echo "Dependency-Track processing failed." >&2
+      exit 1
+      ;;
+    PENDING|RUNNING)
+      sleep 3
+      ;;
+    *)
+      echo "Unexpected or missing event status: $STATUS" >&2
+      exit 2
+      ;;
+  esac
+done
+
+[ "${STATUS:-}" = "COMPLETED" ] || {
+  echo "Timed out waiting for Dependency-Track processing." >&2
+  exit 1
+}
+```
+
+Seulement après le statut `COMPLETED`, une étape CI suivante doit interroger le projet, ses findings ou ses violations de politique et décider si le pipeline doit échouer. N'inférez jamais un résultat propre à partir d'un statut absent ou inconnu. Utilisez la réponse API réelle et l'UUID projet retourné par le serveur ; ne codez pas en dur un identifiant de projet inventé.
+
+#### Configurer et interpréter les politiques
+
+Créez dans Dependency-Track les groupes de licences et les politiques correspondant aux règles de licences autorisées et interdites par l'organisation. Dependency-Track prend en charge les violations de politiques de type licence, sécurité et exploitation. Les politiques de licence opèrent sur les licences déclarées/détectées pour les composants ; elles ne dispensent pas d'examiner les métadonnées amont ambiguës.
+
+Pour l'investigation de `libgmp10` ci-dessus, conservez la divergence observée comme élément **REVIEW**. Ne transformez pas automatiquement chaque identifiant du tableau `Licenses` de Trivy au niveau du paquet en conclusion juridique sur la bibliothèque partagée. Comparez les métadonnées du composant CycloneDX importées dans Dependency-Track au fichier copyright Debian et conservez les preuves. Dependency-Track centralise les politiques et la revue, mais ne peut pas inférer une portée juridique au niveau fichier si le BOM transmis ne contient pas cette correspondance.
+
+**Ne confondez pas une violation de politique Dependency-Track avec un finding CVE Trivy, ni l'inverse.** Conservez séparément les preuves sources, les findings des scanners, les violations de politique de la plateforme et les décisions humaines.
+
+#### Positionnement dans le CI/CD
+
+Séquence de release recommandée :
+
+```mermaid
+flowchart TD
+  A[Construire l'image conteneur exacte] --> B[Exporter et hasher l'archive]
+  B --> C[Générer CycloneDX et SPDX]
+  C --> D[Valider structure et hashes]
+  D --> E[Scan Trivy + gate de risque local]
+  C --> F[Importer CycloneDX dans Dependency-Track]
+  F --> G[Attendre le token : COMPLETED]
+  G --> H[Consulter findings et violations de politique]
+  E --> I{Gate local}
+  H --> J{Politique portfolio}
+  I --> K[Décision de release]
+  J --> K
+  K --> L[Signer et attester l'artefact exact]
+```
+
+Le gate Trivy local et le résultat des politiques Dependency-Track sont des contrôles indépendants. Définissez explicitement une politique de release qui explique comment combiner les deux résultats et conservez les deux dans les preuves de release. L'analyse Dependency-Track est asynchrone : le pipeline doit interroger le token d'import et appliquer un timeout fini.
+
+**Objectif pédagogique :** Trivy répond à la question « qu'a détecté ce scan sur cet artefact à cet instant ? ». Dependency-Track répond à « où ces composants sont-ils utilisés dans notre portfolio, quelles politiques s'appliquent et quels nouveaux risques apparaissent lorsque les renseignements évoluent ? ». Aucun des deux ne remplace l'authenticité ni la provenance de l'artefact.
+
 ## 9. VALIDATE — Auto-évaluation automatisée
 
 **Questions de compréhension — répondez avant le correcteur :**
