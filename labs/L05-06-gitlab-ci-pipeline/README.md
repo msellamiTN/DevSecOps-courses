@@ -130,6 +130,12 @@ run**: jobs go green in stage order until the pipeline **pauses on
 pipeline completes. Download the artifacts of `seal-evidence` and verify
 `evidence.sha256` — the same sealed bundle as L05-05.
 
+A real run of the hardened pipeline, end to end:
+
+![Pipeline history — hardened runs go green after the debugging rounds](assets/l05-06-pipelines-history.png)
+![Pipeline #8 — all ten stages green in DAG order](assets/l05-06-pipeline8-stages.png)
+![Jobs — release-gate paused as a manual job (play button), then approved](assets/l05-06-jobs-manual-gate.png)
+
 ## VALIDATE
 
 ```bash

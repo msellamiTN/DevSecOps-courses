@@ -106,6 +106,7 @@ cd ~/DevSecOps-courses/labs/L05-05-jenkins-devsecops-pipeline/practice/evidence 
 Le même run piloté depuis l'UI — **Build Now** → les stages passent au vert dans
 *Pipeline Steps* → **Paused for Input** dans le menu → **Promote** :
 
+![Pipeline Steps — stages verts, run en pause en attente d'input](assets/l05-05-pipeline-steps-input.png)
 ![Porte release — prompt d'approbation humaine](assets/l05-05-release-gate-input.png)
 ![Console — Finished: SUCCESS](assets/l05-05-build-success-console.png)
 ![Historique du job — build vert](assets/l05-05-job-green.png)

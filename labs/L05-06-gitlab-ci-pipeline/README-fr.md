@@ -132,6 +132,12 @@ bouton ▶). Cliquez → approuvez → la pipeline se termine. Téléchargez
 les artifacts de `seal-evidence` et vérifiez `evidence.sha256` — le même
 bundle scellé que L05-05.
 
+Un run réel de la pipeline durcie, de bout en bout :
+
+![Historique des pipelines — les runs durcis passent au vert](assets/l05-06-pipelines-history.png)
+![Pipeline #8 — les dix stages au vert dans l'ordre](assets/l05-06-pipeline8-stages.png)
+![Jobs — release-gate en pause manuelle (bouton play), puis approuvé](assets/l05-06-jobs-manual-gate.png)
+
 ## VALIDATE
 
 ```bash
