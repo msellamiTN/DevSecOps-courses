@@ -246,6 +246,82 @@ Votre pipeline doit contenir, par étape :
 - `Release gate` — étape `input` avant promotion
 - `post.always` — manifeste `sha256sum` + `archiveArtifacts`
 
+<details>
+<summary><strong>Guide de construction stage par stage</strong> — ouvrez quand votre essai bloque ; ce sont les invocations d'outils, VOUS assemblez les <code>stage(){}</code></summary>
+
+L'ordre des stages EST l'ordre de confiance : scanner la source avant de builder, builder une fois, vérifier cet artefact, secrets tard, prouver, promouvoir. Les conteneurs siblings voient le FS hôte — tout `-v` est un chemin hôte (`$REPO_ROOT`, `$EVIDENCE`).
+
+**Étape 0 — `environment {}`** (valeurs globales NON-secrètes) :
+
+```groovy
+APP_SRC    = "${env.REPO_ROOT}/labs/L05-05-jenkins-devsecops-pipeline/observability/securebank-api"
+RULES      = "${env.REPO_ROOT}/labs/L03-01-sast-semgrep/rules/python-security.yml"
+IMAGE      = 'securebank-api';  TAG = "${env.BUILD_NUMBER}"
+EVIDENCE   = "${env.REPO_ROOT}/labs/L05-05-jenkins-devsecops-pipeline/practice/evidence"
+DOCKER_RUN = 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock'
+```
+
+**1. Secrets scan — Gitleaks (1re porte)** — avant TOUT credential :
+
+```groovy
+sh 'mkdir -p "$EVIDENCE"'
+sh '$DOCKER_RUN -v "$APP_SRC:/src:ro" -v "$EVIDENCE:/out" \
+      zricethezav/gitleaks:v8.24.2 dir /src --report-path /out/gitleaks.json --exit-code 1'
+```
+
+**2. SAST — Semgrep** : `-v "$RULES:/rules.yml:ro"`, `returntocorp/semgrep:1.118.0`, `semgrep scan --config /rules.yml --error --json -o /out/sast.json /src` → `--error` = échec dur → `sast.json`.
+
+**3. Build — une fois, identité immuable** :
+
+```groovy
+sh 'docker build -t "$IMAGE:$TAG" "$APP_SRC"'
+sh 'docker image inspect "$IMAGE:$TAG" --format "{{.Id}}" | tee "$EVIDENCE/image-id.txt"'
+```
+
+**4. Scan — porte Trivy (fail-closed)** : `--network host`, `-v data2ai-trivy-cache:/root/.cache`, `-e TRIVY_DB_REPOSITORY=ghcr.io/aquasecurity/trivy-db`, `aquasec/trivy:0.76.0 image --exit-code 1 --severity HIGH,CRITICAL --format json -o /out/trivy.json "$IMAGE:$TAG"` — le MÊME `$TAG` ; cache évite le re-pull ~60Mo ; `host`+ghcr survivent au DNS/mirror flaky → `trivy.json`.
+
+**5. SBOM — CycloneDX de cet artefact** : même conteneur trivy, `--format cyclonedx -o /out/sbom.cdx.json`, puis `sha256sum … | tee sbom.sha256`.
+
+**6. Secrets — fetch Vault à l'exécution** (credential scopé ICI, pas global) :
+
+```groovy
+withCredentials([string(credentialsId: 'vault-token', variable: 'VAULT_TOKEN')]) {
+    sh '''$DOCKER_RUN --network host \
+            -e VAULT_ADDR=http://127.0.0.1:8200 -e VAULT_TOKEN="$VAULT_TOKEN" \
+            hashicorp/vault:1.20 \
+            vault kv get -format=json -mount=secret deploy/securebank \
+            > "$EVIDENCE/vault-read.json"'''
+}
+```
+
+Redirection côté shell Jenkins. Valeur en 0600, hashée en preuve (`deploy-token.sha256`) — jamais `echo`.
+
+**7. DAST — cible ZAP éphémère** : `docker run -d --name zap-target --read-only --cap-drop ALL -p 127.0.0.1:8090:8080 "$IMAGE:$TAG"` → `sleep 3` → `ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://127.0.0.1:8090/health -J zap-baseline.json` → `post always { docker rm -f zap-target }` même en échec.
+
+**8. Sign — cosign** (`cosign-key` scopé) : `docker save` l'image exacte → `sha256sum` → `cosign sign-blob` → `image.tar`/`image.sha256`/`image.sig`.
+
+**9. Observability — upload Dependency-Track** (`dtrack-api-key` scopé) :
+
+```groovy
+sh '''$DOCKER_RUN --network host -v "$EVIDENCE:/out" curlimages/curl:8.11.1 \
+        -sS --fail-with-body -X POST http://127.0.0.1:8081/api/v1/bom \
+        -H "X-Api-Key: $DTRACK_KEY" -F autoCreate=true -F projectName=securebank-api \
+        -F projectVersion=$TAG -F bom=@/out/sbom.cdx.json > "$EVIDENCE/dtrack-upload.json"'''
+```
+
+Redirection **depuis le shell** (l'uid 100 de l'image curl ne peut écrire dans le mount — exit 23). `--fail-with-body` garde le corps d'erreur dans l'evidence.
+
+**10. Release gate — `input`** : `input message: 'All gates green. Promote this digest?', ok: 'Promote'`
+
+**post.always** — sceller + archiver même en échec :
+
+```groovy
+sh 'sha256sum "$EVIDENCE"/*.json 2>/dev/null | tee "$EVIDENCE/evidence.sha256" || true'
+archiveArtifacts artifacts: 'evidence/**', allowEmptyArchive: true
+```
+
+</details>
+
 <details><summary>⚡ <b>Raccourci</b> — références starter + solution</summary>
 
 ```bash

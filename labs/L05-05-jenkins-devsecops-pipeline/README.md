@@ -752,6 +752,128 @@ Build `practice/Jenkinsfile` yourself. Do not paste the solution before attempti
 | `Release gate` | Use the Jenkins `input` step to require explicit human approval before promotion. |
 | `post.always` | Generate the evidence SHA-256 manifest, copy evidence into the Jenkins workspace and archive available evidence. |
 
+<details>
+<summary><strong>Per-stage build guide</strong> — open when your own attempt stalls; these are the tool invocations, you still assemble the <code>stage(){}</code> blocks</summary>
+
+Stage order IS the trust order: scan source before building, build once,
+verify that artifact, fetch secrets late, prove, promote. Sibling containers
+see the host filesystem — all `-v` paths must be host paths (`$REPO_ROOT`, `$EVIDENCE`).
+
+**Stage 0 — `environment {}`** (non-secret, pipeline-wide values only):
+
+```groovy
+APP_SRC    = "${env.REPO_ROOT}/labs/L05-05-jenkins-devsecops-pipeline/observability/securebank-api"
+RULES      = "${env.REPO_ROOT}/labs/L03-01-sast-semgrep/rules/python-security.yml"
+IMAGE      = 'securebank-api';  TAG = "${env.BUILD_NUMBER}"
+EVIDENCE   = "${env.REPO_ROOT}/labs/L05-05-jenkins-devsecops-pipeline/practice/evidence"
+DOCKER_RUN = 'docker run --rm -v /var/run/docker.sock:/var/run/docker.sock'
+```
+
+**1. Secrets scan — Gitleaks (first gate)** — before ANY credential is bound:
+
+```groovy
+sh 'mkdir -p "$EVIDENCE"'
+sh '$DOCKER_RUN -v "$APP_SRC:/src:ro" -v "$EVIDENCE:/out" \
+      zricethezav/gitleaks:v8.24.2 dir /src --report-path /out/gitleaks.json --exit-code 1'
+```
+
+`--exit-code 1` makes findings a hard fail → `gitleaks.json`.
+
+**2. SAST — Semgrep:**
+
+```groovy
+sh '$DOCKER_RUN -v "$APP_SRC:/src:ro" -v "$RULES:/rules.yml:ro" -v "$EVIDENCE:/out" \
+      returntocorp/semgrep:1.118.0 \
+      semgrep scan --config /rules.yml --error --json -o /out/sast.json /src'
+```
+
+`--error` makes rule hits fail the build → `sast.json`.
+
+**3. Build — once, with immutable identity:**
+
+```groovy
+sh 'docker build -t "$IMAGE:$TAG" "$APP_SRC"'
+sh 'docker image inspect "$IMAGE:$TAG" --format "{{.Id}}" | tee "$EVIDENCE/image-id.txt"'
+```
+
+Never `:latest` → `image-id.txt` anchors the artifact.
+
+**4. Scan — Trivy gate (fail-closed):**
+
+```groovy
+sh '$DOCKER_RUN --network host -v data2ai-trivy-cache:/root/.cache -v "$EVIDENCE:/out" \
+      -e TRIVY_DB_REPOSITORY=ghcr.io/aquasecurity/trivy-db \
+      aquasec/trivy:0.76.0 image --exit-code 1 --severity HIGH,CRITICAL \
+      --format json -o /out/trivy.json "$IMAGE:$TAG"'
+```
+
+Scan the *same* `$TAG`. Cache volume avoids the ~60MB DB re-pull;
+`--network host` + the ghcr fallback survive flaky lab DNS/mirror → `trivy.json`.
+
+**5. SBOM — CycloneDX of that artifact:**
+
+```groovy
+sh '$DOCKER_RUN --network host -v data2ai-trivy-cache:/root/.cache -v "$EVIDENCE:/out" \
+      aquasec/trivy:0.76.0 image --format cyclonedx -o /out/sbom.cdx.json "$IMAGE:$TAG"'
+sh 'sha256sum "$EVIDENCE/sbom.cdx.json" | tee "$EVIDENCE/sbom.sha256"'
+```
+
+**6. Secrets — Vault runtime fetch** (credential bound HERE, not globally):
+
+```groovy
+withCredentials([string(credentialsId: 'vault-token', variable: 'VAULT_TOKEN')]) {
+    sh '''$DOCKER_RUN --network host \
+            -e VAULT_ADDR=http://127.0.0.1:8200 -e VAULT_TOKEN="$VAULT_TOKEN" \
+            hashicorp/vault:1.20 \
+            vault kv get -format=json -mount=secret deploy/securebank \
+            > "$EVIDENCE/vault-read.json"'''
+}
+```
+
+Redirect from the Jenkins shell. Value stays in a 0600 file — hash it as
+proof (`deploy-token.sha256`), never `echo` it.
+
+**7. DAST — ephemeral ZAP target:**
+
+```groovy
+sh 'docker run -d --name zap-target --read-only --cap-drop ALL -p 127.0.0.1:8090:8080 "$IMAGE:$TAG"'
+sh 'sleep 3'
+sh 'docker run --rm --network host -v "$EVIDENCE:/zap/wrk:rw" \
+      ghcr.io/zaproxy/zaproxy:stable \
+      zap-baseline.py -t "http://127.0.0.1:8090/health" -J zap-baseline.json 2>&1 | tail -4'
+// stage post { always { sh 'docker rm -f zap-target …' } } — remove even on failure
+```
+
+**8. Sign — cosign** (`cosign-key` scoped): `docker save` the exact image →
+`sha256sum` → `cosign sign-blob` → `image.tar` / `image.sha256` / `image.sig`.
+
+**9. Observability — Dependency-Track upload** (`dtrack-api-key` scoped):
+
+```groovy
+sh '''$DOCKER_RUN --network host -v "$EVIDENCE:/out" curlimages/curl:8.11.1 \
+        -sS --fail-with-body -X POST http://127.0.0.1:8081/api/v1/bom \
+        -H "X-Api-Key: $DTRACK_KEY" -F autoCreate=true -F projectName=securebank-api \
+        -F projectVersion=$TAG -F bom=@/out/sbom.cdx.json > "$EVIDENCE/dtrack-upload.json"'''
+```
+
+Redirect **from the shell** (the curl image uid 100 can't write into the mount
+— exit 23). `--fail-with-body` keeps the server's error body in evidence.
+
+**10. Release gate — `input`:**
+
+```groovy
+input message: 'All gates green. Promote this digest?', ok: 'Promote'
+```
+
+**post.always** — seal + archive even on failure:
+
+```groovy
+sh 'sha256sum "$EVIDENCE"/*.json 2>/dev/null | tee "$EVIDENCE/evidence.sha256" || true'
+archiveArtifacts artifacts: 'evidence/**', allowEmptyArchive: true
+```
+
+</details>
+
 #### Implementation constraints
 
 - Use pinned tool image references. Tags are the minimum for this lab; digest pinning is preferred.
