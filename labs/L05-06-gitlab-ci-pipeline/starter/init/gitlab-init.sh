@@ -58,17 +58,25 @@ fi
 
 # --- CI/CD variables ---------------------------------------------------------
 # Pulled from the shared L05-05 platform when reachable; overridable via .env.
+# Root token = the vault container's own VAULT_DEV_ROOT_TOKEN_ID env.
 VROOT="${VAULT_ROOT_TOKEN:-}"
-if [ -z "$VROOT" ] && docker ps --format '{{.Names}}' | grep -q '^data2ai-vault$'; then
-  VROOT=$(docker logs data2ai-vault-init 2>&1 | sed -n 's/.*token=\([A-Za-z0-9._-]*\).*/\1/p' | tail -1)
+if [ -z "$VROOT" ]; then
+  VROOT=$(docker exec data2ai-vault printenv VAULT_DEV_ROOT_TOKEN_ID 2>/dev/null || true)
 fi
 DKEY="${DTRACK_API_KEY:-}"
 if [ -z "$DKEY" ] && [ -n "$VROOT" ]; then
   DKEY=$(docker exec -e VAULT_ADDR=http://127.0.0.1:8200 -e VAULT_TOKEN="$VROOT" \
     data2ai-vault vault kv get -field=api_key secret/dtrack 2>/dev/null || true)
 fi
-VTOK="${VAULT_TOKEN:-$VROOT}"
+# cosign private key: its host path lives in L05-05's practice/.env
+# (mounted read-only at /l05.env by the compose file when present).
 CKEY="${COSIGN_KEY:-}"
+if [ -z "$CKEY" ] && [ -f /l05.env ]; then
+  CKPATH=$(sed -n 's/^COSIGN_KEY_PATH=//p' /l05.env | tr -d '"' | head -1)
+  [ -n "$CKPATH" ] && \
+    CKEY=$(docker run --rm -v "$CKPATH":/k:ro alpine:3.20 cat /k 2>/dev/null || true)
+fi
+VTOK="${VAULT_TOKEN:-$VROOT}"
 
 setvar () { # name value masked|raw|file
   curl -sf -X POST -H "$AUTH" "$GURL/api/v4/projects/$PID/variables" \

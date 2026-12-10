@@ -56,6 +56,9 @@ services:
     volumes:
       - ./init/gitlab-init.sh:/init.sh:ro
       - /var/run/docker.sock:/var/run/docker.sock
+      # L05-05's generated .env (VAULT_TOKEN + COSIGN_KEY_PATH) — absent
+      # until L05-05 is deployed; the script checks [ -f /l05.env ].
+      - ../../L05-05-jenkins-devsecops-pipeline/practice/.env:/l05.env:ro
     working_dir: /
     command: ["sh", "/init.sh"] # no exec bit on Windows-committed files
     restart: "no"
