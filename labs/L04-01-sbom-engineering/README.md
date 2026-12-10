@@ -223,7 +223,9 @@ Create a dedicated least-privilege service account for the lab. The upload workf
 Set the endpoint and credential in the shell (replace the example URL with the address of your lab instance):
 
 ```bash
-export DT_URL="http://localhost:8081"
+# v5 quickstart: API server on 8080, browser frontend on 8081
+export DT_URL="http://localhost:8080"
+export DT_UI_URL="http://localhost:8081"
 read -rsp "Dependency-Track API key: " DT_API_KEY
 echo
 export DT_API_KEY
@@ -248,7 +250,8 @@ UPLOAD_JSON=$(curl --fail --silent --show-error \
 
 printf '%s\n' "$UPLOAD_JSON" | jq .
 DT_TOKEN=$(printf '%s\n' "$UPLOAD_JSON" | jq -er '.token')
-export DT_TOKEN
+DT_PROJECT_UUID=$(printf '%s\n' "$UPLOAD_JSON" | jq -er '.projectUuid')
+export DT_TOKEN DT_PROJECT_UUID
 ```
 
 For CI, use a project UUID where possible or a deterministic project name/version convention. Avoid creating a new project version for every arbitrary branch unless that is an intentional portfolio model. Production pipelines should use a service identity rather than a human API key.
@@ -292,6 +295,106 @@ done
 ```
 
 Only after `COMPLETED` should a subsequent CI step query the project, findings, or policy-violation endpoints and decide whether to fail the pipeline. Do not infer a clean result from a missing or unknown event status. Use the exact API response and project UUID returned by the server; do not hardcode an invented project identifier.
+
+#### Read and visualize the imported lab results
+
+Once the event token is `COMPLETED`, the uploaded BOM has been imported and the associated vulnerability analysis and policy evaluation have finished. Use both the web interface and the export API; they answer different inspection needs.
+
+**1. Explore the project in the web interface**
+
+Open the frontend (not the API server):
+
+```text
+http://localhost:8081
+```
+
+Navigate to **Projects → SecureBank API → training-1.0**. Depending on the deployment's frontend version and the permissions of your account, inspect these project views:
+
+| View | What to inspect |
+|---|---|
+| Project overview / Dashboard | Project-level component and risk summary; use the portfolio dashboard to compare project risk and follow trends over time. |
+| Components | Search for `libgmp10`; inspect component name/version, Package URL (PURL), declared license metadata and available component details. |
+| Audit Vulnerabilities | Review vulnerability IDs, affected components, severity/rating, and existing analysis decisions. Open a finding to inspect its details and audit history. |
+| Policy Violations | Review License, Security and Operational violations, the matched policy and inherited state (`INFO`, `WARN`, or `FAIL`). |
+
+For the portfolio view, return to the main **Dashboard**. Dependency-Track provides risk scores and trends at portfolio, project and component level. Capture evidence screenshots of the project overview, the `libgmp10` component details, the vulnerability list, and policy violations. Redact project identifiers, hostnames, usernames and secrets where needed.
+
+**Interpret the screen carefully:**
+
+- A component inventory is not a vulnerability finding. A component may be present without a known vulnerability being matched.
+- A zero-findings view is not automatically proof of zero risk. Check that vulnerability sources and the relevant analyzers are enabled, the project analysis completed, and the component has identifiers (PURL/CPE) usable by those sources.
+- Policy violations exist only when configured policies match. No policy violation does not mean that no vulnerabilities or license concerns exist.
+- Dependency-Track findings can differ from Trivy because their analyzers, intelligence sources, identifiers, database freshness and analysis times may differ. Preserve both tool outputs rather than forcing counts to match.
+- For `libgmp10`, use the Components view to inspect the imported CycloneDX license metadata, then compare it with the Debian `copyright` evidence. Dependency-Track does not reconstruct the file-level scope absent from the uploaded BOM; keep the attribution as **REVIEW** until independently resolved.
+
+**2. Export the processed BOM and vulnerability disclosure report (VDR)**
+
+The upload response includes `projectUuid`; the upload step above saves it in `DT_PROJECT_UUID`. Export the current component inventory and the VDR after processing completes:
+
+```bash
+P=labs/L04-01-sbom-engineering/practice
+
+# Current CycloneDX inventory and dependency graph
+curl --fail --silent --show-error \
+  -H "X-Api-Key: $DT_API_KEY" \
+  "$DT_URL/api/v1/bom/cyclonedx/project/$DT_PROJECT_UUID" \
+  -o "$P/dependency-track-current-bom.cdx.json"
+
+# Detailed vulnerabilities plus recorded analysis decisions
+curl --fail --silent --show-error \
+  -H "X-Api-Key: $DT_API_KEY" \
+  "$DT_URL/api/v1/bom/cyclonedx/project/$DT_PROJECT_UUID?variant=vdr" \
+  -o "$P/dependency-track-vdr.cdx.json"
+```
+
+The default BOM export contains the current project inventory and dependency graph. The `variant=vdr` export adds detailed vulnerability information and recorded analysis decisions. These are **Dependency-Track exports**, not replacements for the original Trivy SBOM; retain them as separate evidence. The VDR endpoint requires portfolio-read and vulnerability-read permissions (for example `VIEW_PORTFOLIO` plus `VIEW_VULNERABILITY` or the applicable analysis-read permission).
+
+Generate a compact, readable terminal summary from the VDR:
+
+```bash
+jq '{
+  project: (.metadata.component // {}),
+  component_count: ((.components // []) | length),
+  vulnerability_count: ((.vulnerabilities // []) | length),
+  severity_counts: ([
+    .vulnerabilities[]?
+    | (.ratings // [])[]?
+    | (.severity // "UNKNOWN")
+  ] | group_by(.) | map({severity: .[0], count: length})),
+  findings: [
+    .vulnerabilities[]?
+    | {
+        id,
+        source: (.source.name // "unknown"),
+        severity: ([.ratings[]?.severity // "UNKNOWN"] | unique),
+        affected_components: ((.affects // []) | length),
+        analysis_state: (.analysis.state // "NOT_SET"),
+        justification: (.analysis.justification // null)
+      }
+  ]
+}' "$P/dependency-track-vdr.cdx.json"
+```
+
+Keep the export separate from `sbom.sha256`: that sidecar binds the original input archive and the two original Trivy SBOM files. Hash the Dependency-Track exports independently:
+
+```bash
+(cd "$P" && sha256sum \
+  dependency-track-current-bom.cdx.json \
+  dependency-track-vdr.cdx.json \
+  > dependency-track-evidence.sha256)
+```
+
+**3. Compare the tool results without conflating them**
+
+Compare:
+- original Trivy CycloneDX component count and the Dependency-Track current-BOM component count;
+- Trivy vulnerability IDs/severities and Dependency-Track VDR IDs/ratings;
+- Trivy/CycloneDX license metadata and the component license data shown in Dependency-Track;
+- local risk-gate decision and Dependency-Track policy violations.
+
+Differences are investigation signals, not necessarily defects. Record tool versions, analysis time, project UUID, event token status, enabled data sources/analyzers, and the exact artifact digest. Do not claim the Dependency-Track result validates Trivy's result or vice versa.
+
+Official references: [Project dashboard and trends](https://dependencytrack.github.io/docs/next/), [CycloneDX export formats](https://dependencytrack.github.io/docs/next/reference/file-formats/), and [VDR/VEX content](https://dependencytrack.github.io/docs/next/reference/vex-and-vdr/).
 
 #### Configure and interpret policy
 
