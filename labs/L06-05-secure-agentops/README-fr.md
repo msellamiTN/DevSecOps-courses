@@ -26,7 +26,7 @@ docker compose up -d --build
 docker compose ps
 ```
 
-- API : http://127.0.0.1:8080/docs
+- API : http://127.0.0.1:8085/docs
 - Grafana : http://127.0.0.1:3000
 - Prometheus : http://127.0.0.1:9090
 

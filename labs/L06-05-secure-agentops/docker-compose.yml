@@ -13,7 +13,7 @@ services:
       OTEL_SERVICE_NAME: securebank-agent
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8085:8080"
     depends_on:
       - otel-collector
     read_only: true
