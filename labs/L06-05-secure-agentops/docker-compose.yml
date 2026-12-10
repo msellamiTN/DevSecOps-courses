@@ -62,7 +62,7 @@ services:
     expose:
       - "8200"
     ports:
-      - "127.0.0.1:8200:8200"   # Vault UI/API on loopback — learners log in with the dev root token
+      - "127.0.0.1:8201:8200"   # 8201: the L05-05 platform Vault already owns host :8200 on shared VMs
     networks:
       - agentops
       - agentops-edge

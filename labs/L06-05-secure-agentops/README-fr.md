@@ -28,7 +28,7 @@ docker compose logs vault-init   # seed de secret/agent/* + jeton scopé pour l'
 ```
 
 - API : http://127.0.0.1:8085/docs
-- Vault UI : http://127.0.0.1:8200 — connexion par token (`VAULT_DEV_ROOT_TOKEN_ID`), inspecter `secret/agent/*`
+- Vault UI : http://127.0.0.1:8201 — connexion par token (`VAULT_DEV_ROOT_TOKEN_ID`), inspecter `secret/agent/*`
 - Grafana : http://127.0.0.1:3000
 - Prometheus : http://127.0.0.1:9090
 

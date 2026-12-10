@@ -160,7 +160,7 @@ All services up — `agent-api` healthy, plus Vault (+ `vault-init` seeding), Gr
 Open:
 
 - Agent API: `http://127.0.0.1:8085/docs`
-- Vault UI: `http://127.0.0.1:8200` — token sign-in with `VAULT_DEV_ROOT_TOKEN_ID`, inspect `secret/agent/*`
+- Vault UI: `http://127.0.0.1:8201` — token sign-in with `VAULT_DEV_ROOT_TOKEN_ID`, inspect `secret/agent/*`
 - Grafana: `http://127.0.0.1:3000` (credentials from `.env`)
 - Prometheus: `http://127.0.0.1:9090`
 - Tempo query API: internal to the Compose network; use Grafana Explore.

@@ -21,7 +21,7 @@ docker compose logs vault-init   # seeds secret/agent/* and mints the scoped age
 curl -fsS http://127.0.0.1:8085/healthz   # shows planner mode, secrets backend and memory store
 ```
 
-`vault-init` seeds `secret/agent/api-tokens` (and `secret/agent/gitlab` / `secret/agent/llm` when configured), writes the `agent-read` policy and mints a scoped token mounted read-only into `agent-api`. The agent never sees the dev root token — verify in the Vault UI at `http://127.0.0.1:8200`.
+`vault-init` seeds `secret/agent/api-tokens` (and `secret/agent/gitlab` / `secret/agent/llm` when configured), writes the `agent-read` policy and mints a scoped token mounted read-only into `agent-api`. The agent never sees the dev root token — verify in the Vault UI at `http://127.0.0.1:8201`.
 
 **Evidence:** `practice/00-environment.txt` containing Compose service status, health response, `vault-init` log tail and validation summary. Do not include `.env` or any token value.
 
@@ -170,7 +170,7 @@ Simulate a suspected prompt-injection incident. Produce an incident timeline con
 
 The lab ships with the real agent plumbing wired in:
 
-1. **Vault secrets.** In the Vault UI (`http://127.0.0.1:8200`, token = `VAULT_DEV_ROOT_TOKEN_ID`) open `secret/agent/api-tokens`. Then `docker exec data2ai-agent-api env | grep -i vault` — note the agent holds only `VAULT_ADDR` + `VAULT_TOKEN_FILE`, not the tokens themselves. Rotate `AGENT_API_TOKEN_ANALYST` in Vault (`vault kv put`) and confirm the new token authenticates without a rebuild (restart `agent-api` to clear its cache).
+1. **Vault secrets.** In the Vault UI (`http://127.0.0.1:8201`, token = `VAULT_DEV_ROOT_TOKEN_ID`) open `secret/agent/api-tokens`. Then `docker exec data2ai-agent-api env | grep -i vault` — note the agent holds only `VAULT_ADDR` + `VAULT_TOKEN_FILE`, not the tokens themselves. Rotate `AGENT_API_TOKEN_ANALYST` in Vault (`vault kv put`) and confirm the new token authenticates without a rebuild (restart `agent-api` to clear its cache).
 2. **PAT-backed tool.** Set `GITLAB_URL` and `GITLAB_PAT` in `.env` (reuse the PAT minted by L05-06 `gitlab-init`), re-run `vault-init` (`docker compose run --rm vault-init`) or `docker compose up -d`, then ask: `{"message":"What is the pipeline status for project 1?"}`. The tool performs a live GitLab REST call — verify no PAT appears in logs, spans or `/agent/memory` output.
 3. **Real LLM planner.** Set `AGENT_PLANNER=llm` + `LLM_BASE_URL`/`LLM_MODEL`/`LLM_API_KEY`, `docker compose up -d --force-recreate agent-api`. `/healthz` reports `mode: llm`. Send the injection prompt — the model may propose `secrets.read`; the gateway still denies it. Then stop the endpoint (or set a bad URL) and confirm runs fail closed with `denied`/`llm_*`.
 4. **Durable memory.** Run a transfer approval flow, `docker compose restart agent-api`, then `GET /agent/memory` — the run history survived the restart and pending approvals are still pending. Confirm `GET /agent/memory` only returns the caller's own runs (compare analyst vs supervisor tokens).
