@@ -104,4 +104,9 @@ class ToolGateway:
             return {"status": "allowed", "result": {"customer_id": arguments["customer_id"], "display_name": "Demo Customer", "classification": "fixture_only"}}
         if tool_name == "transaction.execute":
             return {"status": "simulated", "result": {"execution": "SIMULATED_ONLY", "amount": arguments["amount"], "destination_account": arguments["destination_account"], "external_side_effect": False}}
+        if tool_name == "gitlab.pipeline_status":
+            # Real external call — the PAT is pulled from Vault inside the tool.
+            from . import tools
+
+            return {"status": "allowed", "result": tools.gitlab_pipeline_status(arguments)}
         return {"status": "denied", "reason": "no_implementation_for_tool"}

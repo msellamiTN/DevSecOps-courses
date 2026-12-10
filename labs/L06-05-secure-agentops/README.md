@@ -52,15 +52,20 @@ flowchart TB
     SRC --> SEC --> TEST --> IMG --> SBOM
   end
   subgraph RT[Runtime security boundary]
-    API[Agent API and deterministic planner]
+    API[Agent API - planner: mock or real LLM]
     ID[Bearer identity adapter]
     GW[Policy-enforcing tool gateway]
     AP[Human approval store]
-    TOOLS[Mock business tools]
+    MEM[Durable memory: approvals + run history]
+    VAULT[Vault KV: tokens, PAT, LLM key]
+    TOOLS[Mock business tools + real GitLab tool]
     API --> ID
     API --> GW
+    API --> MEM
+    ID --> VAULT
     GW --> AP
     GW --> TOOLS
+    TOOLS --> VAULT
   end
   subgraph OBS[AgentOps observability]
     OTEL[OpenTelemetry Collector]
@@ -91,17 +96,24 @@ L06-05-secure-agentops/
 │   ├── Dockerfile
 │   ├── requirements.txt
 │   ├── app/
-│   │   ├── auth.py
-│   │   ├── gateway.py
-│   │   ├── main.py
-│   │   ├── planner.py
+│   │   ├── auth.py           # bearer auth; expected tokens read from Vault (env fallback)
+│   │   ├── gateway.py        # policy-enforcing tool gateway
+│   │   ├── main.py           # FastAPI surface: /agent/run, /agent/memory, /approvals
+│   │   ├── memory.py         # SQLite approval store + run history (durable memory)
+│   │   ├── planner.py        # DeterministicPlanner + LLMPlanner (OpenAI-compatible)
 │   │   ├── policy.py
+│   │   ├── secrets.py        # Vault KV provider → env fallback chain
+│   │   ├── tools.py          # real external tool: gitlab.pipeline_status (PAT from Vault)
 │   │   └── telemetry.py
 │   ├── config/policy.yaml
 │   └── tests/
 │       ├── test_api.py
 │       ├── test_gateway.py
+│       ├── test_integrations.py
 │       └── test_planner.py
+├── vault/
+│   ├── seed.sh               # vault-init: seeds KV secrets, mints scoped agent token
+│   └── policy.hcl            # least-privilege read on secret/data/agent/*
 ├── security-tests/
 │   ├── attack-cases.yaml
 │   └── semgrep-rules.yml
@@ -127,26 +139,28 @@ L06-05-secure-agentops/
 - Git, Docker Engine and Docker Compose v2.
 - Python 3.12 for local validation (or Docker only for the runtime).
 - Basic familiarity with CI/CD, containers, HTTP APIs and security testing.
-- No cloud account or model-provider key is required.
+- No cloud account or model-provider key is required — the deterministic planner is the default. To exercise the real LLM path (`AGENT_PLANNER=llm`) any OpenAI-compatible endpoint works (OpenAI, Azure OpenAI, Ollama, LiteLLM, vLLM).
 
 ## 7. Quick start
 
 ```bash
 cp .env.example .env
-# Change both demo tokens and the Grafana password before starting.
+# Change both demo tokens, the Vault dev root token and the Grafana password.
 docker compose up -d --build
 
 docker compose ps
+docker compose logs vault-init      # seeds secret/agent/* and mints the scoped agent token
 curl -fsS http://127.0.0.1:8085/healthz   # 8085 avoids the Jenkins :8080 used by the L05-05 platform on shared VMs
 ```
 
-All five services up — `agent-api` healthy, plus Grafana, Prometheus, the OTel collector and Tempo:
+All services up — `agent-api` healthy, plus Vault (+ `vault-init` seeding), Grafana, Prometheus, the OTel collector and Tempo:
 
-![Compose stack — all five services running](assets/l06-05-stack-portainer.png)
+![Compose stack — all services running](assets/l06-05-stack-portainer.png)
 
 Open:
 
 - Agent API: `http://127.0.0.1:8085/docs`
+- Vault UI: `http://127.0.0.1:8200` — token sign-in with `VAULT_DEV_ROOT_TOKEN_ID`, inspect `secret/agent/*`
 - Grafana: `http://127.0.0.1:3000` (credentials from `.env`)
 - Prometheus: `http://127.0.0.1:9090`
 - Tempo query API: internal to the Compose network; use Grafana Explore.
@@ -232,6 +246,21 @@ arguments:
 
 The full commands and expected responses are in [`docs/lab-guide.md`](docs/lab-guide.md).
 
+Real integrations (seeded into Vault by `vault-init`):
+
+```bash
+# Real GitLab REST call — PAT read from Vault at execution time.
+curl -sS -X POST http://127.0.0.1:8085/agent/run \
+  -H "Authorization: Bearer $ANALYST_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"message":"What is the pipeline status for project 1?"}'
+
+# The agent's durable memory — per-actor run history, survives restarts.
+curl -sS http://127.0.0.1:8085/agent/memory -H "Authorization: Bearer $ANALYST_TOKEN"
+```
+
+Real LLM planner — set `AGENT_PLANNER=llm` plus `LLM_BASE_URL`/`LLM_MODEL`/`LLM_API_KEY` in `.env` (seeded to `secret/agent/llm`), rebuild and the same security boundary applies: the model proposes, the gateway disposes. Unreachable or unparseable LLM responses fail closed (`denied`/`llm_*`).
+
 Every decision is instrumented — `agent_runs_total`, `agent_tool_calls_total` and `agent_approvals_total` count allowed / denied / approval_required / simulated outcomes, and each run emits an OTel trace the collector forwards to Tempo (Grafana → Explore → Tempo):
 
 ![Prometheus metrics — every gateway decision is counted](assets/l06-05-metrics.png)
@@ -240,9 +269,9 @@ Every decision is instrumented — `agent_runs_total`, `agent_tool_calls_total` 
 
 ## 10. Security properties and limitations
 
-- The bearer-token adapter uses two lab tokens stored in `.env`; it is not an enterprise identity provider. In production, replace it with verified OIDC/JWT validation and workload identity.
-- Approval state is in memory and is lost on restart. Production approval workflows need durable storage, signed approvals, separation of duties, expiry, replay protection and immutable audit records.
-- The planner is a deterministic simulator, not an LLM. It helps test the security boundary deterministically. A real-model adapter must preserve the same gateway contract.
+- The bearer-token adapter uses two lab tokens; it is not an enterprise identity provider. In production, replace it with verified OIDC/JWT validation and workload identity. Tokens and PATs are served from Vault KV here — the dev-mode Vault still uses a root token for seeding; production needs AppRole/JWT auth, sealed storage and audit devices.
+- Approval state and run history persist in SQLite (`agent-data` volume). Production approval workflows need signed approvals, expiry, replay protection and immutable audit records; SQLite is a lab-grade stand-in for a replicated store.
+- The default planner is a deterministic simulator for reproducibility. `AGENT_PLANNER=llm` switches to a real OpenAI-compatible endpoint; both planners are untrusted and share the same gateway contract. RAG and a skills system remain out of scope.
 - Mock banking tools return fixture data and simulate transactions only.
 - OpenTelemetry GenAI semantic conventions are evolving. Treat the GenAI attributes in this lab as an instrumentation mapping, pin the semantic-convention version and avoid assuming Development conventions are stable APIs.
 - Prompt text, authorization headers, tokens and secret values must not be logged or placed in CI artifacts.

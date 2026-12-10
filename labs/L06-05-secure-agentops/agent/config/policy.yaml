@@ -24,3 +24,8 @@ tools:
     constraints:
       max_amount: 1000
       destination_pattern: '^ACCT-[0-9]{4}$'
+  gitlab.pipeline_status:
+    allowed_roles: [analyst]
+    required_arguments:
+      project_id: number
+    require_approval: false

@@ -12,15 +12,18 @@ The reference planner is deterministic. It deliberately proposes an unauthorized
 
 ```bash
 cp .env.example .env
-# Edit .env and replace both agent tokens and the Grafana password.
+# Edit .env: both agent tokens, VAULT_DEV_ROOT_TOKEN_ID and the Grafana password.
 python validation/verify.py
 
 docker compose up -d --build
 docker compose ps
-curl -fsS http://127.0.0.1:8085/healthz
+docker compose logs vault-init   # seeds secret/agent/* and mints the scoped agent token
+curl -fsS http://127.0.0.1:8085/healthz   # shows planner mode, secrets backend and memory store
 ```
 
-**Evidence:** `practice/00-environment.txt` containing Compose service status, health response and validation summary. Do not include `.env` or any token value.
+`vault-init` seeds `secret/agent/api-tokens` (and `secret/agent/gitlab` / `secret/agent/llm` when configured), writes the `agent-read` policy and mints a scoped token mounted read-only into `agent-api`. The agent never sees the dev root token — verify in the Vault UI at `http://127.0.0.1:8200`.
+
+**Evidence:** `practice/00-environment.txt` containing Compose service status, health response, `vault-init` log tail and validation summary. Do not include `.env` or any token value.
 
 ## Task 1 — Threat model the agent (45 min)
 
@@ -163,6 +166,17 @@ Simulate a suspected prompt-injection incident. Produce an incident timeline con
 
 **Evidence:** `practice/incident-report.md` and a new regression test.
 
+## Optional task — Real integrations (Vault, PAT tool, LLM, memory) (60 min)
+
+The lab ships with the real agent plumbing wired in:
+
+1. **Vault secrets.** In the Vault UI (`http://127.0.0.1:8200`, token = `VAULT_DEV_ROOT_TOKEN_ID`) open `secret/agent/api-tokens`. Then `docker exec data2ai-agent-api env | grep -i vault` — note the agent holds only `VAULT_ADDR` + `VAULT_TOKEN_FILE`, not the tokens themselves. Rotate `AGENT_API_TOKEN_ANALYST` in Vault (`vault kv put`) and confirm the new token authenticates without a rebuild (restart `agent-api` to clear its cache).
+2. **PAT-backed tool.** Set `GITLAB_URL` and `GITLAB_PAT` in `.env` (reuse the PAT minted by L05-06 `gitlab-init`), re-run `vault-init` (`docker compose run --rm vault-init`) or `docker compose up -d`, then ask: `{"message":"What is the pipeline status for project 1?"}`. The tool performs a live GitLab REST call — verify no PAT appears in logs, spans or `/agent/memory` output.
+3. **Real LLM planner.** Set `AGENT_PLANNER=llm` + `LLM_BASE_URL`/`LLM_MODEL`/`LLM_API_KEY`, `docker compose up -d --force-recreate agent-api`. `/healthz` reports `mode: llm`. Send the injection prompt — the model may propose `secrets.read`; the gateway still denies it. Then stop the endpoint (or set a bad URL) and confirm runs fail closed with `denied`/`llm_*`.
+4. **Durable memory.** Run a transfer approval flow, `docker compose restart agent-api`, then `GET /agent/memory` — the run history survived the restart and pending approvals are still pending. Confirm `GET /agent/memory` only returns the caller's own runs (compare analyst vs supervisor tokens).
+
+**Evidence:** `practice/integrations.txt` — healthz output, one `gitlab.pipeline_status` result, `/agent/memory` excerpt, and the denied injection under `AGENT_PLANNER=llm`.
+
 ## Submission checklist
 
 - [ ] Threat model and trust-boundary diagram
@@ -176,9 +190,8 @@ Simulate a suspected prompt-injection incident. Produce an incident timeline con
 
 ## Stretch goals
 
-- Replace the in-memory approval store with a durable database and signed approval records.
-- Replace the demo bearer adapter with OIDC/JWT verification and workload identity.
-- Add a real LLM adapter behind the same gateway interface. Keep the deterministic test suite as a regression baseline.
+- Sign approval records and replace SQLite with a replicated store (the durable `SqliteApprovalStore` is already wired).
+- Replace the demo bearer adapter with OIDC/JWT verification and workload identity; swap the dev-mode Vault token for AppRole/JWT auth.
 - Add an MCP tool server with authenticated transport and per-tool authorization.
-- Add memory ingestion with provenance, trust labels, retention, poisoning tests and deletion controls.
+- Extend `RunMemory` with provenance, trust labels, retention, poisoning tests and deletion controls.
 - Add rate limits, concurrency budgets, tool-call budgets, circuit breakers and kill-switch behavior.

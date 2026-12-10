@@ -10,8 +10,11 @@ ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = [
     "README.md", "agent.yaml", "docker-compose.yml", ".env.example",
     "agent/app/auth.py", "agent/app/gateway.py", "agent/app/main.py",
-    "agent/app/planner.py", "agent/app/policy.py", "agent/config/policy.yaml",
+    "agent/app/planner.py", "agent/app/policy.py", "agent/app/secrets.py",
+    "agent/app/memory.py", "agent/app/tools.py", "agent/config/policy.yaml",
+    "vault/seed.sh", "vault/policy.hcl",
     "agent/tests/test_gateway.py", "agent/tests/test_planner.py", "agent/tests/test_api.py",
+    "agent/tests/test_integrations.py",
     "security-tests/attack-cases.yaml", "observability/otel/collector.yaml",
     "observability/prometheus/prometheus.yml", "observability/tempo/tempo.yaml",
 ]
@@ -43,6 +46,20 @@ def main() -> int:
     else:
         print("[FAIL] simulation-only transaction marker not found")
         failures.append("simulation-only transaction marker")
+
+    # Real integrations: Vault secrets, LLM planner, durable memory, PAT tool.
+    policy_src = (ROOT / "agent/config/policy.yaml").read_text(encoding="utf-8")
+    planner_src = (ROOT / "agent/app/planner.py").read_text(encoding="utf-8")
+    if "gitlab.pipeline_status" in policy_src:
+        print("[PASS] real external tool (gitlab.pipeline_status) registered in policy")
+    else:
+        print("[FAIL] gitlab.pipeline_status missing from policy.yaml")
+        failures.append("gitlab.pipeline_status policy")
+    if "LLMPlanner" in planner_src and "PlannerUnavailable" in planner_src:
+        print("[PASS] LLM planner adapter present and fails closed")
+    else:
+        print("[FAIL] LLM planner adapter missing")
+        failures.append("llm planner")
 
     print("\n===== UNIT AND SECURITY TESTS =====")
     proc = subprocess.run(

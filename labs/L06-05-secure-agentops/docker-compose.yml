@@ -9,13 +9,31 @@ services:
       AGENT_API_TOKEN_ANALYST: ${AGENT_API_TOKEN_ANALYST:?Set AGENT_API_TOKEN_ANALYST in .env}
       AGENT_API_TOKEN_SUPERVISOR: ${AGENT_API_TOKEN_SUPERVISOR:?Set AGENT_API_TOKEN_SUPERVISOR in .env}
       AGENT_POLICY_PATH: /app/config/policy.yaml
+      AGENT_PLANNER: ${AGENT_PLANNER:-deterministic}
+      AGENT_STORE: ${AGENT_STORE:-sqlite}
+      AGENT_DB_PATH: /data/agent.db
+      VAULT_ADDR: http://vault:8200
+      VAULT_TOKEN_FILE: /run/vault/token
+      GITLAB_URL: ${GITLAB_URL:-}
+      GITLAB_PAT: ${GITLAB_PAT:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
       OTEL_EXPORT_ENABLED: "true"
       OTEL_SERVICE_NAME: securebank-agent
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+    volumes:
+      - agent-token:/run/vault:ro
+      - agent-data:/data
     ports:
       - "127.0.0.1:8085:8080"
     depends_on:
-      - otel-collector
+      otel-collector:
+        condition: service_started
+      vault-init:
+        condition: service_completed_successfully
+      data-init:
+        condition: service_completed_successfully
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=16m
@@ -30,6 +48,57 @@ services:
       - agentops
       - agentops-edge    # published ports never bind on `internal` networks — the edge net carries host-published access only
     restart: unless-stopped
+
+  vault:
+    image: hashicorp/vault:1.20
+    container_name: data2ai-agent-vault
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: ${VAULT_DEV_ROOT_TOKEN_ID:?Set VAULT_DEV_ROOT_TOKEN_ID in .env}
+      VAULT_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
+    cap_add:
+      - IPC_LOCK
+    expose:
+      - "8200"
+    ports:
+      - "127.0.0.1:8200:8200"   # Vault UI/API on loopback — learners log in with the dev root token
+    networks:
+      - agentops
+      - agentops-edge
+    restart: unless-stopped
+
+  vault-init:
+    image: hashicorp/vault:1.20
+    container_name: data2ai-agent-vault-init
+    entrypoint: ["sh", "/seed/seed.sh"]
+    environment:
+      VAULT_ADDR: http://vault:8200
+      VAULT_DEV_ROOT_TOKEN_ID: ${VAULT_DEV_ROOT_TOKEN_ID:?}
+      AGENT_API_TOKEN_ANALYST: ${AGENT_API_TOKEN_ANALYST:?}
+      AGENT_API_TOKEN_SUPERVISOR: ${AGENT_API_TOKEN_SUPERVISOR:?}
+      GITLAB_URL: ${GITLAB_URL:-}
+      GITLAB_PAT: ${GITLAB_PAT:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+    volumes:
+      - ./vault/seed.sh:/seed/seed.sh:ro
+      - ./vault/policy.hcl:/seed/policy.hcl:ro
+      - agent-token:/agent-token
+    depends_on:
+      - vault
+    networks:
+      - agentops
+    restart: "no"
+
+  data-init:
+    image: alpine:3.20
+    container_name: data2ai-agent-data-init
+    command: ["sh", "-c", "mkdir -p /data && chown -R 10001:10001 /data"]
+    volumes:
+      - agent-data:/data
+    networks:
+      - agentops
+    restart: "no"
 
   otel-collector:
     image: otel/opentelemetry-collector-contrib:0.166.0
@@ -113,3 +182,5 @@ volumes:
   tempo-data:
   prometheus-data:
   grafana-data:
+  agent-token:
+  agent-data:

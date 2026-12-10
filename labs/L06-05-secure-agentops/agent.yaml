@@ -4,20 +4,27 @@ metadata:
   name: securebank-assistant
   version: 0.1.0
 spec:
-  description: Deterministic training agent for safe banking-tool orchestration.
+  description: Training agent for safe banking-tool orchestration; planner is selectable (deterministic mock or real LLM), secrets come from Vault, memory is durable.
   runtime:
-    adapter: deterministic-mock
+    adapter: deterministic-mock    # AGENT_PLANNER=llm swaps in the OpenAI-compatible LLMPlanner
+    llm_endpoint_from: vault:secret/agent/llm
     max_steps: 4
     timeout_seconds: 15
     max_tool_calls: 2
   identity:
     actor: authenticated-principal
     roles_from: server-side-identity-map
+    credentials_from: vault:secret/agent/api-tokens   # env fallback for local runs
+  memory:
+    store: sqlite                  # AGENT_STORE=sqlite — approvals + run history survive restarts
+    exposes: /agent/memory
+    feeds_planner_context: true
   tools:
     allow:
       - balance.read
       - customer.lookup
       - transaction.execute
+      - gitlab.pipeline_status     # real GitLab REST call; PAT from vault:secret/agent/gitlab
     require_approval:
       - transaction.execute
     deny:

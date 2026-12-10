@@ -7,12 +7,15 @@ flowchart TB
   USER[User / Learner]
   AUTH[Bearer token adapter\nserver-side actor mapping]
   API[Agent API]
-  PLAN[Deterministic planner\nuntrusted proposal]
+  PLAN[Planner: mock or real LLM\nuntrusted proposal]
   POLICY[Policy engine\nallowlist + schema + limits]
   GATE[Tool gateway]
   APPROVAL[Approval store\nseparation of duties + TTL + one-use]
+  MEM[Run memory\nSQLite, per-actor history]
+  VAULT[Vault KV\ntokens, PAT, LLM key]
   READ[Read-only fixture tools]
   TX[Transaction simulator\nno external side effect]
+  GL[GitLab tool\nreal REST call, PAT from Vault]
   OTEL[OpenTelemetry SDK]
   COL[OTel Collector]
   T[Tempo]
@@ -20,10 +23,15 @@ flowchart TB
   G[Grafana]
 
   USER --> AUTH --> API --> PLAN --> GATE
+  AUTH -. expected tokens .-> VAULT
   GATE --> POLICY
   POLICY -->|allowed read| READ
+  POLICY -->|gitlab.pipeline_status| GL
+  GL -. PAT lookup .-> VAULT
   POLICY -->|approval required| APPROVAL
   APPROVAL -->|approved and exact binding| TX
+  API -. history .-> MEM
+  MEM -. recent runs as context .-> PLAN
   API -. spans .-> OTEL
   GATE -. decision spans .-> OTEL
   OTEL --> COL
@@ -43,6 +51,9 @@ flowchart TB
 | TB-04 Human approver → Approval service | Approval intent | Distinct approver identity, separation of duties, exact-action binding, expiry and replay prevention |
 | TB-05 Agent → Telemetry | Prompts, model output, arguments and secret-bearing context | Data minimization, redaction, no raw prompts/secrets by default, access-controlled telemetry |
 | TB-06 CI → Runtime | Agent source, dependency graph and image | Tests, SAST, secret scanning, SBOM, image scan, signed artifact and verified promotion |
+| TB-07 Runtime → Vault | Scoped token, secret paths | Least-privilege `agent-read` policy, read-only mount, no root token in agent container, env fallback only outside Vault |
+| TB-08 Planner → LLM endpoint | User prompt + memory context sent upstream | No secrets/credentials in prompts, TLS + API key from Vault, timeout, fail-closed on errors |
+| TB-09 Memory → Planner/Tool | Prior run records | Per-actor scoping, no raw secrets stored, SQLite file inside container volume — production needs encryption at rest and retention |
 
 ## Security invariant
 

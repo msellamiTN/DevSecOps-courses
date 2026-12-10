@@ -18,6 +18,8 @@ The lab pins known versions to make classroom execution reproducible. This is a 
 | Tempo | `2.10.11` | Trace storage and query backend |
 | Prometheus | `3.13.7` | Metrics collection |
 | Grafana OSS | `13.4.0` | Dashboards and trace exploration |
+| HashiCorp Vault | `1.20` | Dev-mode KV store for agent secrets (tokens, GitLab PAT, LLM key); also runs `vault-init` seeding |
+| Alpine | `3.20` | `data-init` volume-permission helper |
 
 ## Version sources checked for this snapshot
 
@@ -33,6 +35,7 @@ The lab pins known versions to make classroom execution reproducible. This is a 
 - [Tempo releases](https://github.com/grafana/tempo/releases) — pinned to `2.10.11`, the latest 2.x tag (verified against Docker Hub on 10 December 2026); Tempo 3.x removes the `compactor:`/`ingester:` config blocks used by `observability/tempo/tempo.yaml`.
 - [Prometheus releases](https://github.com/prometheus/prometheus/releases) — v3.13.7 released 9 December 2026.
 - [Grafana OSS downloads](https://grafana.com/grafana/download/) — 13.4.0 listed as available on 8 December 2026.
+- [Vault Docker image tags](https://hub.docker.com/r/hashicorp/vault/tags) — `1.20` track pinned for the dev-mode secrets service.
 
 ## Update procedure
 

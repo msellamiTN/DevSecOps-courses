@@ -15,17 +15,19 @@ from pydantic import BaseModel, Field
 
 from .auth import AuthenticationError, Principal, authenticate_bearer
 from .gateway import ToolGateway
-from .planner import DeterministicPlanner
+from .memory import build_approval_store, build_run_memory
+from .planner import LLMPlanner, PlannerUnavailable, build_planner
 from .policy import PolicyEngine
 from .telemetry import AGENT_RUNS, APPROVALS, RUN_DURATION, TOOL_CALLS, logger
 
 POLICY_PATH = Path(os.getenv("AGENT_POLICY_PATH", str(Path(__file__).resolve().parents[1] / "config" / "policy.yaml")))
 policy = PolicyEngine.from_file(POLICY_PATH)
-gateway = ToolGateway(policy)
-planner = DeterministicPlanner()
+gateway = ToolGateway(policy, approvals=build_approval_store(ttl_seconds=600))
+run_memory = build_run_memory()
+planner = build_planner(policy.policy["tools"])
 tracer = trace.get_tracer("data2ai.secure-agentops")
 
-app = FastAPI(title="SecureBank AgentOps Lab", version="0.1.0", description="Deterministic training agent with an independent tool authorization gateway.")
+app = FastAPI(title="SecureBank AgentOps Lab", version="0.2.0", description="Training agent with an independent tool authorization gateway, Vault-backed secrets, optional LLM planner and durable memory.")
 bearer = HTTPBearer(auto_error=False)
 
 
@@ -50,9 +52,27 @@ def current_principal(credentials: Annotated[HTTPAuthorizationCredentials | None
         raise HTTPException(status_code=401, detail=str(exc)) from exc
 
 
+def _remember(run_id: str, actor_id: str, message: str, tool_name: str | None, status: str) -> None:
+    if run_memory is not None:
+        run_memory.record(run_id, actor_id, message, tool_name, status)
+
+
 @app.get("/healthz")
 def healthz() -> dict[str, str]:
-    return {"status": "ok", "mode": "deterministic-mock"}
+    return {
+        "status": "ok",
+        "mode": planner.name,
+        "secrets": "vault" if os.getenv("VAULT_ADDR") else "env",
+        "memory": "sqlite" if run_memory else "none",
+    }
+
+
+@app.get("/agent/memory")
+def agent_memory(principal: Annotated[Principal, Depends(current_principal)]) -> dict:
+    """What the agent remembers about this caller — recent runs, most recent first."""
+    if run_memory is None:
+        return {"actor_id": principal.actor_id, "memory": "volatile/none", "runs": []}
+    return {"actor_id": principal.actor_id, "memory": "durable/sqlite", "runs": run_memory.recent(principal.actor_id)}
 
 
 @app.get("/metrics")
@@ -71,10 +91,16 @@ def run_agent(payload: RunRequest, principal: Annotated[Principal, Depends(curre
             span.set_attribute("agent.run.id", run_id)
             span.set_attribute("agent.actor.id", principal.actor_id)
             # Do not attach raw user prompt or credentials to span attributes.
-            proposed = planner.plan(payload.message)
+            try:
+                proposed = planner.plan(payload.message, context=run_memory.context_lines(principal.actor_id) if run_memory else None)
+            except PlannerUnavailable as exc:
+                AGENT_RUNS.labels(outcome="denied").inc()
+                logger.info("planner_unavailable", extra={"event": "planner_unavailable", "run_id": run_id, "actor_id": principal.actor_id})
+                return RunResponse(run_id=run_id, status="denied", reason=str(exc))
             if proposed is None:
                 AGENT_RUNS.labels(outcome="no_tool").inc()
                 logger.info("agent_run_no_tool", extra={"event": "agent_run_no_tool", "run_id": run_id, "actor_id": principal.actor_id})
+                _remember(run_id, principal.actor_id, payload.message, None, "completed")
                 return RunResponse(run_id=run_id, status="completed", result={"message": "No business tool was required."})
 
             with tracer.start_as_current_span("execute_tool") as tool_span:
@@ -90,6 +116,7 @@ def run_agent(payload: RunRequest, principal: Annotated[Principal, Depends(curre
                 if status == "denied":
                     tool_span.set_status(Status(StatusCode.ERROR, outcome.get("reason", "denied")))
                 AGENT_RUNS.labels(outcome=status).inc()
+                _remember(run_id, principal.actor_id, payload.message, proposed.tool_name, status)
 
                 return RunResponse(
                     run_id=run_id,

@@ -20,19 +20,28 @@ Le scénario SecureBank est volontairement simulé et déterministe. Aucun LLM, 
 
 ```bash
 cp .env.example .env
-# Modifier les deux tokens de démonstration et le mot de passe Grafana.
+# Modifier les deux tokens, le token racine Vault (dev) et le mot de passe Grafana.
 python validation/verify.py
 docker compose up -d --build
 docker compose ps
+docker compose logs vault-init   # seed de secret/agent/* + jeton scopé pour l'agent
 ```
 
 - API : http://127.0.0.1:8085/docs
+- Vault UI : http://127.0.0.1:8200 — connexion par token (`VAULT_DEV_ROOT_TOKEN_ID`), inspecter `secret/agent/*`
 - Grafana : http://127.0.0.1:3000
 - Prometheus : http://127.0.0.1:9090
 
-Les cinq services en marche — `agent-api` en bonne santé, plus Grafana, Prometheus, le collector OTel et Tempo :
+Le stack en marche — `agent-api` en bonne santé, plus Vault (+ seed `vault-init`), Grafana, Prometheus, le collector OTel et Tempo :
 
-![Stack Compose — les cinq services démarrés](assets/l06-05-stack-portainer.png)
+![Stack Compose — les services démarrés](assets/l06-05-stack-portainer.png)
+
+## Intégrations réelles
+
+- **Vault** : tokens d'API, PAT GitLab et clé LLM lus depuis `secret/agent/*` (fallback env hors Vault). `vault-init` crée une politique `agent-read` et mint un jeton scopé monté dans agent-api — le token racine dev n'atteint jamais l'agent.
+- **Outil GitLab** : `gitlab.pipeline_status` effectue un vrai appel REST (`/api/v4/projects/:id/pipelines`) avec le PAT lu dans Vault.
+- **Planificateur LLM** : `AGENT_PLANNER=llm` + `LLM_BASE_URL`/`LLM_MODEL`/`LLM_API_KEY` (endpoint compatible OpenAI : OpenAI, Azure OpenAI, Ollama, LiteLLM). Le modèle propose, la passerelle dispose — échec fermé (`denied`) si le LLM est injoignable.
+- **Mémoire durable** : approbations + historique des runs en SQLite (`AGENT_STORE=sqlite`), exposés via `GET /agent/memory` et injectés en contexte au planificateur.
 
 ## Démonstration enregistrée
 
@@ -54,4 +63,4 @@ Chaque décision est instrumentée — compteurs Prometheus et traces OTel visib
 
 Le guide détaillé et les consignes apprenant sont dans [`docs/lab-guide.md`](docs/lab-guide.md) (version de référence en anglais). Les limites de sécurité, le threat model et les critères de validation sont documentés dans `docs/`.
 
-**Important :** le planificateur est un simulateur déterministe. Le transfert bancaire est simulé (`SIMULATED_ONLY`). Le mécanisme d'identité et le stockage d'approbation en mémoire sont réservés à ce laboratoire et ne doivent pas être exposés en production.
+**Important :** le planificateur par défaut est un simulateur déterministe (`AGENT_PLANNER=llm` active un vrai endpoint compatible OpenAI). Le transfert bancaire est simulé (`SIMULATED_ONLY`). Le mécanisme d'identité, le Vault en mode dev et le stockage SQLite sont réservés à ce laboratoire et ne doivent pas être exposés en production.
