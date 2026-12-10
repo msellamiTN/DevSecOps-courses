@@ -67,16 +67,41 @@ vagrant provision pipeline
 ```bash
 # 🐧 4. Dans la VM — la stack est déjà up et initialisée
 vagrant ssh pipeline
-docker ps   # jenkins / vault / dtrack-apiserver / dtrack-db healthy
+docker ps   # jenkins / vault / dtrack-apiserver / dtrack-db healthy + portainer
+docker logs data2ai-dtrack-init | tail -3   # attendu : "dtrack-init done …"
 
-# Déclencher le build — jenkins-cli n'exige pas de crumb CSRF
+# 🐧 5. Déclencher le build — jenkins-cli n'exige pas de crumb CSRF
 docker exec data2ai-jenkins sh -c 'cd /tmp && \
   curl -sO http://127.0.0.1:8080/jnlpJars/jenkins-cli.jar && \
   java -jar jenkins-cli.jar -s http://127.0.0.1:8080 \
     -auth admin:admin build securebank-release'
+
+# 🐧 6. Suivre le run en direct (~8-15 min) : gitleaks → semgrep → build →
+#       porte trivy → SBOM → secret Vault → baseline ZAP → cosign+Rekor →
+#       upload Dependency-Track (ou Console Output dans l'UI)
+docker exec data2ai-jenkins sh -c \
+  'tail -f /var/jenkins_home/jobs/securebank-release/builds/lastBuild/log'
 ```
 
-Les 10 étapes s'enchaînent (gitleaks → semgrep → build → porte trivy → SBOM → secret Vault → baseline ZAP → signature cosign + Rekor → upload Dependency-Track) puis le pipeline **se met en pause sur la porte humaine** (« All gates green. Promote this digest? »). Approuvez dans l'UI `http://<vm-ip>:8080` (admin/admin — `devsec-ip` affiche l'adresse) ou via `jenkins-cli … groovy =`. Les preuves de chaque build atterrissent dans `practice/evidence/` scellées par `evidence.sha256`.
+La chaîne **se met ensuite en pause sur la porte humaine** (« All gates green. Promote this digest? »). Approuvez dans l'UI `http://<vm-ip>:8080` (admin/admin — `devsec-ip` affiche l'adresse) ou en headless :
+
+```bash
+# 🐧 7. Approuver la porte humaine depuis le shell (ou clic "Promote" dans l'UI)
+docker exec -i data2ai-jenkins sh -c 'cd /tmp && \
+  java -jar jenkins-cli.jar -s http://127.0.0.1:8080 -auth admin:admin groovy =' <<'EOF'
+def b = Jenkins.instance.getItemByFullName('securebank-release').getLastBuild()
+b.getAction(org.jenkinsci.plugins.workflow.support.steps.input.InputAction)
+ .getExecutions().each { it.doProceed('Promote') }
+EOF
+
+# 🐧 8. Vérifier le bundle evidence scellé — attendu : Finished: SUCCESS d'abord
+docker exec data2ai-jenkins sh -c \
+  'tail -3 /var/jenkins_home/jobs/securebank-release/builds/lastBuild/log'
+cat ~/DevSecOps-courses/labs/L05-05-jenkins-devsecops-pipeline/practice/evidence/dtrack-upload.json
+# → {"token":"…","projectUuid":"…"}
+cd ~/DevSecOps-courses/labs/L05-05-jenkins-devsecops-pipeline/practice/evidence \
+  && sha256sum -c evidence.sha256
+```
 
 **Après un reboot de la VM** — Vault tourne en dev : ses secrets vivent en mémoire et sont perdus. Re-seed avant tout nouveau build :
 
