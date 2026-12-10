@@ -1,0 +1,13 @@
+# L05-06 starter pipeline — deliberately UNSAFE.
+# Commit this file, watch the "pipeline" succeed, list every missing
+# control — then rebuild it stage by stage (Task 3).
+
+variables:
+  DEPLOY_TOKEN: "d2ai-plaintext-token-1234"   # committed secret — gitleaks bait
+  IMAGE: securebank-api:latest              # mutable identity — breaks audit
+
+build:
+  script:
+    - echo "building $IMAGE"
+    - echo "token=$DEPLOY_TOKEN" >> build-log.txt   # secret lands in job logs/artifacts
+    - docker build -t "$IMAGE" app || true          # failure tolerated — nothing gates

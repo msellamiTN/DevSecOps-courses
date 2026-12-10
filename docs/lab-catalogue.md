@@ -104,6 +104,7 @@ All other module labs remain in the repository for self-paced follow-up — coll
 - [L05-03 — Release Evidence Pack](../labs/L05-03-evidence-pack)
 - [L05-04 — Policies as Code with OPA/Conftest](../labs/L05-04-policies-as-code)
 - [L05-05 — Jenkins DevSecOps Pipeline (docker compose)](../labs/L05-05-jenkins-devsecops-pipeline)
+- [L05-06 — GitLab CI DevSecOps Pipeline (SecureBank)](../labs/L05-06-gitlab-ci-pipeline)
 
 </details>
 - **L05-01 GitHub VM:** [Run #47828759610](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759610) — secure/insecure workflow fixtures, injected regression, 18 tests and evidence artifact passed.

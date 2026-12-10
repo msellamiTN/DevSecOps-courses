@@ -1,0 +1,66 @@
+name: gitlabcipipeline
+
+# L05-06 — GitLab CI twin of the L05-05 Jenkins DevSecOps stack.
+# gitlab-ce + gitlab-runner (docker executor, socket mount = sibling
+# containers, same trust model as the Jenkins agent). Platform services
+# (Vault :8200, Dependency-Track :8081/8082, Portainer :9443) are shared
+# with L05-05 — start that stack first; jobs reach them via --network host.
+
+services:
+  gitlab:
+    image: gitlab/gitlab-ce:17.5.2-ce.0
+    container_name: data2ai-gitlab
+    hostname: gitlab
+    shm_size: '512m'
+    environment:
+      GITLAB_ROOT_PASSWORD: ${GITLAB_ROOT_PASSWORD:-data2ai-lab-password}
+      GITLAB_OMNIBUS_CONFIG: |
+        external_url 'http://gitlab:8929'
+        gitlab_rails['gitlab_shell_ssh_port'] = 2224
+        prometheus_monitoring['enable'] = false
+        puma['worker_processes'] = 2
+        sidekiq['max_concurrency'] = 10
+    ports:
+      - "8929:8929"   # UI + API + git-over-http (all interfaces, host-only NAT)
+      - "2224:22"     # git-over-ssh
+    volumes:
+      - gitlab-config:/etc/gitlab
+      - gitlab-logs:/var/log/gitlab
+      - gitlab-data:/var/opt/gitlab
+    restart: unless-stopped
+
+  gitlab-runner:
+    image: gitlab/gitlab-runner:alpine-v17.5.2
+    container_name: data2ai-gitlab-runner
+    depends_on:
+      gitlab:
+        condition: service_started
+    volumes:
+      # docker executor + mounted socket → sibling containers, identical
+      # to the Jenkins agent model in L05-05.
+      - /var/run/docker.sock:/var/run/docker.sock
+      - gitlab-runner-config:/etc/gitlab-runner
+    restart: unless-stopped
+
+  gitlab-init:
+    image: alpine:3.20
+    container_name: data2ai-gitlab-init
+    depends_on:
+      gitlab:
+        condition: service_started
+      gitlab-runner:
+        condition: service_started
+    env_file:
+      - .env
+    volumes:
+      - ./init/gitlab-init.sh:/init.sh:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    working_dir: /
+    command: ["/init.sh"]
+    restart: "no"
+
+volumes:
+  gitlab-config:
+  gitlab-logs:
+  gitlab-data:
+  gitlab-runner-config:

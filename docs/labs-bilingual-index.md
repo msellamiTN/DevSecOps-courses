@@ -39,6 +39,7 @@ L'Academy conserve l'anglais comme guide de référence par défaut et propose u
 | L05-03 — Release Evidence Pack | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L05-03-evidence-pack/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L05-03-evidence-pack/README-fr.md) |
 | L05-04 — Policies as Code | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L05-04-policies-as-code/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L05-04-policies-as-code/README-fr.md) |
 | L05-05 — Jenkins DevSecOps Pipeline | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L05-05-jenkins-devsecops-pipeline/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L05-05-jenkins-devsecops-pipeline/README-fr.md) |
+| L05-06 — GitLab CI DevSecOps Pipeline | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L05-06-gitlab-ci-pipeline/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L05-06-gitlab-ci-pipeline/README-fr.md) |
 
 </details>
 

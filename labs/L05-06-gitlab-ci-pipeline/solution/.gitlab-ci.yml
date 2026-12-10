@@ -1,0 +1,139 @@
+# L05-06 solution — hardened DevSecOps pipeline, GitLab CI edition.
+# Same chain as the Jenkins lab (L05-05), expressed in GitLab idioms:
+#   stage order = trust order   ·   masked CI variables = credentials()
+#   when: manual = the human input gate   ·   artifacts = evidence flow
+# Runner = docker executor with the host socket mounted → tool containers
+# are siblings of the job, exactly like L05-05.
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+
+stages: [secrets-scan, sast, build, scan, sbom, secrets, dast, sign, publish, release-gate]
+
+variables:
+  IMAGE: securebank-api
+  TAG: b$CI_PIPELINE_IID          # immutable, unique per pipeline — never :latest
+  EVIDENCE: evidence
+  DOCKER_HOST: unix:///var/run/docker.sock
+
+# -- 1. Secrets scan — Gitleaks (first gate) --------------------------------
+gitleaks:
+  stage: secrets-scan
+  image: { name: zricethezav/gitleaks:v8.24.2, entrypoint: [""] }
+  script:
+    - mkdir -p "$EVIDENCE"
+    - gitleaks dir "$CI_PROJECT_DIR" --report-path "$EVIDENCE/gitleaks.json" --exit-code 1
+  artifacts: { paths: [evidence/], when: always }
+
+# -- 2. SAST — Semgrep (hard fail on findings) -------------------------------
+sast:
+  stage: sast
+  image: { name: returntocorp/semgrep:1.118.0, entrypoint: [""] }
+  script:
+    - mkdir -p "$EVIDENCE"
+    - semgrep scan --config rules/python-security.yml --error --json -o "$EVIDENCE/sast.json" app
+  artifacts: { paths: [evidence/], when: always }
+
+# -- 3. Build — once, then pin the identity ---------------------------------
+build:
+  stage: build
+  image: docker:27-cli
+  script:
+    - docker build -t "$IMAGE:$TAG" app
+    - mkdir -p "$EVIDENCE"
+    - docker image inspect "$IMAGE:$TAG" --format '{{.Id}}' | tee "$EVIDENCE/image-id.txt"
+  artifacts: { paths: [evidence/], when: always }
+
+# -- 4. Scan — Trivy gate (fail-closed on HIGH/CRITICAL) ---------------------
+trivy-gate:
+  stage: scan
+  image: { name: aquasec/trivy:0.76.0, entrypoint: [""] }
+  variables:
+    TRIVY_CACHE_DIR: .trivycache
+    TRIVY_DB_REPOSITORY: ghcr.io/aquasecurity/trivy-db
+  cache: { key: trivy-db, paths: [.trivycache] }
+  script:
+    - mkdir -p "$EVIDENCE"
+    - trivy image --exit-code 1 --severity HIGH,CRITICAL --format json -o "$EVIDENCE/trivy.json" "$IMAGE:$TAG"
+  artifacts: { paths: [evidence/], when: always }
+
+# -- 5. SBOM — CycloneDX of the same artefact --------------------------------
+sbom:
+  stage: sbom
+  image: { name: aquasec/trivy:0.76.0, entrypoint: [""] }
+  variables: { TRIVY_CACHE_DIR: .trivycache }
+  cache: { key: trivy-db, paths: [.trivycache] }
+  script:
+    - mkdir -p "$EVIDENCE"
+    - trivy image --format cyclonedx -o "$EVIDENCE/sbom.cdx.json" "$IMAGE:$TAG"
+    - sha256sum "$EVIDENCE/sbom.cdx.json" | tee "$EVIDENCE/sbom.sha256"
+  artifacts: { paths: [evidence/], when: always }
+
+# -- 6. Secrets — Vault fetch at runtime (masked CI var = scoped credential) -
+vault-fetch:
+  stage: secrets
+  image: { name: hashicorp/vault:1.20, entrypoint: [""] }
+  variables: { VAULT_ADDR: "http://127.0.0.1:8200" }   # host net → loopback service
+  script:
+    - mkdir -p "$EVIDENCE"
+    - vault kv get -format=json -mount=secret deploy/securebank > "$EVIDENCE/vault-read.json"
+    # value stays out of logs — hash it as proof, never echo it
+    - TOKEN=$(sed -n 's/.*"deploy_token":"\([^"]*\)".*/\1/p' "$EVIDENCE/vault-read.json")
+    - printf '%s' "$TOKEN" | sha256sum | tee "$EVIDENCE/deploy-token.sha256"
+  artifacts: { paths: [evidence/], when: always }
+
+# -- 7. DAST — ZAP baseline vs ephemeral target ------------------------------
+dast:
+  stage: dast
+  image: docker:27-cli
+  script:
+    - mkdir -p "$EVIDENCE"
+    - docker run -d --name "zap-target-$CI_PIPELINE_IID" --read-only --cap-drop ALL -p 8090:8080 "$IMAGE:$TAG"
+    - sleep 3
+    - docker run --rm --network host -v "$CI_PROJECT_DIR/$EVIDENCE:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://127.0.0.1:8090/health -J zap-baseline.json 2>&1 | tail -4
+  after_script:
+    - docker rm -f "zap-target-$CI_PIPELINE_IID" >/dev/null 2>&1 || true   # always, even on failure
+  artifacts: { paths: [evidence/], when: always }
+
+# -- 8. Sign — cosign keyless-style blob signature (COSIGN_KEY = file var) ---
+sign:
+  stage: sign
+  image: docker:27-cli
+  script:
+    - mkdir -p "$EVIDENCE"
+    - docker save "$IMAGE:$TAG" -o "$EVIDENCE/image.tar"
+    - sha256sum "$EVIDENCE/image.tar" | cut -d' ' -f1 | tee "$EVIDENCE/image.sha256"
+    - cp "$COSIGN_KEY" .cosign.key && chmod 600 .cosign.key               # file-type CI variable
+    - docker run --rm -v "$CI_PROJECT_DIR:/ws" -w /ws -e COSIGN_PASSWORD='' sigstore/cosign/cosign:v2.4.3 sign-blob --key .cosign.key "$EVIDENCE/image.sha256" --yes > "$EVIDENCE/image.sig"
+    - rm -f .cosign.key
+  artifacts: { paths: [evidence/], when: always }
+
+# -- 9a. Observability — upload SBOM to Dependency-Track ----------------------
+dtrack-upload:
+  stage: publish
+  image: { name: curlimages/curl:8.11.1, entrypoint: [""] }
+  script:
+    - mkdir -p "$EVIDENCE"
+    - >-
+      curl -sS --fail-with-body -X POST http://127.0.0.1:8081/api/v1/bom
+      -H "X-Api-Key: $DTRACK_API_KEY"
+      -F autoCreate=true -F projectName=securebank-api -F projectVersion=$TAG
+      -F "bom=@$EVIDENCE/sbom.cdx.json" -o "$EVIDENCE/dtrack-upload.json"
+    - cat "$EVIDENCE/dtrack-upload.json"
+  artifacts: { paths: [evidence/], when: always }
+
+# -- 9b. Seal — hash manifest over every evidence file ------------------------
+seal-evidence:
+  stage: publish
+  image: alpine:3.20
+  script:
+    - sha256sum "$EVIDENCE"/*.json 2>/dev/null | tee "$EVIDENCE/evidence.sha256" || true
+  artifacts: { paths: [evidence/], when: always }
+
+# -- 10. Release gate — human approval before promotion ----------------------
+release-gate:
+  stage: release-gate
+  when: manual          # GitLab's equivalent of the Jenkins input step
+  script:
+    - echo "All gates green — release $IMAGE:$TAG approved by $GITLAB_USER_LOGIN"
