@@ -126,6 +126,8 @@ These results are tied to the cited workflow runs; the current integration-head 
 | 04 | L04-04 PostgreSQL effect | ubuntu-24.04 + PostgreSQL 16 + Kind 1.30 | PASS — [Run #47832092958](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47832092958) | Response-loss recovery, effect replay, stale-token rejection, resourceVersion patch and cleanup |
 | 05 | L05-01 | ubuntu-24.04 | PASS — [Run #47828759610](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759610) | Workflow policy positive/negative checks |
 | 05 | L05-02 | ubuntu-24.04 | PASS — [Run #47828759617](https://github.com/msellamiTN/DevSecOps-courses/actions/runs/47828759617) | Evidence integrity and fail-closed CLI |
+| 05 | L05-05 Jenkins pipeline | WS-WIN11-HYPERV-VAGRANT (`pipeline` VM) | PASS — recorded 2026-12-10, builds #7–#9 `Finished: SUCCESS` incl. UI-driven #8 (Promote at release gate) | Full chain gitleaks→semgrep→build→trivy→SBOM→Vault→ZAP→cosign→DTrack→human gate; screenshots in `labs/L05-05-jenkins-devsecops-pipeline/assets/` |
+| 05 | L05-06 GitLab CI pipeline | WS-WIN11-HYPERV-VAGRANT (`pipeline` VM) | PASS — recorded 2026-12-10, pipeline #7 `success` (11/11 jobs incl. `when: manual` release gate played via API); grader 10/10 | Same SecureBank chain as L05-05 on gitlab-ce 17.5.2 + docker-executor runner; fixed live: pipefail, sibling-mount docker cp, Rekor egress, per-image uid |
 | 05 | Integrated capstone | ubuntu-24.04 | IN PROGRESS | Aggregate release decision and evidence artifact |
 
 VEX tests also have Windows runner coverage in the Academy workflow. This does not claim that Docker/Kubernetes labs have been executed on Windows.
