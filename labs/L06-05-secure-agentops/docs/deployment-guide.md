@@ -51,7 +51,7 @@ cp .env.example .env   # then edit every change-this-* value
 | `GITLAB_URL` / `GITLAB_PAT` | optional | Enables `gitlab.pipeline_status` (real REST call, PAT from Vault). On a shared VM use `http://host.docker.internal:8929`. |
 | `LLM_BASE_URL` / `LLM_MODEL` / `LLM_API_KEY` | needed if `AGENT_PLANNER=llm` | Defaults point at the in-stack `llm` service; key is a Vault-held dummy (local endpoint needs none). |
 | `LLM_MODEL_FILE` / `LLM_MODEL_REPO` | no | Which GGUF `model-init` downloads (`unsloth/Qwen3-0.6B-GGUF`, `Q4_K_M` by default). |
-| `LLM_TIMEOUT_SECONDS` | no (default 60) | CPU inference on a loaded host takes tens of seconds — do not lower below ~30. |
+| `LLM_TIMEOUT_SECONDS` | no (default 180) | CPU inference on a loaded host takes 1–2 minutes end-to-end (~280 tokens at 4–5 tok/s observed); do not lower below ~90. |
 | `RANKER_URL` / `RANKER_MODEL_ID` | no | `http://ranker:80`, `BAAI/bge-reranker-base`. Unset → reranking disabled (fail-open). |
 
 ## 4. Deploy
@@ -106,7 +106,7 @@ The stack ships a fully local planner path — nothing leaves the VM:
 # .env
 AGENT_PLANNER=llm
 LLM_BASE_URL=http://llm:8080/v1
-LLM_TIMEOUT_SECONDS=60
+LLM_TIMEOUT_SECONDS=180
 ```
 
 ```bash
@@ -157,7 +157,7 @@ Symptoms and fixes actually hit on the course VM:
 | `ports are not available: 8080/8200` | L05-05 Jenkins/Vault already bound | use `8085`/`8201` (already default) |
 | New code not live after `up -d` | compose reuses the old image | `docker compose build agent-api` then `up -d --no-deps agent-api` |
 | `docker cp` fails read-only | `read_only: true` rootfs (by design) | rebuild the image — no hot-patching |
-| `denied: llm_unreachable: ReadTimeout` | 15 s planner timeout under CPU load | `LLM_TIMEOUT_SECONDS=60` (default since commit `49d4174`) |
+| `denied: llm_unreachable: ReadTimeout` | planner timeout shorter than real generation time (~280 tokens ≈ 90–120 s on a loaded CPU) | `LLM_TIMEOUT_SECONDS=180` (default since `49d4174`/`85813d7`+); also check llm isn't busy: restart `data2ai-agent-llm` |
 | `docker`/`compose` commands stall minutes | load ~60 during TEI+llama.cpp warmup on a 9.7 GiB VM | **wait** — dockerd recovers; don't interrupt |
 | `ranker` re-downloads weights | `ranker-cache` volume recreated | keep the volume; don't `down -v` casually |
 | `invalid_bearer_token` with a correct-looking token | typo seeded into Vault | read back: `docker exec data2ai-agent-api env` / Vault UI `secret/agent/api-tokens` |
