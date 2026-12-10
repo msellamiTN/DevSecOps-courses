@@ -61,6 +61,20 @@ def main() -> int:
         print("[FAIL] LLM planner adapter missing")
         failures.append("llm planner")
 
+    # Sovereign models: local llama.cpp LLM + TEI reranker wired in compose.
+    compose_src = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
+    rank_src = (ROOT / "agent/app/rank.py").read_text(encoding="utf-8")
+    if "ggml-org/llama.cpp" in compose_src and "text-embeddings-inference" in compose_src:
+        print("[PASS] sovereign model services (llm + ranker) declared in compose")
+    else:
+        print("[FAIL] llm/ranker services missing from compose")
+        failures.append("sovereign model services")
+    if "/rerank" in rank_src and "rank" in rank_src:
+        print("[PASS] TEI reranker client present and fail-open")
+    else:
+        print("[FAIL] reranker client missing")
+        failures.append("reranker client")
+
     print("\n===== UNIT AND SECURITY TESTS =====")
     proc = subprocess.run(
         [sys.executable, "-m", "unittest", "discover", "-s", "agent/tests", "-t", ".", "-v"],

@@ -15,6 +15,7 @@ from agent.app.memory import RunMemory, SqliteApprovalStore
 from agent.app.planner import LLMPlanner, PlannerUnavailable
 from agent.app.policy import PolicyEngine
 from agent.app import tools as tools_mod
+from agent.app.rank import TeiReranker, build_reranker
 
 POLICY = PolicyEngine(
     {
@@ -128,6 +129,60 @@ class LLMPlannerTests(unittest.TestCase):
         planner = self._planner(httpx.Response(200, json=body))
         with self.assertRaises(PlannerUnavailable):
             planner.plan("anything")
+
+
+class RerankerTests(unittest.TestCase):
+    def tearDown(self):
+        if hasattr(self, "_restore"):
+            self._restore()
+
+    def _mock_post(self, response):
+        original = httpx.post
+        httpx.post = lambda url, **kw: response if isinstance(response, httpx.Response) else response(url, **kw)
+        self._restore = lambda: setattr(httpx, "post", original)
+
+    def test_rank_orders_by_score(self):
+        def handler(request):
+            self.assertIn("/rerank", request.url.path)
+            body = json.loads(request.content)
+            self.assertEqual(body["texts"], ["a", "b", "c"])
+            return httpx.Response(200, json=[{"index": 2, "score": 0.9}, {"index": 0, "score": 0.4}, {"index": 1, "score": 0.1}])
+
+        self._mock_post(lambda url, **kw: httpx.Client(transport=httpx.MockTransport(handler)).post(url, **kw))
+        self.assertEqual(TeiReranker("http://ranker.test").rank("q", ["a", "b", "c"]), [2, 0, 1])
+
+    def test_rank_fails_open_on_error(self):
+        self._mock_post(httpx.Response(500, text="boom"))
+        self.assertIsNone(TeiReranker("http://ranker.test").rank("q", ["a"]))
+
+    def test_build_reranker_env_gated(self):
+        os.environ.pop("RANKER_URL", None)
+        self.assertIsNone(build_reranker())
+        os.environ["RANKER_URL"] = "http://ranker.test"
+        self.assertEqual(build_reranker().name, "tei")
+        os.environ.pop("RANKER_URL", None)
+
+    def test_memory_context_reranks_history(self):
+        class FakeRanker:
+            def rank(self, query, texts):
+                return list(reversed(range(len(texts))))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            memory = RunMemory(os.path.join(tmp, "agent.db"), reranker=FakeRanker())
+            for i in range(8):
+                memory.record(f"r{i}", "learner-01", f"run {i}", "balance.read", "allowed")
+            lines = memory.context_lines("learner-01", query="run 0")
+            self.assertEqual(len(lines), 5)
+            self.assertIn("'run 0'", lines[0])   # ranked first, not most recent
+            memory.close()
+
+    def test_memory_context_recency_without_ranker(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            memory = RunMemory(os.path.join(tmp, "agent.db"))
+            memory.record("r1", "learner-01", "older", None, "completed")
+            memory.record("r2", "learner-01", "newer", None, "completed")
+            self.assertIn("'newer'", memory.context_lines("learner-01", query="older")[0])
+            memory.close()
 
 
 class DurableStoreTests(unittest.TestCase):

@@ -40,7 +40,8 @@ Le stack en marche — `agent-api` en bonne santé, plus Vault (+ seed `vault-in
 
 - **Vault** : tokens d'API, PAT GitLab et clé LLM lus depuis `secret/agent/*` (fallback env hors Vault). `vault-init` crée une politique `agent-read` et mint un jeton scopé monté dans agent-api — le token racine dev n'atteint jamais l'agent.
 - **Outil GitLab** : `gitlab.pipeline_status` effectue un vrai appel REST (`/api/v4/projects/:id/pipelines`) avec le PAT lu dans Vault.
-- **Planificateur LLM** : `AGENT_PLANNER=llm` + `LLM_BASE_URL`/`LLM_MODEL`/`LLM_API_KEY` (endpoint compatible OpenAI : OpenAI, Azure OpenAI, Ollama, LiteLLM). Le modèle propose, la passerelle dispose — échec fermé (`denied`) si le LLM est injoignable.
+- **LLM local souverain** : le service `llm` (llama.cpp CPU) sert le GGUF `unsloth/Qwen3-0.6B`, téléchargé une fois par `model-init` dans le volume `agent-models`. `AGENT_PLANNER=llm` + `LLM_BASE_URL=http://llm:8080/v1` (défauts `.env.example`) — aucun appel externe, `LLM_API_KEY` est un jeton factice gardé dans Vault. Tout autre endpoint compatible OpenAI fonctionne aussi (OpenAI, Azure OpenAI, Ollama, LiteLLM). Le modèle propose, la passerelle dispose — échec fermé (`denied`) si le LLM est injoignable.
+- **Reranker souverain** : le service `ranker` (TEI, `BAAI/bge-reranker-base`) re-classe l'historique des runs par pertinence avant injection dans le prompt LLM (rappel mémoire, style RAG). `healthz` annonce `"ranker":"tei"` ; en cas de panne le contexte retombe sur l'ordre chronologique — le ranking est un bonus, jamais un point de défaillance.
 - **Mémoire durable** : approbations + historique des runs en SQLite (`AGENT_STORE=sqlite`), exposés via `GET /agent/memory` et injectés en contexte au planificateur.
 
 ## Démonstration enregistrée

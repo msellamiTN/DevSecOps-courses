@@ -102,6 +102,7 @@ L06-05-secure-agentops/
 │   │   ├── memory.py         # SQLite approval store + run history (durable memory)
 │   │   ├── planner.py        # DeterministicPlanner + LLMPlanner (OpenAI-compatible)
 │   │   ├── policy.py
+│   │   ├── rank.py           # TEI reranker client — re-ranks memory context (fail-open)
 │   │   ├── secrets.py        # Vault KV provider → env fallback chain
 │   │   ├── tools.py          # real external tool: gitlab.pipeline_status (PAT from Vault)
 │   │   └── telemetry.py
@@ -114,6 +115,8 @@ L06-05-secure-agentops/
 ├── vault/
 │   ├── seed.sh               # vault-init: seeds KV secrets, mints scoped agent token
 │   └── policy.hcl            # least-privilege read on secret/data/agent/*
+├── models/
+│   └── fetch.sh              # model-init: downloads the unsloth GGUF into agent-models
 ├── security-tests/
 │   ├── attack-cases.yaml
 │   └── semgrep-rules.yml
@@ -139,7 +142,7 @@ L06-05-secure-agentops/
 - Git, Docker Engine and Docker Compose v2.
 - Python 3.12 for local validation (or Docker only for the runtime).
 - Basic familiarity with CI/CD, containers, HTTP APIs and security testing.
-- No cloud account or model-provider key is required — the deterministic planner is the default. To exercise the real LLM path (`AGENT_PLANNER=llm`) any OpenAI-compatible endpoint works (OpenAI, Azure OpenAI, Ollama, LiteLLM, vLLM).
+- No cloud account or model-provider key is required — the deterministic planner is the default. The compose stack ships a **sovereign local LLM** (`llm`: llama.cpp + unsloth GGUF on CPU) and a **local reranker** (`ranker`: TEI cross-encoder); `AGENT_PLANNER=llm` uses them out of the box. Any other OpenAI-compatible endpoint also works (OpenAI, Azure OpenAI, Ollama, LiteLLM, vLLM).
 
 ## 7. Quick start
 
@@ -259,7 +262,16 @@ curl -sS -X POST http://127.0.0.1:8085/agent/run \
 curl -sS http://127.0.0.1:8085/agent/memory -H "Authorization: Bearer $ANALYST_TOKEN"
 ```
 
-Real LLM planner — set `AGENT_PLANNER=llm` plus `LLM_BASE_URL`/`LLM_MODEL`/`LLM_API_KEY` in `.env` (seeded to `secret/agent/llm`), rebuild and the same security boundary applies: the model proposes, the gateway disposes. Unreachable or unparseable LLM responses fail closed (`denied`/`llm_*`).
+Real LLM planner — the compose stack runs a **sovereign local LLM**: `llm` is a llama.cpp server (CPU) serving `unsloth/Qwen3-0.6B` GGUF, downloaded once by `model-init` into the `agent-models` volume. Set `AGENT_PLANNER=llm` (the `.env.example` defaults already point `LLM_BASE_URL` at `http://llm:8080/v1`, seeded to `secret/agent/llm`), `docker compose up -d agent-api` and the same security boundary applies: the model proposes, the gateway disposes. Unreachable or unparseable LLM responses fail closed (`denied`/`llm_*`).
+
+```bash
+# Talk to the sovereign model directly (published on loopback for learners).
+curl -sS http://127.0.0.1:8799/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"local-qwen3-0.6b","messages":[{"role":"user","content":"Say OK"}]}'
+```
+
+Sovereign reranker — `ranker` is a TEI cross-encoder (`BAAI/bge-reranker-base`) that **re-ranks the agent's run history by relevance to the current message** before it is injected into the LLM prompt (memory recall, RAG-style). `healthz` reports `"ranker":"tei"` when `RANKER_URL` is set; if the ranker is down, context falls back to recency order — ranking is an enhancement, never a hard dependency. Try it directly: `curl -sS http://127.0.0.1:8798/rerank -H 'Content-Type: application/json' -d '{"query":"transfer money","texts":["check balance ACCT-1001","transfer 75 to ACCT-2002"],"truncate":true}'`.
 
 Every decision is instrumented — `agent_runs_total`, `agent_tool_calls_total` and `agent_approvals_total` count allowed / denied / approval_required / simulated outcomes, and each run emits an OTel trace the collector forwards to Tempo (Grafana → Explore → Tempo):
 
@@ -271,7 +283,7 @@ Every decision is instrumented — `agent_runs_total`, `agent_tool_calls_total` 
 
 - The bearer-token adapter uses two lab tokens; it is not an enterprise identity provider. In production, replace it with verified OIDC/JWT validation and workload identity. Tokens and PATs are served from Vault KV here — the dev-mode Vault still uses a root token for seeding; production needs AppRole/JWT auth, sealed storage and audit devices.
 - Approval state and run history persist in SQLite (`agent-data` volume). Production approval workflows need signed approvals, expiry, replay protection and immutable audit records; SQLite is a lab-grade stand-in for a replicated store.
-- The default planner is a deterministic simulator for reproducibility. `AGENT_PLANNER=llm` switches to a real OpenAI-compatible endpoint; both planners are untrusted and share the same gateway contract. RAG and a skills system remain out of scope.
+- The default planner is a deterministic simulator for reproducibility. `AGENT_PLANNER=llm` switches to a real OpenAI-compatible endpoint — the bundled llama.cpp + unsloth Qwen3-0.6B is a small CPU model: expect imperfect plans, which is precisely why the gateway boundary matters. Both planners are untrusted and share the same gateway contract. A full document RAG pipeline and a skills system remain out of scope (the ranker only re-orders run memory).
 - Mock banking tools return fixture data and simulate transactions only.
 - OpenTelemetry GenAI semantic conventions are evolving. Treat the GenAI attributes in this lab as an instrumentation mapping, pin the semantic-convention version and avoid assuming Development conventions are stable APIs.
 - Prompt text, authorization headers, tokens and secret values must not be logged or placed in CI artifacts.

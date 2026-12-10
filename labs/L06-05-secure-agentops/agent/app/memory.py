@@ -147,8 +147,9 @@ class RunMemory:
     remembers.
     """
 
-    def __init__(self, db_path: str):
+    def __init__(self, db_path: str, reranker: Any = None):
         self._lock = threading.Lock()
+        self._reranker = reranker
         self._db = sqlite3.connect(db_path, check_same_thread=False)
         self._db.row_factory = sqlite3.Row
         with self._db:
@@ -168,10 +169,19 @@ class RunMemory:
         ).fetchall()
         return [dict(row) for row in rows]
 
-    def context_lines(self, actor_id: str, limit: int = 5) -> list[str]:
+    def context_lines(self, actor_id: str, query: str | None = None, limit: int = 5) -> list[str]:
+        candidates = self.recent(actor_id, limit * 5 if self._reranker and query else limit)
+        if self._reranker and query and len(candidates) > limit:
+            order = self._reranker.rank(query, [r["message"] for r in candidates])
+            if order is not None:
+                candidates = [candidates[i] for i in order[:limit]]
+            else:
+                candidates = candidates[:limit]
+        else:
+            candidates = candidates[:limit]
         return [
             f"- asked '{r['message'][:80]}' -> tool={r['tool_name']} status={r['status']}"
-            for r in self.recent(actor_id, limit)
+            for r in candidates
         ]
 
     def close(self) -> None:
@@ -187,7 +197,7 @@ def build_approval_store(ttl_seconds: int = 600):
     return ApprovalStore(ttl_seconds)
 
 
-def build_run_memory() -> RunMemory | None:
+def build_run_memory(reranker: Any = None) -> RunMemory | None:
     if os.getenv("AGENT_STORE", "memory").lower() == "sqlite":
-        return RunMemory(os.getenv("AGENT_DB_PATH", "agent.db"))
+        return RunMemory(os.getenv("AGENT_DB_PATH", "agent.db"), reranker=reranker)
     return None

@@ -19,6 +19,7 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
+      RANKER_URL: ${RANKER_URL:-}
       OTEL_EXPORT_ENABLED: "true"
       OTEL_SERVICE_NAME: securebank-agent
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
@@ -91,6 +92,74 @@ services:
     networks:
       - agentops
     restart: "no"
+
+  # Sovereign local LLM: llama.cpp serving an unsloth GGUF, OpenAI-compatible.
+  # AGENT_PLANNER=llm + LLM_BASE_URL=http://llm:8080/v1 routes the planner here —
+  # no external API call, no real key needed (LLM_API_KEY is a Vault-held dummy).
+  llm:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    container_name: data2ai-agent-llm
+    command:
+      - "-m"
+      - "/models/${LLM_MODEL_FILE:-Qwen3-0.6B-Q4_K_M.gguf}"
+      - "--alias"
+      - "${LLM_MODEL:-local-qwen3-0.6b}"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8080"
+      - "--ctx-size"
+      - "4096"
+      - "--jinja"
+      - "--chat-template-kwargs"
+      - '{"enable_thinking":false}'
+    volumes:
+      - agent-models:/models:ro
+    ports:
+      - "127.0.0.1:8799:8080"   # learner-facing: curl the sovereign LLM directly
+    depends_on:
+      model-init:
+        condition: service_completed_successfully
+    networks:
+      - agentops
+      - agentops-edge
+    restart: unless-stopped
+
+  # One-shot GGUF fetcher — sits on the edge net only: `internal` networks
+  # have no egress, so the download must ride the non-internal interface.
+  model-init:
+    image: curlimages/curl:8.16.0
+    container_name: data2ai-agent-model-init
+    user: "0:0"   # named volumes are root-owned; write is one-shot, file ends 644
+    entrypoint: ["sh", "/seed/fetch-model.sh"]
+    environment:
+      LLM_MODEL_FILE: ${LLM_MODEL_FILE:-Qwen3-0.6B-Q4_K_M.gguf}
+      LLM_MODEL_REPO: ${LLM_MODEL_REPO:-unsloth/Qwen3-0.6B-GGUF}
+    volumes:
+      - ./models/fetch.sh:/seed/fetch-model.sh:ro
+      - agent-models:/models
+    networks:
+      - agentops-edge
+    restart: "no"
+
+  # Sovereign reranker: TEI cross-encoder re-ranks the agent's run history
+  # before it is injected into the planner prompt (memory recall, RAG-style).
+  # First boot downloads the model into ranker-cache — egress via edge net.
+  ranker:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.10
+    container_name: data2ai-agent-ranker
+    command:
+      - "--model-id"
+      - "${RANKER_MODEL_ID:-BAAI/bge-reranker-base}"
+      - "--auto-truncate"
+    volumes:
+      - ranker-cache:/data
+    ports:
+      - "127.0.0.1:8798:80"     # learner-facing: POST /rerank {query, texts}
+    networks:
+      - agentops
+      - agentops-edge
+    restart: unless-stopped
 
   data-init:
     image: alpine:3.20
@@ -186,3 +255,5 @@ volumes:
   grafana-data:
   agent-token:
   agent-data:
+  agent-models:
+  ranker-cache:

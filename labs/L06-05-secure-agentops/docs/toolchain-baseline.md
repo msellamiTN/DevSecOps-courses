@@ -20,6 +20,9 @@ The lab pins known versions to make classroom execution reproducible. This is a 
 | Grafana OSS | `13.4.0` | Dashboards and trace exploration |
 | HashiCorp Vault | `1.20` | Dev-mode KV store for agent secrets (tokens, GitLab PAT, LLM key); also runs `vault-init` seeding |
 | Alpine | `3.20` | `data-init` volume-permission helper |
+| llama.cpp server | `server` (rolling `server-bNNNN` tags) | Sovereign local LLM, OpenAI-compatible `/v1/chat/completions`, CPU-only; serves the unsloth GGUF from the `agent-models` volume |
+| Text Embeddings Inference | `cpu-1.10` | Sovereign reranker (`BAAI/bge-reranker-base` default); `/rerank` scores run history before prompt injection |
+| curlimages/curl | `8.16.0` | `model-init` one-shot GGUF fetcher (needs egress on the edge network) |
 
 ## Version sources checked for this snapshot
 

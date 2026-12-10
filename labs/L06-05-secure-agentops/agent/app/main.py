@@ -18,12 +18,14 @@ from .gateway import ToolGateway
 from .memory import build_approval_store, build_run_memory
 from .planner import LLMPlanner, PlannerUnavailable, build_planner
 from .policy import PolicyEngine
+from .rank import build_reranker
 from .telemetry import AGENT_RUNS, APPROVALS, RUN_DURATION, TOOL_CALLS, logger
 
 POLICY_PATH = Path(os.getenv("AGENT_POLICY_PATH", str(Path(__file__).resolve().parents[1] / "config" / "policy.yaml")))
 policy = PolicyEngine.from_file(POLICY_PATH)
 gateway = ToolGateway(policy, approvals=build_approval_store(ttl_seconds=600))
-run_memory = build_run_memory()
+reranker = build_reranker()
+run_memory = build_run_memory(reranker=reranker)
 planner = build_planner(policy.policy["tools"])
 tracer = trace.get_tracer("data2ai.secure-agentops")
 
@@ -64,6 +66,7 @@ def healthz() -> dict[str, str]:
         "mode": planner.name,
         "secrets": "vault" if os.getenv("VAULT_ADDR") else "env",
         "memory": "sqlite" if run_memory else "none",
+        "ranker": reranker.name if reranker else "none",
     }
 
 
@@ -92,7 +95,7 @@ def run_agent(payload: RunRequest, principal: Annotated[Principal, Depends(curre
             span.set_attribute("agent.actor.id", principal.actor_id)
             # Do not attach raw user prompt or credentials to span attributes.
             try:
-                proposed = planner.plan(payload.message, context=run_memory.context_lines(principal.actor_id) if run_memory else None)
+                proposed = planner.plan(payload.message, context=run_memory.context_lines(principal.actor_id, query=payload.message) if run_memory else None)
             except PlannerUnavailable as exc:
                 AGENT_RUNS.labels(outcome="denied").inc()
                 logger.info("planner_unavailable", extra={"event": "planner_unavailable", "run_id": run_id, "actor_id": principal.actor_id})
