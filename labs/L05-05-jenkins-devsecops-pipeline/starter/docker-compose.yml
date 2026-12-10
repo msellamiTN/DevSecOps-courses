@@ -126,14 +126,15 @@ services:
 
   # portainer — read-mostly container management UI for the pipeline VM:
   # watch Jenkins spawn sibling tool containers live during a build.
-  # Loopback only, same boundary as the rest of the stack.
+  # All interfaces (course convention, same as module-01-vault) — this is the
+  # one stack UI reachable from the host browser at https://<vm-ip>:9443.
   portainer:
     image: portainer/portainer-ce:lts
     container_name: data2ai-portainer
     command: --http-enabled
     ports:
-      - "127.0.0.1:9000:9000"   # HTTP UI
-      - "127.0.0.1:9443:9443"   # HTTPS UI (self-signed)
+      - "9000:9000"   # HTTP UI
+      - "9443:9443"   # HTTPS UI (self-signed)
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - portainer-data:/data
