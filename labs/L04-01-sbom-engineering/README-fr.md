@@ -20,8 +20,11 @@ Générer des SBOM CycloneDX et SPDX pour une même image immuable, valider leur
 > - `practice/securebank.spdx.json` ;
 > - `practice/sbom.sha256` ;
 > - `practice/trivy-vulns.json` ;
+> - `practice/trivy-license.json` (preuves complémentaires de licences) ;
 > - `practice/sbom-risk-decision.json` ;
 > - `practice/validation-evidence.txt`.
+>
+> **Preuves complémentaires Dependency-Track :** `practice/dependency-track-current-bom.cdx.json`, `practice/dependency-track-vdr.cdx.json` et `practice/dependency-track-evidence.sha256` (générées après l'import et l'analyse réussis).
 
 > 🔗 **Dépendance :** L02-02 (image `securebank-api:hardened-ci`). **Suite :** ces SBOM constituent les preuves d'artefact signées par L04-02, attestées par L04-03 et référencées dans le manifeste du capstone L05-02.
 
@@ -230,6 +233,9 @@ Portainer administre le moteur Docker. Le montage `/var/run/docker.sock:ro` ne r
 
    ```bash
    trivy image --input "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" --scanners vuln --format json --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/trivy-vulns.json"
+
+# Preuve complémentaire de licences au niveau des paquets (non consommée directement par le CLI du gate actuel)
+trivy image --input "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" --scanners license --format json --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/trivy-license.json"
    ```
 
    **Explication :**
@@ -269,7 +275,7 @@ Portainer administre le moteur Docker. Le montage `/var/run/docker.sock:ro` ne r
 <details>
 <summary>💡 Astuce — le gate peut retourner REJECT sur une image fraîchement construite</summary>
 
-Une image Debian de base peut légitimement contenir des CVE HIGH ainsi que des composants portant des licences GPL-3.0. Le résultat **REJECT** peut donc être le comportement fail-closed correct, et non un défaut du SBOM. Le correcteur valide la structure de la décision puis relance le gate avec le SBOM, le rapport Trivy et la politique du dépôt. Il compare décision, findings et nombre de composants ; il n'exige pas artificiellement PASS.
+Une image Debian de base peut produire des CVE HIGH et des identifiants de licence au niveau des paquets. Un résultat **REJECT** est attendu lorsqu'un finding correspond effectivement à la politique configurée. En revanche, un identifiant `GPL-3.0-only` agrégé au niveau d'un paquet ne prouve pas que chaque fichier installé de ce paquet est distribué sous GPL-3.0-only. Consultez l'investigation des preuves de licence ci-dessous avant toute conclusion de conformité. Le correcteur vérifie la décision enregistrée et la recalcule à partir du SBOM CycloneDX, du rapport de vulnérabilités Trivy et de la politique du dépôt ; il n'exige pas artificiellement PASS.
 
 </details>
 
@@ -287,6 +293,281 @@ Le dépôt fournit `policy/openvex-governance.example.json` et `schemas/openvex-
 Le périmètre doit être exact : identifiant de vulnérabilité + PURL + digest d'artefact. Les wildcards sont interdits et le propriétaire ne peut pas être son propre réviseur.
 
 **Limite importante :** l'exemple d'enveloppe non signée est pédagogique et n'est pas accepté par le CLI de production du gate. Le chemin de décision VEX authentifié exige ensemble le document VEX, le payload d'approbation, le bundle de signature Cosign, la politique de confiance et le digest de l'artefact. Le vérificateur doit valider la preuve cryptographique ; une propriété JSON auto-déclarée `verified=true` ne suffit pas. Même ce chemin ne remplace pas le registre externe chargé de l'état du ticket, de la révocation des rôles et de la protection contre le rejeu.
+
+### Investigation des preuves de licence — paquets Debian
+
+Le rapport séparé `trivy-license.json` fournit une preuve de diagnostic complémentaire pour les paquets OS analysés par l'analyseur `dpkg` de Trivy. La documentation Trivy indique que l'identification des licences des paquets Debian consulte `/usr/share/doc/*/copyright`. Or, les fichiers copyright Debian contiennent des déclarations à portée fichier et ne constituent pas nécessairement une expression de licence unique et directement exploitable au niveau du paquet. Voir la [documentation du scanner de licences Trivy](https://trivy.dev/docs/latest/scanner/license/) et la [spécification Debian du format copyright](https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/).
+
+**Investigation observée — `libgmp10` dans l'image Debian SecureBank**
+
+L'enregistrement de paquet retourné par Trivy contenait :
+
+- `AnalyzedBy: dpkg` ;
+- un tableau `Licenses` comprenant notamment `GPL-2.0-or-later`, `LGPL-3.0-or-later`, `GPL-3.0-or-later`, `GPL-3.0-only`, `LGPL-3.0-only` et une chaîne mentionnant l'exception Bison ;
+- des chemins de fichiers installés comprenant `/usr/lib/x86_64-linux-gnu/libgmp.so.10.5.0` et `/usr/share/doc/libgmp10/copyright`.
+
+Le fichier copyright Debian correspondant déclare :
+
+- `Files: *` — `License: GPL-2+ or LGPL-3+` ; le texte précise que la bibliothèque GNU MP peut être distribuée sous l'une ou l'autre licence, ou les deux en parallèle ;
+- des motifs `Files:` distincts pour des sources de démonstration — `License: GPL-3+` ;
+- `demos/calc/calc.[ch]` — `GPL-3+ with Bison exception`.
+
+Ces déclarations ont des portées fichier différentes. En terminologie SPDX, `GPL-3+` correspond à `GPL-3.0-or-later`, et non à `GPL-3.0-only`. Le tableau `Licenses` au niveau du paquet ne relie pas chaque identifiant à un fichier installé précis et ne donne pas l'expression de licence effective de `libgmp.so.10.5.0`. La présence de `GPL-3.0-only` dans ce tableau constitue donc une divergence à investiguer ; elle ne prouve pas, à elle seule, que la bibliothèque partagée est sous GPL-3.0-only. Il ne faut ni supprimer silencieusement cet identifiant ni accorder automatiquement une dérogation.
+
+Reproduisez les éléments de preuve sur la même image :
+
+```bash
+P=labs/L04-01-sbom-engineering/practice
+
+# Examiner l'enregistrement Trivy de licence au niveau du paquet.
+jq '
+  .. | objects
+  | select(.Name? == "libgmp10" or .name? == "libgmp10")
+  | {
+      Name, Version, Licenses, AnalyzedBy,
+      InstalledFiles
+    }
+' "$P/trivy-license.json"
+
+# Examiner la version, la liste des fichiers du paquet et les déclarations copyright par périmètre.
+docker run --rm --entrypoint sh securebank-api:hardened-ci -c '
+dpkg-query -W libgmp10
+dpkg-query -L libgmp10
+nl -ba /usr/share/doc/libgmp10/copyright | sed -n "1,110p"
+'
+```
+
+**Règles d'interprétation**
+
+1. Le tableau `Licenses` d'un paquet Trivy est une métadonnée de détection ; ce n'est pas nécessairement une expression SPDX unique. Ne combinez pas ses entrées avec `AND` ou `OR` sans expression source explicite et sans connaître sa portée.
+2. Conservez le rapport brut du scanner, l'identité/version du paquet, l'analyseur, les preuves de fichiers installés et le fichier copyright Debian original.
+3. Une divergence entre les métadonnées de licence au niveau du paquet et les déclarations à portée fichier doit être classée **REVIEW** tant que l'attribution n'est pas résolue. Vérifiez le binaire distribué et les éléments de preuve du paquet/source avant toute conclusion juridique.
+4. Le `sbom_risk_gate.py` actuel lit les identifiants de licence sérialisés dans CycloneDX et compare exactement les chaînes configurées comme interdites. Il n'analyse pas complètement les expressions SPDX, n'associe pas les identifiants aux chemins des fichiers installés et ne consomme pas directement `trivy-license.json`. Ce rapport est une preuve complémentaire, pas une entrée du correcteur actuel.
+5. Ne modifiez pas les fichiers CycloneDX/SPDX générés ni les rapports du scanner pour obtenir un PASS. Ne retirez pas `GPL-3.0-only` de la liste des licences interdites simplement pour rendre cet exemple vert. Consignez la divergence, investiguez-la et traitez toute exception de politique via un processus de gouvernance séparé.
+
+Pour cet atelier, la conclusion appropriée à partir des preuves présentées est : **l'attribution de licence nécessite une revue**. Cela ne signifie pas que la bibliothèque `libgmp10` est définitivement sous GPL-3.0-only et n'autorise pas non plus à accepter le paquet. Les vulnérabilités restent indépendantes : une revue de licence ne supprime aucun finding HIGH/CRITICAL/UNKNOWN.
+
+### Analyse centralisée du portfolio SBOM — OWASP Dependency-Track
+
+Trivy génère et évalue les preuves locales de l'artefact dans cet atelier. **OWASP Dependency-Track** ajoute une capacité d'analyse des composants à l'échelle du portfolio : il ingère les BOM CycloneDX, crée ou met à jour les inventaires projet/version, évalue les politiques de vulnérabilité, de licence, de sécurité et d'exploitation, puis réanalyse continuellement les composants suivis lorsque les renseignements évoluent. Il complète le scan local ; il ne remplace ni la liaison de l'artefact immuable, ni le gate local, ni les contrôles de signature/provenance.
+
+Projet : [Dependency-Track](https://github.com/DependencyTrack/dependency-track) · [Documentation officielle](https://dependencytrack.github.io/docs/next/) · [Guide d'import des BOM](https://dependencytrack.github.io/docs/next/guides/user/uploading-boms/).
+
+**Distinction de format :** le fichier CycloneDX JSON de cet atelier est l'artefact d'intégration. Le SBOM SPDX reste utile pour l'interopérabilité et la comparaison, mais le flux Dependency-Track documenté ici importe le BOM CycloneDX.
+
+#### Déploiement et accès
+
+Pour un environnement de formation jetable, suivez les instructions officielles d'installation [Docker Compose](https://dependencytrack.org/) correspondant à la version retenue. Ne recopiez pas un ancien fichier Compose depuis un tutoriel et n'utilisez pas une image flottante `latest` pour un déploiement reproductible. Consignez la release Dependency-Track choisie et les digests des images dans les preuves du lab. L'architecture v5 utilise des images distinctes pour le serveur API et le frontend ainsi que PostgreSQL ; v5 ne constitue pas une mise à niveau sur place depuis v4. Ne mélangez donc pas les instructions de déploiement v4 et v5.
+
+Créez un compte de service dédié avec le moindre privilège. L'import nécessite `BOM_UPLOAD` ; la création automatique initiale du projet nécessite en plus une permission de création, par exemple `PROJECT_CREATION_UPLOAD` (ou une permission autorisée de gestion du portfolio). Ne placez jamais une clé API dans le dépôt, l'historique du shell, le SBOM ou les captures d'écran. Injectez-la via une variable d'environnement ou un secret CI.
+
+Définissez l'URL et le secret dans le shell (remplacez l'URL d'exemple par celle de votre instance de lab) :
+
+```bash
+# Quickstart v5 : serveur API sur 8080, interface web sur 8081
+export DT_URL="http://localhost:8080"
+export DT_UI_URL="http://localhost:8081"
+read -rsp "Dependency-Track API key: " DT_API_KEY
+echo
+export DT_API_KEY
+```
+
+Utilisez TLS et un coffre de secrets adapté dans tout environnement partagé ou non local. N'exposez pas le serveur de formation ni les identifiants initiaux par défaut à un réseau non fiable.
+
+#### Importer le BOM CycloneDX
+
+L'API d'import retourne un token de traitement. Une réponse HTTP d'import réussie signifie que le BOM a été accepté pour traitement asynchrone ; elle ne signifie **pas** que l'analyse des vulnérabilités et des politiques est terminée.
+
+```bash
+P=labs/L04-01-sbom-engineering/practice
+
+UPLOAD_JSON=$(curl --fail --silent --show-error \
+  -X POST "$DT_URL/api/v1/bom" \
+  -H "X-Api-Key: $DT_API_KEY" \
+  -F "projectName=SecureBank API" \
+  -F "projectVersion=training-1.0" \
+  -F "autoCreate=true" \
+  -F "bom=@$P/securebank.cdx.json")
+
+printf '%s\n' "$UPLOAD_JSON" | jq .
+DT_TOKEN=$(printf '%s\n' "$UPLOAD_JSON" | jq -er '.token')
+DT_PROJECT_UUID=$(printf '%s\n' "$UPLOAD_JSON" | jq -er '.projectUuid')
+export DT_TOKEN DT_PROJECT_UUID
+```
+
+En CI, privilégiez un UUID de projet ou une convention déterministe projet/version. Évitez de créer une version de projet à chaque branche arbitraire, sauf si ce modèle de portfolio est intentionnel. Les pipelines de production doivent utiliser une identité de service plutôt qu'une clé API personnelle.
+
+#### Attendre la fin du traitement avant de consulter les violations
+
+Interrogez le token avec un timeout borné. Ce token couvre l'import du BOM ainsi que l'analyse des vulnérabilités et l'évaluation des politiques qui suivent :
+
+```bash
+deadline=$((SECONDS + 300))
+while [ "$SECONDS" -lt "$deadline" ]; do
+  EVENT_JSON=$(curl --fail --silent --show-error \
+    -H "X-Api-Key: $DT_API_KEY" \
+    "$DT_URL/api/v1/event/token/$DT_TOKEN")
+  printf '%s\n' "$EVENT_JSON" | jq .
+  STATUS=$(printf '%s\n' "$EVENT_JSON" | jq -r '.status // empty')
+
+  case "$STATUS" in
+    COMPLETED)
+      echo "Dependency-Track import and analysis completed."
+      break
+      ;;
+    FAILED)
+      echo "Dependency-Track processing failed." >&2
+      exit 1
+      ;;
+    PENDING|RUNNING)
+      sleep 3
+      ;;
+    *)
+      echo "Unexpected or missing event status: $STATUS" >&2
+      exit 2
+      ;;
+  esac
+done
+
+[ "${STATUS:-}" = "COMPLETED" ] || {
+  echo "Timed out waiting for Dependency-Track processing." >&2
+  exit 1
+}
+```
+
+Seulement après le statut `COMPLETED`, une étape CI suivante doit interroger le projet, ses findings ou ses violations de politique et décider si le pipeline doit échouer. N'inférez jamais un résultat propre à partir d'un statut absent ou inconnu. Utilisez la réponse API réelle et l'UUID projet retourné par le serveur ; ne codez pas en dur un identifiant de projet inventé.
+
+#### Lire et visualiser les résultats importés du lab
+
+Lorsque le token d'événement atteint le statut `COMPLETED`, le BOM a été importé et l'analyse de vulnérabilités ainsi que l'évaluation des politiques associées sont terminées. Utilisez à la fois l'interface web et l'API d'export : elles répondent à des besoins d'inspection différents.
+
+**1. Explorer le projet dans l'interface web**
+
+Ouvrez le frontend (et non le serveur API) :
+
+```text
+http://localhost:8081
+```
+
+Naviguez vers **Projects → SecureBank API → training-1.0**. Selon la version du frontend et les permissions de votre compte, examinez les vues suivantes :
+
+| Vue | Éléments à examiner |
+|---|---|
+| Project overview / Dashboard | Synthèse des composants et du risque du projet ; utilisez le dashboard portfolio pour comparer les risques et suivre les tendances dans le temps. |
+| Components | Recherchez `libgmp10` ; inspectez le nom/version, le Package URL (PURL), les métadonnées de licence déclarées et les détails disponibles du composant. |
+| Audit Vulnerabilities | Examinez les identifiants de vulnérabilité, composants affectés, sévérités/ratings et décisions d'analyse existantes. Ouvrez un finding pour consulter ses détails et son historique d'audit. |
+| Policy Violations | Examinez les violations License, Security et Operational, la policy correspondante et son état hérité (`INFO`, `WARN` ou `FAIL`). |
+
+Pour la vue globale du portfolio, revenez au **Dashboard** principal. Dependency-Track fournit des scores de risque et des tendances au niveau du portfolio, du projet et du composant. Capturez des preuves visuelles du résumé projet, des détails du composant `libgmp10`, de la liste des vulnérabilités et des violations de politiques. Masquez les identifiants de projet, noms d'hôtes, noms d'utilisateur et secrets si nécessaire.
+
+**Interpréter les écrans avec prudence :**
+
+- Un composant inventorié n'est pas automatiquement un finding de vulnérabilité. Un composant peut être présent sans vulnérabilité connue correspondante.
+- Une vue sans finding ne prouve pas automatiquement l'absence de risque. Vérifiez que les sources de vulnérabilités et les analyseurs pertinents sont activés, que l'analyse du projet est terminée et que le composant possède des identifiants (PURL/CPE) utilisables par ces sources.
+- Les violations de politiques n'apparaissent que si des politiques configurées correspondent aux composants ou vulnérabilités. L'absence de violation ne signifie pas absence de vulnérabilité ou de problème de licence.
+- Les findings Dependency-Track peuvent différer de ceux de Trivy : analyseurs, sources de renseignement, identifiants, fraîcheur des bases et dates d'analyse peuvent être différents. Conservez les sorties des deux outils sans chercher à imposer des nombres identiques.
+- Pour `libgmp10`, utilisez la vue Components pour inspecter les métadonnées de licence CycloneDX importées, puis comparez-les aux preuves du fichier Debian `copyright`. Dependency-Track ne reconstitue pas une portée au niveau fichier absente du BOM importé ; conservez l'attribution en **REVIEW** jusqu'à résolution indépendante.
+
+**2. Exporter l'inventaire traité et le rapport VDR (Vulnerability Disclosure Report)**
+
+La réponse d'import contient `projectUuid` ; l'étape d'import ci-dessus l'enregistre dans `DT_PROJECT_UUID`. Après la fin du traitement, exportez l'inventaire courant et le VDR :
+
+```bash
+P=labs/L04-01-sbom-engineering/practice
+
+# Inventaire CycloneDX courant et graphe de dépendances
+curl --fail --silent --show-error \
+  -H "X-Api-Key: $DT_API_KEY" \
+  "$DT_URL/api/v1/bom/cyclonedx/project/$DT_PROJECT_UUID" \
+  -o "$P/dependency-track-current-bom.cdx.json"
+
+# Vulnérabilités détaillées et décisions d'analyse enregistrées
+curl --fail --silent --show-error \
+  -H "X-Api-Key: $DT_API_KEY" \
+  "$DT_URL/api/v1/bom/cyclonedx/project/$DT_PROJECT_UUID?variant=vdr" \
+  -o "$P/dependency-track-vdr.cdx.json"
+```
+
+L'export BOM par défaut contient l'inventaire courant du projet et son graphe de dépendances. L'export `variant=vdr` ajoute les détails des vulnérabilités et les décisions d'analyse enregistrées. Ce sont des **exports Dependency-Track**, pas des remplacements des SBOM Trivy originaux ; conservez-les comme preuves distinctes. L'endpoint VDR nécessite des permissions de lecture du portfolio et des vulnérabilités (par exemple `VIEW_PORTFOLIO` avec `VIEW_VULNERABILITY` ou la permission de lecture d'analyse applicable).
+
+Générez un résumé compact et lisible du VDR dans le terminal :
+
+```bash
+jq '{
+  project: (.metadata.component // {}),
+  component_count: ((.components // []) | length),
+  vulnerability_count: ((.vulnerabilities // []) | length),
+  severity_counts: ([
+    .vulnerabilities[]?
+    | (.ratings // [])[]?
+    | (.severity // "UNKNOWN")
+  ] | group_by(.) | map({severity: .[0], count: length})),
+  findings: [
+    .vulnerabilities[]?
+    | {
+        id,
+        source: (.source.name // "unknown"),
+        severity: ([.ratings[]?.severity // "UNKNOWN"] | unique),
+        affected_components: ((.affects // []) | length),
+        analysis_state: (.analysis.state // "NOT_SET"),
+        justification: (.analysis.justification // null)
+      }
+  ]
+}' "$P/dependency-track-vdr.cdx.json"
+```
+
+Conservez les exports séparément de `sbom.sha256` : ce sidecar lie l'archive d'entrée originale et les deux SBOM Trivy originaux. Calculez des hashes indépendants pour les exports Dependency-Track :
+
+```bash
+(cd "$P" && sha256sum \
+  dependency-track-current-bom.cdx.json \
+  dependency-track-vdr.cdx.json \
+  > dependency-track-evidence.sha256)
+```
+
+**3. Comparer les résultats sans confondre les outils**
+
+Comparez :
+- le nombre de composants du CycloneDX Trivy original avec celui de l'inventaire courant Dependency-Track ;
+- les identifiants/sévérités de vulnérabilités Trivy avec les identifiants/ratings du VDR Dependency-Track ;
+- les métadonnées de licence Trivy/CycloneDX avec les licences affichées pour les composants dans Dependency-Track ;
+- la décision du gate local avec les violations de politiques Dependency-Track.
+
+Les différences sont des signaux à investiguer, pas nécessairement des défauts. Consignez les versions des outils, l'heure d'analyse, l'UUID projet, le statut du token, les sources/analyseurs activés et le digest exact de l'artefact. Ne prétendez pas que le résultat Dependency-Track valide le résultat Trivy, ni l'inverse.
+
+Références officielles : [Dashboard et tendances projet/portfolio](https://dependencytrack.github.io/docs/next/), [formats d'export CycloneDX](https://dependencytrack.github.io/docs/next/reference/file-formats/) et [contenu VDR/VEX](https://dependencytrack.github.io/docs/next/reference/vex-and-vdr/).
+
+#### Configurer et interpréter les politiques
+
+Créez dans Dependency-Track les groupes de licences et les politiques correspondant aux règles de licences autorisées et interdites par l'organisation. Dependency-Track prend en charge les violations de politiques de type licence, sécurité et exploitation. Les politiques de licence opèrent sur les licences déclarées/détectées pour les composants ; elles ne dispensent pas d'examiner les métadonnées amont ambiguës.
+
+Pour l'investigation de `libgmp10` ci-dessus, conservez la divergence observée comme élément **REVIEW**. Ne transformez pas automatiquement chaque identifiant du tableau `Licenses` de Trivy au niveau du paquet en conclusion juridique sur la bibliothèque partagée. Comparez les métadonnées du composant CycloneDX importées dans Dependency-Track au fichier copyright Debian et conservez les preuves. Dependency-Track centralise les politiques et la revue, mais ne peut pas inférer une portée juridique au niveau fichier si le BOM transmis ne contient pas cette correspondance.
+
+**Ne confondez pas une violation de politique Dependency-Track avec un finding CVE Trivy, ni l'inverse.** Conservez séparément les preuves sources, les findings des scanners, les violations de politique de la plateforme et les décisions humaines.
+
+#### Positionnement dans le CI/CD
+
+Séquence de release recommandée :
+
+```mermaid
+flowchart TD
+  A[Construire l'image conteneur exacte] --> B[Exporter et hasher l'archive]
+  B --> C[Générer CycloneDX et SPDX]
+  C --> D[Valider structure et hashes]
+  D --> E[Scan Trivy + gate de risque local]
+  C --> F[Importer CycloneDX dans Dependency-Track]
+  F --> G[Attendre le token : COMPLETED]
+  G --> H[Consulter findings et violations de politique]
+  E --> I{Gate local}
+  H --> J{Politique portfolio}
+  I --> K[Décision de release]
+  J --> K
+  K --> L[Signer et attester l'artefact exact]
+```
+
+Le gate Trivy local et le résultat des politiques Dependency-Track sont des contrôles indépendants. Définissez explicitement une politique de release qui explique comment combiner les deux résultats et conservez les deux dans les preuves de release. L'analyse Dependency-Track est asynchrone : le pipeline doit interroger le token d'import et appliquer un timeout fini.
+
+**Objectif pédagogique :** Trivy répond à la question « qu'a détecté ce scan sur cet artefact à cet instant ? ». Dependency-Track répond à « où ces composants sont-ils utilisés dans notre portfolio, quelles politiques s'appliquent et quels nouveaux risques apparaissent lorsque les renseignements évoluent ? ». Aucun des deux ne remplace l'authenticité ni la provenance de l'artefact.
 
 ## 9. VALIDATE — Auto-évaluation automatisée
 
@@ -444,6 +725,7 @@ Vérifiez que les seuls artefacts conservés sont ceux requis pour la remise et 
 - [ ] Cas positifs/négatifs de politique vulnérabilité/licence capturés.
 - [ ] Périmètre VEX exact (vulnérabilité/PURL/digest) et expiration de l'approbation testés.
 - [ ] Preuves assainies, hachées et nettoyage vérifié.
+- [ ] Le token Dependency-Track a atteint `COMPLETED` ; vues/captures projet et exports BOM/VDR ont été collectés et hachés (si l'extension est exécutée).
 
 ## 17. Dépannage
 
