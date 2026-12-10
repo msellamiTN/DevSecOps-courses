@@ -46,6 +46,48 @@ Frontières de confiance : le montage docker.sock donne à Jenkins un pouvoir **
 
 `starter/` fournit `docker-compose.yml`, `Dockerfile.jenkins` (Jenkins LTS jdk21 + docker-cli), `plugins.txt` (plugins déclaratifs au build), `init.groovy.d/` (Jenkins-as-Code au boot : `01-security` realm d'auth, `02-credentials` semés depuis env, `03-seed-job` job créé depuis `practice/Jenkinsfile`) et un `Jenkinsfile` volontairement **dangereux** (token en clair, `:latest`, aucune porte). `solution/Jenkinsfile` est la référence — ne la lisez qu'en cas de blocage dans BUILD.
 
+## Run de zéro sur VM propre
+
+Le chemin validé bout-en-bout : un invité Hyper-V dédié qui déploie **toute la chaîne au provisionnement** et laisse votre VM `devsec` intacte — c'est exactement la topologie utilisée pour prouver le run complet, aucun état préexistant. Requiert Windows Pro/Enterprise (Hyper-V), Vagrant, et un PowerShell **administrateur** dans `env\vagrant`.
+
+```powershell
+# 🪟 1. Créer + booter la VM (le vhdx box fait encore ~20 Go ici)
+vagrant up pipeline --no-provision
+
+# 🪟 2. Agrandir le disque virtuel à 60 Go — OBLIGATOIRE avant tout pull.
+#       L'oublier est la cause n°1 des "no space left on device" en cours de scan.
+.\resize-pipeline-disk.ps1
+
+# 🪟 3. Provisioning complet (~20-40 min) : Docker + clone du repo +
+#       bootstrap-env.sh (secrets + keypair cosign) + compose up --build +
+#       vault-init + dtrack-init (mdp admin, clé API, credential Jenkins)
+vagrant provision pipeline
+```
+
+```bash
+# 🐧 4. Dans la VM — la stack est déjà up et initialisée
+vagrant ssh pipeline
+docker ps   # jenkins / vault / dtrack-apiserver / dtrack-db healthy
+
+# Déclencher le build — jenkins-cli n'exige pas de crumb CSRF
+docker exec data2ai-jenkins sh -c 'cd /tmp && \
+  curl -sO http://127.0.0.1:8080/jnlpJars/jenkins-cli.jar && \
+  java -jar jenkins-cli.jar -s http://127.0.0.1:8080 \
+    -auth admin:admin build securebank-release'
+```
+
+Les 10 étapes s'enchaînent (gitleaks → semgrep → build → porte trivy → SBOM → secret Vault → baseline ZAP → signature cosign + Rekor → upload Dependency-Track) puis le pipeline **se met en pause sur la porte humaine** (« All gates green. Promote this digest? »). Approuvez dans l'UI `http://<vm-ip>:8080` (admin/admin — `devsec-ip` affiche l'adresse) ou via `jenkins-cli … groovy =`. Les preuves de chaque build atterrissent dans `practice/evidence/` scellées par `evidence.sha256`.
+
+**Après un reboot de la VM** — Vault tourne en dev : ses secrets vivent en mémoire et sont perdus. Re-seed avant tout nouveau build :
+
+```bash
+cd ~/DevSecOps-courses/labs/L05-05-jenkins-devsecops-pipeline/practice
+docker compose up vault-init     # re-seed secret/deploy/securebank
+docker compose up dtrack-init    # re-seed secret/dtrack + credential Jenkins
+```
+
+**Repartir de zéro** — `vagrant destroy pipeline -f` puis reprendre à l'étape 1. Le provisioning est entièrement idempotent ; seul le portfolio Dependency-Track n'est pas régénérable (wipe `practice_dtrack-data` + `practice_dtrack-pg` **ensemble** pour le réinitialiser — règle du couple KEK, voir Dépannage).
+
 ## LEARN
 
 - **Conteneurs siblings :** `-v /var/run/docker.sock` permet à Jenkins de lancer `docker run` sur l'hôte — les volumes doivent utiliser des **chemins hôtes**, d'où le montage même-chemin `${REPO_ROOT}:${REPO_ROOT}:ro`.

@@ -24,6 +24,7 @@ The pipeline must not merely run scanners. It must stop when a required control 
 - [Artifact identity and audit evidence](#artifact-identity-and-audit-evidence)
 - [Prerequisites](#prerequisites)
 - [Starter environment](#starter-environment)
+- [Clean VM run — from scratch](#clean-vm-run--from-scratch)
 - [LEARN](#learn)
 - [BUILD](#build)
   - [Task 1 — Start the Jenkins stack](#task-1--start-the-jenkins-stack)
@@ -475,6 +476,66 @@ labs/L05-05-jenkins-devsecops-pipeline/
 └── docs/
     └── scenario-based-labs.md
 ```
+
+---
+
+## Clean VM run — from scratch
+
+The validated end-to-end path: a dedicated Hyper-V guest that deploys the
+**whole chain at provision time** and leaves your `devsec` workstation VM
+untouched. This is exactly the topology used to prove the full run —
+no pre-existing state, nothing carried over. Requires Windows
+Pro/Enterprise (Hyper-V), Vagrant, and an **administrator** PowerShell in
+`env\vagrant`.
+
+```powershell
+# 🪟 1. Create + boot the VM (the box vhdx is still ~20 GB here)
+vagrant up pipeline --no-provision
+
+# 🪟 2. Grow the virtual disk to 60 GB — MANDATORY before any pull.
+#       Skipping it is the single most common cause of mid-run
+#       "no space left on device" failures.
+.\resize-pipeline-disk.ps1
+
+# 🪟 3. Full provisioning (~20-40 min): Docker + course repo clone +
+#       bootstrap-env.sh (secrets + cosign keypair) + compose up --build +
+#       vault-init + dtrack-init (admin password, API key, Jenkins credential)
+vagrant provision pipeline
+```
+
+```bash
+# 🐧 4. Inside the VM — the stack is already up and initialized
+vagrant ssh pipeline
+docker ps   # jenkins / vault / dtrack-apiserver / dtrack-db healthy
+
+# Trigger the release build — jenkins-cli needs no CSRF crumb
+docker exec data2ai-jenkins sh -c 'cd /tmp && \
+  curl -sO http://127.0.0.1:8080/jnlpJars/jenkins-cli.jar && \
+  java -jar jenkins-cli.jar -s http://127.0.0.1:8080 \
+    -auth admin:admin build securebank-release'
+```
+
+The 10-stage chain runs gitleaks → semgrep → build → trivy gate → SBOM →
+Vault fetch → ZAP baseline → cosign sign (+Rekor) → Dependency-Track upload,
+then pauses at **Release gate — human approval** ("All gates green. Promote
+this digest?"). Approve in the UI at `http://<vm-ip>:8080` (admin/admin —
+`devsec-ip` prints the address) or via `jenkins-cli … groovy =`. Per-build
+proof lands in `practice/evidence/` and is sealed by `evidence.sha256`.
+
+**After a VM reboot** — Vault runs in dev mode, so its secrets live in memory
+and are lost on restart. Re-seed before any new build:
+
+```bash
+cd ~/DevSecOps-courses/labs/L05-05-jenkins-devsecops-pipeline/practice
+docker compose up vault-init     # re-seed secret/deploy/securebank
+docker compose up dtrack-init    # re-seed secret/dtrack + Jenkins credential
+```
+
+**Rebuild from zero** — `vagrant destroy pipeline -f`, then repeat from
+step 1. Provisioning is fully idempotent; the only non-recoverable state is
+the Dependency-Track portfolio itself (wipe `practice_dtrack-data` +
+`practice_dtrack-pg` **together** if you ever need it reset — see
+Troubleshooting for the KEK pairing rule).
 
 ---
 
