@@ -206,6 +206,125 @@ nl -ba /usr/share/doc/libgmp10/copyright | sed -n "1,110p"
 
 For this lab, the appropriate conclusion from the shown evidence is **license attribution requires review**. It is not a finding that the `libgmp10` shared library is definitively GPL-3.0-only, and it is not authorization to pass the package. Vulnerability findings remain independent: a license review does not suppress HIGH/CRITICAL/UNKNOWN vulnerability findings.
 
+### Central SBOM portfolio analysis — OWASP Dependency-Track
+
+Trivy generates and evaluates the local artifact evidence in this lab. **OWASP Dependency-Track** adds a portfolio-level component analysis capability: it ingests CycloneDX BOMs, creates or updates project/version inventories, evaluates vulnerability and license/security/operational policies, and continuously re-analyzes tracked components as intelligence changes. It complements the local scan; it does not replace the immutable artifact binding, the local gate, or signature/provenance controls.
+
+Project: [Dependency-Track](https://github.com/DependencyTrack/dependency-track) · [Official documentation](https://dependencytrack.github.io/docs/next/) · [BOM upload guide](https://dependencytrack.github.io/docs/next/guides/user/uploading-boms/).
+
+**Important format distinction:** this lab's CycloneDX JSON is the integration artifact. The SPDX SBOM remains useful for interchange and comparison, but this documented Dependency-Track flow uploads the CycloneDX BOM.
+
+#### Deployment and access
+
+For a disposable training environment, follow the version-matched official [Docker Compose installation instructions](https://dependencytrack.org/). Do not copy an old Compose file from a tutorial or pin a floating `latest` image in a repeatable course deployment. Record the selected Dependency-Track release and image digests in the lab evidence. The v5 architecture uses separate API server and frontend images and PostgreSQL; v5 is not an in-place upgrade from v4, so do not mix v4 and v5 deployment instructions.
+
+Create a dedicated least-privilege service account for the lab. The upload workflow needs `BOM_UPLOAD`; first-upload project auto-creation additionally needs an appropriate project-creation permission such as `PROJECT_CREATION_UPLOAD` (or an authorized portfolio-management permission). Never put an API key in the repository, shell history, SBOM, or screenshots. Supply it through an environment variable or CI secret.
+
+Set the endpoint and credential in the shell (replace the example URL with the address of your lab instance):
+
+```bash
+export DT_URL="http://localhost:8081"
+read -rsp "Dependency-Track API key: " DT_API_KEY
+echo
+export DT_API_KEY
+```
+
+Use TLS and an appropriate secret store for any non-local or shared environment. Do not expose the training server or its default bootstrap credentials to an untrusted network.
+
+#### Upload the CycloneDX BOM
+
+The upload API returns a processing token. A successful HTTP upload means the BOM was accepted for asynchronous processing; it does **not** mean vulnerability and policy analysis has completed.
+
+```bash
+P=labs/L04-01-sbom-engineering/practice
+
+UPLOAD_JSON=$(curl --fail --silent --show-error \
+  -X POST "$DT_URL/api/v1/bom" \
+  -H "X-Api-Key: $DT_API_KEY" \
+  -F "projectName=SecureBank API" \
+  -F "projectVersion=training-1.0" \
+  -F "autoCreate=true" \
+  -F "bom=@$P/securebank.cdx.json")
+
+printf '%s\n' "$UPLOAD_JSON" | jq .
+DT_TOKEN=$(printf '%s\n' "$UPLOAD_JSON" | jq -er '.token')
+export DT_TOKEN
+```
+
+For CI, use a project UUID where possible or a deterministic project name/version convention. Avoid creating a new project version for every arbitrary branch unless that is an intentional portfolio model. Production pipelines should use a service identity rather than a human API key.
+
+#### Wait for processing before querying violations
+
+Poll the event token with a bounded timeout. The token covers BOM import and the follow-up vulnerability analysis and policy evaluation:
+
+```bash
+deadline=$((SECONDS + 300))
+while [ "$SECONDS" -lt "$deadline" ]; do
+  EVENT_JSON=$(curl --fail --silent --show-error \
+    -H "X-Api-Key: $DT_API_KEY" \
+    "$DT_URL/api/v1/event/token/$DT_TOKEN")
+  printf '%s\n' "$EVENT_JSON" | jq .
+  STATUS=$(printf '%s\n' "$EVENT_JSON" | jq -r '.status // empty')
+
+  case "$STATUS" in
+    COMPLETED)
+      echo "Dependency-Track import and analysis completed."
+      break
+      ;;
+    FAILED)
+      echo "Dependency-Track processing failed." >&2
+      exit 1
+      ;;
+    PENDING|RUNNING)
+      sleep 3
+      ;;
+    *)
+      echo "Unexpected or missing event status: $STATUS" >&2
+      exit 2
+      ;;
+  esac
+done
+
+[ "${STATUS:-}" = "COMPLETED" ] || {
+  echo "Timed out waiting for Dependency-Track processing." >&2
+  exit 1
+}
+```
+
+Only after `COMPLETED` should a subsequent CI step query the project, findings, or policy-violation endpoints and decide whether to fail the pipeline. Do not infer a clean result from a missing or unknown event status. Use the exact API response and project UUID returned by the server; do not hardcode an invented project identifier.
+
+#### Configure and interpret policy
+
+Create license groups and policies in Dependency-Track that reflect the organization's approved-license and prohibited-license rules. Dependency-Track supports license, security and operational policy violations. License policies operate on the licenses declared/detected for components; they do not remove the need to inspect ambiguous upstream metadata.
+
+For the `libgmp10` investigation above, keep the observed discrepancy as a **REVIEW** item. Do not automatically translate every package-level identifier in Trivy's `Licenses` array into a legal conclusion about the shared library. Compare the CycloneDX component metadata imported into Dependency-Track with the Debian copyright file and preserve the evidence. Dependency-Track can centralize policy and review, but cannot infer file-level legal scope when the submitted BOM does not carry that mapping.
+
+**Do not treat a Dependency-Track policy violation as a Trivy CVE finding, or vice versa.** Keep source evidence, scanner findings, platform policy violations and human dispositions as separate records.
+
+#### CI/CD placement
+
+Recommended release sequence:
+
+```mermaid
+flowchart TD
+  A[Build exact container image] --> B[Export and hash image archive]
+  B --> C[Generate CycloneDX and SPDX]
+  C --> D[Validate SBOM structure and hashes]
+  D --> E[Trivy vulnerability scan + local risk gate]
+  C --> F[Upload CycloneDX to Dependency-Track]
+  F --> G[Poll processing token to COMPLETED]
+  G --> H[Query project findings and policy violations]
+  E --> I{Local gate}
+  H --> J{Portfolio policy}
+  I --> K[Release decision]
+  J --> K
+  K --> L[Sign and attest exact release artifact]
+```
+
+The local Trivy gate and Dependency-Track policy result are independent controls. Define an explicit release policy for how the two results are combined; preserve both results in release evidence. Dependency-Track's analysis is asynchronous, so the pipeline must poll the upload token and enforce a finite timeout.
+
+**Learning outcome:** Trivy answers “what did this scan find for this artifact now?” Dependency-Track answers “where are these components used across our portfolio, what policy violations apply, and what new risk emerges as intelligence changes?” Neither question replaces artifact authenticity or provenance.
+
 ## 9. VALIDATE — Automated Self-Check
 
 **Knowledge check** — answer before grading:
