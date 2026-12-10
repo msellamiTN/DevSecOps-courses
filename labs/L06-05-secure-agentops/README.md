@@ -128,6 +128,7 @@ L06-05-secure-agentops/
 │   └── grafana/provisioning/datasources/datasources.yaml
 ├── docs/
 │   ├── architecture.md
+│   ├── deployment-guide.md
 │   ├── toolchain-baseline.md
 │   ├── lab-guide.md
 │   ├── threat-model.md
@@ -187,7 +188,7 @@ Use `docker compose down -v` only when you deliberately want to delete local obs
 
 ## 8. Learner tasks
 
-Follow [`docs/lab-guide.md`](docs/lab-guide.md). Review [`docs/pipeline-integration.md`](docs/pipeline-integration.md) before connecting this lab to the existing Jenkins platform, and [`docs/toolchain-baseline.md`](docs/toolchain-baseline.md) for the pinned toolchain snapshot. Learners must complete all six tasks and submit the evidence listed in [`docs/controls-and-evidence.md`](docs/controls-and-evidence.md).
+Follow [`docs/lab-guide.md`](docs/lab-guide.md). For full-stack deployment and operations (Vault, sovereign LLM, reranker, observability), see [`docs/deployment-guide.md`](docs/deployment-guide.md). Review [`docs/pipeline-integration.md`](docs/pipeline-integration.md) before connecting this lab to the existing Jenkins platform, and [`docs/toolchain-baseline.md`](docs/toolchain-baseline.md) for the pinned toolchain snapshot. Learners must complete all six tasks and submit the evidence listed in [`docs/controls-and-evidence.md`](docs/controls-and-evidence.md).
 
 ## 9. API demonstration
 

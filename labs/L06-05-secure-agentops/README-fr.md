@@ -62,6 +62,6 @@ Chaque décision est instrumentée — compteurs Prometheus et traces OTel visib
 ![Grafana/Tempo — traces de l'agent filtrées sur POST /agent/run](assets/l06-05-grafana-traces.png)
 ![Grafana/Tempo — waterfall des spans d'un POST /agent/run](assets/l06-05-grafana-waterfall.png)
 
-Le guide détaillé et les consignes apprenant sont dans [`docs/lab-guide.md`](docs/lab-guide.md) (version de référence en anglais). Les limites de sécurité, le threat model et les critères de validation sont documentés dans `docs/`.
+Le guide détaillé et les consignes apprenant sont dans [`docs/lab-guide.md`](docs/lab-guide.md) (version de référence en anglais). Pour le déploiement complet de la stack (Vault, LLM souverain, reranker, observabilité), voir [`docs/deployment-guide.md`](docs/deployment-guide.md). Les limites de sécurité, le threat model et les critères de validation sont documentés dans `docs/`.
 
 **Important :** le planificateur par défaut est un simulateur déterministe (`AGENT_PLANNER=llm` active un vrai endpoint compatible OpenAI). Le transfert bancaire est simulé (`SIMULATED_ONLY`). Le mécanisme d'identité, le Vault en mode dev et le stockage SQLite sont réservés à ce laboratoire et ne doivent pas être exposés en production.
