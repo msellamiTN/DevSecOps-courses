@@ -103,6 +103,13 @@ cd ~/DevSecOps-courses/labs/L05-05-jenkins-devsecops-pipeline/practice/evidence 
   && sha256sum -c evidence.sha256
 ```
 
+Le même run piloté depuis l'UI — **Build Now** → les stages passent au vert dans
+*Pipeline Steps* → **Paused for Input** dans le menu → **Promote** :
+
+![Porte release — prompt d'approbation humaine](assets/l05-05-release-gate-input.png)
+![Console — Finished: SUCCESS](assets/l05-05-build-success-console.png)
+![Historique du job — build vert](assets/l05-05-job-green.png)
+
 **Après un reboot de la VM** — Vault tourne en dev : ses secrets vivent en mémoire et sont perdus. Re-seed avant tout nouveau build :
 
 ```bash

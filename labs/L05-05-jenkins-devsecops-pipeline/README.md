@@ -544,6 +544,13 @@ cd ~/DevSecOps-courses/labs/L05-05-jenkins-devsecops-pipeline/practice/evidence 
   && sha256sum -c evidence.sha256
 ```
 
+The same run driven from the UI — **Build Now** → stages turn green under
+*Pipeline Steps* → **Paused for Input** in the left menu → **Promote**:
+
+![Release gate — human approval prompt](assets/l05-05-release-gate-input.png)
+![Console — Finished: SUCCESS](assets/l05-05-build-success-console.png)
+![Job history — green build](assets/l05-05-job-green.png)
+
 **After a VM reboot** — Vault runs in dev mode, so its secrets live in memory
 and are lost on restart. Re-seed before any new build:
 
