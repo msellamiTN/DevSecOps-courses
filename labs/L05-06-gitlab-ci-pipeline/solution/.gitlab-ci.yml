@@ -106,8 +106,8 @@ sign:
     - mkdir -p "$EVIDENCE"
     - docker save "$IMAGE:$TAG" -o "$EVIDENCE/image.tar"
     - sha256sum "$EVIDENCE/image.tar" | cut -d' ' -f1 | tee "$EVIDENCE/image.sha256"
-    - cp "$COSIGN_KEY" .cosign.key && chmod 600 .cosign.key               # file-type CI variable
-    - docker run --rm -v "$CI_PROJECT_DIR:/ws" -w /ws -e COSIGN_PASSWORD='' sigstore/cosign/cosign:v2.4.3 sign-blob --key .cosign.key "$EVIDENCE/image.sha256" --yes > "$EVIDENCE/image.sig"
+    - cp "$COSIGN_KEY" .cosign.key && chmod 644 .cosign.key   # file-type var — cosign distroless runs as uid 65532, must read it
+    - docker run --rm -v "$CI_PROJECT_DIR:/ws" -w /ws -e COSIGN_PASSWORD='' gcr.io/projectsigstore/cosign:v2.4.3 sign-blob --key .cosign.key "$EVIDENCE/image.sha256" --yes > "$EVIDENCE/image.sig"
     - rm -f .cosign.key
   artifacts: { paths: [evidence/], when: always }
 
@@ -116,7 +116,7 @@ dtrack-upload:
   stage: publish
   image: { name: curlimages/curl:8.11.1, entrypoint: [""] }
   script:
-    - mkdir -p "$EVIDENCE"
+    - mkdir -p "$EVIDENCE" && chmod 777 "$EVIDENCE"   # curlimages/curl writes as uid 100
     - >-
       curl -sS --fail-with-body -X POST http://127.0.0.1:8081/api/v1/bom
       -H "X-Api-Key: $DTRACK_API_KEY"
@@ -136,6 +136,7 @@ seal-evidence:
 # -- 10. Release gate — human approval before promotion ----------------------
 release-gate:
   stage: release-gate
+  image: alpine:3.20
   when: manual          # GitLab's equivalent of the Jenkins input step
   script:
     - echo "All gates green — release $IMAGE:$TAG approved by $GITLAB_USER_LOGIN"
