@@ -7,7 +7,7 @@ in `docs/real-environment-validation.md`.
 | VM | Name | Default resources | Role |
 |---|---|---|---|
 | `mylab-devsec` | `devsec.mylab` | 8 GB, 4 vCPU | learner workstation: Docker, tools, all labs |
-| `mylab-pipeline` | `devsec-pipe` | 10 GB, 4 vCPU, **60 GB disk** | dedicated L05-05 full-pipeline runner (Jenkins + Vault + Dependency-Track deployed at provision time) |
+| `mylab-pipeline` | `devsec-pipe` | 30 GB, 4 vCPU, **60 GB disk** | dedicated L05-05/L06-05 runner (Jenkins + Vault + Dependency-Track + sovereign LLM stack deployed at provision time) |
 
 ## The `pipeline` VM — L05-05 end-to-end without touching your workstation VM
 
@@ -49,7 +49,9 @@ approval). Approve the release gate in the Jenkins UI (`http://<vm-ip>:8080`,
 `devsec-ip` prints it) or via `/input` API.
 
 Sizing overrides: `$env:PIPE_MEMORY = 12288 ; $env:PIPE_CPUS = 6` before `up`.
-The two VMs coexist (devsec 16 GB + pipeline 10 GB) if the host has ≥ 32 GB
+The default 30 GB covers the L06-05 sovereign stack (llama.cpp + TEI reranker)
+next to Jenkins/GitLab — drop to 16 GB if you skip the local LLM.
+The two VMs coexist (devsec 16 GB + pipeline 30 GB) only if the host has ≥ 48 GB
 RAM — otherwise `vagrant halt devsec` first.
 
 ## Principles
