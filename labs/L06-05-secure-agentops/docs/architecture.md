@@ -12,6 +12,8 @@ flowchart TB
   GATE[Tool gateway]
   APPROVAL[Approval store\nseparation of duties + TTL + one-use]
   MEM[Run memory\nSQLite, per-actor history]
+  RANK[Reranker\nTEI cross-encoder, fail-open]
+  LLM[Sovereign LLM\nllama.cpp + unsloth GGUF]
   VAULT[Vault KV\ntokens, PAT, LLM key]
   READ[Read-only fixture tools]
   TX[Transaction simulator\nno external side effect]
@@ -31,7 +33,10 @@ flowchart TB
   POLICY -->|approval required| APPROVAL
   APPROVAL -->|approved and exact binding| TX
   API -. history .-> MEM
-  MEM -. recent runs as context .-> PLAN
+  MEM -. recent runs .-> RANK
+  RANK -. ranked context .-> PLAN
+  PLAN -. chat/completions .-> LLM
+  LLM -. key lookup .-> VAULT
   API -. spans .-> OTEL
   GATE -. decision spans .-> OTEL
   OTEL --> COL
