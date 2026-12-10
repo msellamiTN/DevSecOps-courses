@@ -23,6 +23,8 @@ Générer des SBOM CycloneDX et SPDX pour une même image immuable, valider leur
 > - `practice/trivy-license.json` (preuves complémentaires de licences) ;
 > - `practice/sbom-risk-decision.json` ;
 > - `practice/validation-evidence.txt`.
+>
+> **Preuves complémentaires Dependency-Track :** `practice/dependency-track-current-bom.cdx.json`, `practice/dependency-track-vdr.cdx.json` et `practice/dependency-track-evidence.sha256` (générées après l'import et l'analyse réussis).
 
 > 🔗 **Dépendance :** L02-02 (image `securebank-api:hardened-ci`). **Suite :** ces SBOM constituent les preuves d'artefact signées par L04-02, attestées par L04-03 et référencées dans le manifeste du capstone L05-02.
 
@@ -723,6 +725,7 @@ Vérifiez que les seuls artefacts conservés sont ceux requis pour la remise et 
 - [ ] Cas positifs/négatifs de politique vulnérabilité/licence capturés.
 - [ ] Périmètre VEX exact (vulnérabilité/PURL/digest) et expiration de l'approbation testés.
 - [ ] Preuves assainies, hachées et nettoyage vérifié.
+- [ ] Le token Dependency-Track a atteint `COMPLETED` ; vues/captures projet et exports BOM/VDR ont été collectés et hachés (si l'extension est exécutée).
 
 ## 17. Dépannage
 
