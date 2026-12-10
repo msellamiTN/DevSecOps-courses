@@ -167,9 +167,9 @@ services:
         [ -z "$$UUID" ] && UUID=$$(curl -sf -X POST -H "Authorization: Bearer $$JWT" \
                -H "Content-Type: application/json" -d "{\"name\":\"automation\"}" \
                "$$DTRACK_URL/api/v1/team" | sed -n "s/.*\"uuid\":\"\([^\"]*\)\".*/\1/p" | head -1);
-        curl -sf -X PUT -H "Authorization: Bearer $$JWT" "$$DTRACK_URL/api/v1/permission/BOM_UPLOAD/team/$$UUID" 2>/dev/null || true;
-        curl -sf -X PUT -H "Authorization: Bearer $$JWT" "$$DTRACK_URL/api/v1/permission/VIEW_PORTFOLIO/team/$$UUID" 2>/dev/null || true;
-        curl -sf -X PUT -H "Authorization: Bearer $$JWT" "$$DTRACK_URL/api/v1/permission/PROJECT_CREATION_UPLOAD/team/$$UUID" 2>/dev/null || true;
+        curl -sf -X POST -H "Authorization: Bearer $$JWT" "$$DTRACK_URL/api/v1/permission/BOM_UPLOAD/team/$$UUID" 2>/dev/null || true;
+        curl -sf -X POST -H "Authorization: Bearer $$JWT" "$$DTRACK_URL/api/v1/permission/VIEW_PORTFOLIO/team/$$UUID" 2>/dev/null || true;
+        curl -sf -X POST -H "Authorization: Bearer $$JWT" "$$DTRACK_URL/api/v1/permission/PROJECT_CREATION_UPLOAD/team/$$UUID" 2>/dev/null || true;
         KEY=$$(curl -sf -X PUT -H "Authorization: Bearer $$JWT" "$$DTRACK_URL/api/v1/team/$$UUID/key" \
               | sed -n "s/.*\"key\":\"\(odt_[^\"]*\)\".*/\1/p" | head -1);
         [ -z "$$KEY" ] && { echo "init: api key generation failed"; exit 1; };
