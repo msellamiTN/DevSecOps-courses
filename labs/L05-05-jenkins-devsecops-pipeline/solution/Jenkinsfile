@@ -55,7 +55,12 @@ pipeline {
 
         stage('Scan — Trivy gate (fail-closed)') {
             steps {
-                sh '$DOCKER_RUN -v "$EVIDENCE:/out" aquasec/trivy:0.76.0 \
+                // Named cache volume: the vulnerability DB survives across builds —
+                // without it every run re-downloads ~60MB and mirror.gcr.io
+                // rate-limits make the gate flaky. ghcr.io is the fallback mirror.
+                sh '$DOCKER_RUN -v data2ai-trivy-cache:/root/.cache -v "$EVIDENCE:/out" \
+                      -e TRIVY_DB_REPOSITORY=ghcr.io/aquasecurity/trivy-db \
+                      aquasec/trivy:0.76.0 \
                       image --exit-code 1 --severity HIGH,CRITICAL \
                       --format json -o /out/trivy.json "$IMAGE:$TAG"'
             }
@@ -63,7 +68,8 @@ pipeline {
 
         stage('SBOM — CycloneDX artifact') {
             steps {
-                sh '$DOCKER_RUN -v /var/run/docker.sock:/var/run/docker.sock -v "$EVIDENCE:/out" \
+                sh '$DOCKER_RUN -v data2ai-trivy-cache:/root/.cache -v "$EVIDENCE:/out" \
+                      -e TRIVY_DB_REPOSITORY=ghcr.io/aquasecurity/trivy-db \
                       aquasec/trivy:0.76.0 image --format cyclonedx -o /out/sbom.cdx.json "$IMAGE:$TAG"'
                 sh 'sha256sum "$EVIDENCE/sbom.cdx.json" | tee "$EVIDENCE/sbom.sha256"'
             }
