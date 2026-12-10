@@ -28,6 +28,7 @@ services:
     cpus: 1.0
     networks:
       - agentops
+      - agentops-edge    # published ports never bind on `internal` networks — the edge net carries host-published access only
     restart: unless-stopped
 
   otel-collector:
@@ -78,6 +79,7 @@ services:
       - otel-collector
     networks:
       - agentops
+      - agentops-edge
     restart: unless-stopped
 
   grafana:
@@ -97,12 +99,15 @@ services:
       - tempo
     networks:
       - agentops
+      - agentops-edge
     restart: unless-stopped
 
 networks:
   agentops:
     driver: bridge
-    internal: true
+    internal: true        # east-west service traffic only; published ports need the edge net
+  agentops-edge:
+    driver: bridge
 
 volumes:
   tempo-data:
