@@ -112,7 +112,7 @@ sign:
     - cp "$COSIGN_KEY" .cosign.key && chmod 644 .cosign.key   # file-type var — cosign (uid 65532) must read it
     # No -v "$CI_PROJECT_DIR": resolved on the host it would be an empty
     # dir. docker cp into the container instead, then attach for stdout sig.
-    - docker create --name "cosign-$CI_PIPELINE_IID" -e COSIGN_PASSWORD='' gcr.io/projectsigstore/cosign:v2.4.3 sign-blob --key /tmp/key /tmp/blob --yes
+    - docker create --name "cosign-$CI_PIPELINE_IID" -e COSIGN_PASSWORD='' gcr.io/projectsigstore/cosign:v2.4.3 sign-blob --key /tmp/key /tmp/blob --tlog-upload=false --yes   # Rekor needs egress DNS the lab VM lacks — local signature is enough here
     - docker cp .cosign.key "cosign-$CI_PIPELINE_IID:/tmp/key"
     - docker cp "$EVIDENCE/image.sha256" "cosign-$CI_PIPELINE_IID:/tmp/blob"
     - docker start -a "cosign-$CI_PIPELINE_IID" > "$EVIDENCE/image.sig"
