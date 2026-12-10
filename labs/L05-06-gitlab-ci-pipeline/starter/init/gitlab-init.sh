@@ -27,6 +27,14 @@ docker exec data2ai-gitlab gitlab-rails runner \
   "u=User.find_by_username('root'); u.personal_access_tokens.where(name:'lab-ci').destroy_all; t=u.personal_access_tokens.build(name:'lab-ci',scopes:['api','read_repository','write_repository'],expires_at:365.days.from_now); t.set_token('$PAT'); t.save!" \
   >/dev/null && echo "[gitlab-init] PAT ready: $PAT"
 
+# --- root web-UI password (idempotent) ---------------------------------------
+# GITLAB_ROOT_PASSWORD only seeds the very first DB init; enforce it every run
+# so the documented credential always works (e.g. after volume reuse).
+ROOTPW="${GITLAB_ROOT_PASSWORD:-data2ai-lab-password}"
+docker exec data2ai-gitlab gitlab-rails runner \
+  "u=User.find_by_username('root'); u.password='$ROOTPW'; u.password_confirmation='$ROOTPW'; u.save!" \
+  >/dev/null && echo "[gitlab-init] root password enforced"
+
 AUTH="Authorization: Bearer $PAT"
 
 # --- project ----------------------------------------------------------------
