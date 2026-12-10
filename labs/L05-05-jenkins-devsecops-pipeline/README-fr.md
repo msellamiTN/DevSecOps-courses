@@ -310,6 +310,8 @@ docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
 bash scripts/bootstrap-env.sh            # écrit practice/.env ; --force écrase
 docker compose -f practice/docker-compose.yml up -d
 # Jenkins → 127.0.0.1:8080 · Vault → :8200 · DTrack API → :8081 · DTrack UI → :8082 · Portainer → :9000/:9443
+# Portainer : créer le compte admin dès le 1er accès — verrouillé après ~5 min
+# sinon (`docker restart data2ai-portainer` réarme le timer).
 
 # 4. vault-init + dtrack-init ont tourné — tout le reste vit dans Vault :
 #    deploy_token généré dans secret/deploy/securebank ; mdp admin + clé API
