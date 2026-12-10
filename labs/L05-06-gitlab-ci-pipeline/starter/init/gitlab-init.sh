@@ -7,9 +7,11 @@
 set -u
 apk add --no-cache curl docker-cli >/dev/null 2>&1
 
-GURL="${GITLAB_URL:-http://gitlab:8929}"
+GURL="${GITLAB_URL:-http://127.0.0.1:8929}"   # init runs on host network
 PAT="${GITLAB_PAT:-d2ai-lab-pat-0123456789}"
 PROJECT="securebank-api"
+VMIP=$(ip -4 addr show eth0 2>/dev/null | awk '/inet /{print $2}' | cut -d/ -f1 | head -1)
+EXTURL="${GITLAB_EXTERNAL_URL:-http://${VMIP:-127.0.0.1}:8929}"
 
 echo "[gitlab-init] waiting for GitLab to finish booting (3-10 min)…"
 i=0
@@ -41,11 +43,11 @@ fi
 
 # --- instance runner --------------------------------------------------------
 GTOKEN=$(curl -sf -X POST -H "$AUTH" -H 'Content-Type: application/json' \
-  -d '{"runner_type":"instance_type","description":"docker-sock","run_untagged":true,"tag_list":"docker"}' \
+  -d '{"runner_type":"instance_type","description":"docker-sock","run_untagged":true,"tag_list":["docker"]}' \
   "$GURL/api/v4/user/runners" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
 if [ -n "$GTOKEN" ]; then
   docker exec data2ai-gitlab-runner gitlab-runner register --non-interactive \
-    --url "$GURL" --token "$GTOKEN" \
+    --url "$EXTURL" --token "$GTOKEN" --clone-url "$EXTURL" \
     --executor docker --docker-image docker:27-cli \
     --docker-volumes "/var/run/docker.sock:/var/run/docker.sock" \
     --docker-volumes "/cache" \

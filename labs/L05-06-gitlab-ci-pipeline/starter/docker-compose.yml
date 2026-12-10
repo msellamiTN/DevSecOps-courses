@@ -15,7 +15,7 @@ services:
     environment:
       GITLAB_ROOT_PASSWORD: ${GITLAB_ROOT_PASSWORD:-data2ai-lab-password}
       GITLAB_OMNIBUS_CONFIG: |
-        external_url 'http://gitlab:8929'
+        external_url '${GITLAB_EXTERNAL_URL:-http://127.0.0.1:8929}'
         gitlab_rails['gitlab_shell_ssh_port'] = 2224
         prometheus_monitoring['enable'] = false
         puma['worker_processes'] = 2
@@ -50,13 +50,14 @@ services:
         condition: service_started
       gitlab-runner:
         condition: service_started
+    network_mode: host          # detects the VM eth0 IP + reaches gitlab at 127.0.0.1
     env_file:
       - .env
     volumes:
       - ./init/gitlab-init.sh:/init.sh:ro
       - /var/run/docker.sock:/var/run/docker.sock
     working_dir: /
-    command: ["/init.sh"]
+    command: ["sh", "/init.sh"] # no exec bit on Windows-committed files
     restart: "no"
 
 volumes:
