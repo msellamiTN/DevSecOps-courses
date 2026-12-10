@@ -14,7 +14,7 @@ The lab pins known versions to make classroom execution reproducible. This is a 
 | Gitleaks | `8.30.1` | Git history and working-tree secret scans |
 | Semgrep | `1.188.0-nonroot` | Official non-root container; local rules are included in the repository |
 | Trivy | `0.76.0` | Filesystem, image and CycloneDX SBOM checks |
-| OpenTelemetry Collector Contrib | `0.167.0` | OTLP receiver and telemetry routing |
+| OpenTelemetry Collector Contrib | `0.166.0` | OTLP receiver and telemetry routing (contrib image lags core releases) |
 | Tempo | `3.1.1` | Trace storage and query backend |
 | Prometheus | `3.13.7` | Metrics collection |
 | Grafana OSS | `13.4.0` | Dashboards and trace exploration |
@@ -29,7 +29,7 @@ The lab pins known versions to make classroom execution reproducible. This is a 
 - [HTTPX 0.29.0](https://pypi.org/project/httpx/) — PyPI release listed 26 November 2026.
 - [Gitleaks release information](https://github.com/gitleaks/gitleaks) — v8.30.1 is the verified current version reported on 7 December 2026.
 - [Official Semgrep image tags](https://hub.docker.com/r/semgrep/semgrep/tags) — pinned to the available 1.188.0 non-root image tag.
-- [OpenTelemetry Collector release list](https://github.com/open-telemetry/opentelemetry-collector/releases) — v0.167.0 released 9 December 2026.
+- [OpenTelemetry Collector release list](https://github.com/open-telemetry/opentelemetry-collector/releases) — core v0.167.0 released 9 December 2026, but the contrib distribution image was not yet published; pinned to `0.166.0`, the newest published contrib tag (verified against Docker Hub on 10 December 2026).
 - [Tempo releases](https://github.com/grafana/tempo/releases) — v3.1.1 release listed 21 October 2026.
 - [Prometheus releases](https://github.com/prometheus/prometheus/releases) — v3.13.7 released 9 December 2026.
 - [Grafana OSS downloads](https://grafana.com/grafana/download/) — 13.4.0 listed as available on 8 December 2026.
