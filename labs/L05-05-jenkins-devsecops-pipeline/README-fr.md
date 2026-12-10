@@ -309,7 +309,7 @@ docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
 # 3. .env D'ABORD, puis la stack — DTRACK_DB_PASSWORD est fail-closed
 bash scripts/bootstrap-env.sh            # écrit practice/.env ; --force écrase
 docker compose -f practice/docker-compose.yml up -d
-# Jenkins → 127.0.0.1:8080 · Vault → :8200 · DTrack API → :8081 · DTrack UI → :8082
+# Jenkins → 127.0.0.1:8080 · Vault → :8200 · DTrack API → :8081 · DTrack UI → :8082 · Portainer → :9000/:9443
 
 # 4. vault-init + dtrack-init ont tourné — tout le reste vit dans Vault :
 #    deploy_token généré dans secret/deploy/securebank ; mdp admin + clé API

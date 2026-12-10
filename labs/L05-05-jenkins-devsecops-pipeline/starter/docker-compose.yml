@@ -124,6 +124,23 @@ services:
       - "127.0.0.1:8082:8080"
     restart: unless-stopped
 
+  # portainer — read-mostly container management UI for the pipeline VM:
+  # watch Jenkins spawn sibling tool containers live during a build.
+  # Loopback only, same boundary as the rest of the stack.
+  portainer:
+    image: portainer/portainer-ce:lts
+    container_name: data2ai-portainer
+    command: --http-enabled
+    ports:
+      - "127.0.0.1:9000:9000"   # HTTP UI
+      - "127.0.0.1:9443:9443"   # HTTPS UI (self-signed)
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - portainer-data:/data
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
   # dtrack-init — one-shot, Jenkins-as-Code parity: waits for the API, forces the
   # admin password, creates an Automation API key, stores BOTH in Vault
   # (secret/dtrack) and pushes the key into Jenkins as the 'dtrack-api-key'
@@ -198,3 +215,4 @@ volumes:
   jenkins_home:
   dtrack-data:
   dtrack-pg:
+  portainer-data:
