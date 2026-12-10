@@ -1,7 +1,9 @@
 name: data2ai-agentops
 services:
   agent-api:
-    build: ./agent
+    build:
+      context: ./agent
+      network: host    # build-time DNS: pip installs resolve via the host resolver
     container_name: data2ai-agent-api
     environment:
       AGENT_API_TOKEN_ANALYST: ${AGENT_API_TOKEN_ANALYST:?Set AGENT_API_TOKEN_ANALYST in .env}
