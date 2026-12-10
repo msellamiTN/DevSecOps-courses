@@ -25,6 +25,8 @@ services:
     volumes:
       - agent-token:/run/vault:ro
       - agent-data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # reach a co-hosted GitLab/Jenkins via GITLAB_URL=http://host.docker.internal:8929
     ports:
       - "127.0.0.1:8085:8080"
     depends_on:
