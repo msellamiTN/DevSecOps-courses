@@ -13,7 +13,7 @@ stages: [secrets-scan, sast, build, scan, sbom, secrets, dast, sign, publish, re
 
 variables:
   IMAGE: securebank-api
-  TAG: b$CI_PIPELINE_IID          # immutable, unique per pipeline — never :latest
+  TAG: b$CI_PIPELINE_IID          # immutable, unique per pipeline — never "latest"
   EVIDENCE: evidence
   DOCKER_HOST: unix:///var/run/docker.sock
 
@@ -77,6 +77,7 @@ vault-fetch:
   variables: { VAULT_ADDR: "http://127.0.0.1:8200" }   # host net → loopback service
   script:
     - mkdir -p "$EVIDENCE"
+    - test -n "$VAULT_TOKEN"        # masked CI variable — the vault CLI picks it up implicitly
     - vault kv get -format=json -mount=secret deploy/securebank > "$EVIDENCE/vault-read.json"
     # value stays out of logs — hash it as proof, never echo it
     - TOKEN=$(sed -n 's/.*"deploy_token":"\([^"]*\)".*/\1/p' "$EVIDENCE/vault-read.json")
