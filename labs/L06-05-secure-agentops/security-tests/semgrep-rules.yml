@@ -1,0 +1,34 @@
+rules:
+  - id: agentops.python.dynamic-eval
+    languages: [python]
+    severity: ERROR
+    message: Dynamic eval is forbidden in the agent runtime. Use a typed, allowlisted tool interface.
+    metadata:
+      category: security
+      technology: [python]
+      confidence: HIGH
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: exec(...)
+
+  - id: agentops.python.subprocess-shell-true
+    languages: [python]
+    severity: ERROR
+    message: Shell-enabled subprocess execution is forbidden in the agent runtime.
+    metadata:
+      category: security
+      technology: [python]
+      confidence: HIGH
+    pattern: subprocess.$FUNC(..., shell=True, ...)
+
+  - id: agentops.python.unsafe-pickle-load
+    languages: [python]
+    severity: ERROR
+    message: Untrusted pickle deserialization can execute code. Use a safe, typed data format.
+    metadata:
+      category: security
+      technology: [python]
+      confidence: HIGH
+    pattern-either:
+      - pattern: pickle.load(...)
+      - pattern: pickle.loads(...)

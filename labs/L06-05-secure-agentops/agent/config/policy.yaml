@@ -1,0 +1,26 @@
+actors:
+  learner-01:
+    roles: [analyst]
+  supervisor-01:
+    roles: [approver]
+
+tools:
+  balance.read:
+    allowed_roles: [analyst]
+    required_arguments:
+      account_id: string
+    require_approval: false
+  customer.lookup:
+    allowed_roles: [analyst]
+    required_arguments:
+      customer_id: string
+    require_approval: false
+  transaction.execute:
+    allowed_roles: [analyst]
+    required_arguments:
+      amount: number
+      destination_account: string
+    require_approval: true
+    constraints:
+      max_amount: 1000
+      destination_pattern: '^ACCT-[0-9]{4}$'

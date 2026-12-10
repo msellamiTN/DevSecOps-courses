@@ -154,3 +154,4 @@ The instructor deck (`deck/DevSecOps Security Engineering.pdf`, FR, ~52 h) defin
 - [L06-02 — Agent Identity and Short-Lived Secrets](../labs/L06-02-agent-identity)
 - [L06-03 — Agent Tool Gateway (Default Deny)](../labs/L06-03-tool-gateway)
 - [L06-04 — AI Supply Chain: the Signed AI-BOM](../labs/L06-04-ai-supply-chain)
+- [L06-05 — Secure AgentOps: DevSecOps for Autonomous AI Systems](../labs/L06-05-secure-agentops)

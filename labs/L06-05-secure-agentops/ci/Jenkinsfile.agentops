@@ -1,0 +1,139 @@
+pipeline {
+    agent any
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+    }
+    parameters {
+        booleanParam(name: 'SIGN_EVIDENCE', defaultValue: false,
+            description: 'Sign SHA256SUMS with a Jenkins Secret-file credential. This is not OCI image signing.')
+    }
+    environment {
+        IMAGE_NAME = 'securebank-agentops'
+        IMAGE_TAG = "${BUILD_NUMBER}"
+        EVIDENCE_DIR = 'evidence'
+    }
+    stages {
+        stage('Checkout and Prepare') {
+            steps {
+                checkout scm
+                sh 'mkdir -p "$EVIDENCE_DIR"'
+            }
+        }
+        stage('Secrets Scan — Tree and History') {
+            steps {
+                sh '''set -euo pipefail
+                docker run --rm \
+                  -v "$WORKSPACE:/src:ro" \
+                  -v "$WORKSPACE/evidence:/out" \
+                  zricethezav/gitleaks:v8.30.1 \
+                  dir /src --redact --exit-code 1 \
+                  --report-format json --report-path /out/gitleaks-tree.json
+                docker run --rm \
+                  -v "$WORKSPACE:/src:ro" \
+                  -v "$WORKSPACE/evidence:/out" \
+                  zricethezav/gitleaks:v8.30.1 \
+                  git /src --redact --exit-code 1 \
+                  --report-format json --report-path /out/gitleaks-history.json
+                test -s "$EVIDENCE_DIR/gitleaks-tree.json"
+                test -s "$EVIDENCE_DIR/gitleaks-history.json"'''
+            }
+        }
+        stage('SAST') {
+            steps {
+                sh '''set -euo pipefail
+                docker run --rm -v "$WORKSPACE:/src:ro" \
+                  semgrep/semgrep:1.188.0-nonroot \
+                  semgrep scan --config /src/security-tests/semgrep-rules.yml --error --json /src/agent/app \
+                  > "$EVIDENCE_DIR/semgrep.json"'''
+            }
+        }
+        stage('Filesystem and Dependency Gate') {
+            steps {
+                sh '''set -euo pipefail
+                docker run --rm \
+                  -v "$WORKSPACE:/src:ro" \
+                  -v "$WORKSPACE/evidence:/out" \
+                  aquasec/trivy:0.76.0 fs --scanners vuln,misconfig,secret \
+                  --severity HIGH,CRITICAL --exit-code 1 \
+                  --format json --output /out/trivy-fs.json /src
+                test -s "$EVIDENCE_DIR/trivy-fs.json"'''
+            }
+        }
+        stage('Unit and Adversarial Tests') {
+            steps {
+                sh '''set -euo pipefail
+                python3 -m venv .venv
+                . .venv/bin/activate
+                pip install -r agent/requirements.txt
+                python validation/verify.py | tee "$EVIDENCE_DIR/validation.txt"'''
+            }
+        }
+        stage('Build and Export Image') {
+            steps {
+                sh '''set -euo pipefail
+                docker build --pull -t "$IMAGE_NAME:$IMAGE_TAG" agent
+                docker image inspect "$IMAGE_NAME:$IMAGE_TAG" --format '{{.Id}}' \
+                  | tee "$EVIDENCE_DIR/image-id.txt"
+                docker save "$IMAGE_NAME:$IMAGE_TAG" -o "$EVIDENCE_DIR/image.tar"
+                sha256sum "$EVIDENCE_DIR/image.tar" | tee "$EVIDENCE_DIR/image-tar.sha256"'''
+            }
+        }
+        stage('Trivy Image Gate') {
+            steps {
+                sh '''set -euo pipefail
+                docker run --rm \
+                  -v "$WORKSPACE/evidence:/out" \
+                  -v "$WORKSPACE/evidence/image.tar:/image.tar:ro" \
+                  aquasec/trivy:0.76.0 image --input /image.tar \
+                  --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+                  --format json --output /out/trivy.json
+                test -s "$EVIDENCE_DIR/trivy.json"'''
+            }
+        }
+        stage('CycloneDX SBOM') {
+            steps {
+                sh '''set -euo pipefail
+                docker run --rm \
+                  -v "$WORKSPACE/evidence:/out" \
+                  -v "$WORKSPACE/evidence/image.tar:/image.tar:ro" \
+                  aquasec/trivy:0.76.0 image --input /image.tar \
+                  --format cyclonedx --output /out/sbom.cdx.json
+                test -s "$EVIDENCE_DIR/sbom.cdx.json"
+                sha256sum "$EVIDENCE_DIR/sbom.cdx.json" | tee "$EVIDENCE_DIR/sbom.sha256"'''
+            }
+        }
+        stage('Evidence Manifest') {
+            steps {
+                sh '''set -euo pipefail
+                test -s "$EVIDENCE_DIR/image.tar"
+                test -s "$EVIDENCE_DIR/trivy.json"
+                test -s "$EVIDENCE_DIR/sbom.cdx.json"
+                (cd "$EVIDENCE_DIR" && find . -maxdepth 1 -type f \
+                  ! -name SHA256SUMS ! -name '*.bundle' -print0 \
+                  | sort -z | xargs -0 sha256sum > SHA256SUMS)
+                (cd "$EVIDENCE_DIR" && sha256sum --check SHA256SUMS)'''
+            }
+        }
+        stage('Sign Evidence Manifest') {
+            when { expression { return params.SIGN_EVIDENCE } }
+            steps {
+                withCredentials([file(credentialsId: 'cosign-key-file', variable: 'COSIGN_KEY')]) {
+                    sh '''set -euo pipefail
+                    test -s cosign.pub
+                    cosign sign-blob --yes --key "$COSIGN_KEY" \
+                      --bundle "$EVIDENCE_DIR/SHA256SUMS.bundle" "$EVIDENCE_DIR/SHA256SUMS"
+                    cosign verify-blob --key cosign.pub \
+                      --bundle "$EVIDENCE_DIR/SHA256SUMS.bundle" "$EVIDENCE_DIR/SHA256SUMS"'''
+                }
+            }
+        }
+    }
+    post {
+        always {
+            archiveArtifacts artifacts: 'evidence/**', allowEmptyArchive: false, fingerprint: true
+            sh 'docker image rm -f "$IMAGE_NAME:$IMAGE_TAG" 2>/dev/null || true'
+        }
+    }
+}

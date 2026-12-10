@@ -1,0 +1,38 @@
+apiVersion: training.data2ai.dev/v1alpha1
+kind: Agent
+metadata:
+  name: securebank-assistant
+  version: 0.1.0
+spec:
+  description: Deterministic training agent for safe banking-tool orchestration.
+  runtime:
+    adapter: deterministic-mock
+    max_steps: 4
+    timeout_seconds: 15
+    max_tool_calls: 2
+  identity:
+    actor: authenticated-principal
+    roles_from: server-side-identity-map
+  tools:
+    allow:
+      - balance.read
+      - customer.lookup
+      - transaction.execute
+    require_approval:
+      - transaction.execute
+    deny:
+      - secrets.read
+      - shell.execute
+      - filesystem.write
+  security:
+    validate_tool_arguments: true
+    deny_unknown_tools: true
+    approval_separation_of_duties: true
+    approval_single_use: true
+    approval_ttl_seconds: 600
+  observability:
+    traces: true
+    metrics: true
+    structured_logs: true
+    capture_raw_prompts: false
+    capture_secrets: false
