@@ -88,14 +88,17 @@ dast:
   stage: dast
   image: docker:27-cli
   script:
-    - mkdir -p "$EVIDENCE" && chmod 777 "$EVIDENCE"   # zap runs as uid 1000
+    - mkdir -p "$EVIDENCE"
     - docker run -d --name "zap-target-$CI_PIPELINE_IID" --read-only --cap-drop ALL -p 8090:8080 "$IMAGE:$TAG"
     - sleep 3
-    # baseline warnings (rc 1-2) must not gate — unlike Jenkins' sh, GitLab
-    # runs job scripts with `set -o pipefail`, so absorb rc explicitly.
-    - docker run --rm --network host -v "$CI_PROJECT_DIR/$EVIDENCE:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://127.0.0.1:8090/health -J zap-baseline.json 2>&1 | tail -8 || true
+    # Sibling mounts: -v "$CI_PROJECT_DIR" resolves on the HOST, not in this
+    # job container — never reaches the build dir. So ZAP writes its report
+    # in its own fs and we docker cp it out. Baseline warnings (rc 1-2)
+    # must not gate — GitLab runs scripts with `set -o pipefail`.
+    - docker run --name "zap-$CI_PIPELINE_IID" --network host ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://127.0.0.1:8090/health -J zap-baseline.json 2>&1 | tail -8 || true
+    - docker cp "zap-$CI_PIPELINE_IID:/zap/wrk/zap-baseline.json" "$EVIDENCE/zap-baseline.json" || true
   after_script:
-    - docker rm -f "zap-target-$CI_PIPELINE_IID" >/dev/null 2>&1 || true   # always, even on failure
+    - docker rm -f "zap-$CI_PIPELINE_IID" "zap-target-$CI_PIPELINE_IID" >/dev/null 2>&1 || true   # always, even on failure
   artifacts: { paths: [evidence/], when: always }
 
 # -- 8. Sign — cosign keyless-style blob signature (COSIGN_KEY = file var) ---
@@ -106,8 +109,14 @@ sign:
     - mkdir -p "$EVIDENCE"
     - docker save "$IMAGE:$TAG" -o "$EVIDENCE/image.tar"
     - sha256sum "$EVIDENCE/image.tar" | cut -d' ' -f1 | tee "$EVIDENCE/image.sha256"
-    - cp "$COSIGN_KEY" .cosign.key && chmod 644 .cosign.key   # file-type var — cosign distroless runs as uid 65532, must read it
-    - docker run --rm -v "$CI_PROJECT_DIR:/ws" -w /ws -e COSIGN_PASSWORD='' gcr.io/projectsigstore/cosign:v2.4.3 sign-blob --key .cosign.key "$EVIDENCE/image.sha256" --yes > "$EVIDENCE/image.sig"
+    - cp "$COSIGN_KEY" .cosign.key && chmod 644 .cosign.key   # file-type var — cosign (uid 65532) must read it
+    # No -v "$CI_PROJECT_DIR": resolved on the host it would be an empty
+    # dir. docker cp into the container instead, then attach for stdout sig.
+    - docker create --name "cosign-$CI_PIPELINE_IID" -e COSIGN_PASSWORD='' gcr.io/projectsigstore/cosign:v2.4.3 sign-blob --key /tmp/key /tmp/blob --yes
+    - docker cp .cosign.key "cosign-$CI_PIPELINE_IID:/tmp/key"
+    - docker cp "$EVIDENCE/image.sha256" "cosign-$CI_PIPELINE_IID:/tmp/blob"
+    - docker start -a "cosign-$CI_PIPELINE_IID" > "$EVIDENCE/image.sig"
+    - docker rm "cosign-$CI_PIPELINE_IID"
     - rm -f .cosign.key
   artifacts: { paths: [evidence/], when: always }
 
