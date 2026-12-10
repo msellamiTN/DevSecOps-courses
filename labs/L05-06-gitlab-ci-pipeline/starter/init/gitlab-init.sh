@@ -79,12 +79,13 @@ fi
 VTOK="${VAULT_TOKEN:-$VROOT}"
 
 setvar () { # name value masked|raw|file
+  extra=""
+  [ "$3" = "masked" ] && extra="-d masked=true"
+  [ "$3" = "file" ]   && extra="-d variable_type=file"   # file vars can't be masked (newlines)
   curl -sf -X POST -H "$AUTH" "$GURL/api/v4/projects/$PID/variables" \
-    -d "key=$1" --data-urlencode "value=$2" \
-    -d "masked=$([ "$3" != raw ] && echo true || echo false)" \
-    $([ "$3" = file ] && echo "-d variable_type=file") >/dev/null \
+    -d "key=$1" --data-urlencode "value=$2" $extra >/dev/null \
   || curl -sf -X PUT -H "$AUTH" "$GURL/api/v4/projects/$PID/variables/$1" \
-    --data-urlencode "value=$2" >/dev/null \
+    --data-urlencode "value=$2" $extra >/dev/null \
   || echo "[gitlab-init] WARN: variable $1 not set — set it in Settings → CI/CD"
 }
 [ -n "$VTOK" ] && setvar VAULT_TOKEN "$VTOK" masked
