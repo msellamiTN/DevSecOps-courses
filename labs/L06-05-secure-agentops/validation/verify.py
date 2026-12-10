@@ -13,6 +13,7 @@ REQUIRED = [
     "agent/app/planner.py", "agent/app/policy.py", "agent/app/secrets.py",
     "agent/app/memory.py", "agent/app/tools.py", "agent/app/rank.py",
     "agent/config/policy.yaml", "models/fetch.sh", "docs/deployment-guide.md",
+    "docs/video-script.md",
     "vault/seed.sh", "vault/policy.hcl",
     "agent/tests/test_gateway.py", "agent/tests/test_planner.py", "agent/tests/test_api.py",
     "agent/tests/test_integrations.py",

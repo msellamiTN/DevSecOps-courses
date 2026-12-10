@@ -139,6 +139,7 @@ L06-05-secure-agentops/
 │   ├── lab-guide.md
 │   ├── pipeline-integration.md
 │   ├── threat-model.md
+│   ├── video-script.md
 │   ├── controls-and-evidence.md
 │   ├── instructor-guide.md
 │   └── incident-runbook.md
