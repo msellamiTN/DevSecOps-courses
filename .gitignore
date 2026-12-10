@@ -39,3 +39,8 @@ venv/
 # Documentation build
 site/
 _site/
+
+# Agent/debug artifacts
+.playwright-mcp/
+step*.png
+guac-*.png
