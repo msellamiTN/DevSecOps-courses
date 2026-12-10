@@ -7,6 +7,50 @@ in `docs/real-environment-validation.md`.
 | VM | Name | Default resources | Role |
 |---|---|---|---|
 | `mylab-devsec` | `devsec.mylab` | 8 GB, 4 vCPU | learner workstation: Docker, tools, all labs |
+| `mylab-pipeline` | `devsec-pipe` | 10 GB, 4 vCPU, **60 GB disk** | dedicated L05-05 full-pipeline runner (Jenkins + Vault + Dependency-Track deployed at provision time) |
+
+## The `pipeline` VM — L05-05 end-to-end without touching your workstation VM
+
+`vagrant up pipeline` deploys the **complete** Jenkins DevSecOps chain from
+`labs/L05-05-jenkins-devsecops-pipeline` at provision time: Docker, course repo
+clone, `bootstrap-env.sh` (secrets + cosign keypair), `compose up --build`, and
+the vault-init / dtrack-init bootstrap chain. When provisioning finishes, the
+stack is up and the first release build is one command away.
+
+⚠ **The disk must be grown before provisioning.** The `boxen/ubuntu-24.04`
+vhdx caps at ~20 GB — the chain needs ~20 GB for tool images + the NVD mirror
+alone (this exact failure — `no space left on device` mid-scan — is what the
+pipeline VM was built to escape). The correct sequence:
+
+```powershell
+# 🪟 Administrator PowerShell, in env\vagrant
+vagrant up pipeline --no-provision     # 1. create + boot (vhdx is still ~20G)
+.\resize-pipeline-disk.ps1             # 2. grow vhdx to 60 GB (stop/resize/start)
+vagrant provision pipeline             # 3. base + growdisk + full chain deploy
+```
+
+Step 3 takes 20-40 minutes (Docker pull of Jenkins + plugins, Dependency-Track,
+Vault, then the NVD mirror in background). When it ends:
+
+```powershell
+vagrant ssh pipeline
+```
+
+```bash
+# 🐧 inside the pipeline VM
+docker ps                                   # jenkins / vault / dtrack-api / postgres healthy
+curl -s -u admin:admin -X POST \
+  http://127.0.0.1:8080/job/securebank-release/build   # trigger the release
+```
+
+Jenkins runs the 10-stage chain (gitleaks → semgrep → build → trivy gate → SBOM
+→ Vault fetch → ZAP baseline → cosign sign → Dependency-Track upload → human
+approval). Approve the release gate in the Jenkins UI (`http://<vm-ip>:8080`,
+`devsec-ip` prints it) or via `/input` API.
+
+Sizing overrides: `$env:PIPE_MEMORY = 12288 ; $env:PIPE_CPUS = 6` before `up`.
+The two VMs coexist (devsec 16 GB + pipeline 10 GB) if the host has ≥ 32 GB
+RAM — otherwise `vagrant halt devsec` first.
 
 ## Principles
 
