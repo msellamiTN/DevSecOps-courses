@@ -362,7 +362,9 @@ Créez un compte de service dédié avec le moindre privilège. L'import nécess
 Définissez l'URL et le secret dans le shell (remplacez l'URL d'exemple par celle de votre instance de lab) :
 
 ```bash
-export DT_URL="http://localhost:8081"
+# Quickstart v5 : serveur API sur 8080, interface web sur 8081
+export DT_URL="http://localhost:8080"
+export DT_UI_URL="http://localhost:8081"
 read -rsp "Dependency-Track API key: " DT_API_KEY
 echo
 export DT_API_KEY
@@ -387,7 +389,8 @@ UPLOAD_JSON=$(curl --fail --silent --show-error \
 
 printf '%s\n' "$UPLOAD_JSON" | jq .
 DT_TOKEN=$(printf '%s\n' "$UPLOAD_JSON" | jq -er '.token')
-export DT_TOKEN
+DT_PROJECT_UUID=$(printf '%s\n' "$UPLOAD_JSON" | jq -er '.projectUuid')
+export DT_TOKEN DT_PROJECT_UUID
 ```
 
 En CI, privilégiez un UUID de projet ou une convention déterministe projet/version. Évitez de créer une version de projet à chaque branche arbitraire, sauf si ce modèle de portfolio est intentionnel. Les pipelines de production doivent utiliser une identité de service plutôt qu'une clé API personnelle.
@@ -431,6 +434,106 @@ done
 ```
 
 Seulement après le statut `COMPLETED`, une étape CI suivante doit interroger le projet, ses findings ou ses violations de politique et décider si le pipeline doit échouer. N'inférez jamais un résultat propre à partir d'un statut absent ou inconnu. Utilisez la réponse API réelle et l'UUID projet retourné par le serveur ; ne codez pas en dur un identifiant de projet inventé.
+
+#### Lire et visualiser les résultats importés du lab
+
+Lorsque le token d'événement atteint le statut `COMPLETED`, le BOM a été importé et l'analyse de vulnérabilités ainsi que l'évaluation des politiques associées sont terminées. Utilisez à la fois l'interface web et l'API d'export : elles répondent à des besoins d'inspection différents.
+
+**1. Explorer le projet dans l'interface web**
+
+Ouvrez le frontend (et non le serveur API) :
+
+```text
+http://localhost:8081
+```
+
+Naviguez vers **Projects → SecureBank API → training-1.0**. Selon la version du frontend et les permissions de votre compte, examinez les vues suivantes :
+
+| Vue | Éléments à examiner |
+|---|---|
+| Project overview / Dashboard | Synthèse des composants et du risque du projet ; utilisez le dashboard portfolio pour comparer les risques et suivre les tendances dans le temps. |
+| Components | Recherchez `libgmp10` ; inspectez le nom/version, le Package URL (PURL), les métadonnées de licence déclarées et les détails disponibles du composant. |
+| Audit Vulnerabilities | Examinez les identifiants de vulnérabilité, composants affectés, sévérités/ratings et décisions d'analyse existantes. Ouvrez un finding pour consulter ses détails et son historique d'audit. |
+| Policy Violations | Examinez les violations License, Security et Operational, la policy correspondante et son état hérité (`INFO`, `WARN` ou `FAIL`). |
+
+Pour la vue globale du portfolio, revenez au **Dashboard** principal. Dependency-Track fournit des scores de risque et des tendances au niveau du portfolio, du projet et du composant. Capturez des preuves visuelles du résumé projet, des détails du composant `libgmp10`, de la liste des vulnérabilités et des violations de politiques. Masquez les identifiants de projet, noms d'hôtes, noms d'utilisateur et secrets si nécessaire.
+
+**Interpréter les écrans avec prudence :**
+
+- Un composant inventorié n'est pas automatiquement un finding de vulnérabilité. Un composant peut être présent sans vulnérabilité connue correspondante.
+- Une vue sans finding ne prouve pas automatiquement l'absence de risque. Vérifiez que les sources de vulnérabilités et les analyseurs pertinents sont activés, que l'analyse du projet est terminée et que le composant possède des identifiants (PURL/CPE) utilisables par ces sources.
+- Les violations de politiques n'apparaissent que si des politiques configurées correspondent aux composants ou vulnérabilités. L'absence de violation ne signifie pas absence de vulnérabilité ou de problème de licence.
+- Les findings Dependency-Track peuvent différer de ceux de Trivy : analyseurs, sources de renseignement, identifiants, fraîcheur des bases et dates d'analyse peuvent être différents. Conservez les sorties des deux outils sans chercher à imposer des nombres identiques.
+- Pour `libgmp10`, utilisez la vue Components pour inspecter les métadonnées de licence CycloneDX importées, puis comparez-les aux preuves du fichier Debian `copyright`. Dependency-Track ne reconstitue pas une portée au niveau fichier absente du BOM importé ; conservez l'attribution en **REVIEW** jusqu'à résolution indépendante.
+
+**2. Exporter l'inventaire traité et le rapport VDR (Vulnerability Disclosure Report)**
+
+La réponse d'import contient `projectUuid` ; l'étape d'import ci-dessus l'enregistre dans `DT_PROJECT_UUID`. Après la fin du traitement, exportez l'inventaire courant et le VDR :
+
+```bash
+P=labs/L04-01-sbom-engineering/practice
+
+# Inventaire CycloneDX courant et graphe de dépendances
+curl --fail --silent --show-error \
+  -H "X-Api-Key: $DT_API_KEY" \
+  "$DT_URL/api/v1/bom/cyclonedx/project/$DT_PROJECT_UUID" \
+  -o "$P/dependency-track-current-bom.cdx.json"
+
+# Vulnérabilités détaillées et décisions d'analyse enregistrées
+curl --fail --silent --show-error \
+  -H "X-Api-Key: $DT_API_KEY" \
+  "$DT_URL/api/v1/bom/cyclonedx/project/$DT_PROJECT_UUID?variant=vdr" \
+  -o "$P/dependency-track-vdr.cdx.json"
+```
+
+L'export BOM par défaut contient l'inventaire courant du projet et son graphe de dépendances. L'export `variant=vdr` ajoute les détails des vulnérabilités et les décisions d'analyse enregistrées. Ce sont des **exports Dependency-Track**, pas des remplacements des SBOM Trivy originaux ; conservez-les comme preuves distinctes. L'endpoint VDR nécessite des permissions de lecture du portfolio et des vulnérabilités (par exemple `VIEW_PORTFOLIO` avec `VIEW_VULNERABILITY` ou la permission de lecture d'analyse applicable).
+
+Générez un résumé compact et lisible du VDR dans le terminal :
+
+```bash
+jq '{
+  project: (.metadata.component // {}),
+  component_count: ((.components // []) | length),
+  vulnerability_count: ((.vulnerabilities // []) | length),
+  severity_counts: ([
+    .vulnerabilities[]?
+    | (.ratings // [])[]?
+    | (.severity // "UNKNOWN")
+  ] | group_by(.) | map({severity: .[0], count: length})),
+  findings: [
+    .vulnerabilities[]?
+    | {
+        id,
+        source: (.source.name // "unknown"),
+        severity: ([.ratings[]?.severity // "UNKNOWN"] | unique),
+        affected_components: ((.affects // []) | length),
+        analysis_state: (.analysis.state // "NOT_SET"),
+        justification: (.analysis.justification // null)
+      }
+  ]
+}' "$P/dependency-track-vdr.cdx.json"
+```
+
+Conservez les exports séparément de `sbom.sha256` : ce sidecar lie l'archive d'entrée originale et les deux SBOM Trivy originaux. Calculez des hashes indépendants pour les exports Dependency-Track :
+
+```bash
+(cd "$P" && sha256sum \
+  dependency-track-current-bom.cdx.json \
+  dependency-track-vdr.cdx.json \
+  > dependency-track-evidence.sha256)
+```
+
+**3. Comparer les résultats sans confondre les outils**
+
+Comparez :
+- le nombre de composants du CycloneDX Trivy original avec celui de l'inventaire courant Dependency-Track ;
+- les identifiants/sévérités de vulnérabilités Trivy avec les identifiants/ratings du VDR Dependency-Track ;
+- les métadonnées de licence Trivy/CycloneDX avec les licences affichées pour les composants dans Dependency-Track ;
+- la décision du gate local avec les violations de politiques Dependency-Track.
+
+Les différences sont des signaux à investiguer, pas nécessairement des défauts. Consignez les versions des outils, l'heure d'analyse, l'UUID projet, le statut du token, les sources/analyseurs activés et le digest exact de l'artefact. Ne prétendez pas que le résultat Dependency-Track valide le résultat Trivy, ni l'inverse.
+
+Références officielles : [Dashboard et tendances projet/portfolio](https://dependencytrack.github.io/docs/next/), [formats d'export CycloneDX](https://dependencytrack.github.io/docs/next/reference/file-formats/) et [contenu VDR/VEX](https://dependencytrack.github.io/docs/next/reference/vex-and-vdr/).
 
 #### Configurer et interpréter les politiques
 
