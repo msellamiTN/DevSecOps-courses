@@ -13,6 +13,8 @@ SecureBank needs an inventory of the exact container artifact being released and
 Generate CycloneDX and SPDX SBOMs for one immutable image, validate structure and hashes, run the vulnerability/license gate, and exercise the narrowly scoped VEX governance example.
 
 > **You will produce:** `practice/securebank-image.tar`, `practice/securebank.cdx.json`, `practice/securebank.spdx.json`, `practice/sbom.sha256`, `practice/trivy-vulns.json`, `practice/trivy-license.json` (supplementary license evidence), `practice/sbom-risk-decision.json`, `practice/validation-evidence.txt`.
+>
+> **Dependency-Track extension evidence:** `practice/dependency-track-current-bom.cdx.json`, `practice/dependency-track-vdr.cdx.json`, and `practice/dependency-track-evidence.sha256` (generated after successful import and analysis).
 
 > **Depends on:** L02-02 (`securebank-api:hardened-ci` image). Feeds: these SBOMs are the artifact evidence L04-02 signs, L04-03 attests, and L05-02 binds in the capstone manifest.
 
@@ -528,6 +530,7 @@ Remove temporary image tags and reports after retaining sanitized evidence. Neve
 - [ ] Vulnerability/license positive and negative policy cases captured.
 - [ ] VEX exact vulnerability/PURL/digest scope and approval expiry tested.
 - [ ] Evidence sanitized, hashed and cleanup verified.
+- [ ] Dependency-Track event token reached `COMPLETED`; project views/screenshots and current BOM/VDR exports were captured and hashed (when the extension is run).
 
 ## 17. Troubleshooting
 | Symptom | Evidence | Likely cause | Fix / prevention |
