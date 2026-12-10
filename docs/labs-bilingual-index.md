@@ -40,6 +40,11 @@ L'Academy conserve l'anglais comme guide de référence par défaut et propose u
 | L05-04 — Policies as Code | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L05-04-policies-as-code/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L05-04-policies-as-code/README-fr.md) |
 | L05-05 — Jenkins DevSecOps Pipeline | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L05-05-jenkins-devsecops-pipeline/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L05-05-jenkins-devsecops-pipeline/README-fr.md) |
 | L05-06 — GitLab CI DevSecOps Pipeline | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L05-06-gitlab-ci-pipeline/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L05-06-gitlab-ci-pipeline/README-fr.md) |
+| L06-01 — Agent Code Gates | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L06-01-agent-code-gates/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L06-01-agent-code-gates/README-fr.md) |
+| L06-02 — Agent Identity | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L06-02-agent-identity/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L06-02-agent-identity/README-fr.md) |
+| L06-03 — Tool Gateway | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L06-03-tool-gateway/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L06-03-tool-gateway/README-fr.md) |
+| L06-04 — AI Supply Chain | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L06-04-ai-supply-chain/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L06-04-ai-supply-chain/README-fr.md) |
+| L06-05 — Secure AgentOps | [English](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L06-05-secure-agentops/README.md) | [Français](https://github.com/msellamiTN/DevSecOps-courses/blob/main/labs/L06-05-secure-agentops/README-fr.md) |
 
 </details>
 
@@ -55,6 +60,6 @@ L'Academy conserve l'anglais comme guide de référence par défaut et propose u
 
 ## Scope / Périmètre
 
-This index covers the 17 implemented labs currently in the repository. Planned labs and the Module 06 AI-agent track are not represented as implemented.
+This index covers the implemented labs currently in the repository, including the Module 06 AI-agent track. Planned labs are not represented as implemented.
 
-Cet index couvre les 17 ateliers actuellement implémentés dans le dépôt. Les ateliers planifiés et le parcours M06 consacré aux agents IA ne sont pas présentés comme déjà implémentés.
+Cet index couvre les ateliers actuellement implémentés dans le dépôt, y compris le parcours M06 consacré aux agents IA. Les ateliers planifiés ne sont pas présentés comme déjà implémentés.
