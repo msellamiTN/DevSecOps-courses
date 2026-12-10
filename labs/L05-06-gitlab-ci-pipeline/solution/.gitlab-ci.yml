@@ -123,9 +123,10 @@ sign:
 # -- 9a. Observability — upload SBOM to Dependency-Track ----------------------
 dtrack-upload:
   stage: publish
-  image: { name: curlimages/curl:8.11.1, entrypoint: [""] }
+  image: alpine:3.20        # root — curlimages/curl runs as uid 100 and can't write evidence/
   script:
-    - mkdir -p "$EVIDENCE" && chmod 777 "$EVIDENCE"   # curlimages/curl writes as uid 100
+    - apk add --no-cache curl >/dev/null
+    - mkdir -p "$EVIDENCE"
     - >-
       curl -sS --fail-with-body -X POST http://127.0.0.1:8081/api/v1/bom
       -H "X-Api-Key: $DTRACK_API_KEY"
