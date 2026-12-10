@@ -523,9 +523,8 @@ docker exec data2ai-jenkins sh -c \
 ```
 
 The chain then pauses at **Release gate — human approval** ("All gates
-green. Promote this digest?"). Jenkins is loopback-bound — open the UI via a
-tunnel from `env\vagrant`: `vagrant ssh pipeline -- -L 8080:localhost:8080`,
-then `http://localhost:8080` (admin/admin) — or approve headless:
+green. Promote this digest?"). Approve in the UI at `http://<vm-ip>:8080`
+(admin/admin — `hostname -I` in the VM prints the address) or headless:
 
 ```bash
 # 🐧 7. Approve the human gate from the shell (or click "Promote" in the UI)
@@ -949,12 +948,13 @@ docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
 bash scripts/bootstrap-env.sh            # writes practice/.env; --force overwrites
 docker compose -f practice/docker-compose.yml up -d
 # Jenkins → 127.0.0.1:8080 · Vault → :8200 · DTrack API → :8081 · DTrack UI → :8082 · Portainer → :9000/:9443
-# Portainer is the ONE stack UI on all interfaces — https://<vm-ip>:9443 works
-# from the host browser (self-signed — accept). First login: paste the
+# Host-reachable UIs (all interfaces): Jenkins http://<vm-ip>:8080 and
+# Portainer https://<vm-ip>:9443 (self-signed — accept). First Portainer
+# login: paste the setup token then create admin within ~5 min
+# (`docker restart data2ai-portainer` re-arms if it locks):
 #   docker logs data2ai-portainer 2>&1 | grep setup_token
-# token, then create admin within ~5 min (`docker restart data2ai-portainer`
-# re-arms if it locks). Everything else stays loopback — tunnel when needed:
-#   vagrant ssh pipeline -- -L 8080:localhost:8080   # then http://localhost:8080
+# Vault + DTrack stay loopback — tunnel when needed:
+#   vagrant ssh pipeline -- -L 8200:localhost:8200 -L 8082:localhost:8082
 
 # 4. vault-init + dtrack-init ran automatically — everything else lives in
 #    Vault: deploy_token generated at secret/deploy/securebank; DTrack admin

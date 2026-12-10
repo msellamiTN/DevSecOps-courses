@@ -18,7 +18,7 @@ services:
     container_name: data2ai-jenkins
     user: root                       # training: root can use the mounted docker.sock (see §12 EXPLAIN)
     ports:
-      - "127.0.0.1:8080:8080"        # UI — loopback only
+      - "8080:8080"                  # UI — all interfaces (host-browser access like portainer)
       - "127.0.0.1:50000:50000"      # inbound agents (unused, kept closed by design)
     volumes:
       - jenkins_home:/var/jenkins_home
