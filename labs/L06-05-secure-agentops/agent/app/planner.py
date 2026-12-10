@@ -137,5 +137,5 @@ def build_planner(tools_manifest: dict[str, Any]):
         api_key = secret("agent/llm", "api_key", "LLM_API_KEY")
         model = secret("agent/llm", "model", "LLM_MODEL")
         if base_url and api_key and model:
-            return LLMPlanner(base_url, api_key, model, tools_manifest, timeout=float(os.getenv("LLM_TIMEOUT_SECONDS", "15")))
+            return LLMPlanner(base_url, api_key, model, tools_manifest, timeout=float(os.getenv("LLM_TIMEOUT_SECONDS", "60")))
     return DeterministicPlanner()
