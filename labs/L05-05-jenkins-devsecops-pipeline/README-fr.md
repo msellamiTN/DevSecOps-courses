@@ -129,6 +129,15 @@ docker compose up dtrack-init    # re-seed secret/dtrack + credential Jenkins
 
 ## BUILD
 
+**Étape 0 — travaillez DANS une VM du cours**, pas sur l'hôte Windows :
+
+| Option | VM | Commandes (PowerShell admin dans `env\vagrant`) |
+|---|---|---|
+| A — poste partagé | `devsec` (provisionnée au `vagrant up`) | `vagrant ssh devsec` |
+| B — VM dédiée propre (chemin validé) | `pipeline` | `vagrant up pipeline --no-provision` → `.\resize-pipeline-disk.ps1` → `vagrant provision pipeline`, puis `vagrant ssh pipeline` |
+
+Le plus confortable : **VS Code → Remote-SSH** sur la VM — arborescence, terminal et forwarding de ports dans une seule fenêtre. Le repo vit dans `~/DevSecOps-courses`. Sur la VM `pipeline`, le provisionnement a déjà déployé toute la stack avec le Jenkinsfile **solution** synchronisé dans le job — `docker ps` la montre healthy ; refaire la Tâche 1 recopie le starter (c'est voulu : la Tâche 3 le reconstruit).
+
 ```bash
 cd "$(git rev-parse --show-toplevel)"
 git stash push -m "wip: stray tracked edits"
@@ -145,13 +154,15 @@ bash scripts/bootstrap-env.sh      # → practice/.env (mode 600) ; --force écr
 mkdir -p practice/evidence         # sous-mount rw dans le mount repo :ro
 docker compose -f practice/docker-compose.yml up -d --build
 docker compose -f practice/docker-compose.yml ps        # attendre (healthy)
+docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+# jenkins (healthy) 0.0.0.0:8080 · vault :8200 · dtrack :8081/:8082 · portainer 0.0.0.0:9000/:9443
 ```
 
 `.env` ne porte que la **racine de confiance** (`REPO_ROOT`, `VAULT_TOKEN` — réutilisé de L01-01 si présent — `DTRACK_DB_PASSWORD`) ; `deploy_token` est **généré dans Vault** par `vault-init`, le mdp admin + la clé API DTrack par `dtrack-init` — rien d'autre de secret hors de Vault.
 
 Le build installe les plugins déclarés (`plugins.txt`) et le premier boot exécute `init.groovy.d/` qui configure : le realm de sécurité (`admin`/`admin`), le credential `vault-token` depuis `VAULT_TOKEN`, `cosign-key` si `COSIGN_KEY_PATH` pointe sur un fichier lisible, et le job `securebank-release` amorcé depuis `practice/Jenkinsfile`. Jenkins-as-Code : zéro clic manuel.
 
-Ouvrez `http://127.0.0.1:8080` — connectez-vous **`admin` / `admin`**. L'image est `jenkins/jenkins:lts-jdk21` — le tag `lts-jdk17` est figé sur un Java EOL. En cas de seed manquant : `docker logs data2ai-jenkins | grep "init.groovy"`.
+Ouvrez `http://127.0.0.1:8080` dans la VM, ou `http://<vm-ip>:8080` depuis le navigateur hôte (`hostname -I` affiche l'IP ; sur `pipeline` Jenkins écoute toutes interfaces — le NAT du Default Switch le limite à l'hôte) — connectez-vous **`admin` / `admin`**. L'image est `jenkins/jenkins:lts-jdk21` — le tag `lts-jdk17` est figé sur un Java EOL. En cas de seed manquant : `docker logs data2ai-jenkins | grep "init.groovy"`.
 
 Vérifier : `curl -fsS http://127.0.0.1:8080/login | head -3` renvoie du HTML.
 
@@ -205,6 +216,21 @@ git commit -m "harden pipeline stages"
 
 Boucle inline plus rapide : éditez `practice/Jenkinsfile` → `docker compose -f practice/docker-compose.yml restart` → le job se resynchronise → **Build Now**. (En production, l'équivalent = webhooks/jobs multibranch par PR — `pollSCM` est la version lab sans webhook ; voir EXPLAIN.)
 
+#### Éditer le job — pas à pas
+
+1. **Ouvrez le script** — `practice/Jenkinsfile` : `nano`/`vim` en SSH, ou l'explorateur VS Code Remote-SSH (recommandé).
+2. **Repérez chaque faille semée** dans le script starter et appliquez le motif durci (`solution/Jenkinsfile` = référence, seulement si bloqué) :
+
+   | Faille du starter | Motif durci |
+   |---|---|
+   | `DEPLOY_TOKEN = 'd2ai-plaintext-token-1234'` | `credentials('vault-token')` scopé au stage Secrets + `vault kv get` à l'exécution |
+   | `IMAGE = 'securebank-api:latest'` | `TAG = "b${BUILD_NUMBER}"` immuable + image-id/digest enregistrés |
+   | un seul stage `Build` qui écho un secret dans `build-log.txt` | la chaîne ci-dessous — jamais de secret affiché/archivé |
+   | outils `docker run …:latest` non épinglés | tags d'images épinglés (digests préférés) |
+
+3. **Synchronisez le job** : inline → `docker compose -f practice/docker-compose.yml restart`, puis *securebank-release → Configurer* affiche VOTRE script (`gitleaks`, `input`, `withCredentials`…) ; SCM → `git add -f practice/Jenkinsfile && git commit`, `pollSCM` déclenche.
+4. **Exécutez** : **Build Now** → stages au vert sous *Pipeline Steps* / *Console Output* → approuvez la porte (Tâche 4).
+
 Le starter montre la forme dangereuse — construisez VOTRE `practice/Jenkinsfile` durci selon les patterns ci-dessous, puis validez avec `python3 validation/verify.py --target practice`.
 
 Votre pipeline doit contenir, par étape :
@@ -232,7 +258,7 @@ cp solution/Jenkinsfile practice/Jenkinsfile
 
 ### Tâche 4 — Exécuter
 
-**Build Now** → *Console Output*. Attendu : chaque étape verte, artefacts sous `practice/evidence/`, la release en attente sur le prompt `input` (cliquez **Promote** après vérification de l'evidence).
+**Build Now** → *Console Output*. Attendu : chaque étape verte, artefacts sous `practice/evidence/`, la release en attente sur le prompt `input` — menu **Paused for Input** (ou `…/<n>/input/`) : *"All gates green. Promote this digest?"* → cliquez **Promote** après vérification de l'evidence → `Finished: SUCCESS` (captures dans *Run de zéro*).
 
 ```bash
 ls practice/evidence/ | tee practice/validation-evidence.txt

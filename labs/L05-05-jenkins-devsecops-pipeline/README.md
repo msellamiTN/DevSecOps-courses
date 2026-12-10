@@ -603,6 +603,20 @@ Each stage should write a machine-readable report or a non-sensitive status reco
 
 ### Repository setup
 
+**Step 0 — work INSIDE a course VM**, not on the Windows host:
+
+| Option | VM | Commands (admin PowerShell in `env\vagrant`) |
+|---|---|---|
+| A — shared workstation | `devsec` (provisioned with `vagrant up`) | `vagrant ssh devsec` |
+| B — clean dedicated VM (validated path) | `pipeline` | `vagrant up pipeline --no-provision` → `.\resize-pipeline-disk.ps1` → `vagrant provision pipeline`, then `vagrant ssh pipeline` |
+
+Best editor experience: **VS Code → Remote-SSH** onto the VM (`devsec` or
+`pipeline`) — file tree, terminal and automatic port forwarding in one window.
+The repo lives at `~/DevSecOps-courses` inside the VM. On the `pipeline` VM
+provisioning already deployed the whole stack with the **solution**
+Jenkinsfile synced into the job — `docker ps` shows it healthy; re-doing
+Task 1 just re-copies the starter (that is fine: Task 3 rebuilds it).
+
 Run these commands from the course repository root. Preserve any unrelated work before switching branches.
 
 ```bash
@@ -632,7 +646,21 @@ docker compose -f practice/docker-compose.yml up -d --build
 docker compose -f practice/docker-compose.yml ps
 ```
 
-Wait until the Jenkins service reports healthy, then sign in at `http://127.0.0.1:8080` with **`admin` / `admin`**. Verify that Jenkins serves its login page:
+Wait until the Jenkins service reports healthy, then check what is up:
+
+```bash
+docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+# data2ai-jenkins          (healthy)   0.0.0.0:8080->8080
+# data2ai-vault            Up          127.0.0.1:8200->8200
+# data2ai-dtrack-api/db/frontend        :8081 5432 :8082
+# data2ai-portainer        Up          0.0.0.0:9000/:9443
+```
+
+Sign in with **`admin` / `admin`** — inside the VM at `http://127.0.0.1:8080`,
+or from the host browser at `http://<vm-ip>:8080` (`hostname -I` prints the
+VM address; on the `pipeline` VM Jenkins binds all interfaces, which the
+Default Switch NAT keeps host-reachable only). Verify Jenkins serves its
+login page:
 
 ```bash
 curl -fsS http://127.0.0.1:8080/login | head -3
@@ -640,7 +668,7 @@ curl -fsS http://127.0.0.1:8080/login | head -3
 
 Expected: HTML is returned, the Jenkins service remains healthy, and the dashboard already contains the `securebank-release` job. Check the bootstrap log if a seed is missing: `docker logs data2ai-jenkins | grep "init.groovy"`.
 
-> Keep the Jenkins port bound to loopback (`127.0.0.1`) for this local lab. Do not expose an unauthenticated Jenkins controller to the VM network.
+> All-interface binding is a convenience reserved to the NAT-isolated `pipeline` VM. On a bridged/shared network, keep loopback (`127.0.0.1:8080`) + `vagrant ssh -- -L 8080:localhost:8080` — never expose an unauthenticated Jenkins controller to a shared LAN.
 
 ### Task 2 — Vault-seeded secrets and Jenkins credentials
 
@@ -694,6 +722,21 @@ git commit -m "harden pipeline stages"
 
 For the faster inline loop: edit `practice/Jenkinsfile` → `docker compose -f practice/docker-compose.yml restart` → job re-syncs → **Build Now**. (In production this maps to webhooks/multibranch PR builds — `pollSCM` is the webhook-free lab equivalent; see EXPLAIN.)
 
+#### Edit the job — step by step
+
+1. **Open the script** — `practice/Jenkinsfile`: `nano`/`vim` in the SSH session, or the VS Code Remote-SSH explorer (recommended).
+2. **Spot each seeded flaw** in the starter script and apply the hardened counterpart (`solution/Jenkinsfile` is the reference — look only if blocked):
+
+   | Starter flaw | Hardened pattern |
+   |---|---|
+   | `DEPLOY_TOKEN = 'd2ai-plaintext-token-1234'` | `credentials('vault-token')` scoped to the Secrets stage + `vault kv get` at runtime |
+   | `IMAGE = 'securebank-api:latest'` | immutable `TAG = "b${BUILD_NUMBER}"` + recorded image ID / digest |
+   | one `Build` stage echoing a secret into `build-log.txt` | the 9-stage chain below — secrets never echoed or archived |
+   | `docker run …:latest` unpinned tools | pinned image tags (digests preferred) |
+
+3. **Sync the job**: inline model → `docker compose -f practice/docker-compose.yml restart`, then open *securebank-release → Configure* and confirm YOUR script is displayed (`gitleaks`, `input`, `withCredentials`…); SCM model → `git add -f practice/Jenkinsfile && git commit` and let `pollSCM` fire the build.
+4. **Run it**: **Build Now** → watch stages turn green under *Pipeline Steps* / *Console Output* → approve the gate (Task 4).
+
 Build `practice/Jenkinsfile` yourself. Do not paste the solution before attempting the task. The pipeline must include the following stages and behaviours:
 
 | Required stage | Implementation requirement |
@@ -743,8 +786,8 @@ Expected behaviour:
 6. The Secrets stage retrieves the deployment secret from Vault without disclosing it.
 7. ZAP scans the ephemeral target and writes its report.
 8. Cosign signs the selected evidence blob.
-9. The pipeline pauses at the human `input` gate.
-10. After checking the evidence, an authorised operator approves or rejects promotion.
+9. The pipeline pauses at the human `input` gate — left menu **Paused for Input** (or `…/<n>/input/`): *"All gates green. Promote this digest?"*
+10. After checking the evidence, an authorised operator approves or rejects promotion — click **Promote** → `Finished: SUCCESS` (the captured screenshots in *Clean VM run* show this exact flow).
 11. The post section creates the evidence manifest and archives the evidence.
 
 Inspect the evidence and record the result:
