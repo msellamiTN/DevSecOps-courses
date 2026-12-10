@@ -26,6 +26,8 @@ ENV["VAGRANT_DEFAULT_PROVIDER"] = "hyperv"
 
 LAB_MEMORY = Integer(ENV.fetch("LAB_MEMORY", "16192"))
 LAB_CPUS   = Integer(ENV.fetch("LAB_CPUS",   [4, Etc.nprocessors].min.to_s))
+PIPE_MEMORY = Integer(ENV.fetch("PIPE_MEMORY", "10240"))
+PIPE_CPUS   = Integer(ENV.fetch("PIPE_CPUS",   [4, Etc.nprocessors].min.to_s))
 SWITCH     = ENV.fetch("MYLAB_SWITCH", "Default Switch")
 
 Vagrant.configure("2") do |config|
@@ -80,6 +82,31 @@ Vagrant.configure("2") do |config|
       h.cpus   = LAB_CPUS
       h.memory = LAB_MEMORY
       h.maxmemory = LAB_MEMORY   # fixed memory: Docker and JVMs dislike dynamic memory
+    end
+  end
+
+  # Dedicated full-pipeline VM (L05-05): Jenkins + Vault + Dependency-Track +
+  # the whole scan/sign/publish chain deployed at provision time.
+  #
+  #   vagrant up pipeline --no-provision     # create + boot (vhdx ~20G max at birth)
+  #   .\resize-pipeline-disk.ps1             # ADMIN powershell — grow vhdx to 60G
+  #   vagrant provision pipeline             # base + growdisk + full chain deploy
+  #
+  # Not autostarted: `vagrant up` alone still brings devsec only.
+  config.vm.define "pipeline", autostart: false do |pipe|
+    pipe.vm.hostname = "devsec-pipe"
+    pipe.vm.provision "depot",    type: "shell", privileged: false, inline: "rm -rf /tmp/mylab && mkdir -p /tmp/mylab"
+    pipe.vm.provision "reseau",   type: "file", source: File.expand_path("reseau",  __dir__), destination: "/tmp/mylab/reseau"
+    pipe.vm.provision "scripts",  type: "file", source: File.expand_path("scripts", __dir__), destination: "/tmp/mylab/scripts"
+    pipe.vm.provision "base",     type: "shell", path: "provision/00-base.sh"
+    pipe.vm.provision "growdisk", type: "shell", path: "provision/05-growdisk.sh"
+    pipe.vm.provision "pipeline", type: "shell", path: "provision/10-pipeline.sh"
+
+    pipe.vm.provider "hyperv" do |h|
+      h.vmname = "mylab-pipeline"
+      h.cpus   = PIPE_CPUS
+      h.memory = PIPE_MEMORY
+      h.maxmemory = PIPE_MEMORY
     end
   end
 end
