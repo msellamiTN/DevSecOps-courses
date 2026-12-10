@@ -126,9 +126,11 @@ pipeline {
                     // NOTE: redirect from the Jenkins shell, not `-o` inside the
                     // container — curlimages/curl runs as non-root uid 100 and
                     // cannot write into the evidence mount (curl exit 23).
+                    // --fail-with-body: a 4xx still exits non-zero AND keeps the
+                    // server's error body in the evidence file for diagnosis.
                     sh '''$DOCKER_RUN --network host -v "$EVIDENCE:/out" \
                             curlimages/curl:8.11.1 \
-                            -sS -X POST http://127.0.0.1:8081/api/v1/bom \
+                            -sS --fail-with-body -X POST http://127.0.0.1:8081/api/v1/bom \
                             -H "X-Api-Key: $DTRACK_KEY" \
                             -F autoCreate=true -F projectName=securebank-api \
                             -F projectVersion=$TAG -F bom=@/out/sbom.cdx.json \
