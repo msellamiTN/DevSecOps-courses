@@ -12,7 +12,7 @@ SecureBank needs an inventory of the exact container artifact being released and
 ## 2. Mission
 Generate CycloneDX and SPDX SBOMs for one immutable image, validate structure and hashes, run the vulnerability/license gate, and exercise the narrowly scoped VEX governance example.
 
-> **You will produce:** `practice/securebank-image.tar`, `practice/securebank.cdx.json`, `practice/securebank.spdx.json`, `practice/sbom.sha256`, `practice/trivy-vulns.json`, `practice/sbom-risk-decision.json`, `practice/validation-evidence.txt`.
+> **You will produce:** `practice/securebank-image.tar`, `practice/securebank.cdx.json`, `practice/securebank.spdx.json`, `practice/sbom.sha256`, `practice/trivy-vulns.json`, `practice/trivy-license.json` (supplementary license evidence), `practice/sbom-risk-decision.json`, `practice/validation-evidence.txt`.
 
 > **Depends on:** L02-02 (`securebank-api:hardened-ci` image). Feeds: these SBOMs are the artifact evidence L04-02 signs, L04-03 attests, and L05-02 binds in the capstone manifest.
 
@@ -127,6 +127,9 @@ python3 scripts/module-04/sbom_validate.py \
 
 trivy image --input "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" --scanners vuln --format json --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/trivy-vulns.json"
 
+# Supplementary package-license evidence (not consumed directly by the current risk-gate CLI)
+trivy image --input "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank-image.tar" --scanners license --format json --output "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/trivy-license.json"
+
 if python3 scripts/module-04/sbom_risk_gate.py \
   --cyclonedx "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/securebank.cdx.json" \
   --vulnerabilities "$(git rev-parse --show-toplevel)/labs/L04-01-sbom-engineering/practice/trivy-vulns.json" \
@@ -146,9 +149,62 @@ echo "Evaluation complete: exit 0 = PASS, exit 1 = REJECT."
 <details>
 <summary>Hint — `sbom_risk_gate.py` REJECTs on a clean build</summary>
 
-A fresh Debian base legitimately carries HIGH CVEs plus GPL-3.0 license flags — REJECT is the *correct* fail-closed outcome, not a bug in your SBOM. The grader validates decision structure and reruns the gate from the SBOM, Trivy report and repository policy. It compares decision, findings and component count; it does not require PASS.
+A fresh Debian base may produce HIGH CVEs and package-level license identifiers. A **REJECT** is expected when a finding actually matches the configured policy. However, do not interpret a package-level `GPL-3.0-only` identifier as proof that every installed file in that package is distributed under GPL-3.0-only. Use the license-evidence investigation below before making a compliance conclusion. The grader validates the stored decision and recomputes it from the CycloneDX SBOM, Trivy vulnerability report and repository policy; it does not require PASS.
 
 </details>
+
+### License evidence investigation — Debian packages
+
+The separate `trivy-license.json` report is useful diagnostic evidence for OS packages analyzed by Trivy's `dpkg` analyzer. Trivy documents that Debian package license detection consults `/usr/share/doc/*/copyright`; Debian copyright files contain file-scoped declarations and are not a simple, universally machine-readable package license expression. See the [Trivy license scanner documentation](https://trivy.dev/docs/latest/scanner/license/) and the [Debian copyright-format specification](https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/).
+
+**Observed investigation — `libgmp10` in the SecureBank Debian image**
+
+The package record reported by Trivy included:
+
+- `AnalyzedBy: dpkg`;
+- a `Licenses` array containing `GPL-2.0-or-later`, `LGPL-3.0-or-later`, `GPL-3.0-or-later`, `GPL-3.0-only`, `LGPL-3.0-only`, and a Bison-exception string;
+- installed-file paths including `/usr/lib/x86_64-linux-gnu/libgmp.so.10.5.0` and `/usr/share/doc/libgmp10/copyright`.
+
+The corresponding Debian copyright file states:
+
+- `Files: *` — `License: GPL-2+ or LGPL-3+`; its explanatory text says the GNU MP Library may be distributed under either license, or both in parallel;
+- separate `Files:` patterns for demonstration sources — `License: GPL-3+`;
+- `demos/calc/calc.[ch]` — `GPL-3+ with Bison exception`.
+
+These declarations have different file scopes. In SPDX terminology, `GPL-3+` means `GPL-3.0-or-later`, not `GPL-3.0-only`. The package-level `Licenses` array does not map each identifier to a specific installed file or show the effective license expression for `libgmp.so.10.5.0`. The presence of `GPL-3.0-only` in that array is therefore a discrepancy requiring investigation, not by itself proof that the shared library is GPL-3.0-only. Do not silently discard it or automatically grant an exception.
+
+Reproduce the evidence against the same image:
+
+```bash
+P=labs/L04-01-sbom-engineering/practice
+
+# Inspect the package-level Trivy license record.
+jq '
+  .. | objects
+  | select(.Name? == "libgmp10" or .name? == "libgmp10")
+  | {
+      Name, Version, Licenses, AnalyzedBy,
+      InstalledFiles
+    }
+' "$P/trivy-license.json"
+
+# Inspect Debian's package version, file list and file-scoped copyright declarations.
+docker run --rm --entrypoint sh securebank-api:hardened-ci -c '
+dpkg-query -W libgmp10
+dpkg-query -L libgmp10
+nl -ba /usr/share/doc/libgmp10/copyright | sed -n "1,110p"
+'
+```
+
+**Important interpretation rules**
+
+1. A Trivy package `Licenses` array is detection metadata; it is not necessarily a single SPDX expression. Do not combine its entries with `AND` or `OR` unless the source provides that expression and its scope.
+2. Preserve the raw scanner report, package identity/version, analyzer, installed-file evidence and the original Debian copyright file.
+3. Treat a disagreement between package-level scanner output and file-scoped declarations as **REVIEW** until the attribution is resolved. Validate the actual distributed binary and source/package evidence before assigning a legal conclusion.
+4. The current `sbom_risk_gate.py` reads license identifiers serialized in CycloneDX and compares configured denied strings exactly. It does **not** parse full SPDX expressions, map license identifiers to installed paths, or consume `trivy-license.json` directly. This report is supplementary evidence, not an input to the current grader.
+5. Do not edit generated CycloneDX/SPDX files or scanner JSON to make a policy pass. Do not remove `GPL-3.0-only` from the deny policy merely to make this example green. Record the discrepancy, investigate it, and make any policy exception through a separately governed process.
+
+For this lab, the appropriate conclusion from the shown evidence is **license attribution requires review**. It is not a finding that the `libgmp10` shared library is definitively GPL-3.0-only, and it is not authorization to pass the package. Vulnerability findings remain independent: a license review does not suppress HIGH/CRITICAL/UNKNOWN vulnerability findings.
 
 ## 9. VALIDATE — Automated Self-Check
 
